@@ -2044,4 +2044,8 @@ export const TR = {
   "The drawbridge is up {0}s": "Asma köprü kalkık {0} sn",
   "Drawbridge {0}s": "Asma köprü {0} sn",
   "The drawbridge is up: the horde on the bridge is held for 20 s": "Asma köprü kalkık: köprüdeki sürü 20 sn tutuluyor",
+  "Mason": "Duvarcı",
+  "Foreman": "Ustabaşı",
+  "Scholar King": "Bilge Kral",
+  "Hearth of the realm": "Diyarın ocağı",
 };

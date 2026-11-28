@@ -55,7 +55,8 @@ function make(c) {
   sessionState.UID = id0;
   u.uid = (REALR() * 1e6) | 0;
   u.pl = c.pl | 0;
-  u.civ = { c, to: null, wait: REALR() * 4 };
+  /* one in three is a child (#143): the same body, two thirds of the height, and he runs where the others walk */
+  u.civ = { c, to: null, wait: REALR() * 4, kid: REALR() < 0.34 };
   return u;
 }
 function drop() {
@@ -172,7 +173,7 @@ export function civilians(dt) {
       else if (!v.to) {
         v.wait -= step;
         if (v.wait <= 0) v.to = errand(v.c);
-      } else if (!walk(u, v, SPEED, step)) {
+      } else if (!walk(u, v, v.kid ? SPEED * 1.8 : SPEED, step)) {
         /* arrived, or no way on: stand a while, then choose again */
         v.to = null;
         v.wait = 1.5 + REALR() * 6;
@@ -181,6 +182,10 @@ export function civilians(dt) {
     animUnit(u, step, false, frameState.frameN + 1);
     if (u.m) {
       u.m.visible = true;
+      if (v.kid && !u.m.userData.kid) {
+        u.m.userData.kid = 1;
+        u.m.scale.multiplyScalar(0.64);
+      }
       /* on the way home in the dark each carries a torch (#145): a small flame at the hand, flickering */
       if (danger && nightK > 0.3) {
         const fl = 0.8 + 0.2 * Math.sin(T * 13 + (u.uid % 9)),

@@ -26,6 +26,9 @@ export const KXL = [0, 25, 70, 140, 240];
 export const KTAL = [
   ["Long cry +4s", "Wide cry +5", "Fierce cry +15%", "Warlord: cd -11s"],
   ["Heavy charge", "Royal plate -20%", "Long charge +2s", "Boss breaker"],
+  /* the builder (#156), bits 8..11: his blow mends 100 (king-strike.js), peasants near him work 40 % faster (king-round.js), the throne
+     speeds research by 60 %, he mends twice as fast at home (simulation.js). The King has no more levels: he chooses among twelve */
+  ["Mason", "Foreman", "Scholar King", "Hearth of the realm"],
 ];
 export const kxLevel = (k) => {
   const x = k.kxp | 0;
@@ -36,7 +39,7 @@ export const kxLevel = (k) => {
 export const kHas = (k, i) => (((k.kt | 0) >> i) & 1) === 1;
 const kCount = (k) => {
   let n = 0;
-  for (let i = 0; i < 8; i++) if (kHas(k, i)) n++;
+  for (let i = 0; i < 12; i++) if (kHas(k, i)) n++;
   return n;
 };
 export const kPoints = (k) => Math.max(0, kxLevel(k) - 1 - kCount(k));
@@ -79,7 +82,7 @@ export function kingWaveXp() {
 }
 export function kingTalent0(b) {
   const k = kingOf(playersState.CURPL | 0);
-  if (!k || (b !== 0 && b !== 1) || kPoints(k) < 1) return;
+  if (!k || (b !== 0 && b !== 1 && b !== 2) || kPoints(k) < 1) return;
   const i = kNext(k, b);
   if (i < 0) return;
   k.kt = k.kt | 0 | (1 << i);
@@ -184,10 +187,11 @@ export function kingBar(UW, y) {
     y2 = y + 17,
     lab = lv >= KXL.length ? "King Lv " + lv + "  MAX" : "King Lv " + lv + "  XP " + (k.kxp | 0) + "/" + KXL[lv];
   if (pt > 0)
-    [0, 1].forEach((b) => {
+    [0, 1, 2].forEach((b) => {
       const i = kNext(k, b),
-        nm = i < 0 ? KTAL[b][3] : KTAL[b][i % 4];
-      pill(x0 + b * (w + 6), y2, w, 15, nm, GRN, GRNH, () => kingTalent(b), null, 0.68, true, i < 0);
+        nm = i < 0 ? KTAL[b][3] : KTAL[b][i % 4],
+        w3 = (w * 2 + 6 - 8) / 3;
+      pill(x0 + b * (w3 + 4), y2, w3, 15, nm, GRN, GRNH, () => kingTalent(b), null, 0.6, true, i < 0);
     });
   else {
     const n = kCount(k);

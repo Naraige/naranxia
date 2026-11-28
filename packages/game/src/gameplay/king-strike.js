@@ -33,7 +33,7 @@ export function kingStrikeSim(k, x, y) {
     if (s.t === 0 && (s.pl | 0) === (k.pl | 0) && s.prog >= 1 && s.hp > 0 && s.hp < (s.max || SH[s.type] || 0)) {
       const h = (s.sz || 2) * TS * 0.5 + R;
       if (Math.abs(s.x - px) < h && Math.abs(s.y - py) < h) {
-        s.hp = Math.min(s.max || SH[s.type], s.hp + 40);
+        s.hp = Math.min(s.max || SH[s.type], s.hp + (((k.kt | 0) >> 8) & 1 ? 100 : 40));
         puff(s.x, s.y, "#7dffa0", 4, 50);
       }
     }

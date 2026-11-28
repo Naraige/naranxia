@@ -13,7 +13,7 @@ export function kingRound(u) {
     if ((k.pl | 0) === (u.pl | 0)) {
       const dx = k.x - u.x,
         dy = k.y - u.y;
-      if (dx * dx + dy * dy < 12 * TS * (12 * TS)) return 1.25;
+      if (dx * dx + dy * dy < 12 * TS * (12 * TS)) return ((k.kt | 0) >> 9) & 1 ? 1.4 : 1.25;
     }
   return 1;
 }
@@ -23,6 +23,7 @@ export function throneK() {
   for (const k of sessionState.units)
     if (k.t === 0 && k.type === "king" && k.hp > 0 && !k.kdead)
       for (const c of [sessionState.CS, sessionState.CS2])
-        if (c && c.hp > 0 && (k.x - c.x) * (k.x - c.x) + (k.y - c.y) * (k.y - c.y) < 14 * TS * (14 * TS)) return 1.33;
+        if (c && c.hp > 0 && (k.x - c.x) * (k.x - c.x) + (k.y - c.y) * (k.y - c.y) < 14 * TS * (14 * TS))
+          return ((k.kt | 0) >> 10) & 1 ? 1.6 : 1.33;
   return 1;
 }

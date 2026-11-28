@@ -4,6 +4,13 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: lot M (talents du bâtisseur, enfants), non sorti
+
+- #156 troisième branche de talents, le bâtisseur: Mason (son coup répare 100 au lieu de 40), Foreman (les paysans près de lui travaillent 40 % plus vite au lieu de 25), Scholar King (le trône accélère la recherche de 60 % au lieu de 33), Hearth of the realm (il se soigne deux fois plus vite chez lui). Le Roi n'a pas plus de niveaux: il choisit 8 talents parmi 12. Trois boutons au lieu de deux quand un point est libre.
+- #143 enfants: un civil sur trois est un enfant (même corps aux deux tiers de la taille, il court). Pas de chiens: il faudrait un modèle.
+- #142 marchand ambulant: fermé sans code, la caravane marchande existe (toutes les 4 vagues).
+- Tests: passent det kingxp kingview horde ui features.
+
 ## 2026-11-28 · après la v102: lot L (pont-levis, dragon, petites vies), non sorti
 
 - #133 pont-levis: bouton pendant une vague (« Raise the drawbridge »): 20 s durant, ce qui est sur le pont n'avance presque plus (3 % de sa vitesse); 150 s d'attente. Commande `dw`, état sur le premier château. Rien ne se lève à l'image: c'est un effet, pas un pont qui bouge.

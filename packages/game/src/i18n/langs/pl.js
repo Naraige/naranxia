@@ -2048,4 +2048,8 @@ export const PL = {
   "Drawbridge {0}s": "Most zwodzony {0} s",
   "The drawbridge is up: the horde on the bridge is held for 20 s":
     "Most zwodzony podniesiony: horda na moście jest zatrzymana na 20 s",
+  "Mason": "Murarz",
+  "Foreman": "Brygadzista",
+  "Scholar King": "Król uczony",
+  "Hearth of the realm": "Ognisko królestwa",
 };

@@ -600,7 +600,8 @@ export function update0(dt) {
     if (k.type === "king" && k.t === 0 && k.hp > 0 && !(k.hurt > 0)) {
       const c = CASTLES()[k.pl | 0],
         mx = T.king.hp;
-      if (c && c.hp > 0 && k.hp < mx && dist(k.x, k.y, c.x, c.y) < TS * 14) k.hp = Math.min(mx, k.hp + mx * 0.015 * dt);
+      if (c && c.hp > 0 && k.hp < mx && dist(k.x, k.y, c.x, c.y) < TS * 14)
+        k.hp = Math.min(mx, k.hp + mx * (((k.kt | 0) >> 11) & 1 ? 0.03 : 0.015) * dt);
     }
   /* the planted banner of a King (#158): the men of his kingdom within 10 tiles of it are marked, a marked man strikes a fifth harder
      (gameplay/combat.js reads `kbu`); a ring shows it every second and a half */

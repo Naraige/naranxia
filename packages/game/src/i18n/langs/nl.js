@@ -2061,4 +2061,8 @@ export const NL = {
   "Drawbridge {0}s": "Ophaalbrug {0} s",
   "The drawbridge is up: the horde on the bridge is held for 20 s":
     "De ophaalbrug is omhoog: de horde op de brug wordt 20 s tegengehouden",
+  "Mason": "Metselaar",
+  "Foreman": "Voorman",
+  "Scholar King": "Geleerde Koning",
+  "Hearth of the realm": "Haard van het rijk",
 };

@@ -851,6 +851,10 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v103 */
 Object.assign(TRD,{
+"Mason":["Maçon","Albañil","Maurer","Muratore","Pedreiro"],
+"Foreman":["Contremaître","Capataz","Vorarbeiter","Caposquadra","Capataz"],
+"Scholar King":["Roi savant","Rey erudito","Gelehrter König","Re studioso","Rei erudito"],
+"Hearth of the realm":["Foyer du royaume","Hogar del reino","Herd des Reiches","Focolare del regno","Lar do reino"],
 "Raise the drawbridge":["Lever le pont-levis","Levantar el puente levadizo","Zugbrücke hochziehen","Alza il ponte levatoio","Levantar a ponte levadiça"],
 "The drawbridge is up {0}s":["Le pont-levis est levé {0} s","El puente levadizo está levantado {0} s","Die Zugbrücke ist oben {0} s","Il ponte levatoio è alzato {0} s","A ponte levadiça está levantada {0} s"],
 "Drawbridge {0}s":["Pont-levis {0} s","Puente levadizo {0} s","Zugbrücke {0} s","Ponte levatoio {0} s","Ponte levadiça {0} s"],
