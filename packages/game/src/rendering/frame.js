@@ -318,6 +318,9 @@ export let render3D = function render3D(dt) {
             beacon: 3.4,
             orchard: 2.4,
             port: 2.4,
+            magetower: 2.4,
+            lighthouse: 2.4,
+            sawmill: 2.4,
             statue: 2.4,
             mine: 2.4,
             tavern: 2.4,
@@ -557,6 +560,9 @@ export let render3D = function render3D(dt) {
                                   ? 2.8
                                   : sessionState.mode === "orchard" ||
                                       sessionState.mode === "port" ||
+                                      sessionState.mode === "magetower" ||
+                                      sessionState.mode === "lighthouse" ||
+                                      sessionState.mode === "sawmill" ||
                                       sessionState.mode === "mill"
                                     ? 2.0
                                     : sessionState.mode === "forge"
@@ -614,6 +620,9 @@ export let render3D = function render3D(dt) {
           sessionState.mode === "beacon" ||
           sessionState.mode === "orchard" ||
           sessionState.mode === "port" ||
+          sessionState.mode === "magetower" ||
+          sessionState.mode === "lighthouse" ||
+          sessionState.mode === "sawmill" ||
           sessionState.mode === "statue" ||
           sessionState.mode === "mine" ||
           sessionState.mode === "tavern" ||
@@ -645,6 +654,9 @@ export let render3D = function render3D(dt) {
           sessionState.mode === "beacon" ||
           sessionState.mode === "orchard" ||
           sessionState.mode === "port" ||
+          sessionState.mode === "magetower" ||
+          sessionState.mode === "lighthouse" ||
+          sessionState.mode === "sawmill" ||
           sessionState.mode === "statue" ||
           sessionState.mode === "mine" ||
           sessionState.mode === "tavern" ||

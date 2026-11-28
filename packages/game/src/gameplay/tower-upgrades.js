@@ -2,6 +2,7 @@ import { roleHooks } from "./role-hooks.js";
 import { snd } from "../audio/sound.js";
 import { LPL, playersState } from "./players.js";
 import { selectionState } from "./selection.js";
+import { SH } from "./rules.js";
 import { sessionState } from "./session.js";
 import { puff, ring } from "../rendering/effects.js";
 import { BTN, BTNH, GRN, GRNH } from "../ui/drawing.js";
@@ -67,4 +68,57 @@ export function towerBar(UW, y) {
       poor,
     );
   return 34;
+}
+
+/* ================= REPAIR ALL (#214) =================
+   One button, shown while a building of the player is selected and something of his kingdom is damaged: every finished building is made
+   whole at once for 1 wood per 12 points of life (what the wood on hand can pay, the most damaged first). Lockstep command 'ra'. */
+const hurt = (pl) =>
+  sessionState.structs
+    .filter((s) => s.t === 0 && (s.pl | 0) === pl && s.prog >= 1 && s.hp > 0 && s.hp < (s.max || SH[s.type] || 0))
+    .sort((a, b) => a.hp / (a.max || SH[a.type]) - b.hp / (b.max || SH[b.type]) || a.sid - b.sid);
+const bill = (L) => Math.ceil(L.reduce((n, s) => n + (s.max || SH[s.type]) - s.hp, 0) / 12);
+
+export function repairAll0() {
+  const pl = playersState.CURPL | 0,
+    R = sessionState.res;
+  let n = 0;
+  for (const s of hurt(pl)) {
+    const mx = s.max || SH[s.type],
+      c = Math.ceil((mx - s.hp) / 12);
+    if (R.w < c) continue;
+    R.w -= c;
+    s.hp = mx;
+    n++;
+    puff(s.x, s.y, "#7dffa0", 6, 60);
+  }
+  if (pl === LPL()) {
+    hudDisplayState.msgS = n ? "Repaired" : "Not enough resources";
+    hudDisplayState.msgT = 3;
+    snd(n ? "build" : "err");
+  }
+}
+
+export function repairBar(UW, y) {
+  const s = selectionState.selB;
+  if (!sessionState.started || sessionState.over || !s || s.t !== 0 || (s.pl | 0) !== LPL()) return 0;
+  const L = hurt(LPL());
+  if (!L.length) return 0;
+  const w = Math.min(230, UW - 30),
+    c = bill(L);
+  pill(
+    Math.round(UW / 2 - w / 2),
+    y,
+    w,
+    15,
+    "Repair all: " + c + " wood",
+    BTN,
+    BTNH,
+    () => roleHooks.repairAll(),
+    null,
+    0.68,
+    false,
+    false,
+  );
+  return 17;
 }

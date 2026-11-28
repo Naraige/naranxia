@@ -1,11 +1,11 @@
 import { compassBar } from "../ui/compass.js";
-import { towerBar, towerUp0 } from "../gameplay/tower-upgrades.js";
+import { repairAll0, repairBar, towerBar, towerUp0 } from "../gameplay/tower-upgrades.js";
 import { ambientLife } from "../rendering/ambient-life.js";
 import { civilians } from "../rendering/civilians.js";
 import { veil3D } from "../rendering/veil.js";
 import { huntersDraw } from "../rendering/hunters.js";
 import { kingStrikeSim } from "../gameplay/king-strike.js";
-import { dragonSend, kingRallyCmd, kingRecallCmd, towerUpCmd } from "../multiplayer/commands.js";
+import { dragonSend, kingRallyCmd, kingRecallCmd, repairAllCmd, towerUpCmd } from "../multiplayer/commands.js";
 import { dragonMine, dragonSet0, dragonTick, mkDragon } from "../gameplay/dragon.js";
 import { mkU, spawnPos } from "../gameplay/entities.js";
 import { roleHooks } from "../gameplay/role-hooks.js";
@@ -33,7 +33,12 @@ export function initializeRoles() {
   roleHooks.recall = kingRecallCmd;
   roleHooks.towerUp = towerUpCmd;
   roleHooks.towerUpSim = towerUp0;
-  roleHooks.towerBar = towerBar;
+  roleHooks.towerBar = (UW, y) => {
+    const h = towerBar(UW, y);
+    return h + repairBar(UW, y + h);
+  };
+  roleHooks.repairAll = repairAllCmd;
+  roleHooks.repairSim = repairAll0;
   roleHooks.bar = (UW, y) => {
     const h = compassBar(UW, y);
     return h + dragonBar(UW, y + h);

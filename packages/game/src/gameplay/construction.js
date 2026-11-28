@@ -1,3 +1,4 @@
+import { islandCliff } from "../world/island.js";
 import { FOR_R } from "../ai/workplaces.js";
 import { snd } from "../audio/sound.js";
 import { dist, hyp } from "../core/math.js";
@@ -268,7 +269,13 @@ export function placeErr(type, tx, ty) {
     let rock = false;
     for (let y = ty - 5; y < ty + z + 5 && !rock; y++)
       for (let x = tx - 5; x < tx + z + 5; x++)
-        if (x > 0 && y > 0 && x < TW - 1 && y < TH - 1 && (ter[y * TW + x] === 3 || ter[y * TW + x] === 5)) {
+        if (
+          x > 0 &&
+          y > 0 &&
+          x < TW - 1 &&
+          y < TH - 1 &&
+          (ter[y * TW + x] === 3 || ter[y * TW + x] === 5 || islandCliff(x, y) > 0)
+        ) {
           rock = true;
           break;
         }
@@ -547,6 +554,9 @@ export let build = function build(type, tx, ty) {
     type === "beacon" ||
     type === "orchard" ||
     type === "port" ||
+    type === "magetower" ||
+    type === "lighthouse" ||
+    type === "sawmill" ||
     type === "statue" ||
     type === "mine" ||
     type === "tavern" ||

@@ -81,6 +81,9 @@ export const TRAIN = {
     beacon: 12,
     orchard: 20,
     port: 12,
+    magetower: 8,
+    lighthouse: 8,
+    sawmill: 12,
     statue: 8,
     mine: 12,
     tavern: 12,
@@ -251,6 +254,9 @@ export const ROTT = new Set([
     "beacon",
     "orchard",
     "port",
+    "magetower",
+    "lighthouse",
+    "sawmill",
     "statue",
     "mine",
     "tavern",
@@ -356,6 +362,10 @@ export function initializeRules() {
   Object.assign(C, { mill: { w: 90, s: 20 }, tavern: { w: 100 }, mine: { w: 80, g: 40 }, statue: { s: 120, g: 80 } });
   Object.assign(BT, { mill: 26, tavern: 26, mine: 28, statue: 30 });
   Object.assign(SH, { mill: 260, tavern: 260, mine: 300, statue: 400 });
+  /* #182 sawmill, #178 lighthouse, #176 mage tower */
+  Object.assign(C, { sawmill: { w: 60, s: 30 }, lighthouse: { s: 140, w: 40 }, magetower: { s: 160, g: 120 } });
+  Object.assign(BT, { sawmill: 24, lighthouse: 34, magetower: 36 });
+  Object.assign(SH, { sawmill: 240, lighthouse: 320, magetower: 340 });
   /* forge: troops +8% damage; embassy: tribute and caravans +50%; war room: training 15% faster; sappers: nearby buildings repair themselves */
   Object.assign(C, {
     forge: { s: 100, g: 80 },

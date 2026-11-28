@@ -65,6 +65,9 @@ export const NAMES = {
     beacon: "Watch beacon",
     orchard: "Orchard",
     port: "Fishing port",
+    magetower: "Mage tower",
+    lighthouse: "Lighthouse",
+    sawmill: "Sawmill",
     statue: "Statue of the King",
     mine: "Mine",
     tavern: "Tavern",
@@ -123,10 +126,10 @@ export const NAMES = {
   };
 
 export const BCATS = {
-    def: ["Defense", ["wall", "gate", "tower", "torch", "beacon", "sappers", "spike"]],
+    def: ["Defense", ["wall", "gate", "tower", "torch", "beacon", "sappers", "spike", "lighthouse", "magetower"]],
     eco: [
       "Economy",
-      ["farm", "forester", "storage", "market", "granary", "orchard", "port", "mine", "mill", "embassy"],
+      ["farm", "forester", "storage", "market", "granary", "orchard", "port", "sawmill", "mine", "mill", "embassy"],
     ],
     town: [
       "Town",

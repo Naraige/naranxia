@@ -139,6 +139,15 @@ export function kingDrive0(w) {
     formationsState.quiet = 0;
   }
 }
+/* every damaged building mended for wood (gameplay/tower-upgrades.js) */
+export const repairAllCmd = function () {
+  const c = { k: "ra" };
+  if (gated()) {
+    mpPush(c);
+    return;
+  }
+  return roleHooks.repairSim();
+};
 /* the one upgrade of a tower (gameplay/tower-upgrades.js) */
 export const towerUpCmd = function (s, u) {
   const c = { k: "tu", x: s.tx, y: s.ty, u };
@@ -324,6 +333,9 @@ export let mpExec = function mpExec(c, mine) {
         break;
       case "kc":
         kingRecall0();
+        break;
+      case "ra":
+        roleHooks.repairSim();
         break;
       case "tu":
         roleHooks.towerUpSim(c);

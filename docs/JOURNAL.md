@@ -4,6 +4,19 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: lot H (bâtiments et confort), non sorti
+
+- #182 scierie: 2 bois toutes les 6 s par cabane de forestier du royaume à 16 cases (trois au plus), sans paysan. 60 bois, 30 pierre.
+- #178 phare: une lumière de 40 cases autour de lui la nuit (le voile recule d'autant). 140 pierre, 40 bois. Sa lumière ne tourne pas.
+- #176 tour de mage: toutes les 6 s un éclair sur le plus solide des gros ennemis à 30 cases (420 dégâts), ou sur le plus épais de la horde, et 200 à quarante corps autour. 160 pierre, 120 or.
+- #180 entre deux vagues, chaque bâtiment abîmé d'un royaume qui a encore un paysan regagne 1 % de sa vie par seconde. Abstrait: on ne voit personne y aller.
+- #214 « Repair all »: bouton quand un bâtiment du joueur est sélectionné et que quelque chose est abîmé: 1 bois pour 12 points de vie, le plus abîmé d'abord. Commande `ra`.
+- #219 code de carte: « New map » tire maintenant un numéro (`terrainState.code`), deux boutons sur l'écran du choix du site, « Copy map code » (NX-...) et « Paste map code ». Écran large seulement (560 px et plus), pas pour l'invité en coop.
+- Fermées sans code: #134 douves (creuser fait de l'eau), #174 huile bouillante (recherche existante), #175 pieux (piège existant), #183 carrière (la mine se pose aussi au pied d'une falaise).
+- Modèles: trois modèles simples de plus, vus une fois à l'image, sans planche de choix.
+- Tests: passent det (inchangé) features horde voxel_buildings ui save waves smoke mpk mp_build. Aucun test nouveau; essai à la main: les trois bâtiments se posent.
+- Non vérifié: les boutons du code de carte (le presse-papiers n'existe pas dans le navigateur de test), l'éclair de la tour de mage à l'image, « Repair all ».
+
 ## 2026-11-28 · après la v102: lot G (règles simples de la liste des 67), non sorti
 
 - #160 le coup du Roi répare: un mur, une porte ou un bâtiment abîmé du royaume devant lui regagne 40.

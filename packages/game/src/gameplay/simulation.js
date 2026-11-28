@@ -599,6 +599,17 @@ export function update0(dt) {
         mx = T.king.hp;
       if (c && c.hp > 0 && k.hp < mx && dist(k.x, k.y, c.x, c.y) < TS * 14) k.hp = Math.min(mx, k.hp + mx * 0.015 * dt);
     }
+  /* between two waves the peasants mend what was struck (#180): while no wave is on, every damaged finished building of a kingdom that
+     still has a peasant regains 1 % of its life a second. Nobody is seen walking to it */
+  if (!wavesState.waveOn) {
+    const has = [false, false];
+    for (const a of sessionState.units) if (a.t === 0 && a.type === "peasant" && a.hp > 0) has[a.pl | 0] = true;
+    for (const s of sessionState.structs)
+      if (s.t === 0 && s.prog >= 1 && s.hp > 0 && has[s.pl | 0]) {
+        const mx = s.max || SH[s.type] || 0;
+        if (s.hp < mx) s.hp = Math.min(mx, s.hp + mx * 0.01 * dt);
+      }
+  }
   /* food spoils (#185): what a kingdom holds over 400, plus 400 a granary, rots at 2 a second */
   for (let p = 0; p < playersState.RESP.length; p++) {
     const Rp = playersState.RESP[p];
@@ -658,7 +669,54 @@ export function update0(dt) {
      man takes 15 % less (gameplay/combat.js reads `stt`) */
   for (const so of sessionState.structs)
     if (so.t === 0 && so.prog >= 1 && so.hp > 0) {
-      if (so.type === "mine") {
+      if (so.type === "sawmill") {
+        /* the sawmill (#182): 2 wood every 6 s for each finished forester's hut of the kingdom within 16 tiles, three huts at most */
+        so.fw = (so.fw || 0) + dt;
+        if (so.fw >= 6) {
+          so.fw -= 6;
+          let n = 0;
+          for (const q of sessionState.structs)
+            if (q.type === "forester" && q.t === 0 && q.prog >= 1 && q.hp > 0 && (q.pl | 0) === (so.pl | 0) && n < 3)
+              if (dist(q.x, q.y, so.x, so.y) < TS * 16) n++;
+          if (n) {
+            playersState.RESP[so.pl | 0].w += 2 * n;
+            puff(so.x, so.y, "#c9a070", 3, 30, { T: 0.8, z: 0.4, vz: 1.4, g: -0.6, s: 0.06 });
+          }
+        }
+      } else if (so.type === "magetower") {
+        /* the mage tower (#176): every 6 s a bolt on the strongest of the big ones within 30 tiles, or on the thickest of the horde:
+           420 to the one it strikes, 200 to forty bodies around */
+        so.cd = (so.cd || 0) - dt;
+        if (so.cd <= 0) {
+          let b = null;
+          for (const z of sessionState.units)
+            if (z.t === 1 && z.hp > 0 && dist(z.x, z.y, so.x, so.y) < TS * 30 && (!b || z.hp > b.hp)) b = z;
+          let tx = 0,
+            ty = 0;
+          if (b) {
+            tx = b.x;
+            ty = b.y;
+          } else {
+            const i = swDense(so.x, so.y, 0, TS * 30);
+            if (i >= 0) {
+              tx = SW.x[i];
+              ty = SW.y[i];
+            }
+          }
+          if (tx) {
+            so.cd = 6;
+            if (b) {
+              b.hp -= 420;
+              b.hurt = 0.3;
+            }
+            if (SW.n) swSplash(tx, ty, TS * 3.5, 200, 40);
+            sessionState.fx.push({ x1: so.x, y1: so.y, x2: tx, y2: ty, t: 0.25, T: 0.25, a: true, f: 1 });
+            ring(tx, ty, "#b46bff", 30, 300);
+            puff(tx, ty, "#c77dff", 16, 120, { T: 0.6, z: 0.6, vz: 2, g: -1, s: 0.2 });
+            snd("boom", tx, ty);
+          } else so.cd = 0.5;
+        }
+      } else if (so.type === "mine") {
         so.fw = (so.fw || 0) + dt;
         if (so.fw >= 6) {
           so.fw -= 6;

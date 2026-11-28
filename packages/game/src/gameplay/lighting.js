@@ -48,6 +48,7 @@ const LIGHTR = {
   storage: 5,
   house: 4,
   torch: 7,
+  lighthouse: 24 /* #178: 40 tiles of light around it */,
   forester: 4,
   guild: 5,
   observatory: 6,

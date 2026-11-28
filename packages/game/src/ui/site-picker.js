@@ -19,8 +19,8 @@ import { dIc, IC } from "./icons.js";
 import { pill } from "./minimap.js";
 import { camKeys, KB } from "./settings.js";
 import { settingsState } from "./panel-state.js";
-import { dailyMap } from "../world/daily-map.js";
-import { _bwat, baseHW, rollWorld } from "../world/terrain.js";
+import { codedMap, dailyMap, mapCode, mapFromCode } from "../world/daily-map.js";
+import { _bwat, baseHW } from "../world/terrain.js";
 import { LAND, ROCKH, SNOW, terrainState } from "../world/terrain-state.js";
 
 export const sitePickerState = {
@@ -303,7 +303,7 @@ function drawPickerIn(UW, UH) {
       BTN,
       BTNH,
       () => {
-        rollWorld();
+        codedMap();
         randomSite();
         pkFocus();
         sitePickerState.pickMsg = "";
@@ -344,6 +344,64 @@ function drawPickerIn(UW, UH) {
       IC.map,
       0.85,
     );
+  /* the code of this map (#219): copy it for a friend, paste one to play the same island. Not for the guest of a co-op game */
+  if (pw >= 560 && !(MP.conn && !MP.host)) {
+    const cw = Math.min(150, bw * 1.6),
+      cy = by - 22,
+      told = (s) => {
+        sitePickerState.pickMsg = s;
+      };
+    pill(
+      px + 8,
+      cy,
+      cw,
+      16,
+      mapCode() ? "Copy map code" : "New map: then copy its code",
+      BTN,
+      BTNH,
+      () => {
+        if (!mapCode()) return;
+        try {
+          navigator.clipboard.writeText(mapCode()).then(
+            () => told("Map code copied"),
+            () => told("Could not reach the clipboard"),
+          );
+        } catch {
+          told("Could not reach the clipboard");
+        }
+      },
+      null,
+      0.72,
+      false,
+      !mapCode(),
+    );
+    pill(
+      px + 8 + cw + 5,
+      cy,
+      cw,
+      16,
+      "Paste map code",
+      BTN,
+      BTNH,
+      () => {
+        try {
+          navigator.clipboard.readText().then(
+            (s) => {
+              if (!mapFromCode(s)) return told("No map code in the clipboard");
+              randomSite();
+              pkFocus();
+              told("");
+            },
+            () => told("Could not reach the clipboard"),
+          );
+        } catch {
+          told("Could not reach the clipboard");
+        }
+      },
+      null,
+      0.72,
+    );
+  }
   const sw = Math.max(44, Math.min(140, pw - 16 - (bw + 5) * (pw >= 560 ? 4 : 3)));
   bevelBtn(px + pw - 8 - sw, by - 1, sw, 20, MP.conn ? "Place my castle" : "Found kingdom", "go", confirmPick, {
     nav: false,

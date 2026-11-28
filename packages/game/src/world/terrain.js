@@ -980,6 +980,7 @@ export function ensureRect(x0, y0, w, h) {
 }
 
 export let rollWorld = function rollWorld() {
+  terrainState.code = 0; /* not a map made from a code (world/daily-map.js) */
   terrainState.SEED = Math.random() * 500;
   const R = Math.random;
   /* flatter worlds for the big block buildings (v101, #50): fewer mountains, lakes and rivers, gentler heights */

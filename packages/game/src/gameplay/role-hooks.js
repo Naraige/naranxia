@@ -22,6 +22,8 @@ export const roleHooks = {
   rally: (_on) => {},
   recall: () => {},
   towerUp: (_s, _u) => {},
+  repairAll: () => {},
+  repairSim: () => {},
   towerUpSim: (_c) => {},
   towerBar: (_w, _y) => 0,
   /* the rider's keys (U window, Esc closes it): true when taken */

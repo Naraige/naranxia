@@ -794,6 +794,69 @@ export function statue(t) {
   return vb.model();
 }
 
+/* the sawmill (#182): an open shed over the saw bench, logs waiting on one side, planks stacked on the other */
+export function sawmill(t) {
+  const P = palette(t, "red"),
+    vb = model(12, 10, 12);
+  vb.box(1, 0, 2, 8, 0, 7, P.plank);
+  for (const [x, z] of [
+    [1, 2],
+    [8, 2],
+    [1, 7],
+    [8, 7],
+  ])
+    vb.box(x, 1, z, x, 4, z, P.post);
+  gabled(vb, P, rect(1, 2, 8, 7), 4, { alongX: true });
+  vb.box(3, 1, 4, 6, 1, 5, P.bx)
+    .set(4, 2, 4, "iron_bars[east=true,west=true]")
+    .set(5, 2, 4, "iron_bars[east=true,west=true]");
+  vb.box(10, 0, 2, 11, 0, 6, "spruce_log").box(10, 1, 3, 11, 1, 5, "spruce_log").set(10, 2, 4, "spruce_log");
+  vb.box(2, 0, 9, 5, 0, 10, P.plank).box(2, 1, 9, 4, 1, 10, P.plank);
+  return vb.model();
+}
+
+/* the lighthouse (#178): a tall round tower, a lantern room at its top */
+export function lighthouse(t) {
+  const P = palette(t, "blue"),
+    vb = model(8, 20, 8);
+  for (let y = 0; y <= 12; y++)
+    vb.disc(4, 4, y < 3 ? 2.6 : 2.1, y, y % 4 === 3 ? P.quoin || "stone_bricks" : "stone_bricks");
+  vb.disc(4, 4, 2.9, 13, P.plank);
+  for (const [x, z] of [
+    [3, 3],
+    [4, 3],
+    [3, 4],
+    [4, 4],
+  ])
+    vb.set(x, 14, z, "lantern").set(x, 15, z, "brazier");
+  for (const [x, z] of [
+    [2, 2],
+    [5, 2],
+    [2, 5],
+    [5, 5],
+  ])
+    vb.box(x, 14, z, x, 16, z, P.post);
+  vb.cone(4, 4, 2.9, 17, P.roof, [1, 2], 1, false, P.trim, [P.fin]);
+  return vb.model();
+}
+
+/* the mage tower (#176): a slender tower of dark stone, a steep roof in the colours of the kingdom, braziers at its foot */
+export function magetower(t) {
+  const P = palette(t, "blue"),
+    vb = model(8, 20, 8);
+  for (let y = 0; y <= 11; y++) vb.disc(4, 4, y > 8 ? 2.7 : 2, y, y % 3 === 2 ? "mossy_cobblestone" : "cobblestone");
+  vb.set(3, 6, 6, "iron_bars[east=true,west=true]").set(4, 6, 6, "iron_bars[east=true,west=true]");
+  vb.cone(4, 4, 2.8, 12, P.roof, [2, 3, 3], 1, false, P.trim, [P.fin]);
+  for (const [x, z] of [
+    [1, 1],
+    [6, 1],
+    [1, 6],
+    [6, 6],
+  ])
+    vb.set(x, 0, z, "stone_bricks").set(x, 1, z, "brazier");
+  return vb.model();
+}
+
 /* the orchard: apple and cherry trees in rows inside a low wall with an arched gate, beehives, baskets, a ladder, a press house */
 export function orchard(t) {
   const P = palette(t, "red"),

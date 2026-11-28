@@ -851,6 +851,22 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v103 */
 Object.assign(TRD,{
+"Repair all: {0} wood":["Tout réparer : {0} bois","Reparar todo: {0} madera","Alles reparieren: {0} Holz","Ripara tutto: {0} legno","Reparar tudo: {0} madeira"],
+"Repaired":["Réparé","Reparado","Repariert","Riparato","Reparado"],
+"Sawmill":["Scierie","Aserradero","Sägewerk","Segheria","Serração"],
+"Wood without a peasant":["Du bois sans paysan","Madera sin campesino","Holz ohne Bauer","Legno senza contadino","Madeira sem camponês"],
+"2 for each forester's hut within 16 tiles":["2 par cabane de forestier à 16 cases","2 por cada cabaña de guardabosques a 16 casillas","2 je Försterhütte im Umkreis von 16 Feldern","2 per ogni capanna del guardaboschi entro 16 caselle","2 por cada cabana de guarda-florestal a 16 casas"],
+"Lighthouse":["Phare","Faro","Leuchtturm","Faro","Farol"],
+"A great light: it lights the night far around":["Une grande lumière : elle éclaire la nuit loin à la ronde","Una gran luz: ilumina la noche a lo lejos","Ein großes Licht: Es erhellt die Nacht weit umher","Una grande luce: illumina la notte tutt'intorno","Uma grande luz: ilumina a noite ao longe"],
+"and burns the veil back":["et fait reculer le voile","y hace retroceder el velo","und drängt den Schleier zurück","e respinge il velo","e faz recuar o véu"],
+"Mage tower":["Tour de mage","Torre de mago","Magierturm","Torre del mago","Torre de mago"],
+"A slow bolt that fells the strongest":["Un éclair lent qui abat le plus fort","Un rayo lento que derriba al más fuerte","Ein langsamer Blitz, der den Stärksten fällt","Un fulmine lento che abbatte il più forte","Um raio lento que abate o mais forte"],
+"and scatters the crowd around it":["et disperse la foule autour","y dispersa a la multitud de alrededor","und die Menge darum zerstreut","e disperde la folla intorno","e dispersa a multidão em redor"],
+"Copy map code":["Copier le code de la carte","Copiar código del mapa","Kartencode kopieren","Copia codice mappa","Copiar código do mapa"],
+"Paste map code":["Coller un code de carte","Pegar código de mapa","Kartencode einfügen","Incolla codice mappa","Colar código de mapa"],
+"New map: then copy its code":["Nouvelle carte, puis copier son code","Mapa nuevo y luego copia su código","Neue Karte, dann Code kopieren","Nuova mappa, poi copia il codice","Novo mapa, depois copie o código"],
+"Map code copied":["Code de la carte copié","Código del mapa copiado","Kartencode kopiert","Codice mappa copiato","Código do mapa copiado"],
+"No map code in the clipboard":["Pas de code de carte dans le presse-papiers","No hay código de mapa en el portapapeles","Kein Kartencode in der Zwischenablage","Nessun codice mappa negli appunti","Nenhum código de mapa na área de transferência"],
 "Call the army home":["Rappeler l'armée","Llamar al ejército","Das Heer heimrufen","Richiamare l'esercito","Chamar o exército"],
 "King: call the army home":["Roi : rappeler l'armée","Rey: llamar al ejército","König: Das Heer heimrufen","Re: richiamare l'esercito","Rei: chamar o exército"],
 "The bell calls the army home":["La cloche rappelle l'armée","La campana llama al ejército a casa","Die Glocke ruft das Heer heim","La campana richiama l'esercito","O sino chama o exército para casa"],
