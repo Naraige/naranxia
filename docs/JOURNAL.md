@@ -4,6 +4,13 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · réponse du Roi à la planche: 1A 2A 3A 4A 5B 6D (non sorti)
+
+- Cheval bai, cerf roux, loup gris, mangonneau de bois: déjà en place (choix A).
+- Carte du monde: B, couleurs gardées sous le papier (`MAP_LOOK.v = 2`).
+- Tenue du Roi: D, l'ivoire. Compris comme la tenue portée par défaut: ivoire et royale ouvertes dès le début, dorée vague 10, obsidienne vague 20. À corriger s'il voulait autre chose.
+- Vérifié: `quality`, `ui`, `smoke`. Toutes les idées du lot sont fermées; restent les anciennes #34 à #47.
+
 ## 2026-11-28 · après la v103, lot 6 (non sorti): écurie, monture, cavaliers, animaux sauvages, catapulte de rempart, tenues du Roi, carte dessinée + planche
 
 - Bug de la v103 trouvé et corrigé: les animaux de ferme, bateaux de pêche, fanions des spécialistes, cubes du voile et traces étaient dessinés en NOIR (couleurs d'instance dimensionnées sur `count` = 0: `setColorAt` doit passer avant `count = 0`). Quatre fichiers.

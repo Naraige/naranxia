@@ -54,14 +54,16 @@ export const prestige = () => {
     return 0;
   }
 };
-/* the outfit of the King (#122): 0 royal, 1 gilded, 2 obsidian, 3 ivory; a choice of this machine, drawing only */
+/* the outfit of the King (#122): 0 royal, 1 gilded, 2 obsidian, 3 ivory; a choice of this machine, drawing only. Ivory is the one
+   the King wears until the player picks another (board answer 6D); royal and ivory are open from the start */
 export const KING_OUTFITS = ["Royal", "Gilded", "Obsidian", "Ivory"],
-  KING_OUTFIT_WAVE = [0, 10, 20, 30];
+  KING_OUTFIT_WAVE = [0, 10, 20, 0];
 export const kingOutfit = () => {
   try {
-    return Math.max(0, Math.min(3, +localStorage.getItem("dk_ko") || 0));
+    const v = localStorage.getItem("dk_ko");
+    return v == null ? 3 : Math.max(0, Math.min(3, +v || 0));
   } catch {
-    return 0;
+    return 3;
   }
 };
 export const setKingOutfit = (v) => {

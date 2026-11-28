@@ -127,7 +127,7 @@ The King chose "versions directes": code a batch, test it, release it as the nex
   Everything of a kingdom wears its colours: every roof (`palette()` of the kit), banners, the cloth of its men. Models read them through
   `thp()` / `thd()` / `drawTheme()` (`ui/kingdom-theme.js`), never `THEME` directly: in co-op the partner's things are drawn in his
   colours (`rendering/owner-theme.js`, sent with the "hello" message, visual only).
-  Looks still waiting for his answer keep their variant in one place each: `HORSE_LOOK` (models/horse.js), `WILD_LOOK` (rendering/wildlife.js),
+  Looks he chose on a board keep their variant in one place each: `HORSE_LOOK` (models/horse.js), `WILD_LOOK` (rendering/wildlife.js),
   `CATA_LOOK` (models/catapult.js), `MAP_LOOK` (ui/minimap.js).
   Visual choices go to the King as a review page (`tools/board.py`) published to https://claude.ai/artifact/HsTZDU2YgpyBYxceCBFiJr
   (same URL for every board), numbered rows of lettered variants; he answers with a code like "1A 2B".

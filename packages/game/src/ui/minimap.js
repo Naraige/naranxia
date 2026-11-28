@@ -381,8 +381,8 @@ function shp(k, X, Y, z) {
   } else c.fillRect(X - z / 2, Y - z / 2, z, z);
 }
 
-/* the look of the world map (#209): 0 as it was, 1 a sepia chart, 2 colours on paper; the King chooses on a board */
-export const MAP_LOOK = { v: 1 };
+/* the look of the world map (#209): 0 as it was, 1 a sepia chart, 2 colours on paper (the King's choice, board answer 5B) */
+export const MAP_LOOK = { v: 2 };
 const PAPER = { c: null, g: null, n: null };
 
 function dwBase(x, y, w, h, big) {
