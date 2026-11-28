@@ -2065,4 +2065,20 @@ export const NL = {
   "Foreman": "Voorman",
   "Scholar King": "Geleerde Koning",
   "Hearth of the realm": "Haard van het rijk",
+  "A kingdom to command: orders, new buildings, a dragon for everyone.":
+    "Een koninkrijk om te leiden: bevelen, nieuwe gebouwen, een draak voor iedereen.",
+  "The King gives orders: Follow me, Hold here, Call the army home, Plant the banner. He has a reticle, a compass, a third branch of talents, and mends walls with his blow.":
+    "De Koning geeft bevelen: Volg mij, Houd hier stand, Het leger thuisroepen, Plant de banier. Hij heeft een richtkruis, een kompas, een derde talententak, en herstelt muren met zijn slag.",
+  "Ten new buildings: fishing port, mill, tavern, mine, sawmill, statue of the King, lighthouse, mage tower, and two bridgehead squares where a tower becomes a fort. Towers take one upgrade.":
+    "Tien nieuwigheden om te bouwen: vissershaven, molen, taveerne, mijn, zagerij, standbeeld van de Koning, vuurtoren, magiërstoren, en twee bruggenhoofdpleinen waar een toren een fort wordt. Torens krijgen één upgrade.",
+  "The dragon dives (Q), carries a man (C), fights on the ground, and is hunted by winged things. In solo a dragon hatches at wave 10 and flies by itself.":
+    "De draak duikt (Q), draagt een man (C), vecht op de grond, en wordt opgejaagd door gevleugelde wezens. In solo komt bij golf 10 een draak uit die zelf vliegt.",
+  "A harder horde: fuller first waves, named chieftains, battering rams, swimmers, raids by day, and the Colossus at wave 50.":
+    "Een hardere horde: vollere eerste golven, hoofdmannen met een naam, stormrammen, zwemmers, overvallen bij dag, en de Kolos bij golf 50.",
+  "Seasons and weather count: double harvest in summer, none in winter; rain and fog shorten the reach; food rots without granaries; the treasury pays at every wave.":
+    "Seizoenen en weer tellen mee: dubbele oogst in de zomer, geen in de winter; regen en mist verkorten het bereik; voedsel rot zonder graanschuren; de schatkist keert uit bij elke golf.",
+  "The kingdom lives: villagers run errands, cheer and feast, children play, farm animals and fishing boats, torches at night, a veil that creeps in.":
+    "Het koninkrijk leeft: dorpelingen doen boodschappen, juichen en feesten, kinderen spelen, boerderijdieren en vissersboten, fakkels in de nacht, een sluier die oprukt.",
+  "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
+    "Ook: een ophaalbrug om de horde tegen te houden, alles herstellen, kaartcodes om een eiland te delen, een erfgenaam als de Koning valt, prestige na de Kolos, een golvengrafiek aan het eind.",
 };

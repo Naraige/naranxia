@@ -2052,4 +2052,20 @@ export const PL = {
   "Foreman": "Brygadzista",
   "Scholar King": "Król uczony",
   "Hearth of the realm": "Ognisko królestwa",
+  "A kingdom to command: orders, new buildings, a dragon for everyone.":
+    "Królestwo do dowodzenia: rozkazy, nowe budynki, smok dla każdego.",
+  "The King gives orders: Follow me, Hold here, Call the army home, Plant the banner. He has a reticle, a compass, a third branch of talents, and mends walls with his blow.":
+    "Król wydaje rozkazy: Za mną, Trzymać tutaj, Wezwij armię do domu, Zatknij sztandar. Ma celownik, kompas, trzecią gałąź talentów i naprawia mury swoim ciosem.",
+  "Ten new buildings: fishing port, mill, tavern, mine, sawmill, statue of the King, lighthouse, mage tower, and two bridgehead squares where a tower becomes a fort. Towers take one upgrade.":
+    "Dziesięć nowości do budowy: port rybacki, młyn, karczma, kopalnia, tartak, posąg Króla, latarnia, wieża maga oraz dwa place przy przyczółku, gdzie wieża staje się fortem. Wieże otrzymują jedno ulepszenie.",
+  "The dragon dives (Q), carries a man (C), fights on the ground, and is hunted by winged things. In solo a dragon hatches at wave 10 and flies by itself.":
+    "Smok pikuje (Q), niesie człowieka (C), walczy na ziemi i ścigają go skrzydlate stwory. W grze solo przy fali 10 wykluwa się smok i lata sam.",
+  "A harder horde: fuller first waves, named chieftains, battering rams, swimmers, raids by day, and the Colossus at wave 50.":
+    "Trudniejsza horda: pełniejsze pierwsze fale, wodzowie z imionami, tarany, pływacy, najazdy za dnia i Kolos przy fali 50.",
+  "Seasons and weather count: double harvest in summer, none in winter; rain and fog shorten the reach; food rots without granaries; the treasury pays at every wave.":
+    "Pory roku i pogoda mają znaczenie: podwójne zbiory latem, żadnych zimą; deszcz i mgła skracają zasięg; żywność gnije bez spichlerzy; skarbiec wypłaca przy każdej fali.",
+  "The kingdom lives: villagers run errands, cheer and feast, children play, farm animals and fishing boats, torches at night, a veil that creeps in.":
+    "Królestwo żyje: wieśniacy załatwiają sprawy, wiwatują i ucztują, dzieci się bawią, zwierzęta gospodarskie i łodzie rybackie, pochodnie nocą, zasłona, która się zbliża.",
+  "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
+    "Ponadto: most zwodzony, by zatrzymać hordę, napraw wszystko, kody map do dzielenia się wyspą, dziedzic, gdy Król polegnie, prestiż po Kolosie, wykres fal na końcu.",
 };

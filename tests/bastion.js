@@ -56,6 +56,7 @@ async () => {
   );
   O.missing = types.filter((t) => !B[t]).join(",");
   /* orchard: +2 food every 6 s */
+  RESP[0].f = 0; /* a big stock rots since #185: measured from nothing */
   const f0 = RESP[0].f;
   if (B.orchard) {
     for (let i = 0; i < 140; i++) update(0.05);
@@ -76,6 +77,8 @@ async () => {
     chk("sanctuaryHeal", kn.hp > h0);
   }
   /* sappers repair nearby buildings; an engineer repairs fast */
+  /* the peasants leave first: between two waves they mend every building a little (#180), which would pass for the sappers' work */
+  for (let i = units.length - 1; i >= 0; i--) if (units[i].type === "peasant") units.splice(i, 1);
   if (B.sappers && B.observatory) {
     const o = B.observatory;
     // Put the damaged structure inside the repair radius; distance must never

@@ -4,6 +4,15 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · v103 prête, PAS sortie: un royaume à commander
+
+- Le Roi: « fait toutes les suggestions comme dit et sors la v103 quand tout fait ». 80 idées traitées sur 104 (lots A à M ci-dessous et les onze idées d'avant). Tout n'est donc pas fait: la sortie attend son mot.
+- Prêt pour sortir: `announce/v103.md`, les notes dans `announce/v103-notes.md` (à copier dans `game/NOTES.md`, leurs traductions sont déjà dans les tables), puis `tools/release.sh v103`.
+- 24 restent ouvertes, pas faites, et pourquoi: il faut un modèle à lui faire choisir sur planche (#121 monture, #132 cavaliers, #165 arbalétriers, #166 mages, #167 boucliers lourds, #172 soigneur, #122 tenues, #209 carte dessinée, #179 catapulte de mur, #208 animaux sauvages, chiens de #143);
+  gros chantiers à part (#163 épée légendaire, #170 patrouilles, #197 courses d'anneaux, #201 écailles, #159 quatre gardes, #205 à #207 coop, #210, #213, #215 interface, #221 galerie, #153 traces, #149 ciel à moitié fait).
+- Avant de sortir: suite complète en local (52 tests), quatre corrigés: `traps` et `bastion` (les paysans qui réparent entre deux vagues masquaient la recherche Ère et les sapeurs: les tests retirent les paysans; le taux est passé à 0,5 %/s), `bastion` (nourriture mesurée depuis zéro, elle pourrit), `azerty_probe` (la touche Retour arrière du rappel n'existe pas pour la sonde: le rappel n'a plus de touche, seulement son bouton).
+- Rien de tout cela n'a été joué par un humain. Équilibre à surveiller: hivers, premières vagues, tour de mage, dragon solo.
+
 ## 2026-11-28 · après la v102: lot M (talents du bâtisseur, enfants), non sorti
 
 - #156 troisième branche de talents, le bâtisseur: Mason (son coup répare 100 au lieu de 40), Foreman (les paysans près de lui travaillent 40 % plus vite au lieu de 25), Scholar King (le trône accélère la recherche de 60 % au lieu de 33), Hearth of the realm (il se soigne deux fois plus vite chez lui). Le Roi n'a pas plus de niveaux: il choisit 8 talents parmi 12. Trois boutons au lieu de deux quand un point est libre.

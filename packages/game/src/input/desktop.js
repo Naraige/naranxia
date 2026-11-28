@@ -652,11 +652,6 @@ export function initializeDesktopInput() {
       kingSkill(a);
       return;
     }
-    if (a === "recall") {
-      e.preventDefault();
-      roleHooks.recall();
-      return;
-    }
     if (a === "follow" || a === "hold") {
       e.preventDefault();
       roleHooks.rally(a === "follow" ? 1 : 0);

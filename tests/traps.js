@@ -62,6 +62,8 @@ async () => {
   chk("spikePhaseIndependent", a[0] === b[0] && b[0] === c[0] && a[1] === b[1] && b[1] === c[1]);
   /* era regeneration: +1% every 2 s of sim time, same whatever happened before */
   RS2.done.era = true;
+  /* no peasant left: between two waves the peasants mend as well (#180) and would add to it */
+  for (let i = units.length - 1; i >= 0; i--) if (units[i].type === "peasant") units.splice(i, 1);
   const q = structs.find((x) => x.t === 0 && x.prog >= 1 && x.hp > 0 && x.max > 0);
   const era = (pre) => {
     q.hp = q.max * 0.5;

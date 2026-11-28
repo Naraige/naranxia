@@ -2048,4 +2048,20 @@ export const TR = {
   "Foreman": "Ustabaşı",
   "Scholar King": "Bilge Kral",
   "Hearth of the realm": "Diyarın ocağı",
+  "A kingdom to command: orders, new buildings, a dragon for everyone.":
+    "Yönetilecek bir krallık: emirler, yeni binalar, herkese bir ejderha.",
+  "The King gives orders: Follow me, Hold here, Call the army home, Plant the banner. He has a reticle, a compass, a third branch of talents, and mends walls with his blow.":
+    "Kral emir verir: Beni izleyin, Burada tutun, Orduyu eve çağır, Sancağı dik. Bir nişangâhı, pusulası, üçüncü bir yetenek dalı var ve darbesiyle surları onarır.",
+  "Ten new buildings: fishing port, mill, tavern, mine, sawmill, statue of the King, lighthouse, mage tower, and two bridgehead squares where a tower becomes a fort. Towers take one upgrade.":
+    "İnşa edilecek on yenilik: balıkçı limanı, değirmen, meyhane, maden, bıçkıhane, Kral heykeli, fener, büyücü kulesi ve bir kulenin kaleye dönüştüğü iki köprübaşı meydanı. Kuleler bir geliştirme alır.",
+  "The dragon dives (Q), carries a man (C), fights on the ground, and is hunted by winged things. In solo a dragon hatches at wave 10 and flies by itself.":
+    "Ejderha pike yapar (Q), bir adam taşır (C), yerde dövüşür ve kanatlı yaratıklarca avlanır. Tek kişilik oyunda 10. dalgada bir ejderha yumurtadan çıkar ve kendi uçar.",
+  "A harder horde: fuller first waves, named chieftains, battering rams, swimmers, raids by day, and the Colossus at wave 50.":
+    "Daha çetin bir sürü: daha kalabalık ilk dalgalar, adlı reisler, koçbaşları, yüzücüler, gündüz baskınları ve 50. dalgada Dev.",
+  "Seasons and weather count: double harvest in summer, none in winter; rain and fog shorten the reach; food rots without granaries; the treasury pays at every wave.":
+    "Mevsimler ve hava önemli: yazın çifte hasat, kışın hiç; yağmur ve sis menzili kısaltır; ambar olmadan yiyecek çürür; hazine her dalgada kazandırır.",
+  "The kingdom lives: villagers run errands, cheer and feast, children play, farm animals and fishing boats, torches at night, a veil that creeps in.":
+    "Krallık yaşıyor: köylüler işlerine koşar, tezahürat yapar ve şölen kurar, çocuklar oynar, çiftlik hayvanları ve balıkçı tekneleri, gece meşaleleri, yaklaşan bir örtü.",
+  "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
+    "Ayrıca: sürüyü tutmak için asma köprü, hepsini onar, bir adayı paylaşmak için harita kodları, Kral düşünce bir varis, Dev'den sonra prestij, sonda dalga grafiği.",
 };

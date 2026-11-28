@@ -616,14 +616,14 @@ export function update0(dt) {
       }
     }
   /* between two waves the peasants mend what was struck (#180): while no wave is on, every damaged finished building of a kingdom that
-     still has a peasant regains 1 % of its life a second. Nobody is seen walking to it */
+     still has a peasant regains half a percent of its life a second. Nobody is seen walking to it */
   if (!wavesState.waveOn) {
     const has = [false, false];
     for (const a of sessionState.units) if (a.t === 0 && a.type === "peasant" && a.hp > 0) has[a.pl | 0] = true;
     for (const s of sessionState.structs)
       if (s.t === 0 && s.prog >= 1 && s.hp > 0 && has[s.pl | 0]) {
         const mx = s.max || SH[s.type] || 0;
-        if (s.hp < mx) s.hp = Math.min(mx, s.hp + mx * 0.01 * dt);
+        if (s.hp < mx) s.hp = Math.min(mx, s.hp + mx * 0.005 * dt);
       }
   }
   /* food spoils (#185): what a kingdom holds over 400, plus 400 a granary, rots at 2 a second */
