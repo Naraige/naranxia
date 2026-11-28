@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: lot K (météo, tours liées), non sorti
+
+- #148 météo qui compte (`simWeather` dans `session.js`, même tirage que l'image): sous la pluie les garnisons d'archers portent 15 % moins loin, par brouillard les tours voient 5 cases de moins. Les archers à pied et la vue du joueur ne changent pas.
+- #181 tours liées: une tour qui n'a rien à portée se joint à la volée d'une tour du royaume à 14 cases qui vient de tirer, si la cible est à moins d'une portée un quart.
+- #193 fini: l'hiver la horde marche 15 % moins vite (en plus de sa vie x1,5).
+- Fermées sans code: #177 herse à la main (sans objet), #192 mémoire de la horde (couverte par l'ennemi malin #73/#83).
+- Tests: det ré-épinglé (répétable); passent features horde waves save smoke mpk.
+
 ## 2026-11-28 · après la v102: lot J (fin de partie et bannière), non sorti
 
 - #158 bannière plantée: bouton « Plant the banner » dans la barre du Roi: 30 s durant, les hommes de son royaume à 10 cases de l'endroit frappent 20 % plus fort; 75 s d'attente. Commande `kb`. À l'image: un anneau doré toutes les 1,5 s, pas de bannière posée.

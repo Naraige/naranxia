@@ -433,6 +433,7 @@ export function swUpdate(dt) {
 const blkOcc = (a, b, c, d) => !!occ.get(d * TW + c);
 
 function swStep() {
+  const COLD = simSeason() === 3;
   if (!SW.sk || !SW.sa) {
     SW.sk = new Uint8Array(SWMAX);
     SW.sa = new Int32Array(SWMAX);
@@ -761,6 +762,7 @@ function swStep() {
         sy = y - SWSLY;
       if (sx * sx + sy * sy < SWSLR2) sp *= SWSLF;
     }
+    if (COLD) sp *= 0.85; /* frozen in winter (#193): a little slower */
     let nx = x + vx * sp,
       ny = y + vy * sp;
     nx = nx < TS ? TS : nx > W - TS ? W - TS : nx;

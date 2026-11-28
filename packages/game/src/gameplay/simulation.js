@@ -31,7 +31,7 @@ import { chase, collide, moveTo, walk } from "./movement.js";
 import { CASTLES, HOMEC, killPl, LPL, playersState, setPl } from "./players.js";
 import { edgeDist, GRNG, RS, RS2, RT_TIME, rulesState, SH, T, TS, TW } from "./rules.js";
 import { selectionState } from "./selection.js";
-import { sessionState } from "./session.js";
+import { sessionState, simWeather } from "./session.js";
 import { bossFell, giftGold } from "../ai/wave-boss.js";
 import { kingKillXp } from "./king-skills.js";
 import { shelGo, shelState, shelTick } from "./shelter.js";
@@ -327,7 +327,10 @@ export function update0(dt) {
           u.x = sp.x;
           u.y = sp.y;
           u.gz = (s.bh || 0) + gtopOf(s);
-          const [b] = targetZ(u, u.type === "cannon" ? d.rng + 80 : d.rng * GRNG[s.type] + 20);
+          const [b] = targetZ(
+            u,
+            u.type === "cannon" ? d.rng + 80 : d.rng * GRNG[s.type] * (simWeather() === 1 ? 0.85 : 1) + 20,
+          );
           if (b && u.cd <= 0 && (b.type in T || u.type === "cannon")) hit(u, b);
           u.walk = 0;
         }
@@ -785,8 +788,24 @@ export function update0(dt) {
     if (s.type === "tower" && s.prog >= 1 && !s.weapon) {
       s.cd -= dt;
       if (s.cd > 0) continue;
-      const st = s.tier !== 0,
-        [b] = targetZ(s, towerReach(s));
+      const st = s.tier !== 0;
+      let [b] = targetZ(s, towerReach(s));
+      /* linked towers (#181): a tower with nothing in its own reach joins the volley of a tower of its kingdom within 14 tiles that
+         shot in the last two seconds, when that mark is no further than its reach and a quarter */
+      if (!b || b.t === 0)
+        for (const q of sessionState.structs)
+          if (
+            q !== s &&
+            q.type === "tower" &&
+            q.t === 0 &&
+            (q.pl | 0) === (s.pl | 0) &&
+            q.lt > sessionState.time - 2 &&
+            dist(q.x, q.y, s.x, s.y) < TS * 14 &&
+            dist(q.lx, q.ly, s.x, s.y) < towerReach(s) * 1.25
+          ) {
+            b = { x: q.lx, y: q.ly, t: 1, swarm: 1 };
+            break;
+          }
       if (!b || b.t === 0) {
         s.cd = 0.3;
         continue;
@@ -820,6 +839,9 @@ export function update0(dt) {
           f: s.up === 3 ? 1 : 0,
         });
       }
+      s.lx = b.x;
+      s.ly = b.y;
+      s.lt = sessionState.time;
       s.cd = s.up === 2 ? 1.1 : 1.7; /* the tower upgrades (#119): 1 reach (towerReach), 2 rate, 3 fire */
     }
   /* can the owner of s see this spot? (sight of their own buildings and units, same on every machine) */

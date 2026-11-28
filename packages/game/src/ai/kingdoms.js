@@ -25,7 +25,7 @@ import {
   WORK,
   AIK_N,
 } from "../gameplay/rules.js";
-import { sessionState } from "../gameplay/session.js";
+import { sessionState, simWeather } from "../gameplay/session.js";
 import { targetZ } from "../gameplay/swarm.js";
 import { puff } from "../rendering/effects.js";
 import { gtopOf } from "../rendering/models/fortifications.js";
@@ -168,7 +168,9 @@ export const towerReach = (s) =>
   s.sz * 0.375 * TS +
   towerHigh(s) +
   (towerFort(s) ? 8 * TS : 0) +
-  (s.up === 1 ? 8 * TS : 0);
+  (s.up === 1 ? 8 * TS : 0) -
+  /* fog (#148): it sees 5 tiles less far */
+  (simWeather() === 2 ? 5 * TS : 0);
 export const TR_CASTLE = 45;
 export const TR_TOWER = 15;
 export const aiR = (b) => 26 + b.lvl * 5;

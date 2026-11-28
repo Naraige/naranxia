@@ -66,3 +66,16 @@ export function initializeSessionPreferences() {
 /* the season of the simulation (#189): 0 spring, 1 summer, 2 autumn, 3 winter, four waves each. From the wave number alone: the seasonal
    event of the real calendar (a winter look) is drawing only and is not read here */
 export const simSeason = () => (((sessionState.waveN | 0) / 4) | 0) % 4;
+
+/* the weather of the simulation (#148): the same draw as the picture (rendering/weather.js wxKindFor), from the wave number alone:
+   0 clear, 1 rain, 2 fog, 3 snow */
+export function simWeather() {
+  const w = sessionState.waveN | 0;
+  if (w < 1) return 0;
+  const s = ((w / 4) | 0) % 4,
+    h = ((w * 2654435761 + s * 40503) >>> 0) % 100;
+  if (s === 0) return h < 38 ? 1 : h < 48 ? 2 : 0;
+  if (s === 1) return h < 12 ? 2 : h < 22 ? 1 : 0;
+  if (s === 2) return h < 30 ? 2 : h < 60 ? 1 : 0;
+  return h < 55 ? 3 : h < 65 ? 2 : 0;
+}
