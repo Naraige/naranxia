@@ -65,6 +65,7 @@ export const NAMES = {
     beacon: "Watch beacon",
     orchard: "Orchard",
     port: "Fishing port",
+    stable: "Stable",
     magetower: "Mage tower",
     lighthouse: "Lighthouse",
     sawmill: "Sawmill",
@@ -136,6 +137,7 @@ export const BCATS = {
       [
         "house",
         "barracks",
+        "stable",
         "guild",
         "academy",
         "observatory",

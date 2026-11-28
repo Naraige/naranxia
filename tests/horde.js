@@ -266,6 +266,66 @@ async () => {
     chk("another order ends it", !s.pat);
     s.sel = false;
   }
+  /* the stable (#121, #132): the King rides out of combat, a knight is made a rider */
+  {
+    for (let i = units.length - 1; i >= 0; i--) if (units[i].t === 1) units.splice(i, 1);
+    const K = units.find((u) => u.type === "king" && u.t === 0);
+    K.hp = T.king.hp;
+    K.cd = 0;
+    for (let n = 0; n < 200; n++) update(1 / 30);
+    const kn = mkU(0, "knight", CS.x + TS * 8, CS.y + TS * 34);
+    units.push(kn);
+    const g0 = RESP[0].g;
+    mpExec({ k: "sv", v: 5, u: [kn.uid] }, true);
+    chk("no stable: the King walks and nobody is made a rider", !K.hs && !kn.vr && RESP[0].g === g0);
+    const f = freeSite("stable", CS.tx - 20, CS.ty + 34, 80);
+    build("stable", f[0], f[1]);
+    structs.filter((s) => s.type === "stable").pop().prog = 1;
+    RESP[0].g = Math.max(RESP[0].g, 500);
+    const g1 = RESP[0].g;
+    for (let n = 0; n < 40; n++) update(1 / 30);
+    mpExec({ k: "sv", v: 5, u: [kn.uid] }, true);
+    chk("with a stable the King rides out of combat", K.hs === 1);
+    chk("a knight is made a rider for 60 gold", kn.vr === 5 && kn.hs === 1 && RESP[0].g <= g1 - 60);
+    K.hp -= 30;
+    update(1 / 30);
+    chk("a wound puts the King back on foot", K.hs === 0);
+  }
+  /* wild animals (#208): a deer runs from a peasant, a knight beside it brings it down for 20 food; a wolf dies under the swords */
+  {
+    const px = CS.x + TS * 30,
+      py = CS.y + TS * 40,
+      pe = mkU(0, "peasant", px, py);
+    units.push(pe);
+    for (const u of units)
+      if (u.t === 0 && u.type !== "peasant" && Math.hypot(u.x - px, u.y - py) < TS * 20) {
+        u.x = CS.x;
+        u.y = CS.y + TS * 14;
+        u.o = null;
+        u.pat = null;
+      }
+    WLD = [[0, px + TS * 3, py, 1, px + TS * 3, py, 0]];
+    for (let n = 0; n < 60; n++) update(1 / 30);
+    const fled = WLD.length >= 1 && WLD[0][0] === 0 && WLD[0][6] === 1;
+    const kn = mkU(0, "knight", WLD.length ? WLD[0][1] + TS : px, WLD.length ? WLD[0][2] : py);
+    units.push(kn);
+    const f0 = RESP[0].f || 0;
+    for (let n = 0; n < 40; n++) update(1 / 30);
+    chk(
+      "a deer runs from a peasant, a knight brings it down for 20 food (" +
+        fled +
+        " " +
+        WLD.length +
+        " " +
+        ((RESP[0].f || 0) - f0) +
+        ")",
+      fled && WLD.length === 0 && (RESP[0].f || 0) >= f0 + 20,
+    );
+    const wf = [1, kn.x + TS, kn.y, 40, kn.x + TS, kn.y, 0];
+    WLD = [wf];
+    for (let n = 0; n < 40; n++) update(1 / 30);
+    chk("a wolf beside a knight is wounded or dead (" + wf[3] + ")", !WLD.includes(wf) || wf[3] < 40);
+  }
   Math.random = RR;
   return JSON.stringify({ ok: true });
 };

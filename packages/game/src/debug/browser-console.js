@@ -1,3 +1,8 @@
+import { MAP_LOOK } from "../ui/minimap.js";
+import { CATA_LOOK } from "../rendering/models/catapult.js";
+import { HORSE_LOOK } from "../rendering/models/horse.js";
+import { WILD_LOOK } from "../rendering/wildlife.js";
+import { riderPreview } from "../rendering/unit-animation.js";
 import { GALLERY, galleryState } from "../rendering/title-scene.js";
 import { mpResume } from "../multiplayer/resync.js";
 import { PKL } from "../rendering/live-site-preview.js";
@@ -462,6 +467,17 @@ export function installBrowserConsole() {
     mpExec: { get: () => mpExec, set: setMpExecHandler },
     mpHash: { get: () => mpHash },
     galleryState: { get: () => galleryState },
+    MAP_LOOK: { get: () => MAP_LOOK },
+    CATA_LOOK: { get: () => CATA_LOOK },
+    HORSE_LOOK: { get: () => HORSE_LOOK },
+    WILD_LOOK: { get: () => WILD_LOOK },
+    WLD: {
+      get: () => sessionState.WLD,
+      set: (value) => {
+        sessionState.WLD = value;
+      },
+    },
+    riderPreview: { get: () => riderPreview },
     GALLERY: { get: () => GALLERY },
     mpResume: { get: () => mpResume },
     mpMsg: { get: () => mpMsg, set: setMpMsgHandler },

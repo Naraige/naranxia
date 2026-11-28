@@ -815,6 +815,27 @@ export function sawmill(t) {
   return vb.model();
 }
 
+/* the stable (#121, #132): a long shed open to the south, three stalls under a lean roof in the colours of the kingdom, hay and a
+   trough in the yard, a fenced paddock beside it */
+export function stable(t) {
+  const P = palette(t, "red"),
+    vb = model(12, 10, 12),
+    shed = rect(1, 1, 8, 5);
+  plinth(vb, P, shed);
+  vb.box(1, 1, 1, 8, 4, 1, P.plank).box(1, 1, 1, 1, 4, 5, P.plank).box(8, 1, 1, 8, 4, 5, P.plank);
+  for (const x of [1, 3, 6, 8]) vb.box(x, 1, 5, x, 4, 5, P.post);
+  for (const x of [3, 6]) vb.box(x, 1, 2, x, 2, 4, P.plank);
+  gabled(vb, P, rect(0, 0, 9, 6), 5, { alongX: true });
+  vb.set(2, 1, 2, "hay_block").set(7, 1, 2, "hay_block").set(4, 1, 2, "hay_block");
+  /* the yard: trough, hay, and the paddock */
+  vb.box(2, 0, 8, 4, 0, 8, "water_low").set(1, 0, 8, P.post).set(5, 0, 8, P.post);
+  vb.set(7, 0, 8, "hay_block").set(7, 1, 8, "hay_block").set(8, 0, 8, "hay_block");
+  for (let z = 7; z <= 11; z++)
+    vb.set(10, 0, z, `${P.wood || "spruce"}_fence`).set(11, 0, 11, `${P.wood || "spruce"}_fence`);
+  for (let x = 1; x <= 9; x++) vb.set(x, 0, 11, `${P.wood || "spruce"}_fence`);
+  return vb.model();
+}
+
 /* the lighthouse (#178): a tall round tower, a lantern room at its top */
 export function lighthouse(t) {
   const P = palette(t, "blue"),

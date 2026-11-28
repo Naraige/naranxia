@@ -121,6 +121,7 @@ export function reset() {
   wavesState.nightCk = 0;
   wavesState.waveST = -1e9;
   lightingState.LITL = [];
+  sessionState.WLD = [];
   lightingState.darkT = 0;
   Object.assign(PRICE, PBASE);
   FAT.w = FAT.s = FAT.f = 0;

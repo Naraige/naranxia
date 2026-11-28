@@ -30,8 +30,9 @@ function init() {
     CAP,
   );
   mesh.frustumCulled = false;
-  mesh.count = 0;
+  /* the colours are sized from `count` when first set: before it goes to zero */
   mesh.setColorAt(0, col.set(0xffffff));
+  mesh.count = 0;
   mesh.renderOrder = 1;
   scene.add(mesh);
 }

@@ -1,4 +1,5 @@
 import { ownerTheme } from "./owner-theme.js";
+import { withTheme } from "../ui/kingdom-theme.js";
 import { rmotion } from "../core/prefs.js";
 import { snd } from "../audio/sound.js";
 import { HEAL_R } from "../gameplay/construction.js";
@@ -8,6 +9,7 @@ import { puff } from "./effects.js";
 import { bxc, newG, toGeo } from "./geometry.js";
 import { shdPose } from "./models/heraldry.js";
 import { GEO } from "./models/structures.js";
+import { HORSE, horseGeo } from "./models/horse.js";
 import { zKeyOf } from "./models/swarm.js";
 import { pxCannon } from "./models/unit-accessories.js";
 import { gearSig } from "./models/gear-style.js";
@@ -59,6 +61,46 @@ export function cannonG() {
 /* visual only: gold sleeve stripes (0..3) from the promotion rank, soldiers of the player team */
 const rkOf = (u) =>
   u.t === 0 && (u.type === "knight" || u.type === "archer") ? Math.min(3, ((u.xp || 0) / 4) | 0) : 0;
+/* the men are 23 voxels tall, not the 32 of the model the horse is drawn on: it is brought to their size */
+const HS = 0.72;
+function addHorse(g, th, look) {
+  const H = withTheme(th, () => horseGeo(look)),
+    mat = g.userData.mat,
+    hb = new THREE.Mesh(H.body, mat),
+    legs = [];
+  hb.castShadow = SHADOWS;
+  hb.scale.setScalar(HS);
+  g.add(hb);
+  for (const z of HORSE.lz)
+    for (const x of HORSE.legs) {
+      const l = new THREE.Mesh(H.leg, mat);
+      l.castShadow = SHADOWS;
+      l.scale.setScalar(HS);
+      l.position.set(x * 0.05 * HS, HORSE.hip * 0.05 * HS, z * 0.05 * HS);
+      g.add(l);
+      legs.push(l);
+    }
+  g.userData.horse = legs;
+}
+function seat(d) {
+  const up = HORSE.back * 0.05 * HS - d.mdl.hip + 0.03;
+  d.body.position.y += up;
+  for (const [l, s] of [
+    [d.lL, -1],
+    [d.lR, 1],
+  ]) {
+    l.position.set(s * (5 * HS + 0.4) * 0.05, d.mdl.hip + up, 0);
+    l.rotation.set(-0.45, 0, 0);
+  }
+}
+/* a man of the player's kingdom on a horse of the given look, standing still: for the gallery and the review boards */
+export function riderPreview(type, look) {
+  const g = buildUnitGroup(type, 0);
+  addHorse(g, null, look);
+  seat(g.userData);
+  return g;
+}
+
 export function mkUnit(u) {
   const g = buildUnitGroup(
       u.type === "cannon" ? "gunner" : u.type,
@@ -164,6 +206,9 @@ export function mkUnit(u) {
     g.add(fill);
     g.userData.aura = au;
   }
+  /* mounted (#121 the King out of combat, #132 riders): the horse is part of the group, its body and four legs; the rider is lifted
+     onto its back by animUnit */
+  if (u.hs) addHorse(g, u.t === 0 ? ownerTheme(u) : null);
   u.sv = u.sv || 0.95 + Math.random() * 0.1;
   const v = 0.93 + Math.random() * 0.12;
   mat.color.setRGB(v, v, v);
@@ -187,6 +232,7 @@ export function mkUnit(u) {
   u.mt = u.t;
   u.mal = u.t === 0 ? alv() : 0;
   u.mrk = rkOf(u);
+  u.mhs = u.hs | 0;
   u.dy = gh(u.x / TS, u.y / TS);
   u.ap = Math.random() * 6;
   u.fa = u.face || 0;
@@ -211,7 +257,11 @@ const CHOPC = { t: "#9d7a50", w: "#8b5a2b", s: "#cfd6e2", g: "#ffd23c", f: "#8a6
 
 export function animUnit(u, dt, anyDmg, frame) {
   let g = u.m;
-  if (g && !u.ttl && (u.mt !== u.t || (u.t === 0 && u.mal !== alv()) || u.mrk !== rkOf(u))) {
+  if (
+    g &&
+    !u.ttl &&
+    (u.mt !== u.t || (u.t === 0 && u.mal !== alv()) || u.mrk !== rkOf(u) || (u.mhs | 0) !== (u.hs | 0))
+  ) {
     scene.remove(g);
     if (g.userData.mat) g.userData.mat.dispose();
     unitG.delete(u);
@@ -588,6 +638,12 @@ export function animUnit(u, dt, anyDmg, frame) {
         g: -0.1,
       });
     e2.head.rotation.y = Math.sin(T * 0.5) * 0.3;
+  }
+  /* in the saddle: the rider sits ten voxels up, his legs astride and forward; the horse walks on two diagonals */
+  if (d.horse) {
+    const gait = wl ? Math.sin(u.ap * 1.3) * 0.55 : 0;
+    seat(d);
+    d.horse.forEach((l, i) => (l.rotation.x = i === 0 || i === 3 ? gait : -gait));
   }
 }
 

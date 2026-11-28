@@ -1,4 +1,4 @@
-import { prestige } from "../core/prefs.js";
+import { KING_OUTFIT_WAVE, KING_OUTFITS, kingOutfit, prestige, setKingOutfit } from "../core/prefs.js";
 import { seasonalEvent } from "../core/seasonal-events.js";
 import { AC, snd, sndOn, toggleSound } from "../audio/sound.js";
 import { inputState } from "../input/state.js";
@@ -12,7 +12,7 @@ import { MP } from "../multiplayer/session.js";
 import { bannerTile, gemSwatch, saveTheme } from "../rendering/kingdom-banner.js";
 import { bannerIcon } from "../rendering/banner-icon.js";
 import { retheme } from "../rendering/structures.js";
-import { GALLERY, galleryState, TFADE } from "../rendering/title-scene.js";
+import { GALLERY, galleryState, TFADE, titleSceneState } from "../rendering/title-scene.js";
 import { NAMES } from "./build-catalog.js";
 import { SEAS, SEASC } from "../rendering/weather.js";
 import { uiBtn } from "./build-menu.js";
@@ -287,7 +287,7 @@ function drawTitleScreen(UW, UH) {
     /* the gallery (#221): the model turns in the title scene (rendering/title-scene.js); here its name and three buttons */
     const n = GALLERY.length,
       [kind, type] = GALLERY[galleryState.i],
-      nm = L(kind === "z" ? GALZ[type] : type === "castle" ? "Castle" : NAMES[type] || type),
+      nm = kind === "x" ? type : L(kind === "z" ? GALZ[type] : type === "castle" ? "Castle" : NAMES[type] || type),
       go = (d) => () => {
         galleryState.dir = d;
         galleryState.i = (galleryState.i + d + n) % n;
@@ -991,6 +991,33 @@ function drawProfile(UW, UH, fh, back) {
     while (sc > 0.6 && tw(s, sc) > b.w) sc -= 0.03;
     TC(s, cx, y + 2, "#c4a37a", sc);
     y += 18;
+  }
+  /* the outfit of the King (#122): one button that goes through those the best wave has opened */
+  if (!profNew && !small) {
+    const best = (topRuns()[0] || { w: 0 }).w | 0,
+      cur = kingOutfit(),
+      nx = [1, 2, 3, 0].map((d) => (cur + d) % 4).find((v) => best >= KING_OUTFIT_WAVE[v]),
+      lock = KING_OUTFIT_WAVE.find((w) => w > best);
+    bevelBtn(
+      b.x,
+      y + 2,
+      b.w,
+      20,
+      L("King's outfit") +
+        ": " +
+        L(KING_OUTFITS[cur]) +
+        (lock ? "   (" + L("next at wave {0}").replace("{0}", lock) + ")" : ""),
+      "dark",
+      () => {
+        if (nx !== cur) {
+          setKingOutfit(nx);
+          titleSceneState.titleDirty = true;
+          snd("click");
+        }
+      },
+      { sc: 0.85, raw: true },
+    );
+    y += 26;
   }
   const bh = small ? 22 : 26;
   bevelBtn(b.x, Math.min(b.y + b.h - bh - 2, y + 4), b.w, bh, profNew ? "Found the kingdom" : "Done", "go", back, {

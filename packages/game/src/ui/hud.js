@@ -1190,6 +1190,7 @@ export function drawBars() {
             beacon: 3.6,
             orchard: 2.6,
             port: 2.6,
+            stable: 2.6,
             magetower: 2.6,
             lighthouse: 2.6,
             sawmill: 2.6,

@@ -554,6 +554,7 @@ export let build = function build(type, tx, ty) {
     type === "beacon" ||
     type === "orchard" ||
     type === "port" ||
+    type === "stable" ||
     type === "magetower" ||
     type === "lighthouse" ||
     type === "sawmill" ||

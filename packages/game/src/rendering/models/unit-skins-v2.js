@@ -1,5 +1,5 @@
 import { pxArms, pxBox, pxRot, pxScene, shadeHex } from "./pixel-geometry.js";
-import { pxEngineer, pxEnvoy, pxKing, pxScout } from "./royal-skins.js";
+import { kingOutfitMap, pxEngineer, pxEnvoy, pxKing, pxScout } from "./royal-skins.js";
 import { pxHead2, pxMap, pxPaint, pxRankK, pxSkin, pxSkinArms } from "./soldier-skins.js";
 import { pxSpriteF } from "./weapons.js";
 import { zombiesState } from "./zombies.js";
@@ -1269,7 +1269,7 @@ export function px2Guard(P) {
 
 /* ---------------- KING: the current royal skin (crown, great helm, ermine), shaded in tones, plus a gilded fauld and the lame under each pauldron ---------------- */
 export function px2King(P, AL) {
-  const m = mp({ R: "#a62832", X: "#6c111b" }, thp());
+  const m = mp({ R: "#a62832", X: "#6c111b", ...kingOutfitMap() }, thp());
   pxKing(P, AL);
   pxScene(() => fauld(P, m, m.G, m.U, m.T, m.R, m.X, m.g));
   pxArms(P, (T) =>

@@ -8,6 +8,7 @@ import { icons3D } from "./model-icons.js";
 import { bannerArt } from "./banner-art.js";
 import { bannerGeo } from "./models/banner.js";
 import { footing, FORT_H, wallLamp } from "./models/builds/walls.js";
+import { catapultGeo } from "./models/catapult.js";
 import { gtopOf } from "./models/fortifications.js";
 import {
   ballBolt,
@@ -256,6 +257,20 @@ export function buildStructMesh0(s) {
   /* the engine of a tower stands in the middle of its fighting top, sized to it (the models are two tiles wide) */
   const big = s.sz > FCELL,
     tc = s.sz / 2;
+  if (s.type === "wall" && s.cat) {
+    /* the wall catapult (#179) on the walk of the piece: it turns and recoils as the head of a ballista does (frame.js) */
+    const c = new THREE.Mesh(
+        withTheme(s.t === 0 ? ownerTheme(s) : null, () => catapultGeo()),
+        matV,
+      ),
+      cp = new THREE.Group();
+    cp.position.set(FCELL / 2, FORT_H.wall, FCELL / 2);
+    c.castShadow = SHADOWS;
+    cp.add(c);
+    g.add(cp);
+    s.head = c;
+    c.rotation.y = s.aim || 0;
+  }
   if (s.type === "tower" && s.weapon === "ballista") {
     /* the head turns and recoils about its own origin (frame.js): it hangs in a group that puts that origin on the middle of the top */
     const h = new THREE.Mesh(GEO.bh || (GEO.bh = ballHead()), matV),

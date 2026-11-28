@@ -840,6 +840,8 @@ function* mcIconsSteps() {
   yield;
   IC2.port = B(st("port", 0, 0));
   yield;
+  IC2.stable = B(st("stable", 0, 0));
+  yield;
   IC2.magetower = B(st("magetower", 0, 0));
   yield;
   IC2.lighthouse = B(st("lighthouse", 0, 0));

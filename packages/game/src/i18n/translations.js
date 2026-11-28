@@ -851,6 +851,16 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v104 */
 Object.assign(TRD,{
+"King's outfit":["Tenue du Roi","Atuendo del Rey","Gewand des Königs","Tenuta del Re","Traje do Rei"],
+"Gilded":["Dorée","Dorado","Vergoldet","Dorata","Dourado"],
+"next at wave {0}":["la suivante à la vague {0}","el siguiente en la oleada {0}","das nächste bei Welle {0}","la prossima all'ondata {0}","o próximo na vaga {0}"],
+"Wall catapult":["Catapulte de rempart","Catapulta de muralla","Mauerkatapult","Catapulta da muro","Catapulta de muralha"],
+"Wall catapult: 60 wood, 40 stone":["Catapulte de rempart : 60 bois, 40 pierre","Catapulta de muralla: 60 de madera, 40 de piedra","Mauerkatapult: 60 Holz, 40 Stein","Catapulta da muro: 60 legno, 40 pietra","Catapulta de muralha: 60 madeira, 40 pedra"],
+"Stable":["Écurie","Establo","Stall","Scuderia","Estábulo"],
+"The King rides out of combat: twice as fast":["Le Roi monte à cheval hors combat : deux fois plus rapide","El Rey cabalga fuera de combate: el doble de rápido","Der König reitet außerhalb des Kampfes: doppelt so schnell","Il Re cavalca fuori dal combattimento: due volte più veloce","O Rei cavalga fora de combate: duas vezes mais rápido"],
+"Knights can be made riders here: fast, deadly to scouts":["Les chevaliers peuvent devenir cavaliers : rapides, mortels pour les éclaireurs","Los caballeros pueden hacerse jinetes: rápidos, letales para los exploradores","Ritter können hier Reiter werden: schnell, tödlich für Späher","I cavalieri possono diventare cavallerizzi: veloci, letali per gli esploratori","Os cavaleiros podem tornar-se ginetes: rápidos, mortais para os batedores"],
+"Rider":["Cavalier","Jinete","Reiter","Cavallerizzo","Ginete"],
+"Make specialists: 30 to 60 gold each":["Former des spécialistes : 30 à 60 or chacun","Formar especialistas: de 30 a 60 de oro cada uno","Spezialisten ausbilden: je 30 bis 60 Gold","Forma specialisti: da 30 a 60 oro ciascuno","Formar especialistas: 30 a 60 de ouro cada"],
 "Next":["Suivant","Siguiente","Weiter","Successivo","Seguinte"],
 "Castle":["Château","Castillo","Burg","Castello","Castelo"],
 "Gallery":["Galerie","Galería","Galerie","Galleria","Galeria"],
@@ -891,7 +901,6 @@ Object.assign(TRD,{
 "Scales":["Écailles","Escamas","Schuppen","Scaglie","Escamas"],
 "Obsidian":["Obsidienne","Obsidiana","Obsidian","Ossidiana","Obsidiana"],
 "Dawn":["Aube","Alba","Morgenröte","Alba","Aurora"],
-"Make specialists: 30 to 40 gold each":["Former des spécialistes : 30 à 40 or chacun","Formar especialistas: de 30 a 40 de oro cada uno","Spezialisten ausbilden: je 30 bis 40 Gold","Forma specialisti: da 30 a 40 oro ciascuno","Formar especialistas: 30 a 40 de ouro cada"],
 "Crossbowman":["Arbalétrier","Ballestero","Armbrustschütze","Balestriere","Besteiro"],
 "Heavy shield":["Bouclier lourd","Escudo pesado","Schwerer Schild","Scudo pesante","Escudo pesado"],
 "Mage of light":["Mage de lumière","Mago de luz","Lichtmagier","Mago della luce","Mago da luz"],

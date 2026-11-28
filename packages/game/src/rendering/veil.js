@@ -52,8 +52,9 @@ function init() {
   );
   mesh.frustumCulled = false;
   mesh.renderOrder = 6;
-  mesh.count = 0;
+  /* the colours are sized from `count` when first set: before it goes to zero */
   mesh.setColorAt(0, col.set(0xffffff));
+  mesh.count = 0;
   scene.add(mesh);
 }
 const hash = (x, z) => {

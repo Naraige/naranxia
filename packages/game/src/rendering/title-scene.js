@@ -211,7 +211,8 @@ function galleryBuild() {
             sid: 1,
           };
         galM = new THREE.Mesh(galleryState.geo(s, 0), matV);
-      } else galM = buildUnitGroup(type, kind === "z" ? 1 : 0);
+      } else if (kind === "x") galM = GALLERY[galleryState.i][2]();
+      else galM = buildUnitGroup(type, kind === "z" ? 1 : 0);
       galM.position.set(0, GALY, 0);
       TS3.add(galM);
       galM.updateMatrixWorld(true);
@@ -237,7 +238,7 @@ function galleryFrame(dt) {
   }
   if (galI !== galleryState.i || !galM) galleryBuild();
   if (!galM) return false;
-  galleryState.yaw += dt * 0.5;
+  if (!galleryState.hold) galleryState.yaw += dt * 0.5;
   const c = galBox.getCenter(new THREE.Vector3()),
     sz = galBox.getSize(new THREE.Vector3()),
     hr = Math.hypot(sz.x, sz.z) / 2,

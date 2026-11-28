@@ -103,6 +103,11 @@ const TIPS = {
   sawmill: ["Sawmill", "Wood without a peasant", "2 for each forester's hut within 16 tiles"],
   lighthouse: ["Lighthouse", "A great light: it lights the night far around", "and burns the veil back"],
   magetower: ["Mage tower", "A slow bolt that fells the strongest", "and scatters the crowd around it"],
+  stable: [
+    "Stable",
+    "The King rides out of combat: twice as fast",
+    "Knights can be made riders here: fast, deadly to scouts",
+  ],
   port: ["Fishing port", "Food from the sea, without a peasant", "Must stand by the water"],
   forge: ["Royal forge", "2x2 smithy: all your troops", "deal 8% more damage"],
   embassy: ["Embassy", "2x2 hall for rebel envoys: tribute", "and caravans bring 50% more"],

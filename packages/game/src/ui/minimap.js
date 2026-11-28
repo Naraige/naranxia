@@ -381,6 +381,10 @@ function shp(k, X, Y, z) {
   } else c.fillRect(X - z / 2, Y - z / 2, z, z);
 }
 
+/* the look of the world map (#209): 0 as it was, 1 a sepia chart, 2 colours on paper; the King chooses on a board */
+export const MAP_LOOK = { v: 1 };
+const PAPER = { c: null, g: null, n: null };
+
 function dwBase(x, y, w, h, big) {
   const V = big ? MMALL : mmView,
     sx = w / V.w,
@@ -393,7 +397,76 @@ function dwBase(x, y, w, h, big) {
   g.rect(x, y, w, h);
   g.clip();
   g.imageSmoothingEnabled = false;
-  if (big) {
+  if (big && MAP_LOOK.v) {
+    /* the world map as a hand-drawn chart (#209): the land in ink tones on paper, the unknown left blank, a grain, an inked border and
+       a compass rose. 1 sepia, 2 colours kept under the paper. Where the canvas has no filters the colours stay as they are */
+    const paper = MAP_LOOK.v === 1 ? "#e6cf9c" : "#efe0b8",
+      ink = "#3b2a17";
+    g.imageSmoothingEnabled = true;
+    try {
+      g.filter =
+        MAP_LOOK.v === 1 ? "sepia(0.9) saturate(0.7) contrast(1.1) brightness(1.08)" : "saturate(0.8) contrast(1.05)";
+    } catch {
+      /* no filters on this canvas */
+    }
+    g.drawImage(mc, x, y, w, h);
+    try {
+      g.filter = "none";
+    } catch {
+      /* no filters on this canvas */
+    }
+    if (!PAPER.c || PAPER.c.width !== FOWC.width) {
+      PAPER.c = cvs(FOWC.width, FOWC.height);
+      PAPER.g = PAPER.c.getContext("2d");
+      PAPER.n = cvs(256, 256);
+      const ng = PAPER.n.getContext("2d");
+      for (let i = 0; i < 2600; i++) {
+        const a = (i * 2654435761) >>> 0;
+        ng.fillStyle = "rgba(70,45,20," + (0.03 + ((a >>> 8) % 7) * 0.012).toFixed(3) + ")";
+        ng.fillRect(a % 256, (a >>> 9) % 256, 1 + ((a >>> 20) % 3), 1 + ((a >>> 23) % 2));
+      }
+    }
+    PAPER.g.globalCompositeOperation = "source-over";
+    PAPER.g.clearRect(0, 0, PAPER.c.width, PAPER.c.height);
+    PAPER.g.drawImage(FOWC, 0, 0);
+    PAPER.g.globalCompositeOperation = "source-in";
+    PAPER.g.fillStyle = paper;
+    PAPER.g.fillRect(0, 0, PAPER.c.width, PAPER.c.height);
+    g.globalCompositeOperation = "multiply";
+    g.fillStyle = paper;
+    g.fillRect(x, y, w, h);
+    g.globalCompositeOperation = "source-over";
+    g.drawImage(PAPER.c, x, y, w, h);
+    g.fillStyle = g.createPattern(PAPER.n, "repeat");
+    g.fillRect(x, y, w, h);
+    g.strokeStyle = ink;
+    g.lineWidth = 1.6;
+    g.strokeRect(x + 3, y + 3, w - 6, h - 6);
+    g.lineWidth = 0.6;
+    g.strokeRect(x + 6, y + 6, w - 12, h - 12);
+    /* the compass rose, bottom left */
+    const cx = x + 26,
+      cy = y + h - 26;
+    g.fillStyle = ink;
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4,
+        r = k % 2 ? 7 : 14,
+        s = Math.sin(a),
+        c = Math.cos(a);
+      g.beginPath();
+      g.moveTo(cx + s * r, cy - c * r);
+      g.lineTo(cx + c * 2.2, cy + s * 2.2);
+      g.lineTo(cx - c * 2.2, cy - s * 2.2);
+      g.closePath();
+      g.globalAlpha = k % 2 ? 0.55 : 0.9;
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    g.beginPath();
+    g.arc(cx, cy, 16.5, 0, 6.2832);
+    g.lineWidth = 0.7;
+    g.stroke();
+  } else if (big) {
     g.drawImage(mc, x, y, w, h);
     g.drawImage(FOWC, x, y, w, h);
   } else {

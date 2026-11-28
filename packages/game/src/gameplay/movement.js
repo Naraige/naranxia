@@ -34,6 +34,7 @@ export function moveTo(u, x, y, dt) {
         (u.t === 1 ? SLOWK : 1) *
         k *
         (u.spdK || 1) *
+        (u.hs ? (u.type === "king" ? 2 : 1.9) : 1) *
         (u.spj || 1) *
         (u.rsl > sessionState.time ? 0.35 : 1) *
         (u.t === 1 && drawUp() && islandBridge(tx, ty) === 1 ? 0.03 : 1) *

@@ -2065,7 +2065,6 @@ export const TR = {
   "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
     "Ayrıca: sürüyü tutmak için asma köprü, hepsini onar, bir adayı paylaşmak için harita kodları, Kral düşünce bir varis, Dev'den sonra prestij, sonda dalga grafiği.",
   "Your partner marks a place": "Ortağın bir yeri işaretliyor",
-  "Make specialists: 30 to 40 gold each": "Uzman yetiştir: her biri 30 ila 40 altın",
   "Crossbowman": "Arbaletçi",
   "Heavy shield": "Ağır kalkan",
   "Mage of light": "Işık büyücüsü",
@@ -2115,4 +2114,15 @@ export const TR = {
   "Previous": "Önceki",
   "Next": "Sonraki",
   "Castle": "Kale",
+  "Stable": "Ahır",
+  "The King rides out of combat: twice as fast": "Kral savaş dışında ata biner: iki kat hızlı",
+  "Knights can be made riders here: fast, deadly to scouts":
+    "Şövalyeler burada süvari olabilir: hızlı, gözcüler için ölümcül",
+  "Rider": "Süvari",
+  "Make specialists: 30 to 60 gold each": "Uzman yetiştir: her biri 30 ila 60 altın",
+  "Wall catapult": "Sur mancınığı",
+  "Wall catapult: 60 wood, 40 stone": "Sur mancınığı: 60 odun, 40 taş",
+  "King's outfit": "Kralın kıyafeti",
+  "Gilded": "Yaldızlı",
+  "next at wave {0}": "sonraki {0}. dalgada",
 };

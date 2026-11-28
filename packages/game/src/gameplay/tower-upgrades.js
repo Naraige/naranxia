@@ -21,7 +21,39 @@ export const TUP = ["", "Reach +8", "Faster volleys", "Fire arrows"],
 const mine = (s) =>
   s && s.type === "tower" && s.t === 0 && s.prog >= 1 && s.hp > 0 && !s.weapon && sessionState.structs.includes(s);
 
+/* the wall catapult (#179): a finished wall piece of the player takes one for 60 wood and 40 stone (`cat` on the piece, saved whole);
+   every 4.5 s it throws a stone at the thick of the horde between 4 and 16 tiles (gameplay/simulation.js). Command 'tu' with u = 4 */
+export const CAT_W = 60,
+  CAT_S = 40;
+const wallOk = (s) =>
+  s && s.type === "wall" && s.t === 0 && s.prog >= 1 && s.hp > 0 && sessionState.structs.includes(s);
+function catapult0(c) {
+  const s = sessionState.structs.find((q) => q.type === "wall" && q.tx === c.x && q.ty === c.y),
+    R = sessionState.res;
+  if (!wallOk(s) || (s.pl | 0) !== (playersState.CURPL | 0) || s.cat) return;
+  if (R.w < CAT_W || R.s < CAT_S) {
+    if ((playersState.CURPL | 0) === LPL()) {
+      hudDisplayState.msgS = "Not enough resources";
+      hudDisplayState.msgT = 3;
+      snd("err");
+    }
+    return;
+  }
+  R.w -= CAT_W;
+  R.s -= CAT_S;
+  s.cat = 1;
+  s.wcd = 2;
+  s.aim = 0;
+  roleHooks.remesh(s);
+  puff(s.x, s.y, "#c9c9c9", 10, 70);
+  snd("build", s.x, s.y);
+}
+
 export function towerUp0(c) {
+  if ((c.u | 0) === 4) {
+    catapult0(c);
+    return;
+  }
   const s = sessionState.structs.find((q) => q.type === "tower" && q.tx === c.x && q.ty === c.y),
     u = c.u | 0,
     R = sessionState.res;
@@ -44,6 +76,26 @@ export function towerUp0(c) {
 
 export function towerBar(UW, y) {
   const s = selectionState.selB;
+  if (sessionState.started && !sessionState.over && wallOk(s) && (s.pl | 0) === LPL()) {
+    const w = Math.min(230, UW - 30);
+    pill(
+      Math.round(UW / 2 - w / 2),
+      y,
+      w,
+      15,
+      s.cat ? "Wall catapult" : "Wall catapult: 60 wood, 40 stone",
+      s.cat ? GRN : BTN,
+      s.cat ? GRNH : BTNH,
+      () => {
+        if (!s.cat) roleHooks.towerUp(s, 4);
+      },
+      null,
+      0.68,
+      !!s.cat,
+      !s.cat && (sessionState.res.w < CAT_W || sessionState.res.s < CAT_S),
+    );
+    return 17;
+  }
   if (!sessionState.started || sessionState.over || !mine(s) || (s.pl | 0) !== LPL()) return 0;
   const w = Math.min(74, (UW - 30) / 3),
     x0 = Math.round(UW / 2 - (w * 3 + 12) / 2);

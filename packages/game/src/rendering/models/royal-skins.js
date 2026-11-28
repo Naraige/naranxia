@@ -2,7 +2,8 @@ import { newG } from "../geometry.js";
 import { pxArms, pxBox, pxCat, pxScene } from "./pixel-geometry.js";
 import { pxHead2, pxMap, pxPaint, pxSkin, pxSkinArms, skinV2 } from "./soldier-skins.js";
 import { pxSpriteF } from "./weapons.js";
-import { thp } from "../../ui/kingdom-theme.js";
+import { kingOutfit } from "../../core/prefs.js";
+import { thd, thp } from "../../ui/kingdom-theme.js";
 
 /* ================= RESTYLE ROUND 2: king, captain, bannerman, gunners, zombies =================
    Same Blockbench manner as the knight / royal guard: the Minecraft player model with an outer layer, a few extra
@@ -72,6 +73,49 @@ function pxCut(G, rows, map, o) {
   );
 }
 
+/* the outfits of the King (#122, core/prefs.js): the same skin in other metals and cloth. 1 gilded: plate of gold, a white cape;
+   2 obsidian: black plate, a dark crimson cape; 3 ivory: white plate, a cape in the colour of the kingdom */
+export function kingOutfitMap() {
+  const v = kingOutfit();
+  return v === 1
+    ? {
+        0: "#4a3208",
+        1: "#7a5612",
+        2: "#a8791c",
+        3: "#cf9d2c",
+        4: "#ecc24a",
+        5: "#fbe38a",
+        R: "#eeeae0",
+        Q: "#ffffff",
+        X: "#c9c3b4",
+      }
+    : v === 2
+      ? {
+          0: "#050507",
+          1: "#0e0e12",
+          2: "#18181e",
+          3: "#24242c",
+          4: "#33333d",
+          5: "#4a4a57",
+          R: "#6c0f1a",
+          Q: "#8e1826",
+          X: "#3e060d",
+        }
+      : v === 3
+        ? {
+            0: "#6f6a5e",
+            1: "#a39d8e",
+            2: "#c9c3b4",
+            3: "#e2ddd0",
+            4: "#f2eee4",
+            5: "#ffffff",
+            R: thp(),
+            Q: thp(),
+            X: thd(),
+          }
+        : {};
+}
+
 /* ---------------- KING NARAIGE: A open face, beard and crown / B royal great helm under the crown ---------------- */
 export function pxKing(P, _AL) {
   const vr = window.__KV || "B",
@@ -88,6 +132,7 @@ export function pxKing(P, _AL) {
         X: "#6c111b",
         j: "#e8303a",
         z: "#3a7aff",
+        ...kingOutfitMap(),
       },
       thp(),
     );

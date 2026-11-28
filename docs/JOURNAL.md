@@ -4,6 +4,18 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v103, lot 6 (non sorti): écurie, monture, cavaliers, animaux sauvages, catapulte de rempart, tenues du Roi, carte dessinée + planche
+
+- Bug de la v103 trouvé et corrigé: les animaux de ferme, bateaux de pêche, fanions des spécialistes, cubes du voile et traces étaient dessinés en NOIR (couleurs d'instance dimensionnées sur `count` = 0: `setColorAt` doit passer avant `count = 0`). Quatre fichiers.
+- #121 #132 écurie (nouveau bâtiment, 120 bois 80 or): le Roi monte à cheval quand il n'a pas combattu depuis 5 s (vitesse x2, `hs` sur l'unité, pied à terre au premier coup donné ou reçu); un chevalier devient cavalier pour 60 or (spécialiste 5: vitesse x1,9, dégâts x3 sur les éclaireurs). Le cheval (`models/horse.js`) fait partie du groupe de l'unité, donc instancié comme elle; trois apparences.
+- #208 animaux sauvages (`gameplay/wildlife.js`, liste `WLD` sauvegardée, pas des unités): jusqu'à 6 cerfs loin des châteaux, qui fuient et rapportent 20 de nourriture au soldat qui les abat; la nuit une meute de loups (2 à 8) mord qui est hors de la lumière et n'entre jamais dedans; partie paisible: pas de loups.
+- #179 catapulte de rempart: un pan de mur fini en reçoit une (60 bois, 40 pierre, commande `tu` u = 4), une pierre toutes les 4,5 s entre 4 et 16 tiles (projectile `rock` existant, 38 dégâts, rayon 60).
+- #122 tenues du Roi: royale, dorée (vague 10), obsidienne (20), ivoire (30); bouton dans « Votre royaume », choix local (`dk_ko`), dessin seul.
+- #209 carte du monde en carte dessinée (sépia, terres inconnues en papier vierge, grain, bordure, rose des vents).
+- Planche publiée (HsTZDU2YgpyBYxceCBFiJr): cheval A/B/C, cerf A/B, loup A/B, catapulte A/B, carte A/B/C; le jeu porte le choix A partout en attendant la réponse.
+- Vérifié: `quality`, `textaudit`, `langcheck`, `horde` (37), captures de chaque modèle; suite locale `det mp8 mpk save ui smoke features quests dragon waves` (voir le commit). `det` inchangé.
+- Non fait: pas d'icône propre pour l'écurie (celle du port), pas d'animation du bras de la catapulte, cavaliers sans arme propre (épée du chevalier), équilibrage des loups non joué.
+
 ## 2026-11-28 · après la v103, lot 5 (non sorti): galerie
 
 - #221 galerie: entrée « Galerie » sur la carte de l'écran-titre; 40 modèles (9 unités, 4 ennemis, 27 bâtiments) un par un, qui tournent tout seuls dans la scène du titre, boutons Précédent / Retour / Suivant. Unités par `buildUnitGroup`, bâtiments par `sGeo` avec une structure factice (injecté par `core/roles.js`). Pas de rotation à la souris, pas les fortifications, ni le dragon, ni les variantes de zombies.

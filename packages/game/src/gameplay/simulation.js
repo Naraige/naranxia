@@ -603,6 +603,14 @@ export function update0(dt) {
       if (c && c.hp > 0 && k.hp < mx && dist(k.x, k.y, c.x, c.y) < TS * 14)
         k.hp = Math.min(mx, k.hp + mx * (((k.kt | 0) >> 11) & 1 ? 0.03 : 0.015) * dt);
     }
+  /* the King's mount (#121): with a stable in his kingdom he rides when he has not fought for 5 seconds (no blow given, no life
+     lost), twice as fast (movement.js reads `hs`); a blow or a wound puts him back on foot */
+  for (const k of sessionState.units)
+    if (k.type === "king" && k.t === 0 && k.hp > 0) {
+      if (k.cd > 0 || k.hp < (k.hq == null ? k.hp : k.hq)) k.ft = sessionState.time;
+      k.hq = k.hp;
+      k.hs = !k.gar && sessionState.time - (k.ft == null ? -99 : k.ft) > 5 && bastionHas(k.pl | 0, "stable") ? 1 : 0;
+    }
   /* patrols (#170): a soldier with a patrol and no order walks to its other end; one that was drawn away (a fight, a push) goes back
      to the end he was walking to. Looked at once a second */
   if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
@@ -904,6 +912,55 @@ export function update0(dt) {
       }
     return false;
   }
+  /* the wall catapults (#179): a stone every 4.5 s on the thick of the horde between 4 and 16 tiles, where the kingdom sees it */
+  for (const s of sessionState.structs)
+    if (s.cat && s.type === "wall" && s.prog >= 1 && s.hp > 0) {
+      s.wcd = (s.wcd || 0) - dt;
+      s.rec = Math.max(0, (s.rec || 0) - dt);
+      if (s.wcd > 0) continue;
+      let tx = 0,
+        ty = 0,
+        ok = false;
+      const i = SW.n ? swDense(s.x, s.y, TS * 4, TS * 16) : -1;
+      if (i >= 0 && simSeen(s.pl | 0, SW.x[i], SW.y[i])) {
+        tx = SW.x[i];
+        ty = SW.y[i];
+        ok = true;
+      } else {
+        let n = 0;
+        for (const e of sessionState.units) {
+          if (e.t !== 1 || e.hp <= 0 || ++n > 90) continue;
+          const dd = dist(s.x, s.y, e.x, e.y);
+          if (dd < TS * 4 || dd > TS * 16 || !simSeen(s.pl | 0, e.x, e.y)) continue;
+          tx = e.x;
+          ty = e.y;
+          ok = true;
+          break;
+        }
+      }
+      if (!ok) {
+        s.wcd = 0.5;
+        continue;
+      }
+      s.aim = Math.atan2(tx - s.x, ty - s.y);
+      s.rec = 0.5;
+      s.wcd = 4.5;
+      snd("trebl", s.x, s.y);
+      sessionState.fx.push({
+        k: "rock",
+        x1: s.x,
+        y1: s.y,
+        x2: tx,
+        y2: ty,
+        t: 1.1,
+        T: 1.1,
+        a: true,
+        h0: (s.bh || 0) + 6,
+        r: 60,
+        dmg: 38,
+        done: 0,
+      });
+    }
   for (const s of sessionState.structs)
     if (s.weapon && s.prog >= 1) {
       s.wcd = (s.wcd || 0) - dt;

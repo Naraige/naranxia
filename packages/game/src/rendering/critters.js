@@ -25,8 +25,9 @@ function init() {
     CAP,
   );
   mesh.frustumCulled = false;
-  mesh.count = 0;
+  /* the colours are sized from `count` when first set: before it goes to zero */
   mesh.setColorAt(0, col.set(0xffffff));
+  mesh.count = 0;
   scene.add(mesh);
 }
 let n = 0;
@@ -118,7 +119,7 @@ export function critters() {
   }
   /* the pennon of a specialist (gameplay/unit-variants.js): a small coloured block over his head */
   for (const u of sessionState.units) {
-    if (!u.vr || u.t !== 0 || u.hp <= 0 || u.gar) continue;
+    if (!u.vr || u.vr === 5 || u.t !== 0 || u.hp <= 0 || u.gar) continue;
     const x = u.x / TS,
       z = u.y / TS;
     if (Math.abs(x - CAM.x) > VIEW || Math.abs(z - CAM.z) > VIEW) continue;

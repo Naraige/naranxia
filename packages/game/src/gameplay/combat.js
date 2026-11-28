@@ -155,6 +155,7 @@ export function hit(u, e) {
     (u.buff || 1) *
     /* specialists (gameplay/unit-variants.js): the crossbowman's bolt, the heavy shield's guard */
     (u.lq === 3 ? 1.5 : 1) *
+    (u.vr === 5 && e.sc ? 3 : 1) *
     (u.vr === 1 ? (e.boss || e.type === "brute" ? 5.2 : 2.6) : u.vr === 2 ? 0.7 : 1) *
     (e.vr === 2 ? 0.55 : 1) *
     (u.t === 0 && u.kbu > sessionState.time ? 1.2 : 1) *

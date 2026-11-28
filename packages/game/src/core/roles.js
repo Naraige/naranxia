@@ -1,3 +1,6 @@
+import { buildStructMesh } from "../rendering/structures.js";
+import { wildlife } from "../rendering/wildlife.js";
+import { wildTick } from "../gameplay/wildlife.js";
 import { galleryState } from "../rendering/title-scene.js";
 import { sGeo } from "../rendering/models/structures.js";
 import { kingClose } from "../ui/compass.js";
@@ -50,6 +53,7 @@ export function initializeRoles() {
     huntersDraw();
     critters();
     tracks(dt);
+    wildlife();
     nightSky();
     return dragonFrame(dt, keys) || kingViewFrame(dt, keys);
   };
@@ -75,6 +79,7 @@ export function initializeRoles() {
   };
   roleHooks.rider = dragonMine;
   roleHooks.close = kingClose;
+  roleHooks.remesh = (s) => buildStructMesh(s);
   galleryState.geo = sGeo;
   roleHooks.viewToggle = kingViewToggle;
   roleHooks.kingStrike = kingStrikeSim;
@@ -103,6 +108,7 @@ export function initializeRoles() {
   roleHooks.tick = (dt) => {
     dragonTick(dt);
     variantTick(dt);
+    wildTick(dt);
   };
   roleHooks.variant = variantCmd;
   roleHooks.variantSim = variant0;

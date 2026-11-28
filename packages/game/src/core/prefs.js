@@ -54,6 +54,23 @@ export const prestige = () => {
     return 0;
   }
 };
+/* the outfit of the King (#122): 0 royal, 1 gilded, 2 obsidian, 3 ivory; a choice of this machine, drawing only */
+export const KING_OUTFITS = ["Royal", "Gilded", "Obsidian", "Ivory"],
+  KING_OUTFIT_WAVE = [0, 10, 20, 30];
+export const kingOutfit = () => {
+  try {
+    return Math.max(0, Math.min(3, +localStorage.getItem("dk_ko") || 0));
+  } catch {
+    return 0;
+  }
+};
+export const setKingOutfit = (v) => {
+  try {
+    localStorage.setItem("dk_ko", String(v | 0));
+  } catch {
+    /* without storage the King keeps his royal outfit */
+  }
+};
 export const prestigeUp = () => {
   try {
     localStorage.setItem("dk_prest", String(Math.min(9, prestige() + 1)));

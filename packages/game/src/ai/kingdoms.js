@@ -134,6 +134,7 @@ export const selH = (s) =>
     beacon: 3.2,
     orchard: 2.2,
     port: 2.2,
+    stable: 2.2,
     magetower: 2.2,
     lighthouse: 2.2,
     sawmill: 2.2,

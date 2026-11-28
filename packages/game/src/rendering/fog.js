@@ -145,6 +145,7 @@ const VSN = {
   beacon: 30,
   orchard: 6,
   port: 6,
+  stable: 6,
   magetower: 6,
   lighthouse: 6,
   sawmill: 6,

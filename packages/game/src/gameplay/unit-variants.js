@@ -1,5 +1,6 @@
 import { roleHooks } from "./role-hooks.js";
 import { snd } from "../audio/sound.js";
+import { bastionHas } from "./economy.js";
 import { LPL, playersState } from "./players.js";
 import { T, TS } from "./rules.js";
 import { sel } from "./selection.js";
@@ -16,6 +17,7 @@ import { pill } from "../ui/minimap.js";
      2 heavy shield, from a knight: he takes 45 % less and strikes 30 % less
      3 mage of light, from a bannerman: he carries a light of 10 tiles through the night (gameplay/lighting.js)
      4 field healer, from a bannerman: the men of his kingdom within 6 tiles regain 4 life a second
+     5 rider (#132), from a knight, with a stable: on a horse, 1.9 times as fast, three times as hard on the scouts of the horde
    Paid and applied inside the simulation (lockstep command 'sv' with the unit ids); the buttons show while such soldiers are selected. */
 export const VARS = [
   null,
@@ -23,6 +25,7 @@ export const VARS = [
   ["knight", "Heavy shield", 30, "#4a7bd8"],
   ["bannerman", "Mage of light", 40, "#ffe9a0"],
   ["bannerman", "Field healer", 40, "#7dffa0"],
+  ["knight", "Rider", 60, "#c8962a", "stable"],
 ];
 
 export function variant0(c) {
@@ -34,9 +37,11 @@ export function variant0(c) {
   let n = 0;
   for (const u of sessionState.units) {
     if (!c.u.includes(u.uid) || u.t !== 0 || (u.pl | 0) !== pl || u.hp <= 0 || u.vr || u.type !== V[0]) continue;
+    if (V[4] && !bastionHas(pl, V[4])) break;
     if (R.g < V[2]) break;
     R.g -= V[2];
     u.vr = v;
+    if (v === 5) u.hs = 1;
     puff(u.x, u.y, V[3], 8, 50);
     n++;
   }
@@ -62,7 +67,9 @@ export function variantTick(dt) {
 export function variantBar(UW, y) {
   if (!sessionState.started || sessionState.over) return 0;
   const S = sel().filter((u) => u.t === 0 && !u.vr && (u.pl | 0) === LPL()),
-    opts = [1, 2, 3, 4].filter((v) => S.some((u) => u.type === VARS[v][0]));
+    opts = [1, 2, 3, 4, 5].filter(
+      (v) => S.some((u) => u.type === VARS[v][0]) && (!VARS[v][4] || bastionHas(LPL(), VARS[v][4])),
+    );
   if (!opts.length) return 0;
   const w = Math.min(112, (UW - 30) / 2),
     n = opts.length,
@@ -73,7 +80,7 @@ export function variantBar(UW, y) {
     y,
     wt,
     15,
-    "Make specialists: 30 to 40 gold each",
+    "Make specialists: 30 to 60 gold each",
     BTN,
     BTNH,
     () => {},

@@ -352,6 +352,12 @@ export const SAVA = {
       wavesState.waveST = v;
     },
   ],
+  WLD: [
+    () => sessionState.WLD || [],
+    (v) => {
+      sessionState.WLD = Array.isArray(v) ? v : [];
+    },
+  ],
   LITL: [
     () => lightingState.LITL,
     (v) => {

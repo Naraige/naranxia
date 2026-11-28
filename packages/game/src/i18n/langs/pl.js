@@ -2069,7 +2069,6 @@ export const PL = {
   "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
     "Ponadto: most zwodzony, by zatrzymać hordę, napraw wszystko, kody map do dzielenia się wyspą, dziedzic, gdy Król polegnie, prestiż po Kolosie, wykres fal na końcu.",
   "Your partner marks a place": "Twój partner oznacza miejsce",
-  "Make specialists: 30 to 40 gold each": "Szkol specjalistów: 30 do 40 złota za każdego",
   "Crossbowman": "Kusznik",
   "Heavy shield": "Ciężka tarcza",
   "Mage of light": "Mag światła",
@@ -2121,4 +2120,15 @@ export const PL = {
   "Previous": "Poprzedni",
   "Next": "Następny",
   "Castle": "Zamek",
+  "Stable": "Stajnia",
+  "The King rides out of combat: twice as fast": "Król jeździ konno poza walką: dwa razy szybciej",
+  "Knights can be made riders here: fast, deadly to scouts":
+    "Rycerze mogą tu zostać jeźdźcami: szybcy, zabójczy dla zwiadowców",
+  "Rider": "Jeździec",
+  "Make specialists: 30 to 60 gold each": "Szkol specjalistów: 30 do 60 złota za każdego",
+  "Wall catapult": "Katapulta murowa",
+  "Wall catapult: 60 wood, 40 stone": "Katapulta murowa: 60 drewna, 40 kamienia",
+  "King's outfit": "Strój Króla",
+  "Gilded": "Złocony",
+  "next at wave {0}": "następny przy fali {0}",
 };

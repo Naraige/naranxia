@@ -44,6 +44,7 @@ export const GBM = new Set([
   "beacon",
   "orchard",
   "port",
+  "stable",
   "magetower",
   "lighthouse",
   "sawmill",

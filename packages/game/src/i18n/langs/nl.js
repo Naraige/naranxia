@@ -2082,7 +2082,6 @@ export const NL = {
   "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
     "Ook: een ophaalbrug om de horde tegen te houden, alles herstellen, kaartcodes om een eiland te delen, een erfgenaam als de Koning valt, prestige na de Kolos, een golvengrafiek aan het eind.",
   "Your partner marks a place": "Je partner markeert een plek",
-  "Make specialists: 30 to 40 gold each": "Specialisten opleiden: 30 tot 40 goud per stuk",
   "Crossbowman": "Kruisboogschutter",
   "Heavy shield": "Zwaar schild",
   "Mage of light": "Lichtmagiër",
@@ -2134,4 +2133,15 @@ export const NL = {
   "Previous": "Vorige",
   "Next": "Volgende",
   "Castle": "Kasteel",
+  "Stable": "Stal",
+  "The King rides out of combat: twice as fast": "De Koning rijdt buiten gevecht: twee keer zo snel",
+  "Knights can be made riders here: fast, deadly to scouts":
+    "Ridders kunnen hier ruiters worden: snel, dodelijk voor verkenners",
+  "Rider": "Ruiter",
+  "Make specialists: 30 to 60 gold each": "Specialisten opleiden: elk 30 tot 60 goud",
+  "Wall catapult": "Muurkatapult",
+  "Wall catapult: 60 wood, 40 stone": "Muurkatapult: 60 hout, 40 steen",
+  "King's outfit": "Tenue van de Koning",
+  "Gilded": "Verguld",
+  "next at wave {0}": "volgende bij golf {0}",
 };

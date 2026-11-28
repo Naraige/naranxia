@@ -1,3 +1,4 @@
+import { kingOutfit } from "../core/prefs.js";
 import { withTheme } from "../ui/kingdom-theme.js";
 import { frameState } from "./frame.js";
 import { bxc, newG, toGeo } from "./geometry.js";
@@ -104,6 +105,7 @@ export function buildUnitGroup(type, t, zv, rk, th) {
       (uv2(type) ? "n" : "") +
       (mut2(zv && zv.hint === "boss" ? "boss" : type) ? "m" : "") +
       gearSig() +
+      (type === "king" ? "o" + kingOutfit() : "") +
       (th ? "c" + th.c + "_" + th.c2 + "_" + th.p : ""),
     mdl =
       UM[k] ||
