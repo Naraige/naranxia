@@ -176,6 +176,65 @@ async () => {
   const g1 = [0, 1, 2].map(laneGuard);
   structs.pop();
   chk("a tower on a road guards it (" + g0 + " -> " + g1 + ")", g1[1] >= g0[1] + 3);
+  /* lot B: the dive (#124), what it carries (#81), the hunters (#82) */
+  {
+    for (let i = units.length - 1; i >= 0; i--) if (units[i].t === 1) units.splice(i, 1);
+    DRG.dn = 0;
+    DRG.hp = 9999;
+    const P = (g, fl) =>
+      dragonSend({ x: CS.x + TS * 40, y: CS.y, a: 2500, w: 0, p: 0, f: 0, fl, g, ax: CS.x + TS * 40, ay: CS.y });
+    P(1500, 1);
+    const z = mkU(1, "zombie", DRG.x + TS * 3, DRG.y),
+      zf = mkU(1, "zombie", DRG.x + TS * 9, DRG.y);
+    z.hp = zf.hp = 5000;
+    units.push(z, zf);
+    dragonSend({}, "dv");
+    chk("the dive crushes what is under the dragon", z.hp < 4900 && zf.hp === 5000 && DRG.cv > 13);
+    const h1 = z.hp;
+    dragonSend({}, "dv");
+    chk("and waits before the next", z.hp === h1);
+    units.splice(units.indexOf(z), 1);
+    units.splice(units.indexOf(zf), 1);
+    /* carry */
+    const kn = mkU(0, "knight", DRG.x + TS, DRG.y);
+    kn.hp = 77;
+    units.push(kn);
+    dragonSend({}, "dc");
+    chk("too high, it carries nobody", !DRG.cu && units.includes(kn));
+    P(100, 0);
+    dragonSend({}, "dc");
+    chk("low, it takes up the man beside it", DRG.cu && DRG.cu[0] === "knight" && !units.includes(kn));
+    dragonSend({ x: CS.x + TS * 55, y: CS.y, a: 0, w: 0, p: 0, f: 0, fl: 0, g: 0, ax: 0, ay: 0 });
+    const n0 = units.length;
+    dragonSend({}, "dc");
+    const put = units[units.length - 1];
+    chk(
+      "and sets him down where it lands, as he was",
+      !DRG.cu && units.length === n0 + 1 && put.type === "knight" && put.hp === 77 && Math.abs(put.x - DRG.x) < TS * 3,
+    );
+    /* hunters */
+    const w0 = waveN;
+    waveN = 8;
+    dragonTick(1 / 30);
+    chk("from wave 6 winged hunters come for the dragon", DRG.fo.length === 1);
+    const f0 = Math.hypot(DRG.fo[0][0] - DRG.x, DRG.fo[0][1] - DRG.y);
+    for (let i = 0; i < 60; i++) dragonTick(1 / 30);
+    chk("they fly at it", Math.hypot(DRG.fo[0][0] - DRG.x, DRG.fo[0][1] - DRG.y) < f0 - TS * 10);
+    DRG.fo[0][0] = DRG.x + TS;
+    DRG.fo[0][1] = DRG.y;
+    const hp0 = DRG.hp;
+    for (let i = 0; i < 30; i++) dragonTick(1 / 30);
+    chk("and bite it when they reach it", DRG.hp < hp0 - 5);
+    P(1500, 1);
+    DRG.cv = 0;
+    DRG.fo[0][0] = DRG.x + TS;
+    DRG.fo[0][1] = DRG.y;
+    DRG.fo[0][2] = 50;
+    dragonSend({}, "dv");
+    dragonTick(1 / 30);
+    chk("the dive kills the hunters around it", DRG.fo.length === 0);
+    waveN = w0;
+  }
   Math.random = RR;
   return JSON.stringify({ ok: true });
 };

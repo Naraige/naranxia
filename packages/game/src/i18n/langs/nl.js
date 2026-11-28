@@ -1990,4 +1990,14 @@ export const NL = {
   "Zombies slain, wave by wave": "Gedode zombies, golf na golf",
   "King: follow me": "Koning: volg mij",
   "King: hold here": "Koning: houd hier stand",
+  "THE EGG HAS HATCHED": "HET EI IS UITGEKOMEN",
+  "A dragon flies for your kingdom": "Een draak vliegt voor je koninkrijk",
+  "Winged hunters come for the dragon": "Gevleugelde jagers komen op de draak af",
+  "Dive": "Duikvlucht",
+  "Set down": "Neerzetten",
+  "Carry": "Dragen",
+  "Battering rams come for your gates": "Stormrammen komen op je poorten af",
+  "Some of the horde swims round the bridge": "Een deel van de horde zwemt om de brug heen",
+  "A raid in broad daylight: part of the horde did not wait for the night":
+    "Een overval op klaarlichte dag: een deel van de horde wachtte de nacht niet af",
 };

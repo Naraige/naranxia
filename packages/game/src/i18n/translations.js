@@ -851,6 +851,15 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v103 */
 Object.assign(TRD,{
+"Battering rams come for your gates":["Des béliers viennent pour vos portes","Arietes vienen a por tus puertas","Rammböcke kommen für deine Tore","Arieti vengono per le tue porte","Aríetes vêm atrás dos seus portões"],
+"Some of the horde swims round the bridge":["Une partie de la horde contourne le pont à la nage","Parte de la horda rodea el puente a nado","Ein Teil der Horde umschwimmt die Brücke","Parte dell'orda aggira il ponte a nuoto","Parte da horda contorna a ponte a nado"],
+"A raid in broad daylight: part of the horde did not wait for the night":["Un raid en plein jour : une partie de la horde n'a pas attendu la nuit","Una incursión a plena luz: parte de la horda no esperó a la noche","Ein Überfall am helllichten Tag: Ein Teil der Horde hat nicht auf die Nacht gewartet","Un'incursione in pieno giorno: parte dell'orda non ha atteso la notte","Um ataque em pleno dia: parte da horda não esperou pela noite"],
+"THE EGG HAS HATCHED":["L'ŒUF A ÉCLOS","EL HUEVO HA ECLOSIONADO","DAS EI IST GESCHLÜPFT","L'UOVO SI È SCHIUSO","O OVO ECLODIU"],
+"A dragon flies for your kingdom":["Un dragon vole pour votre royaume","Un dragón vuela por tu reino","Ein Drache fliegt für dein Königreich","Un drago vola per il tuo regno","Um dragão voa pelo seu reino"],
+"Winged hunters come for the dragon":["Des chasseurs ailés viennent pour le dragon","Cazadores alados vienen a por el dragón","Geflügelte Jäger kommen, um den Drachen zu holen","Cacciatori alati vengono per il drago","Caçadores alados vêm atrás do dragão"],
+"Dive":["Piqué","Picado","Sturzflug","Picchiata","Mergulho"],
+"Set down":["Déposer","Soltar","Absetzen","Posare","Pousar"],
+"Carry":["Porter","Llevar","Tragen","Portare","Levar"],
 "A chieftain leads the horde":["Un chef mène la horde","Un caudillo guía a la horda","Ein Häuptling führt die Horde","Un capo guida l'orda","Um chefe lidera a horda"],
 "Zombies slain, wave by wave":["Zombies tués, vague par vague","Zombis abatidos, oleada a oleada","Getötete Zombies, Welle für Welle","Zombie uccisi, ondata per ondata","Zombies abatidos, vaga a vaga"],
 "King: follow me":["Roi : suivez-moi","Rey: seguidme","König: Folgt mir","Re: seguitemi","Rei: sigam-me"],

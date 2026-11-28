@@ -1974,4 +1974,14 @@ export const TR = {
   "Zombies slain, wave by wave": "Öldürülen zombiler, dalga dalga",
   "King: follow me": "Kral: beni izleyin",
   "King: hold here": "Kral: burada tutun",
+  "THE EGG HAS HATCHED": "YUMURTA ÇATLADI",
+  "A dragon flies for your kingdom": "Bir ejderha krallığın için uçuyor",
+  "Winged hunters come for the dragon": "Kanatlı avcılar ejderhanın peşinde",
+  "Dive": "Pike",
+  "Set down": "Bırak",
+  "Carry": "Taşı",
+  "Battering rams come for your gates": "Koçbaşları kapılarına geliyor",
+  "Some of the horde swims round the bridge": "Sürünün bir kısmı köprüyü yüzerek dolanıyor",
+  "A raid in broad daylight: part of the horde did not wait for the night":
+    "Güpegündüz bir baskın: sürünün bir kısmı geceyi beklemedi",
 };

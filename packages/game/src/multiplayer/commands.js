@@ -302,6 +302,8 @@ export let mpExec = function mpExec(c, mine) {
       case "db":
       case "dr":
       case "km":
+      case "dv":
+      case "dc":
         roleHooks.dragonSet(c);
         break;
       case "cq":

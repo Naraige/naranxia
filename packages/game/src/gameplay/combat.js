@@ -162,6 +162,7 @@ export function hit(u, e) {
     (e.t === 0 && bs && RS2.done.bastion ? 0.72 : 1) *
     (e.cb ? 0.8 : 1) *
     (z && bs ? 1.6 : 1) *
+    (u.ram ? (e.type === "gate" || e.type === "wall" ? 5 : 0.3) : 1) *
     (u.type === "spearman" && (e.boss || e.type === "brute") ? SPEAR_BIG : 1) *
     (e.kdr || 1);
   if (u.t === 0 && e.hp <= 0 && e.t === 1) {

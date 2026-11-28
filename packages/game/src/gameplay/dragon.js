@@ -1,8 +1,14 @@
+import { snd } from "../audio/sound.js";
+import { mkU } from "./entities.js";
 import { LPL } from "./players.js";
 import { TS } from "./rules.js";
 import { sessionState } from "./session.js";
 import { drBallDmg, drBallRad, drFire, drRad, drRoarT } from "./dragon-skills.js";
-import { SW, swNear, swSlow, swSplash } from "./swarm.js";
+import { SW, swDense, swNear, swSlow, swSplash } from "./swarm.js";
+import { puff, ring, shake } from "../rendering/effects.js";
+import { hudDisplayState } from "../ui/hud-state.js";
+import { islandGate } from "../world/island.js";
+import { gh } from "../world/terrain-queries.js";
 
 /* ---- the Dragon role (co-op, v101) ----
    Before a co-op game each player chooses Castle or Dragon. The dragon rider founds nothing: he is player 2 without a castle and flies a
@@ -37,6 +43,23 @@ export const DRAGON = {
   markR: TS * 9,
   markK: 1.5,
   markCool: 30,
+  /* the dive (#124): from the air it crushes what stands under it */
+  diveCool: 14,
+  diveR: TS * 5.5,
+  diveDmg: 260,
+  diveCap: 60,
+  /* what it carries (#81): one soldier or peasant, taken and set down when it is low */
+  carryR: TS * 4,
+  carryLow: 300,
+  /* the hunters (#82): winged things that come for the dragon from wave 6, from beyond the bridge */
+  huntWave: 6,
+  huntSpd: TS * 7.5,
+  huntBite: 8,
+  huntR: TS * 2.6,
+  huntHp: 80,
+  /* the dragon of a solo game (#126): hatched at wave 10 and flown by the simulation */
+  eggWave: 10,
+  aiSpd: TS * 9,
 };
 /* a finished sanctuary within 25 tiles (or any, with r = 0) */
 function roost(x, y, r) {
@@ -95,6 +118,8 @@ export function dragonSet0(c) {
   if (c.k === "db") return dragonBall0(c);
   if (c.k === "dr") return dragonRoar0(c);
   if (c.k === "km") return kingMark0(c);
+  if (c.k === "dv") return dragonDive0();
+  if (c.k === "dc") return dragonCarry0();
   return dragonPos0(c);
 }
 
@@ -122,6 +147,129 @@ function dragonBall0(c) {
     ay = Math.round((ay / l) * DRAGON.reach * 1.6);
   }
   d.bl.push([d.x + ax, d.y + ay, 0, d.x, d.y, d.a]);
+}
+
+/* the dive (#124): everything under the flying dragon is crushed, the hunters around it too */
+function dragonDive0() {
+  const d = sessionState.DRG;
+  if (!d || d.dn > 0 || d.cv > 0 || !d.fl) return;
+  d.cv = DRAGON.diveCool;
+  burn(d.x, d.y, DRAGON.diveR, DRAGON.diveDmg * (1 + 0.03 * sessionState.waveN), DRAGON.diveCap, d);
+  ring(d.x, d.y, "#ff8a1f", 40, 520);
+  ring(d.x, d.y, "#ffe9a0", 24, 300);
+  puff(d.x, d.y, "#c9b48a", 26, 160, { T: 0.9, z: 0.4, vz: 2.2, g: -1, s: 0.3 });
+  shake(0.3);
+  snd("boom", d.x, d.y);
+}
+
+/* it takes up the nearest free man of the kingdom, or sets down the one it carries (#81). Carried, he is out of the world: `cu` keeps
+   what he is (plain numbers, saved with the dragon) and he is made again where he lands */
+function dragonCarry0() {
+  const d = sessionState.DRG;
+  if (!d || d.dn > 0 || d.g > DRAGON.carryLow) return;
+  if (d.cu) {
+    const pl0 = sessionState.units.length,
+      u = mkU(0, d.cu[0], d.x, d.y + TS * 2);
+    u.pl = d.cu[2];
+    u.hp = Math.min(u.hp, d.cu[1]);
+    sessionState.units.push(u);
+    d.cu = null;
+    puff(u.x, u.y, "#ffe9a0", 8, 60);
+    return pl0;
+  }
+  let b = -1,
+    bd = DRAGON.carryR * DRAGON.carryR;
+  for (let i = 0; i < sessionState.units.length; i++) {
+    const u = sessionState.units[i];
+    if (u.t !== 0 || u.hp <= 0 || u.cap || u.sq || u.gar || u.rg || u.type === "king" || u.type === "cannon") continue;
+    const q = (u.x - d.x) * (u.x - d.x) + (u.y - d.y) * (u.y - d.y);
+    if (q < bd) {
+      bd = q;
+      b = i;
+    }
+  }
+  if (b < 0) return;
+  const u = sessionState.units[b];
+  d.cu = [u.type, Math.round(u.hp), u.pl | 0];
+  u.sel = false;
+  if (u.wk && u.wk.wk === u) u.wk.wk = null;
+  sessionState.units.splice(b, 1);
+  puff(d.x, d.y, "#ffe9a0", 8, 60);
+}
+
+/* the hunters (#82): [x, y, life]. A few more every wave from wave 6; they fly straight at the dragon and bite it when they reach it,
+   the breath, the fireballs and the dive burn them (burn) */
+function hunters(d, dt) {
+  if (!d.fo) d.fo = [];
+  if ((d.fw | 0) < sessionState.waveN) {
+    d.fw = sessionState.waveN;
+    if (sessionState.waveN >= DRAGON.huntWave) {
+      const g = islandGate(),
+        n = Math.min(5, 1 + Math.floor((sessionState.waveN - DRAGON.huntWave) / 5));
+      for (let i = 0; i < n; i++)
+        d.fo.push([
+          Math.round(g.x * TS + (i - n / 2) * TS * 3),
+          Math.round(g.y * TS),
+          DRAGON.huntHp + 6 * sessionState.waveN,
+        ]);
+      if (dragonMine()) {
+        hudDisplayState.msgS = "Winged hunters come for the dragon";
+        hudDisplayState.msgT = 5;
+      }
+    }
+  }
+  let bite = 0;
+  for (let i = d.fo.length - 1; i >= 0; i--) {
+    const h = d.fo[i];
+    if (h[2] <= 0) {
+      d.fo.splice(i, 1);
+      d.kills++;
+      puff(h[0], h[1], "#7a4fb0", 12, 120, { z: 7, vz: 0.5, g: 1.5 });
+      continue;
+    }
+    if (d.dn > 0) continue;
+    const dx = d.x - h[0],
+      dy = d.y - h[1],
+      l = Math.hypot(dx, dy);
+    if (l < DRAGON.huntR) bite += DRAGON.huntBite;
+    else {
+      h[0] += (dx / l) * DRAGON.huntSpd * dt;
+      h[1] += (dy / l) * DRAGON.huntSpd * dt;
+    }
+  }
+  return bite;
+}
+
+/* the dragon of a solo game (#126) flies itself: to the thickest of the horde within 70 tiles of its castle, breath on when it is over it,
+   home and down when there is nothing to burn. Whole numbers like the rider's command, all inside the simulation */
+function selfFly(d, dt) {
+  d.lv = Math.max(1, Math.min(20, 1 + Math.floor((sessionState.waveN - DRAGON.eggWave) / 2)));
+  const i = swDense(d.hx, d.hy, 0, TS * 70);
+  let tx = d.hx,
+    ty = d.hy,
+    fight = false;
+  if (i >= 0) {
+    tx = SW.x[i];
+    ty = SW.y[i];
+    fight = true;
+  }
+  const dx = tx - d.x,
+    dy = ty - d.y,
+    l = Math.hypot(dx, dy),
+    near = fight ? TS * 8 : TS * 1.5;
+  if (l > near) {
+    const s = Math.min(l - near, DRAGON.aiSpd * dt);
+    d.x += (dx / l) * s;
+    d.y += (dy / l) * s;
+    d.w = Math.round(Math.atan2(dx, dy) * 1000);
+  }
+  const air = fight || l > TS * 3;
+  d.fl = air ? 1 : 0;
+  d.g = air ? 900 : 0;
+  d.a = air ? Math.round((gh(d.x / TS, d.y / TS) + 9) * 100) : 0;
+  d.f = fight && l < TS * 14 ? 1 : 0;
+  d.ax = Math.round(tx);
+  d.ay = Math.round(ty);
 }
 
 /* the King marks the ground where he stands (#80): for a while the dragon's breath and fireballs burn half again as hard there */
@@ -181,10 +329,12 @@ function burn(x, y, R, dm, cap, d) {
         z.hurt = 0.25;
       }
     }
+  /* the hunters in the fire (they fly: a wider disc counts for them) */
+  if (d.fo) for (const h of d.fo) if ((h[0] - x) * (h[0] - x) + (h[1] - y) * (h[1] - y) < R * R * 4) h[2] -= dm;
 }
 
 /* what hurts the dragon, how it mends, and its fall (#72). Old saves have no life yet: it starts whole. */
-function wounds(d, dt) {
+function wounds(d, dt, bite) {
   const max = dragonMaxHp(d);
   if (d.hp === undefined) {
     d.hp = max;
@@ -197,7 +347,7 @@ function wounds(d, dt) {
     if (d.dn === 0) d.hp = Math.round(max * 0.6);
     return;
   }
-  let hit = 0;
+  let hit = bite || 0;
   if (d.g < DRAGON.low) {
     let foe = SW.n > 0 && swNear(d.x, d.y, DRAGON.clawR) >= 0;
     if (!foe)
@@ -248,8 +398,27 @@ function wounds(d, dt) {
 }
 
 export function dragonTick(dt) {
+  if (!sessionState.DRG) {
+    /* solo (#126): the egg in the castle hatches at wave 10 and the dragon flies for the kingdom by itself */
+    if (
+      sessionState.inGame &&
+      !sessionState.over &&
+      !sessionState.SITE2 &&
+      !sessionState.DRGP &&
+      sessionState.CS &&
+      sessionState.CS.hp > 0 &&
+      sessionState.waveN >= DRAGON.eggWave
+    ) {
+      sessionState.DRG = mkDragon(sessionState.CS);
+      sessionState.DRG.ai = 1;
+      sessionState.bannerT = 5;
+      sessionState.bannerS = "THE EGG HAS HATCHED";
+      sessionState.bannerS2 = "A dragon flies for your kingdom";
+      snd("dragonroar", sessionState.CS.x, sessionState.CS.y);
+    }
+    return;
+  }
   const d = sessionState.DRG;
-  if (!d) return;
   const u = d.u || Z9,
     lv = d.lv || 1;
   d.mt = Math.max(0, (d.mt || 0) - dt);
@@ -267,7 +436,9 @@ export function dragonTick(dt) {
         z.rsl = sessionState.time + 0.3;
   } else swSlow(0, 0, 0, 1);
   if (sessionState.over) return;
-  wounds(d, dt);
+  d.cv = Math.max(0, (d.cv || 0) - dt);
+  if (d.ai && !(d.dn > 0)) selfFly(d, dt);
+  wounds(d, dt, hunters(d, dt));
   /* fireballs burst where they were thrown */
   if (d.bl && d.bl.length) {
     const wv = 1 + 0.03 * sessionState.waveN;

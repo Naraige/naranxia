@@ -4,6 +4,21 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: lots B (dragon) et C (horde) des idées du Roi, non sorti
+
+Le Roi: « fait toutes les suggestions comme dit et sors la v103 quand tout fait ». La v103 sortira donc quand les issues d'idées seront toutes traitées; j'avance lot par lot.
+
+- #124 piqué: touche Q en vol, écrase un disque de 5,5 cases sous le dragon (260 dégâts, 14 s d'attente). Commande `dv`. Pas de mouvement de plongée à l'image: un anneau, de la poussière, une secousse.
+- #81 transport: touche C, dragon bas (moins de 3 cases du sol): prend l'homme libre le plus proche (pas le Roi, ni garde, ni escouade), le repose au prochain C. Porté, il sort du monde (`cu` sur le dragon: type, vie, joueur) et il est recréé à l'arrivée: il perd son grade. Pas de caisse.
+- #82 chasseurs ailés: dès la vague 6, 1 à 5 par vague partent de l'îlot, volent droit sur le dragon et le mordent (8 par seconde chacun); le souffle, les boules de feu et le piqué les brûlent. `fo` sur le dragon (sauvegardé). Dessin: trois boîtes sombres par chasseur (`rendering/hunters.js`), pas un vrai modèle.
+- #126 œuf en solo: à la vague 10 un dragon apparaît et vole seul (dans la simulation): il va au plus épais de la horde à moins de 70 cases du château et souffle, rentre se poser sinon. Niveau 1 + 1 toutes les deux vagues. Pas d'œuf à l'image, une bannière.
+- #125 perchoir: existait déjà (le sanctuaire). Fermé sans code.
+- #128 béliers: dès la vague 5, 1 à 4 brutes géantes sur la dernière route, cinq fois plus de dégâts aux portes et aux murs, presque rien au reste. C'est une brute agrandie, pas un modèle de bélier.
+- #129 nageurs: dès la vague 7 un petit groupe sort de la mer sur un rivage tiré au sort et va droit au château.
+- #130 raid de jour: dès la vague 4, un repos sur trois, une demi-vague arrive à la moitié du repos, sans nuit.
+- Tests: `dragon` +9 (piqué, transport, chasseurs), `horde` +3 (œuf en solo), `det` ré-épinglé (répétable). Passent: det features horde dragon waves save quests smoke mpk mp_dragon.
+- Non vérifié à l'image: chasseurs, dragon en solo, béliers. Non testé: raid de jour et nageurs en partie réelle (seulement par la suite `waves`, `det`).
+
 ## 2026-11-28 · après la v102: lot A des idées du Roi (« fait tout »), non sorti
 
 Le Roi: « fait tout » pour les 104 idées en issues. Lot A fait ici; les autres lots, un par conversation (ordre dans l'entrée #121 à #155 plus bas, puis les #156 à #222 à répartir).

@@ -209,6 +209,13 @@ function fly(dt, keys) {
       "db",
     );
   if (rr && !V.rK && U[4] > 0 && d0.cr <= 0) dragonSend({}, "dr");
+  /* Q dives on what is under it (#124), C takes up or sets down a man (#81); the simulation checks the rest */
+  const qq = !!keys.q,
+    cc = !!keys.c;
+  if (qq && !V.qK && !(d0.cv > 0)) dragonSend({}, "dv");
+  if (cc && !V.cK) dragonSend({}, "dc");
+  V.qK = qq;
+  V.cK = cc;
   V.eK = e;
   V.rK = rr;
   V.sendT -= dt;
@@ -625,6 +632,21 @@ export function dragonBar(UW, y) {
       "#fff6dc",
       0.78,
     );
+    /* fourth row: the dive and what it carries */
+    c.fillStyle = "rgba(8,8,12,.82)";
+    c.fillRect(x1 - 1, y3 + 13, w3 + 2, 12);
+    T_(
+      "Q " +
+        L("Dive") +
+        " " +
+        (d.cv > 0 ? Math.ceil(d.cv) + " s" : L("ready")) +
+        "    C " +
+        L(d.cu ? "Set down" : "Carry"),
+      x1 + 4,
+      y3 + 15,
+      "#e8e0c8",
+      0.7,
+    );
   }
-  return 58;
+  return 72;
 }

@@ -10,7 +10,7 @@ import { mkU } from "./entities.js";
 import { kingWaveXp } from "./king-skills.js";
 import { aliveC, playersState } from "./players.js";
 import { pickLanes } from "./reset.js";
-import { rulesState, TS } from "./rules.js";
+import { rulesState, TH, TS, TW } from "./rules.js";
 import { D_, sessionState } from "./session.js";
 import { SW, swarmState, swPending, swQueue, swRunTo } from "./swarm.js";
 import { MP } from "../multiplayer/session.js";
@@ -19,7 +19,7 @@ import { hudDisplayState } from "../ui/hud-state.js";
 import { mmss } from "../ui/minimap.js";
 import { saveGame } from "../ui/save-menu.js";
 import { ensureAround } from "../world/terrain.js";
-import { terrainState } from "../world/terrain-state.js";
+import { ter, terrainState } from "../world/terrain-state.js";
 import { freeTile, solid, solidAt } from "../world/traversal.js";
 
 export const wavesState = {
@@ -218,6 +218,20 @@ function wave0() {
         sessionState.units.push(zu);
       }
     };
+    /* battering rams (#128), from wave 5 on the last road of the wave: huge, slow to fall, they break gates and walls five times as fast
+       and hardly scratch anything else (gameplay/combat.js reads `ram`) */
+    if (sessionState.waveN >= 5 && L === sessionState.nextL[sessionState.nextL.length - 1]) {
+      const nr2 = Math.min(4, 1 + Math.floor((sessionState.waveN - 5) / 6));
+      for (let i = 0; i < nr2 && zcount() < 720; i++) {
+        const rm = mkU(1, "brute", (p[0] + rnd(-2, 2)) * TS, (p[1] + rnd(-2, 2)) * TS, null, L);
+        rm.hp *= 1.5 * (1 + 0.05 * sessionState.waveN);
+        rm.ram = 1;
+        rm.sv = 1.25;
+        rm.ph = an.ph;
+        sessionState.units.push(rm);
+      }
+      if (!wmsg) wmsg = "Battering rams come for your gates";
+    }
     /* the chieftain (#86): from wave 3 (#114, was 4) one leads the horde on its first road; while he lives it keeps running much closer to the walls */
     if (sessionState.waveN >= 3 && L === sessionState.nextL[0] && zcount() < 720) {
       const ch = mkU(1, "brute", p[0] * TS, p[1] * TS, null, L);
@@ -287,6 +301,7 @@ function wave0() {
   sessionState.nextL = pickLanes();
   hudDisplayState.msgT = 0;
   if (knew) wmsg = "A scout saw your walls: the horde comes where you are least guarded";
+  for (const c of aliveC()) swimmers(c);
   if (wmsg) {
     hudDisplayState.msgS = wmsg;
     hudDisplayState.msgT = 5;
@@ -322,6 +337,48 @@ export let callWave = function callWave() {
    the next wave only spawns once this one is finished, after the usual rest time;
    at night whatever stands outside the light is hurt by the darkness */
 
+/* a point of the shore of the island seen from the castle c, in the direction a (tiles), three tiles inland; null when no sea that way */
+function shore(c, a) {
+  const cx = c.x / TS,
+    cy = c.y / TS,
+    dx = Math.cos(a),
+    dy = Math.sin(a);
+  for (let r = 20; r < 420; r += 2) {
+    const x = Math.floor(cx + dx * r),
+      y = Math.floor(cy + dy * r);
+    if (x < 2 || y < 2 || x > TW - 3 || y > TH - 3) return null;
+    if (ter[y * TW + x] === 1) {
+      const f = freeTile(Math.floor(cx + dx * (r - 4)), Math.floor(cy + dy * (r - 4)));
+      return f ? [f[0] + 0.5, f[1] + 0.5] : null;
+    }
+  }
+  return null;
+}
+/* swimmers (#129): from wave 7 a small part of the horde does not take the bridge: it wades out of the sea on a shore of the island and
+   goes straight for the castle. One group a wave, the direction drawn by the simulation's random stream */
+function swimmers(c) {
+  if (sessionState.waveN < 7 || swarmState.SWF <= 0) return;
+  ensureAround(Math.floor(c.x / TS), Math.floor(c.y / TS), 3);
+  const p = shore(c, rnd(0, 6.2832));
+  if (!p) return;
+  swQueue(sessionState.nextL[0], { p, ph: 65535 }, Math.round((8 + sessionState.waveN * 2) * swarmState.SWF));
+  if (!wmsg) wmsg = "Some of the horde swims round the bridge";
+}
+/* a raid by day (#130): from wave 4, one rest in three, half a wave comes down the first road of the next wave when half the rest is
+   spent. No night, no boss, no count: the rest goes on. `rdW` on the castle (saved whole) says the rest was drawn */
+function dayRaid() {
+  const c = sessionState.CS;
+  if (!c || sessionState.peace || c.rdW === sessionState.waveN || sessionState.waveN < 4) return;
+  if (wavesState.burnAt || sessionState.waveT > sessionState.waveI * 0.5 || sessionState.waveT < 30) return;
+  c.rdW = sessionState.waveN;
+  if (rnd(0, 1) > 0.34 || swarmState.SWF <= 0) return;
+  const L = sessionState.nextL[0],
+    an = spawnAnchor(L);
+  swQueue(L, an, Math.round((16 + sessionState.waveN * 10) * 0.5 * swarmState.SWF));
+  hudDisplayState.msgS = "A raid in broad daylight: part of the horde did not wait for the night";
+  hudDisplayState.msgT = 7;
+  snd("horn");
+}
 const EARLY = [1.8, 1.7, 1.55, 1.4, 1.2];
 /* proper names, the same in every language */
 const CHIEFS = ["Gorrak", "Mordrun", "Vashka", "Uldrek", "Skarn", "Brakka", "Ythar", "Drogmar", "Hesk", "Tolvar"];
@@ -384,6 +441,7 @@ export function waveTick() {
       : "Wave " + sessionState.waveN + ": " + kl + " slain, " + lo + " lost";
     hudDisplayState.msgT = 8;
   }
+  if (!wavesState.waveOn) dayRaid();
   if (wavesState.burnAt && sessionState.time >= wavesState.burnAt) {
     wavesState.burnAt = 0;
     let nb = 0;

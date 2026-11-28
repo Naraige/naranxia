@@ -1977,4 +1977,14 @@ export const PL = {
   "Zombies slain, wave by wave": "Zabite zombie, fala po fali",
   "King: follow me": "Król: za mną",
   "King: hold here": "Król: trzymać tutaj",
+  "THE EGG HAS HATCHED": "JAJO SIĘ WYKLUŁO",
+  "A dragon flies for your kingdom": "Smok lata dla twojego królestwa",
+  "Winged hunters come for the dragon": "Skrzydlaci łowcy nadciągają po smoka",
+  "Dive": "Pikowanie",
+  "Set down": "Postaw",
+  "Carry": "Nieś",
+  "Battering rams come for your gates": "Tarany idą na twoje bramy",
+  "Some of the horde swims round the bridge": "Część hordy opływa most",
+  "A raid in broad daylight: part of the horde did not wait for the night":
+    "Najazd w biały dzień: część hordy nie czekała na noc",
 };

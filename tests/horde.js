@@ -187,6 +187,23 @@ async () => {
       home > 220 && K.hp < 205,
     );
   }
+  /* solo (#126): the egg hatches at wave 10 and the dragon flies by itself to the horde */
+  {
+    chk("no dragon in a solo game before wave 10", !DRG);
+    const w0 = waveN;
+    waveN = 10;
+    for (let i = units.length - 1; i >= 0; i--) if (units[i].t === 1) units.splice(i, 1);
+    dragonTick(1 / 30);
+    chk("at wave 10 the egg hatches", DRG && DRG.ai === 1 && !roleHooks.rider());
+    SW.q.push({ ln: 0, x: CS.tx + 40, y: CS.ty + 10, ph: 65535, left: 30, rate: 600, hp: 500 });
+    for (let n = 0; n < 240; n++) update(1 / 30);
+    chk(
+      "it flies to the horde and breathes on it",
+      DRG.fl === 1 && DRG.f === 1 && Math.hypot(DRG.x - CS.x, DRG.y - CS.y) > TS * 15,
+    );
+    DRG = null;
+    waveN = w0;
+  }
   Math.random = RR;
   return JSON.stringify({ ok: true });
 };
