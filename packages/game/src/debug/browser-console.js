@@ -678,6 +678,12 @@ export function installBrowserConsole() {
         sessionState.bannerS = value;
       },
     },
+    jrn: {
+      get: () => sessionState.jrn,
+      set: (value) => {
+        sessionState.jrn = value;
+      },
+    },
     bannerS2: {
       get: () => sessionState.bannerS2,
       set: (value) => {

@@ -220,6 +220,27 @@ async () => {
     DRG = null;
     waveN = w0;
   }
+  /* the legendary sword (#163): a boss fallen, a royal forge, a King of level 3 */
+  {
+    const K = units.find((u) => u.type === "king" && u.t === 0);
+    K.hp = T.king.hp;
+    K.x = CS.x;
+    K.y = CS.y + TS * 14;
+    for (let n = 0; n < 40; n++) update(1 / 30);
+    const q0 = K.lq | 0;
+    jrn = (jrn || []).concat([[waveN, 1, 0]]);
+    for (let n = 0; n < 40; n++) update(1 / 30);
+    const q1 = K.lq | 0;
+    const f = freeSite("forge", CS.tx + 20, CS.ty + 30, 80);
+    build("forge", f[0], f[1]);
+    structs.filter((s) => s.type === "forge").pop().prog = 1;
+    K.kxp = 70;
+    for (let n = 0; n < 80; n++) update(1 / 30);
+    chk(
+      "the legendary sword: shard, forge, level 3 (" + q0 + " " + q1 + " " + K.lq + ")",
+      q0 === 0 && q1 === 1 && K.lq === 3,
+    );
+  }
   Math.random = RR;
   return JSON.stringify({ ok: true });
 };

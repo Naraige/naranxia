@@ -2088,4 +2088,22 @@ export const NL = {
   "Mage of light": "Lichtmagiër",
   "Field healer": "Veldgenezer",
   "Specialists trained": "Specialisten opgeleid",
+  "A scale of the boss": "Een schub van de baas",
+  "Scales": "Schubben",
+  "Obsidian": "Obsidiaan",
+  "Dawn": "Dageraad",
+  "THE LEGENDARY SWORD": "HET LEGENDARISCHE ZWAARD",
+  "THE LEGENDARY SWORD IS FORGED": "HET LEGENDARISCHE ZWAARD IS GESMEED",
+  "A shard of the old blade lay in the boss. Build a royal forge":
+    "Een scherf van het oude lemmet lag in de baas. Bouw een koninklijke smederij",
+  "The forge is ready. The King must reach level 3 to wield it":
+    "De smederij is klaar. De Koning moet niveau 3 bereiken om het te hanteren",
+  "The blows of the King strike half as hard again": "De slagen van de Koning treffen anderhalf keer zo hard",
+  "Zombie": "Zombie",
+  "Runner": "Renner",
+  "Husk": "Omhulsel",
+  "Brute": "Bruut",
+  "Chieftain": "Hoofdman",
+  "Ram bearer": "Ramdrager",
+  "Works": "Werken",
 };

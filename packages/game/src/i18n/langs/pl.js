@@ -2075,4 +2075,22 @@ export const PL = {
   "Mage of light": "Mag światła",
   "Field healer": "Polowy uzdrowiciel",
   "Specialists trained": "Wyszkolono specjalistów",
+  "A scale of the boss": "Łuska bossa",
+  "Scales": "Łuski",
+  "Obsidian": "Obsydian",
+  "Dawn": "Świt",
+  "THE LEGENDARY SWORD": "LEGENDARNY MIECZ",
+  "THE LEGENDARY SWORD IS FORGED": "LEGENDARNY MIECZ WYKUTY",
+  "A shard of the old blade lay in the boss. Build a royal forge":
+    "Odłamek dawnego ostrza leżał w bossie. Zbuduj królewską kuźnię",
+  "The forge is ready. The King must reach level 3 to wield it":
+    "Kuźnia gotowa. Król musi osiągnąć poziom 3, by nim władać",
+  "The blows of the King strike half as hard again": "Ciosy Króla uderzają o połowę mocniej",
+  "Zombie": "Zombie",
+  "Runner": "Biegacz",
+  "Husk": "Łupina",
+  "Brute": "Osiłek",
+  "Chieftain": "Wódz",
+  "Ram bearer": "Niosący taran",
+  "Works": "Budowy",
 };

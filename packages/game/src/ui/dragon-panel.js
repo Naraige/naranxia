@@ -16,6 +16,7 @@ import {
   DR_BYID,
   DR_FLAMES,
   DR_LOOKS,
+  DR_SCALES,
   DR_RANKS,
   DR_STAGES,
   DR_TREE,
@@ -248,23 +249,26 @@ function drawLook(x, y, w, h) {
       PR.lk === i ? GRN : BTN,
       PR.lk === i ? GRNH : BTNH,
       () => {
+        if ((PR.sc | 0) < DR_SCALES[i]) return;
         prLook(i, PR.fc);
         snd("click");
       },
       null,
       0.85,
+      false,
+      (PR.sc | 0) < DR_SCALES[i],
     );
   });
-  T_("Flame", x0, y + 66, "#f2d48a", 0.85);
+  T_("Flame", x0, y + 88, "#f2d48a", 0.85);
   DR_FLAMES.forEach((c, i) => {
     const bx = x0 + i * 26;
-    pill(bx, y + 80, 22, 18, "", PR.fc === i ? GRN : BTN, PR.fc === i ? GRNH : BTNH, () => {
+    pill(bx, y + 102, 22, 18, "", PR.fc === i ? GRN : BTN, PR.fc === i ? GRNH : BTNH, () => {
       prLook(PR.lk, i);
       snd("click");
     });
     g.fillStyle = c || DR_LOOKS[PR.lk][1].flame || "#ff8a1f";
-    g.fillRect(bx + 4, y + 84, 14, 10);
-    if (!c) T_("auto", bx + 2, y + 86, "#000000", 0.5);
+    g.fillRect(bx + 4, y + 106, 14, 10);
+    if (!c) T_("auto", bx + 2, y + 108, "#000000", 0.5);
   });
   const lv = prLvl(),
     e = drEv(lv),
@@ -275,21 +279,28 @@ function drawLook(x, y, w, h) {
       L(DR_STAGES[e]) +
       (e < 5 ? "  (" + L("evolves at level") + " " + [1, 4, 8, 12, 16, 20][e + 1] + ")" : ""),
     x0,
-    y + 108,
+    y + 130,
     "#c8b8f0",
     0.78,
   );
   T_(
     L("Rank") + ": " + L(prRankName()) + "  " + L("renown") + " " + Math.floor(PR.ren) + (nx ? " / " + nx[0] : ""),
     x0,
-    y + 120,
+    y + 142,
     "#f2d48a",
     0.78,
   );
   /* carry the progress to another machine (#92) */
-  pill(x0, y + 138, 150, 16, "Copy progress code", BTN, BTNH, codeOut, null, 0.75);
-  pill(x0 + 156, y + 138, 150, 16, "Paste progress code", BTN, BTNH, codeIn, null, 0.75);
-  if (P.note) T_(P.note, x0, y + 158, "#a6ee78", 0.7);
+  pill(x0, y + 160, 150, 16, "Copy progress code", BTN, BTNH, codeOut, null, 0.75);
+  pill(x0 + 156, y + 160, 150, 16, "Paste progress code", BTN, BTNH, codeIn, null, 0.75);
+  T_(
+    L("Scales") + ": " + (PR.sc | 0) + "  (" + L("Obsidian") + " 1, " + L("Dawn") + " 3)",
+    x0 + 170,
+    y + 2,
+    "#c8b8f0",
+    0.7,
+  );
+  if (P.note) T_(P.note, x0, y + 180, "#a6ee78", 0.7);
   T_("The dragon grows and changes shape as it levels up.", x0, y + h - 22, "#a0a0a0", 0.68);
   void RDB;
 }

@@ -851,6 +851,22 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v104 */
 Object.assign(TRD,{
+"Works":["Chantiers","Obras","Baustellen","Cantieri","Obras"],
+"Zombie":["Zombie","Zombi","Zombie","Zombie","Zombie"],
+"Runner":["Coureur","Corredor","Läufer","Corridore","Corredor"],
+"Husk":["Carcasse","Cáscara","Hülle","Guscio","Carcaça"],
+"Brute":["Brute","Bruto","Rohling","Bruto","Bruto"],
+"Chieftain":["Chef de horde","Caudillo","Häuptling","Capotribù","Chefe da horda"],
+"Ram bearer":["Porteur de bélier","Portador de ariete","Rammenträger","Portatore d'ariete","Portador de aríete"],
+"THE LEGENDARY SWORD":["L'ÉPÉE LÉGENDAIRE","LA ESPADA LEGENDARIA","DAS LEGENDÄRE SCHWERT","LA SPADA LEGGENDARIA","A ESPADA LENDÁRIA"],
+"THE LEGENDARY SWORD IS FORGED":["L'ÉPÉE LÉGENDAIRE EST FORGÉE","LA ESPADA LEGENDARIA ESTÁ FORJADA","DAS LEGENDÄRE SCHWERT IST GESCHMIEDET","LA SPADA LEGGENDARIA È FORGIATA","A ESPADA LENDÁRIA ESTÁ FORJADA"],
+"A shard of the old blade lay in the boss. Build a royal forge":["Un éclat de l'ancienne lame gisait dans le boss. Bâtissez une forge royale","Un fragmento de la vieja hoja yacía en el jefe. Construye una forja real","Ein Splitter der alten Klinge lag im Boss. Baue eine königliche Schmiede","Una scheggia dell'antica lama giaceva nel boss. Costruisci una forgia reale","Um fragmento da velha lâmina jazia no chefe. Construa uma forja real"],
+"The forge is ready. The King must reach level 3 to wield it":["La forge est prête. Le Roi doit atteindre le niveau 3 pour la manier","La forja está lista. El Rey debe alcanzar el nivel 3 para empuñarla","Die Schmiede ist bereit. Der König muss Stufe 3 erreichen, um es zu führen","La forgia è pronta. Il Re deve raggiungere il livello 3 per impugnarla","A forja está pronta. O Rei tem de atingir o nível 3 para a empunhar"],
+"The blows of the King strike half as hard again":["Les coups du Roi frappent moitié plus fort","Los golpes del Rey pegan la mitad más fuerte","Die Schläge des Königs treffen um die Hälfte härter","I colpi del Re colpiscono una volta e mezza più forte","Os golpes do Rei batem metade mais forte"],
+"A scale of the boss":["Une écaille du boss","Una escama del jefe","Eine Schuppe des Bosses","Una scaglia del boss","Uma escama do chefe"],
+"Scales":["Écailles","Escamas","Schuppen","Scaglie","Escamas"],
+"Obsidian":["Obsidienne","Obsidiana","Obsidian","Ossidiana","Obsidiana"],
+"Dawn":["Aube","Alba","Morgenröte","Alba","Aurora"],
 "Make specialists: 30 to 40 gold each":["Former des spécialistes : 30 à 40 or chacun","Formar especialistas: de 30 a 40 de oro cada uno","Spezialisten ausbilden: je 30 bis 40 Gold","Forma specialisti: da 30 a 40 oro ciascuno","Formar especialistas: 30 a 40 de ouro cada"],
 "Crossbowman":["Arbalétrier","Ballestero","Armbrustschütze","Balestriere","Besteiro"],
 "Heavy shield":["Bouclier lourd","Escudo pesado","Schwerer Schild","Scudo pesante","Escudo pesado"],

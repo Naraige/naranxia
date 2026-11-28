@@ -2071,4 +2071,22 @@ export const TR = {
   "Mage of light": "Işık büyücüsü",
   "Field healer": "Saha şifacısı",
   "Specialists trained": "Uzmanlar yetiştirildi",
+  "A scale of the boss": "Patronun bir pulu",
+  "Scales": "Pullar",
+  "Obsidian": "Obsidyen",
+  "Dawn": "Şafak",
+  "THE LEGENDARY SWORD": "EFSANEVİ KILIÇ",
+  "THE LEGENDARY SWORD IS FORGED": "EFSANEVİ KILIÇ DÖVÜLDÜ",
+  "A shard of the old blade lay in the boss. Build a royal forge":
+    "Eski kılıcın bir parçası patronun içindeydi. Bir kraliyet demirhanesi kur",
+  "The forge is ready. The King must reach level 3 to wield it":
+    "Demirhane hazır. Kral onu kuşanmak için 3. seviyeye ulaşmalı",
+  "The blows of the King strike half as hard again": "Kralın darbeleri bir buçuk kat sert vuruyor",
+  "Zombie": "Zombi",
+  "Runner": "Koşucu",
+  "Husk": "Kabuk",
+  "Brute": "Zorba",
+  "Chieftain": "Reis",
+  "Ram bearer": "Koçbaşı taşıyıcı",
+  "Works": "İnşaatlar",
 };

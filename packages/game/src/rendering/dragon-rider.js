@@ -1,6 +1,7 @@
+import { hudDisplayState } from "../ui/hud-state.js";
 import { snd } from "../audio/sound.js";
 import { DRAGON, dragonMaxHp, dragonMine } from "../gameplay/dragon.js";
-import { PR, prGain, prLoad, prLvl, prRankName, prSend, prUp } from "../gameplay/dragon-prog.js";
+import { PR, prGain, prLoad, prLvl, prRankName, prScale, prSend, prUp } from "../gameplay/dragon-prog.js";
 import { DR_EVS, DR_FLAMES, DR_LOOKS, DR_STAGES, drEv, drLvlXp } from "../gameplay/dragon-skills.js";
 import { TH, TS, TW } from "../gameplay/rules.js";
 import { sessionState } from "../gameplay/session.js";
@@ -259,6 +260,16 @@ function rider(d) {
   if (!V.told2) {
     V.told2 = true;
     prSend();
+  }
+  /* a scale for every boss that falls while he rides (#201): counted from the journal of the realm */
+  {
+    const nb = (sessionState.jrn || []).filter((e) => e[1] === 1).length;
+    if (V.b0 === undefined || nb < V.b0) V.b0 = nb;
+    if (nb > V.b0) {
+      V.b0 = nb;
+      hudDisplayState.msgS = L("A scale of the boss") + ": " + prScale();
+      hudDisplayState.msgT = 6;
+    }
   }
   const w = sessionState.waveN | 0;
   if (V.k0 < 0 || d.kills < V.k0) V.k0 = d.kills;

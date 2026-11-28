@@ -17,7 +17,7 @@ export function kingStrikeSim(k, x, y) {
     px = k.x + Math.sin(fa) * TS * 1.3,
     py = k.y + Math.cos(fa) * TS * 1.3,
     R = TS * 1.7,
-    dm = d.dmg * 1.25;
+    dm = d.dmg * 1.25 * (k.lq === 3 ? 1.5 : 1);
   k.face = fa;
   k.atk = 0.25;
   k.cd = d.cdt;

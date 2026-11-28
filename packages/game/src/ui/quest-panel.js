@@ -1,3 +1,5 @@
+import { LPL } from "../gameplay/players.js";
+import { NAMES } from "./build-catalog.js";
 import { snd } from "../audio/sound.js";
 import { qActive, qById, QCH, qCur, qList, qProg, questsState } from "../gameplay/quests.js";
 import { sessionState } from "../gameplay/session.js";
@@ -104,6 +106,33 @@ const count = (LS, Q) => {
   for (const q of LS) if (Q.d[q.id]) n++;
   return n;
 };
+
+/* the works under way (#213): the sites of the local player in the order they were laid, each with how far it is; four lines, then
+   "+N". Drawn under the quest panel and counted in its box, so the bars and toasts keep clear of it. Display only */
+export function buildQueue(_UW, _UH) {
+  if (sessionState.over || sessionState.showMap || questPanelState.log || !sessionState.started) return;
+  const me = LPL(),
+    S = [];
+  for (const s of sessionState.structs)
+    if (s.t === 0 && (s.pl | 0) === me && s.prog < 1 && !s.dem && s.hp > 0) S.push(s);
+  if (!S.length) return;
+  const qb = hudDisplayState.qbox,
+    x = qb ? qb[0] : 4,
+    y = qb ? qb[1] + qb[3] + 3 : settingsState.TOPH + 4,
+    w = qb ? Math.max(qb[2], 132) : 132,
+    n = Math.min(4, S.length),
+    h = 19 + n * 11 + (S.length > n ? 11 : 0) + 4;
+  frame(x, y, w, h, PAN, UIT.rad.small);
+  T_(L("Works") + ": " + S.length, x + 6, y + 6, "#f2c862", 0.9);
+  for (let i = 0; i < n; i++) {
+    const s = S[i],
+      yy = y + 19 + i * 11;
+    T_(L(NAMES[s.type] || "building"), x + 6, yy, "#dddddd", 0.85);
+    pbar(x + w - 40, yy + 2, 34, 4, s.prog, "#f2c862");
+  }
+  if (S.length > n) T_("+" + (S.length - n), x + 6, y + 19 + n * 11, "#9aa0aa", 0.85);
+  hudDisplayState.qbox = qb ? [qb[0], qb[1], Math.max(qb[2], w), qb[3] + 3 + h] : [x, y, w, h];
+}
 
 export function questPanel(UW, _UH) {
   hudDisplayState.qbox = null;

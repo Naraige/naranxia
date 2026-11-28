@@ -130,7 +130,7 @@ function dragonSkills0(c) {
   const m0 = dragonMaxHp(d);
   d.lv = Math.max(1, Math.min(20, c.lv | 0));
   d.u = Z9.map((_, i) => Math.max(0, Math.min(9, (c.u && c.u[i]) | 0)));
-  d.lk = Math.max(0, Math.min(5, c.lk | 0));
+  d.lk = Math.max(0, Math.min(7, c.lk | 0));
   d.fc = Math.max(0, Math.min(6, c.fc | 0));
   /* a level or a Growth skill raises its life by what the maximum gained */
   if (d.hp !== undefined) d.hp = Math.min(dragonMaxHp(d), d.hp + Math.max(0, dragonMaxHp(d) - m0));

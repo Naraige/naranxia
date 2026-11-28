@@ -543,6 +543,9 @@ function dwBase(x, y, w, h, big) {
 }
 
 /* ---- overlays ---- */
+/* what the kingdom sees now, for the HUD (the enemy tooltip, #215) */
+export const visibleAt = (x, y) => fowVisAt(x, y);
+
 export function pill(x, y, w, h, label, pal, palH, fn, ic, sc, on, dis, foc) {
   uiBtn(
     x,

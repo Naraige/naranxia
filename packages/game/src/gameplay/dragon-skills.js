@@ -152,6 +152,39 @@ export const DR_LOOKS = [
       pattern: 0,
     },
   ],
+  /* the two looks of the scales (#201): a boss that falls while the rider flies leaves him a scale; Obsidian asks for one, Dawn for three */
+  [
+    "Obsidian",
+    {
+      body: "#1c1c22",
+      belly: "#3a3a46",
+      wing: "#2a2a34",
+      accent: "#ff5a2a",
+      crestC: "#ff5a2a",
+      eye: "#ff8a3a",
+      flame: "#ff5a2a",
+      horns: 6,
+      crest: 4,
+      pattern: 3,
+    },
+  ],
+  [
+    "Dawn",
+    {
+      body: "#f2c9a0",
+      belly: "#fff1d0",
+      wing: "#e88aa0",
+      accent: "#ffd23c",
+      crestC: "#ffd23c",
+      eye: "#ffffff",
+      flame: "#ffe46a",
+      horns: 4,
+      crest: 2,
+      frill: 2,
+    },
+  ],
 ];
+/* scales a look asks for (none for the first six) */
+export const DR_SCALES = [0, 0, 0, 0, 0, 0, 1, 3];
 /* the flame colours the rider can pick (index 0 keeps the look's own) */
 export const DR_FLAMES = [null, "#ff8a1f", "#9fe8ff", "#5be37a", "#8a5cff", "#ff4a6a", "#ffe46a"];

@@ -1,3 +1,4 @@
+import { visibleAt } from "./minimap.js";
 import { cancelTrain } from "../multiplayer/commands.js";
 import { bossBar } from "../ai/wave-boss.js";
 import { wavePreview } from "../gameplay/wave-preview.js";
@@ -83,10 +84,12 @@ import { NAV, navBegin } from "./menu-nav.js";
 import { drawTroops, PLUN, troopPanelState } from "./troop-panel.js";
 import { hintBar } from "./tutorial.js";
 import { questLog, questPanel } from "./quest-panel.js";
+import { buildQueue } from "./quest-panel.js";
 import { FF } from "./typography.js";
 import { rollWorld } from "../world/terrain.js";
 import { LAND, terrainState } from "../world/terrain-state.js";
 
+const ENAME = { zombie: "Zombie", runner: "Runner", husk: "Husk", brute: "Brute" };
 export const hudState = {
   uiHits: [],
   uiRects: [],
@@ -836,6 +839,7 @@ function drawUIBody() {
   if (convoyPanelState.convoyOpen) drawConvoy(UW, UH);
   if (diagnosticsState.devOpen) drawDev(UW, UH);
   questPanel(UW, UH);
+  buildQueue(UW, UH);
   /* banners & hints */
   let bossY = 0;
   if (wavesState.WAVEZ > 0 && !sessionState.over) {
@@ -967,6 +971,41 @@ function drawUIBody() {
         drawCost(cpp, tx + 7, ty + 5 + i * 11, w - 14, 0.9, 9);
       } else T_(s, tx + 7, ty + 5 + i * 11, i ? "#aaaaaa" : "#ffffff", 0.9);
     });
+  }
+  /* what an enemy is, under the pointer (#215): its name, its life and its blow; only what the kingdom sees, never on touch */
+  if (
+    !hv &&
+    !inputState.touch &&
+    !sessionState.over &&
+    !sessionState.showMap &&
+    !hudState.uiHits.some((h) => inR(inputState.mouse, h))
+  ) {
+    let b = null,
+      bd = 22 * inputState.DPR;
+    for (const u of sessionState.units)
+      if (u.t === 1 && u.hp > 0 && visibleAt(u.x, u.y)) {
+        const q = scr(u.x / TS, (u.dy || 0) + 0.4, u.y / TS);
+        if (!q.ok) continue;
+        const dd = Math.hypot(q.x - inputState.mouse.x, q.y - inputState.mouse.y);
+        if (dd < bd) {
+          bd = dd;
+          b = u;
+        }
+      }
+    if (b) {
+      const d = T[b.type],
+        ln = [
+          L(b.boss ? "Boss" : b.chief ? "Chieftain" : b.ram ? "Ram bearer" : ENAME[b.type] || "Zombie"),
+          L("Health") + ": " + Math.ceil(b.hp) + " / " + Math.max(Math.ceil(b.hp), b.max || d.hp),
+          L("Damage") + ": " + Math.round(b.dmg || d.dmg || 0),
+        ],
+        w = Math.max(...ln.map((s) => tw(s, 0.9))) + 14,
+        h = ln.length * 11 + 8,
+        tx = Math.min(UW - w - 2, Math.max(2, Math.round(inputState.mouse.x / hudDisplayState.UIS) + 12)),
+        ty = Math.max(26, Math.round(inputState.mouse.y / hudDisplayState.UIS) - h - 6);
+      frame(tx, ty, w, h, TIPP, UIT.rad.small);
+      ln.forEach((s, i) => T_(s, tx + 7, ty + 5 + i * 11, i ? "#aaaaaa" : "#e0a0ff", 0.9));
+    }
   }
   drawToasts(UW);
   fxGameIn(UW, UH);

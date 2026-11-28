@@ -603,6 +603,35 @@ export function update0(dt) {
       if (c && c.hp > 0 && k.hp < mx && dist(k.x, k.y, c.x, c.y) < TS * 14)
         k.hp = Math.min(mx, k.hp + mx * (((k.kt | 0) >> 11) & 1 ? 0.03 : 0.015) * dt);
     }
+  /* the legendary sword (#163), a quest in three steps kept on the King (`lq`): 1 a boss has fallen (its shard), 2 a royal forge stands in
+     his kingdom, 3 he reaches level 3 and the sword is forged: from then his blows strike half as hard again (combat.js and
+     king-strike.js read `lq === 3`). Looked at once a second */
+  if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
+    for (const k of sessionState.units)
+      if (k.type === "king" && k.t === 0 && k.hp > 0 && (k.lq | 0) < 3) {
+        const q = k.lq | 0,
+          ok =
+            q === 0
+              ? (sessionState.jrn || []).some((e) => e[1] === 1)
+              : q === 1
+                ? bastionHas(k.pl | 0, "forge")
+                : (k.kxp | 0) >= 70;
+        if (ok) {
+          k.lq = q + 1;
+          ring(k.x, k.y, "#ffd23c", 26, 300);
+          if ((k.pl | 0) === LPL()) {
+            sessionState.bannerT = 5;
+            sessionState.bannerS = q === 2 ? "THE LEGENDARY SWORD IS FORGED" : "THE LEGENDARY SWORD";
+            sessionState.bannerS2 =
+              q === 0
+                ? "A shard of the old blade lay in the boss. Build a royal forge"
+                : q === 1
+                  ? "The forge is ready. The King must reach level 3 to wield it"
+                  : "The blows of the King strike half as hard again";
+            snd("fanfare");
+          }
+        }
+      }
   /* the planted banner of a King (#158): the men of his kingdom within 10 tiles of it are marked, a marked man strikes a fifth harder
      (gameplay/combat.js reads `kbu`); a ring shows it every second and a half */
   for (const k of sessionState.units)

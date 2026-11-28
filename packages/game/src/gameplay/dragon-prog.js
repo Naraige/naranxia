@@ -20,6 +20,7 @@ export function prLoad() {
     if (o.tree && typeof o.tree === "object") for (const k in o.tree) if (DR_BYID[k] && o.tree[k]) PR.tree[k] = 1;
     PR.lk = Math.max(0, Math.min(DR_LOOKS.length - 1, o.lk | 0));
     PR.fc = Math.max(0, Math.min(DR_FLAMES.length - 1, o.fc | 0));
+    PR.sc = Math.max(0, Math.min(99, o.sc | 0)); /* scales of fallen bosses (#201) */
   } catch {
     /* a fresh dragon */
   }
@@ -31,6 +32,13 @@ function prSave() {
   } catch {
     /* progress is kept for this session only */
   }
+}
+/* a boss fell while the rider flew: one scale more */
+export function prScale() {
+  prLoad();
+  PR.sc = (PR.sc | 0) + 1;
+  prSave();
+  return PR.sc;
 }
 export const prLvl = () => drLvl(PR.xp);
 export const prUp = () => drCounts(PR.tree);

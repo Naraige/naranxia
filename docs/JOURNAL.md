@@ -4,6 +4,16 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v103, lot 2 (non sorti): spécialistes, écailles, épée légendaire, infobulle ennemie, chantiers
+
+- #165 #166 #167 #172 spécialistes: variantes de l'archer, du chevalier et du porte-bannière (arbalétrier, pavois lourd, mage de lumière, soigneur), fanion de couleur, pas de nouveau modèle. Commande `sv`.
+- #201 écailles: chaque boss tombé donne une écaille (comptée dans la progression du dragon, `PR.sc`); deux apparences à débloquer, Obsidienne (1) et Aube (3). La grille des apparences du panneau a une ligne de plus, le reste est descendu de 22 px.
+- #163 épée légendaire: quête en trois temps portée par le Roi (`lq`): un boss tombé, une forge royale, Roi niveau 3; ensuite ses coups (et sa frappe en vue du Roi) font moitié plus de dégâts. Bandeau à chaque étape. Pas de modèle d'épée différent.
+- #215 infobulle sur un ennemi survolé (nom, vie, dégâts), seulement ce que le royaume voit, pas au tactile, pas sur l'essaim (les nuées n'ont pas d'unités).
+- #213 panneau « Chantiers » sous les quêtes: les sites du joueur dans l'ordre de pose, avancement, quatre lignes puis +N; compté dans la boîte des quêtes pour que barres et toasts l'évitent.
+- Vérifié: `quality`, `textaudit`, `langcheck`, tests `dragon mp_dragon det ui horde (29) kingxp quests`, une capture (panneau et infobulle). `det` inchangé.
+- Restent: #170 patrouilles, #197 courses d'anneaux, #153 traces, #221 galerie, #206 #207 #210, et les modèles à choisir (#121 #132 #122 #179 #208 #209).
+
 ## 2026-11-28 · après la v103 (sortie, suite GitHub verte, annonce postée par le flux): deux idées de plus, non sorties
 
 - v103 publiée: artefact QrDKDMuFAotHdCus8kQiz5 mis à jour avec le build du commit de sortie, changelog régénéré, `main` et `release-v84` à jour.
