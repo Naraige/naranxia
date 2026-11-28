@@ -2035,4 +2035,5 @@ export const NL = {
   "and scatters the crowd around it": "en de menigte eromheen uiteenslaat",
   "Repair all: {0} wood": "Alles herstellen: {0} hout",
   "Repaired": "Hersteld",
+  "An heir takes the crown": "Een erfgenaam neemt de kroon",
 };

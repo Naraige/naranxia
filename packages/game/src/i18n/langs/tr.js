@@ -2019,4 +2019,5 @@ export const TR = {
   "and scatters the crowd around it": "ve çevresindeki kalabalığı dağıtır",
   "Repair all: {0} wood": "Hepsini onar: {0} odun",
   "Repaired": "Onarıldı",
+  "An heir takes the crown": "Bir varis tacı alıyor",
 };

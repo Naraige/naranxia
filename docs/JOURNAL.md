@@ -4,6 +4,16 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: lot I, non sorti
+
+- #162 héritier: quand le Roi d'un royaume est tombé (`kf` sur son château) et que le château tient, un nouveau Roi arrive avec ses gardes à la vague battue.
+- #169 formations du Roi: rappuyer sur « Follow me » quand ils suivent déjà et que personne de nouveau n'est proche passe à la formation suivante: rangs, coin, cercle (`kfm`). Aucun nom de formation à l'écran.
+- #188 maîtres: un paysan travaille un tiers plus vite après 100 charges (`hv`). Rien ne le distingue à l'image qu'une bouffée dorée ce jour-là.
+- #196 archer en selle: quand le dragon porte un archer (touche C), celui-ci tire une flèche par seconde sur le plus proche sous lui.
+- Fermées sans code: #150 musique de combat (thèmes bataille et boss existants), #152 dégâts visibles (fumée et braises existantes; pas de fissures), #171 postes de garde (garnison existante), #184 enchères (prix du marché mouvants existants), #186 caravanes (convois coop existants), #198 blessés ramenés (couvert par le transport), #157 cri de ralliement (sans objet: personne ne fuit).
+- Test `bossabil` rendu robuste (soldats du départ retirés, château muet): il était devenu marginal.
+- Tests: passent det (inchangé) features horde dragon kingview kingxp bossabil waves save quests smoke mpk. Aucun test nouveau pour ce lot.
+
 ## 2026-11-28 · après la v102: lot H (bâtiments et confort), non sorti
 
 - #182 scierie: 2 bois toutes les 6 s par cabane de forestier du royaume à 16 cases (trois au plus), sans paysan. 60 bois, 30 pierre.

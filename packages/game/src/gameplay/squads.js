@@ -18,11 +18,23 @@ export function slotPos(C, j) {
     /* the soldiers he called (kingRally): rows of five AHEAD of him, the way he looks. Behind him they stood between the player and his
        King in the third-person view */
     const q = j - 2,
-      row = (q / FRM_COLS) | 0,
-      col = (q % FRM_COLS) - 2,
       a = C.face || 0,
       fx = Math.sin(a),
       fy = Math.cos(a);
+    /* his three formations (#169, `kfm`): 0 rows of five, 1 a wedge, its point ahead, 2 a ring around him */
+    if (C.kfm === 2) {
+      const n = Math.max(6, C.sq.length - 2),
+        t = (q / n) * 6.2832;
+      return { x: C.x + Math.sin(t) * 105, y: C.y + Math.cos(t) * 105 };
+    }
+    if (C.kfm === 1) {
+      const r = Math.ceil((Math.sqrt(8 * q + 1) - 1) / 2 + 1e-9),
+        k = q - (r * (r - 1)) / 2,
+        side = k - (r - 1) / 2;
+      return { x: C.x + fx * (200 - r * 40) + fy * side * 46, y: C.y + fy * (200 - r * 40) - fx * side * 46 };
+    }
+    const row = (q / FRM_COLS) | 0,
+      col = (q % FRM_COLS) - 2;
     return { x: C.x + fx * (95 + row * 44) + fy * col * 46, y: C.y + fy * (95 + row * 44) - fx * col * 46 };
   }
   if (C.type === "king") {
@@ -69,6 +81,8 @@ export function kingRally(K, on) {
       )
       .sort((a, b) => dist(a.x, a.y, K.x, K.y) - dist(b.x, b.y, K.x, K.y) || a.uid - b.uid);
   let n = 0;
+  /* called again while they already follow and nobody new is near: the next formation */
+  if (have && !cand.length) K.kfm = ((K.kfm | 0) + 1) % 3;
   for (const u of cand) {
     if (have + n >= RALLY_N) break;
     K.sq.push(u);
@@ -153,6 +167,8 @@ export function royalSpawn(nu, b, quiet) {
 export function kingFell(u) {
   if (u.kdead) return;
   u.kdead = 1;
+  /* his castle remembers that its King fell: an heir comes when the wave is beaten (#162, gameplay/waves.js) */
+  for (const c of [sessionState.CS, sessionState.CS2]) if (c && (c.pl | 0) === (u.pl | 0)) c.kf = 1;
   if (u.sq) {
     u.sq.forEach((f) => {
       f.cap = null;

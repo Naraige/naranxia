@@ -456,6 +456,27 @@ export function dragonTick(dt) {
       burn(b[0], b[1], TS * drBallRad(u), drBallDmg(u) * wv, DRAGON.ballCap, d);
     }
   }
+  /* an archer in the saddle (#196): the one it carries shoots from its back, an arrow a second at what is nearest under it */
+  if (d.cu && d.cu[0] === "archer" && !(d.dn > 0)) {
+    d.sa = (d.sa || 0) - dt;
+    if (d.sa <= 0) {
+      const i = SW.n ? swNear(d.x, d.y, TS * 14) : -1;
+      if (i >= 0) {
+        d.sa = 1;
+        d.kills += swSplash(SW.x[i], SW.y[i], TS * 0.8, 12, 1);
+        sessionState.fx.push({
+          x1: d.x,
+          y1: d.y,
+          x2: SW.x[i],
+          y2: SW.y[i],
+          t: 0.3,
+          T: 0.3,
+          a: true,
+          h0: (d.a | 0) / 100,
+        });
+      } else d.sa = 0.3;
+    }
+  }
   if (!d.f || d.dn > 0) return;
   /* height counts (#203): low over the horde the breath burns up to 30 % harder, from high up 30 % less (and nothing claws it there) */
   const alt = Math.max(0.7, Math.min(1.3, 1.3 - (d.g | 0) / 3000)),

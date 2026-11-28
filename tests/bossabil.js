@@ -10,9 +10,10 @@ async () => {
   pickPos = { tx: pickPos.tx, ty: pickPos.ty, ok: true };
   confirmPick();
   waveT = 1e9;
-  /* every kingdom starts with its King and two guards since v101: they would cut down what the bosses summon before it is counted */
+  /* every kingdom starts with its King, two guards (v101) and five soldiers (v102): they would cut down what the bosses summon before it is counted */
   for (let i = units.length - 1; i >= 0; i--)
-    if (units[i].type === "king" || units[i].type === "guard") units.splice(i, 1);
+    if (["king", "guard", "knight", "archer"].includes(units[i].type) && units[i].t === 0) units.splice(i, 1);
+  CS.ccd = 1e9; /* and the castle holds its arrows: they reach the bosses now (v102) */
   const O = {};
   const x = (CX + 14.5) * TS,
     y = (CY + 14.5) * TS;

@@ -8,7 +8,8 @@ import { hyp, rnd } from "../core/math.js";
 import { ach } from "./achievements.js";
 import { mkU } from "./entities.js";
 import { kingWaveXp } from "./king-skills.js";
-import { aliveC, playersState } from "./players.js";
+import { aliveC, playersState, setPl } from "./players.js";
+import { roleHooks } from "./role-hooks.js";
 import { pickLanes } from "./reset.js";
 import { rulesState, TH, TS, TW } from "./rules.js";
 import { D_, sessionState } from "./session.js";
@@ -431,6 +432,19 @@ export function waveTick() {
     sessionState.bannerS2 = "Dawn is coming - next wave in " + mmss(sessionState.waveT);
     snd("victory");
     hudDisplayState.slowT = 1.6;
+    /* an heir (#162): a kingdom whose King has fallen and whose castle stands gets a new King, with his guards, when the wave is beaten */
+    for (const c of aliveC()) {
+      const pl = c.pl | 0;
+      if (sessionState.units.some((u) => u.type === "king" && u.t === 0 && u.hp > 0 && (u.pl | 0) === pl)) continue;
+      if (!c.kf || (sessionState.DRGP && pl === 1)) continue;
+      c.kf = 0;
+      const p0 = playersState.CURPL;
+      setPl(pl);
+      roleHooks.startKing(c);
+      setPl(p0);
+      hudDisplayState.msgS = "An heir takes the crown";
+      hudDisplayState.msgT = 6;
+    }
     /* the treasury pays (#187): 3 % of the gold of each kingdom when a wave is beaten, 60 at most */
     for (const Rp of playersState.RESP)
       if (Rp && Rp.g > 0)

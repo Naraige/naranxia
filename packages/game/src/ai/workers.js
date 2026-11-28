@@ -435,9 +435,15 @@ function peasant0(u, dt) {
     u.work += dt * kingRound(u);
     u.face = Math.atan2(tx - u.x, ty - u.y);
     /* a tavern in the kingdom (#136): a fifth faster */
-    if (u.work > WORK * (RS2.done.tools ? 0.75 : 1) * (bastionHas(u.pl | 0, "tavern") ? 0.83 : 1)) {
+    /* a master (#188): after 100 loads a peasant works a third faster for the rest of his life */
+    if (
+      u.work >
+      WORK * (RS2.done.tools ? 0.75 : 1) * (bastionHas(u.pl | 0, "tavern") ? 0.83 : 1) * ((u.hv | 0) >= 100 ? 0.67 : 1)
+    ) {
       snd(u.job === "w" ? "chop" : "mine", u.x, u.y);
       u.work = 0;
+      u.hv = (u.hv | 0) + 1;
+      if (u.hv === 100) puff(u.x, u.y, "#ffe066", 10, 50);
       u.carry = true;
       u.cj = u.job;
       if (--amt[u.tl] <= 0) {

@@ -2022,4 +2022,5 @@ export const PL = {
   "and scatters the crowd around it": "i rozprasza tłum wokół",
   "Repair all: {0} wood": "Napraw wszystko: {0} drewna",
   "Repaired": "Naprawiono",
+  "An heir takes the crown": "Dziedzic przejmuje koronę",
 };

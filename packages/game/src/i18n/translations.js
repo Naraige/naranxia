@@ -851,6 +851,7 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v103 */
 Object.assign(TRD,{
+"An heir takes the crown":["Un héritier prend la couronne","Un heredero toma la corona","Ein Erbe nimmt die Krone","Un erede prende la corona","Um herdeiro toma a coroa"],
 "Repair all: {0} wood":["Tout réparer : {0} bois","Reparar todo: {0} madera","Alles reparieren: {0} Holz","Ripara tutto: {0} legno","Reparar tudo: {0} madeira"],
 "Repaired":["Réparé","Reparado","Repariert","Riparato","Reparado"],
 "Sawmill":["Scierie","Aserradero","Sägewerk","Segheria","Serração"],
