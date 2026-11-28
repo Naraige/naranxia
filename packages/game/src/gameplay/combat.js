@@ -161,6 +161,7 @@ export function hit(u, e) {
     (e.t === 0 && RS2.done.mail ? 0.85 : 1) *
     (e.t === 0 && bs && RS2.done.bastion ? 0.72 : 1) *
     (e.cb ? 0.8 : 1) *
+    (e.t === 0 && e.stt > sessionState.time ? 0.85 : 1) *
     (z && bs ? 1.6 : 1) *
     (u.ram ? (e.type === "gate" || e.type === "wall" ? 5 : 0.3) : 1) *
     (u.type === "spearman" && (e.boss || e.type === "brute") ? SPEAR_BIG : 1) *

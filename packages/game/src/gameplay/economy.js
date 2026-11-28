@@ -198,7 +198,7 @@ export function popCap(p) {
   let n = 0;
   for (const s of sessionState.structs)
     if (s.t === 0 && s.prog >= 1 && s.hp > 0 && (s.pl | 0) === p) {
-      if (s.type === "house") n += POPHOUSE;
+      if (s.type === "house") n += POPHOUSE + 2 * (s.lv | 0);
       else if (s.type === "granary") n += 4;
     }
   return Math.min(POPMAX, POPBASE + n);

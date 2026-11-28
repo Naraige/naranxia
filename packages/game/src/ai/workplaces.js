@@ -106,6 +106,20 @@ export function farmOff(u) {
   }
 }
 
+/* a finished mill of the same kingdom within 16 tiles of the farm (#135) */
+function millNear(f) {
+  for (const s of sessionState.structs)
+    if (
+      s.type === "mill" &&
+      s.t === 0 &&
+      s.prog >= 1 &&
+      s.hp > 0 &&
+      (s.pl | 0) === (f.pl | 0) &&
+      dist(s.x, s.y, f.x, f.y) < TS * 16
+    )
+      return true;
+  return false;
+}
 export function farmer(u, dt) {
   const s = u.wk;
   if (!wkLive(u)) {
@@ -151,7 +165,7 @@ export function farmer(u, dt) {
   s.fw = (s.fw || 0) + dt;
   if (s.fw >= FARMT) {
     s.fw -= FARMT;
-    playersState.RESP[u.pl | 0].f += FARMY * (RS2.done.harvest ? 1.5 : 1);
+    playersState.RESP[u.pl | 0].f += FARMY * (RS2.done.harvest ? 1.5 : 1) * (millNear(s) ? 2 : 1);
     puff(s.x, s.y, "#f2d060", 5, 36, { T: 0.8, z: 0.4, vz: 1.6, g: -0.6, s: 0.07 });
   }
 }

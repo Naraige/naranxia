@@ -851,6 +851,21 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v103 */
 Object.assign(TRD,{
+"Mill":["Moulin","Molino","Mühle","Mulino","Moinho"],
+"Doubles the harvest of the farms nearby":["Double la récolte des fermes voisines","Duplica la cosecha de las granjas cercanas","Verdoppelt die Ernte der Höfe in der Nähe","Raddoppia il raccolto delle fattorie vicine","Duplica a colheita das quintas vizinhas"],
+"One mill serves the farms within 16 tiles":["Un moulin sert les fermes à 16 cases","Un molino sirve a las granjas a 16 casillas","Eine Mühle versorgt Höfe im Umkreis von 16 Feldern","Un mulino serve le fattorie entro 16 caselle","Um moinho serve as quintas a 16 casas"],
+"Tavern":["Taverne","Taberna","Taverne","Taverna","Taberna"],
+"Good cheer: peasants work a fifth faster":["Bonne humeur : les paysans travaillent un cinquième plus vite","Buen ánimo: los campesinos trabajan un quinto más rápido","Gute Laune: Bauern arbeiten ein Fünftel schneller","Buon umore: i contadini lavorano un quinto più in fretta","Boa disposição: os camponeses trabalham um quinto mais depressa"],
+"One per kingdom":["Une par royaume","Una por reino","Eine pro Königreich","Una per regno","Uma por reino"],
+"Mine":["Mine","Mina","Mine","Miniera","Mina"],
+"Stone from the rock, without a peasant":["De la pierre tirée du roc, sans paysan","Piedra de la roca, sin campesino","Stein aus dem Fels, ohne Bauer","Pietra dalla roccia, senza contadino","Pedra da rocha, sem camponês"],
+"Must stand by rock or a cliff":["Doit être près du roc ou d'une falaise","Debe estar junto a roca o un acantilado","Muss an Fels oder einer Klippe stehen","Deve stare vicino a roccia o a una scogliera","Tem de ficar junto a rocha ou a uma falésia"],
+"A mine must stand by the rock":["Une mine doit être près du roc","Una mina debe estar junto a la roca","Eine Mine muss am Fels stehen","Una miniera deve stare vicino alla roccia","Uma mina tem de ficar junto à rocha"],
+"Statue of the King":["Statue du Roi","Estatua del Rey","Statue des Königs","Statua del Re","Estátua do Rei"],
+"Soldiers within 12 tiles take less damage":["Les soldats à 12 cases subissent moins de dégâts","Los soldados a 12 casillas reciben menos daño","Soldaten im Umkreis von 12 Feldern erleiden weniger Schaden","I soldati entro 12 caselle subiscono meno danni","Os soldados a 12 casas sofrem menos dano"],
+"A house has grown: room for 2 more":["Une maison s'est agrandie : 2 places de plus","Una casa ha crecido: sitio para 2 más","Ein Haus ist gewachsen: Platz für 2 mehr","Una casa è cresciuta: posto per altri 2","Uma casa cresceu: lugar para mais 2"],
+"Only one Tavern per kingdom":["Une seule taverne par royaume","Solo una taberna por reino","Nur eine Taverne pro Königreich","Una sola taverna per regno","Apenas uma taberna por reino"],
+"Only one Statue of the King per kingdom":["Une seule statue du Roi par royaume","Solo una estatua del Rey por reino","Nur eine Statue des Königs pro Königreich","Una sola statua del Re per regno","Apenas uma estátua do Rei por reino"],
 "Battering rams come for your gates":["Des béliers viennent pour vos portes","Arietes vienen a por tus puertas","Rammböcke kommen für deine Tore","Arieti vengono per le tue porte","Aríetes vêm atrás dos seus portões"],
 "Some of the horde swims round the bridge":["Une partie de la horde contourne le pont à la nage","Parte de la horda rodea el puente a nado","Ein Teil der Horde umschwimmt die Brücke","Parte dell'orda aggira il ponte a nuoto","Parte da horda contorna a ponte a nado"],
 "A raid in broad daylight: part of the horde did not wait for the night":["Un raid en plein jour : une partie de la horde n'a pas attendu la nuit","Una incursión a plena luz: parte de la horda no esperó a la noche","Ein Überfall am helllichten Tag: Ein Teil der Horde hat nicht auf die Nacht gewartet","Un'incursione in pieno giorno: parte dell'orda non ha atteso la notte","Um ataque em pleno dia: parte da horda não esperou pela noite"],

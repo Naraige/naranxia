@@ -840,6 +840,14 @@ function* mcIconsSteps() {
   yield;
   IC2.port = B(st("port", 0, 0));
   yield;
+  IC2.statue = B(st("statue", 0, 0));
+  yield;
+  IC2.mine = B(st("mine", 0, 0));
+  yield;
+  IC2.tavern = B(st("tavern", 0, 0));
+  yield;
+  IC2.mill = B(st("mill", 0, 0));
+  yield;
   IC2.forge = B(st("forge", 0, 0));
   yield;
   IC2.embassy = B(st("embassy", 0, 0));

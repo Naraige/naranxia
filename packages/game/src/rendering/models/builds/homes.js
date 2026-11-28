@@ -703,6 +703,97 @@ export function port(t) {
   return vb.model();
 }
 
+/* the mill (#135): a watermill, since the granary already is the windmill: a mill house, its wheel in a trough at the east side, sacks */
+export function mill(t) {
+  const P = palette(t, "red"),
+    vb = model(12, 10, 12),
+    hut = rect(1, 2, 7, 7),
+    ps = { south: [3, 5], north: [3, 5], east: [4], west: [4] };
+  plinth(vb, P, hut);
+  plankWalls(vb, P, hut, 1, 4, { ps });
+  gabled(vb, P, hut, 4, { alongX: false });
+  doorway(vb, P, "south", 7, 4, 1, { frame: true, step: false });
+  windows(vb, P, "south", 7, [2, 6], 2, 1, {});
+  /* the trough and the wheel */
+  vb.box(9, 0, 1, 10, 0, 9, "water_low");
+  for (const [y, z] of [
+    [1, 4],
+    [1, 5],
+    [2, 3],
+    [2, 6],
+    [3, 4],
+    [3, 5],
+    [2, 4],
+    [2, 5],
+  ])
+    vb.set(9, y, z, "wheel");
+  vb.box(8, 2, 4, 8, 2, 5, P.post);
+  vb.set(2, 1, 9, "sacks").set(3, 1, 9, "sacks").set(2, 2, 9, "sacks").set(5, 1, 9, "barrel");
+  return vb.model();
+}
+
+/* the tavern (#136): a long house with its tables in front, barrels at the gable, lanterns at the door */
+export function tavern(t) {
+  const P = palette(t, "red"),
+    vb = model(12, 10, 12),
+    hut = rect(1, 1, 10, 6),
+    ps = { south: [3, 5, 8], north: [3, 5, 8], east: [3], west: [3] };
+  plinth(vb, P, hut);
+  plankWalls(vb, P, hut, 1, 4, { ps });
+  gabled(vb, P, hut, 4, { alongX: true });
+  doorway(vb, P, "south", 6, 5, 1, { wide: true, frame: true, step: false });
+  windows(vb, P, "south", 6, [2, 8], 2, 1, {});
+  vb.set(4, 3, 7, "lantern").set(7, 3, 7, "lantern");
+  for (const x of [2, 8])
+    vb.set(x, 0, 9, "table")
+      .set(x - 1, 0, 9, "stool")
+      .set(x + 1, 0, 9, "stool")
+      .set(x, 0, 10, "stool");
+  vb.set(11, 0, 2, "barrel").set(11, 0, 3, "barrel").set(11, 1, 2, "barrel").set(5, 0, 10, "barrel");
+  return vb.model();
+}
+
+/* the mine (#137): a timbered mouth in a block of rock, the spoil beside it, a cart of ore */
+export function mine(t) {
+  const P = palette(t, "slate"),
+    vb = model(12, 10, 12);
+  vb.box(2, 0, 1, 9, 4, 6, "cobblestone")
+    .box(3, 5, 2, 8, 5, 5, "cobblestone")
+    .box(4, 6, 3, 7, 6, 4, "mossy_cobblestone");
+  /* the mouth, shored with timber */
+  vb.box(5, 0, 5, 6, 2, 6, 0);
+  for (const x of [4, 7]) vb.box(x, 0, 6, x, 3, 6, P.post);
+  vb.box(4, 3, 6, 7, 3, 6, P.bx);
+  vb.set(4, 2, 7, "lantern");
+  vb.box(5, 0, 7, 6, 0, 10, "path");
+  vb.set(9, 0, 8, "cobblestone").set(10, 0, 8, "cobblestone").set(9, 1, 8, "cobblestone").set(9, 0, 9, "cobblestone");
+  cart(vb, P, 2, 9, "sacks");
+  return vb.model();
+}
+
+/* the statue of the King (#139): a stone figure on a stepped plinth, a crown of gold, his sword raised */
+export function statue(t) {
+  const P = palette(t, "slate"),
+    vb = model(8, 12, 8);
+  void P;
+  vb.box(1, 0, 1, 6, 0, 6, "stone_bricks")
+    .box(2, 1, 2, 5, 1, 5, "stone_bricks")
+    .box(3, 2, 3, 4, 2, 4, "polished_andesite");
+  vb.box(3, 3, 3, 4, 4, 4, "stone").box(3, 5, 3, 4, 6, 4, "polished_andesite").box(3, 7, 3, 4, 7, 4, "stone");
+  vb.box(3, 8, 3, 4, 8, 4, "gold_block");
+  /* the arms: one at his side, one lifting the sword */
+  vb.set(2, 6, 3, "stone").set(2, 5, 3, "stone").set(5, 6, 4, "stone").set(5, 7, 4, "stone");
+  vb.box(5, 8, 4, 5, 10, 4, "iron_bars[east=true,west=true]");
+  for (const [x, z] of [
+    [1, 1],
+    [6, 1],
+    [1, 6],
+    [6, 6],
+  ])
+    vb.set(x, 1, z, "lantern");
+  return vb.model();
+}
+
 /* the orchard: apple and cherry trees in rows inside a low wall with an arched gate, beehives, baskets, a ladder, a press house */
 export function orchard(t) {
   const P = palette(t, "red"),

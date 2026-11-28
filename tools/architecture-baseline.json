@@ -3,9 +3,7 @@
     "capturedFrom": "b28db242f0bbf8503ba6485902d46f5945d2753c",
     "moduleCount": 171,
     "internalImportCount": 1866,
-    "sccSizes": [
-      134
-    ],
+    "sccSizes": [134],
     "cycleEdgeCount": 1132
   },
   "ratchetedSnapshot": {
@@ -15,9 +13,7 @@
     "javascriptModuleCount": 180,
     "jsonAssetCount": 1,
     "internalImportCount": 1917,
-    "sccSizes": [
-      121
-    ],
+    "sccSizes": [121],
     "cycleEdgeCount": 811,
     "reviewedOriginalCycleEdgesRemoved": 331
   },
@@ -840,9 +836,7 @@
     "javascriptModuleCount": 178,
     "jsonAssetCount": 1,
     "internalImportCount": 1895,
-    "sccSizes": [
-      121
-    ],
+    "sccSizes": [121],
     "cycleEdgeCount": 811,
     "reviewedOriginalCycleEdgesRemoved": 321
   },
@@ -852,9 +846,7 @@
     "javascriptModuleCount": 171,
     "jsonAssetCount": 1,
     "internalImportCount": 1877,
-    "sccSizes": [
-      134
-    ],
+    "sccSizes": [134],
     "cycleEdgeCount": 1140
   },
   "v93RatchetedSnapshot": {
@@ -864,9 +856,7 @@
     "javascriptModuleCount": 180,
     "jsonAssetCount": 1,
     "internalImportCount": 1911,
-    "sccSizes": [
-      121
-    ],
+    "sccSizes": [121],
     "cycleEdgeCount": 810,
     "reviewedOriginalCycleEdgesRemoved": 330
   },
@@ -876,9 +866,7 @@
     "javascriptModuleCount": 171,
     "jsonAssetCount": 1,
     "internalImportCount": 1883,
-    "sccSizes": [
-      134
-    ],
+    "sccSizes": [134],
     "cycleEdgeCount": 1142
   }
 }

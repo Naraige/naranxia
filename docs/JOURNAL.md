@@ -4,6 +4,19 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: lot D (bâtiments) en partie, non sorti
+
+- Outil: `tools/addbuilding.py NOM TAILLE "Nom" "ligne 1" "ligne 2" CATEGORIE` inscrit un bâtiment en blocs partout où un type doit être connu (une quinzaine d'endroits), en copiant le port. Restent à écrire: modèle, coût, effet, traductions.
+- #135 moulin (à eau, le grenier étant déjà le moulin à vent): double la récolte des fermes du royaume à 16 cases. 90 bois, 20 pierre.
+- #136 taverne: une par royaume, les paysans travaillent 17 % plus vite. 100 bois.
+- #137 mine: 2 pierre toutes les 6 s sans paysan, à poser à 5 cases d'un gisement ou d'un massif. 80 bois, 40 or.
+- #139 statue du Roi: une par royaume, les hommes du royaume à 12 cases prennent 15 % de dégâts en moins. 120 pierre, 80 or.
+- #140 maisons: une maison finie gagne un niveau toutes les 4 minutes (deux au plus), 2 habitants de plus par niveau. Rien ne change à l'image.
+- #138 « hôpital »: pas de nouveau bâtiment, le sanctuaire soignait déjà dans son rayon. Ajout: un soldat inactif sous la moitié de sa vie marche seul au sanctuaire le plus proche.
+- Modèles: quatre modèles simples en blocs du kit, vus une fois à l'image; pas passés par une planche de choix.
+- Pas faits, laissés ouverts: #132 cavaliers et #121 monture (il faut un modèle de cheval: planche de choix), #133 pont-levis, #134 douves (l'outil « creuser » existe: à vérifier s'il fait de l'eau).
+- Tests: passent det (inchangé) voxel_buildings ui features save horde quests smoke mp8. Aucun test nouveau sur ces bâtiments (seulement un essai à la main: les quatre se posent, la mine rapporte).
+
 ## 2026-11-28 · après la v102: lots B (dragon) et C (horde) des idées du Roi, non sorti
 
 Le Roi: « fait toutes les suggestions comme dit et sors la v103 quand tout fait ». La v103 sortira donc quand les issues d'idées seront toutes traitées; j'avance lot par lot.

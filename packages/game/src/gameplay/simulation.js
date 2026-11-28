@@ -598,6 +598,69 @@ export function update0(dt) {
         mx = T.king.hp;
       if (c && c.hp > 0 && k.hp < mx && dist(k.x, k.y, c.x, c.y) < TS * 14) k.hp = Math.min(mx, k.hp + mx * 0.015 * dt);
     }
+  /* houses grow by themselves (#140): every 4 minutes a finished house gains a level, two at most, and each level lodges 2 more
+     (gameplay/economy.js popCap) */
+  for (const so of sessionState.structs)
+    if (so.t === 0 && so.type === "house" && so.prog >= 1 && so.hp > 0 && (so.lv | 0) < 2) {
+      so.la = (so.la || 0) + dt;
+      if (so.la >= 240) {
+        so.la = 0;
+        so.lv = (so.lv | 0) + 1;
+        puff(so.x, so.y, "#ffe9a0", 10, 70, { z: 2, vz: 1.5 });
+        if ((so.pl | 0) === LPL()) {
+          hudDisplayState.msgS = "A house has grown: room for 2 more";
+          hudDisplayState.msgT = 4;
+        }
+      }
+    }
+  /* the wounded go to the sanctuary by themselves (#138): an idle soldier under half his life walks to the nearest one of his kingdom
+     (it heals in its radius). Looked at twice a second, a few units a tick */
+  for (const a of sessionState.units)
+    if (
+      a.t === 0 &&
+      a.hp > 0 &&
+      !a.o &&
+      !a.cap &&
+      !a.gar &&
+      a.type !== "peasant" &&
+      a.type !== "king" &&
+      a.type in T &&
+      a.hp < T[a.type].hp * 0.5 &&
+      ((a.uid + ((sessionState.time * 2) | 0)) & 7) === 0
+    ) {
+      let b = null,
+        bd = 1e18;
+      for (const s of sessionState.structs)
+        if (s.t === 0 && s.type === "sanctuary" && s.prog >= 1 && s.hp > 0 && (s.pl | 0) === (a.pl | 0)) {
+          const q = (s.x - a.x) * (s.x - a.x) + (s.y - a.y) * (s.y - a.y);
+          if (q < bd) {
+            bd = q;
+            b = s;
+          }
+        }
+      if (b && bd > HEAL_R * HEAL_R * 0.5 && bd < TS * 120 * (TS * 120)) {
+        const tx = b.x,
+          ty = b.y + (b.sz / 2 + 2) * TS;
+        a.o = { x: tx, y: ty, g: mkG(Math.floor(tx / TS), Math.floor(ty / TS), a.x / TS, a.y / TS) };
+      }
+    }
+  /* the mine (#137): 2 stone every 6 s. The statue of the King (#139): the men of its kingdom within 12 tiles are marked, and a marked
+     man takes 15 % less (gameplay/combat.js reads `stt`) */
+  for (const so of sessionState.structs)
+    if (so.t === 0 && so.prog >= 1 && so.hp > 0) {
+      if (so.type === "mine") {
+        so.fw = (so.fw || 0) + dt;
+        if (so.fw >= 6) {
+          so.fw -= 6;
+          playersState.RESP[so.pl | 0].s += 2;
+          puff(so.x, so.y, "#b8b8b0", 3, 30, { T: 0.8, z: 0.4, vz: 1.4, g: -0.6, s: 0.06 });
+        }
+      } else if (so.type === "statue") {
+        for (const a of sessionState.units)
+          if (a.t === 0 && a.hp > 0 && (a.pl | 0) === (so.pl | 0) && dist(a.x, a.y, so.x, so.y) < TS * 12)
+            a.stt = sessionState.time + 0.5;
+      }
+    }
   /* fishing port (#90): 3 food every 6 s */
   for (const so of sessionState.structs)
     if (so.t === 0 && so.type === "port" && so.prog >= 1 && so.hp > 0) {

@@ -240,7 +240,7 @@ export function pathOK(tx, ty) {
   return gOK(tx, ty) && ter[i] === 0;
 }
 
-const UNIQB = { guild: "Guild", academy: "Academy" };
+const UNIQB = { guild: "Guild", academy: "Academy", tavern: "Tavern", statue: "Statue of the King" };
 
 export function placeErr(type, tx, ty) {
   if (UNIQB[type]) {
@@ -261,6 +261,18 @@ export function placeErr(type, tx, ty) {
         Math.hypot(s.tx + h - cx, s.ty + h - cy) < 2 * FOR_R + 1
       )
         return "Too close to another forester: their planting areas would touch";
+  }
+  if (type === "mine") {
+    /* a mine stands by the rock (#137): a stone deposit or a rock massif within 5 tiles of its footprint */
+    const z = bsz("mine");
+    let rock = false;
+    for (let y = ty - 5; y < ty + z + 5 && !rock; y++)
+      for (let x = tx - 5; x < tx + z + 5; x++)
+        if (x > 0 && y > 0 && x < TW - 1 && y < TH - 1 && (ter[y * TW + x] === 3 || ter[y * TW + x] === 5)) {
+          rock = true;
+          break;
+        }
+    if (!rock) return "A mine must stand by the rock";
   }
   if (type === "port") {
     /* a fishing port stands by the water (#90): some water within 5 tiles of its footprint */
@@ -535,6 +547,10 @@ export let build = function build(type, tx, ty) {
     type === "beacon" ||
     type === "orchard" ||
     type === "port" ||
+    type === "statue" ||
+    type === "mine" ||
+    type === "tavern" ||
+    type === "mill" ||
     type === "forge" ||
     type === "embassy" ||
     type === "warroom" ||

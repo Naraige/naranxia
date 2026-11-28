@@ -3,7 +3,7 @@ import { farmer, forester, relPt, wkFree, wkSet } from "./workplaces.js";
 import { snd } from "../audio/sound.js";
 import { dist } from "../core/math.js";
 import { tfo } from "../gameplay/construction.js";
-import { ALERTS } from "../gameplay/economy.js";
+import { ALERTS, bastionHas } from "../gameplay/economy.js";
 import { lightingState, litAt } from "../gameplay/lighting.js";
 import { stepF, walk } from "../gameplay/movement.js";
 import { BAD, dpt, homeOf, LPL, playersState } from "../gameplay/players.js";
@@ -434,7 +434,8 @@ function peasant0(u, dt) {
   if (dist(u.x, u.y, tx, ty) < 42) {
     u.work += dt * kingRound(u);
     u.face = Math.atan2(tx - u.x, ty - u.y);
-    if (u.work > WORK * (RS2.done.tools ? 0.75 : 1)) {
+    /* a tavern in the kingdom (#136): a fifth faster */
+    if (u.work > WORK * (RS2.done.tools ? 0.75 : 1) * (bastionHas(u.pl | 0, "tavern") ? 0.83 : 1)) {
       snd(u.job === "w" ? "chop" : "mine", u.x, u.y);
       u.work = 0;
       u.carry = true;
