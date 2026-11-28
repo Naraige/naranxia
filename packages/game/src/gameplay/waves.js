@@ -6,6 +6,7 @@ import { laneSpawnIdx, zcount } from "../ai/zombie-lanes.js";
 import { snd } from "../audio/sound.js";
 import { hyp, rnd } from "../core/math.js";
 import { ach } from "./achievements.js";
+import { duo } from "./achievements.js";
 import { mkU } from "./entities.js";
 import { kingWaveXp } from "./king-skills.js";
 import { aliveC, playersState, setPl } from "./players.js";
@@ -179,8 +180,14 @@ function wave0() {
   if (sessionState.waveN > 1) kingWaveXp();
   wmsg = "";
   if (sessionState.waveN === 2) ach("w1");
-  if (sessionState.waveN === 6) ach("w5");
-  if (sessionState.waveN === 11) ach("w10");
+  if (sessionState.waveN === 6) {
+    ach("w5");
+    if (duo()) ach("duo5");
+  }
+  if (sessionState.waveN === 11) {
+    ach("w10");
+    if (duo()) ach("duo10");
+  }
   const df = D_();
   for (const L of sessionState.nextL) {
     const an = spawnAnchor(L),

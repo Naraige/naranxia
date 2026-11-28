@@ -29,7 +29,15 @@ export const ACHD = {
   fort: ["Bridge Warden", "Raise a bridge fort"],
   heir: ["Long Live the King", "An heir takes the crown"],
   egg: ["Hatchling", "The dragon egg hatches"],
+  /* for two (#207): earned by both players of a co-op game, never alone */
+  duo5: ["Shoulder to Shoulder", "Survive 5 waves in co-op"],
+  duo10: ["Brothers in Arms", "Survive 10 waves in co-op"],
+  gift: ["Supply Line", "A convoy reaches your partner"],
+  race: ["Sky Courier", "Win a ring race in co-op"],
+  colduo: ["Giants Fall Together", "Fell the Colossus in co-op"],
 };
+/* a co-op game: two kingdoms, or a King and a Dragon */
+export const duo = () => !!(sessionState.SITE2 || sessionState.DRGP);
 
 export function ach(k) {
   if (diagnosticsState.DEVU || sessionState.peace || ACH.has(k) || !ACHD[k]) return;

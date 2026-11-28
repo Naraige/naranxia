@@ -236,6 +236,9 @@ function mmEntry(P, V, m, s0) {
   return null;
 }
 
+/* the turn of the small map, radians (0: north up); set by the HUD around its call of drawWorld */
+export const mmRot = { a: 0 };
+
 export function drawWorld(x, y, w, h, big) {
   if (!big) mmStep();
   if (!big) {
@@ -259,7 +262,14 @@ export function drawWorld(x, y, w, h, big) {
     }
     canvasesState.ctx.save();
     canvasesState.ctx.setTransform(1, 0, 0, 1, 0, 0);
-    canvasesState.ctx.imageSmoothingEnabled = false;
+    if (mmRot.a) {
+      /* turned with the camera (#210): the same turn as the marks drawn after it, about the middle of the map, in device pixels */
+      const cx = (x + w / 2) * hudDisplayState.UIS,
+        cy = (y + h / 2) * hudDisplayState.UIS;
+      canvasesState.ctx.translate(cx, cy);
+      canvasesState.ctx.rotate(mmRot.a);
+      canvasesState.ctx.translate(-cx, -cy);
+    } else canvasesState.ctx.imageSmoothingEnabled = false;
     canvasesState.ctx.drawImage(MMC.c, Math.round(x * hudDisplayState.UIS), Math.round(y * hudDisplayState.UIS));
     canvasesState.ctx.restore();
   } else dwBase(x, y, w, h, true);

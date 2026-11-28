@@ -851,6 +851,21 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v104 */
 Object.assign(TRD,{
+"The saved game is resumed for both of you":["La partie sauvegardée reprend pour vous deux","La partida guardada se reanuda para los dos","Das gespeicherte Spiel geht für euch beide weiter","La partita salvata riprende per entrambi","O jogo guardado é retomado para os dois"],
+"Only the host saves a co-op game":["Seul l'hôte sauvegarde une partie coop","Solo el anfitrión guarda una partida cooperativa","Nur der Host speichert ein Koop-Spiel","Solo l'host salva una partita cooperativa","Só o anfitrião guarda um jogo cooperativo"],
+"A co-op save: host a co-op game, then load it from Save / Load":["Sauvegarde coop : hébergez une partie coop, puis chargez-la depuis Sauvegarder / Charger","Guardado cooperativo: crea una partida cooperativa y cárgalo desde Guardar / Cargar","Koop-Spielstand: Hoste ein Koop-Spiel und lade ihn über Speichern / Laden","Salvataggio cooperativo: ospita una partita cooperativa, poi caricalo da Salva / Carica","Gravação cooperativa: crie um jogo cooperativo e carregue-a em Guardar / Carregar"],
+"Only the host loads a co-op save":["Seul l'hôte charge une sauvegarde coop","Solo el anfitrión carga un guardado cooperativo","Nur der Host lädt einen Koop-Spielstand","Solo l'host carica un salvataggio cooperativo","Só o anfitrião carrega uma gravação cooperativa"],
+"A solo save cannot be loaded in co-op":["Une sauvegarde solo ne se charge pas en coop","Un guardado en solitario no se carga en cooperativo","Ein Solo-Spielstand lässt sich im Koop nicht laden","Un salvataggio in solitaria non si carica in cooperativa","Uma gravação a solo não se carrega em cooperação"],
+"Shoulder to Shoulder":["Épaule contre épaule","Hombro con hombro","Schulter an Schulter","Spalla a spalla","Ombro a ombro"],
+"Survive 5 waves in co-op":["Survivez à 5 vagues en coop","Sobrevive a 5 oleadas en cooperativo","Überlebe 5 Wellen im Koop","Sopravvivi a 5 ondate in cooperativa","Sobreviva a 5 vagas em cooperação"],
+"Brothers in Arms":["Frères d'armes","Hermanos de armas","Waffenbrüder","Fratelli d'armi","Irmãos de armas"],
+"Survive 10 waves in co-op":["Survivez à 10 vagues en coop","Sobrevive a 10 oleadas en cooperativo","Überlebe 10 Wellen im Koop","Sopravvivi a 10 ondate in cooperativa","Sobreviva a 10 vagas em cooperação"],
+"Supply Line":["Ligne de ravitaillement","Línea de suministro","Nachschublinie","Linea di rifornimento","Linha de abastecimento"],
+"A convoy reaches your partner":["Un convoi atteint votre partenaire","Un convoy llega a tu compañero","Ein Konvoi erreicht deinen Partner","Un convoglio raggiunge il tuo compagno","Uma caravana chega ao seu parceiro"],
+"Sky Courier":["Coursier du ciel","Mensajero del cielo","Himmelskurier","Corriere del cielo","Mensageiro do céu"],
+"Win a ring race in co-op":["Gagnez une course d'anneaux en coop","Gana una carrera de anillos en cooperativo","Gewinne ein Ringrennen im Koop","Vinci una corsa degli anelli in cooperativa","Ganhe uma corrida de anéis em cooperação"],
+"Giants Fall Together":["Les géants tombent à deux","Los gigantes caen juntos","Riesen fallen gemeinsam","I giganti cadono insieme","Os gigantes caem juntos"],
+"Fell the Colossus in co-op":["Abattez le Colosse en coop","Derriba al Coloso en cooperativo","Fälle den Koloss im Koop","Abbatti il Colosso in cooperativa","Derrube o Colosso em cooperação"],
 "Ring race: fly through the five rings in the sky for gold":["Course d'anneaux : traversez les cinq anneaux dans le ciel pour de l'or","Carrera de anillos: atraviesa los cinco anillos del cielo por oro","Ringrennen: Flieg durch die fünf Ringe am Himmel für Gold","Corsa degli anelli: attraversa i cinque anelli in cielo per l'oro","Corrida de anéis: atravesse os cinco anéis no céu por ouro"],
 "The race is lost: too slow":["Course perdue : trop lent","Carrera perdida: demasiado lento","Rennen verloren: zu langsam","Corsa persa: troppo lento","Corrida perdida: demasiado lento"],
 "RING RACE WON":["COURSE D'ANNEAUX GAGNÉE","CARRERA DE ANILLOS GANADA","RINGRENNEN GEWONNEN","CORSA DEGLI ANELLI VINTA","CORRIDA DE ANÉIS GANHA"],

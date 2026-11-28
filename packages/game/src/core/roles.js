@@ -1,3 +1,4 @@
+import { kingClose } from "../ui/compass.js";
 import { tracks } from "../rendering/tracks.js";
 import { variantCmd } from "../multiplayer/commands.js";
 import { variant0, variantBar, variantTick } from "../gameplay/unit-variants.js";
@@ -71,6 +72,7 @@ export function initializeRoles() {
     }
   };
   roleHooks.rider = dragonMine;
+  roleHooks.close = kingClose;
   roleHooks.viewToggle = kingViewToggle;
   roleHooks.kingStrike = kingStrikeSim;
   roleHooks.rally = kingRallyCmd;

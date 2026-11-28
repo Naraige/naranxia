@@ -11,6 +11,8 @@ export const roleHooks = {
   mouse: (_e, _down) => false,
   /* is the local player the dragon rider? */
   rider: () => false,
+  /* is the close view of the King what is shown? (the minimap turns with the camera then, #210) */
+  close: () => false,
   /* the key that switches the King view and the view from above */
   viewToggle: () => {},
   /* the rider's gauges under the top bar: returns their height */

@@ -1,3 +1,4 @@
+import { roleHooks } from "../gameplay/role-hooks.js";
 import { snd } from "../audio/sound.js";
 import { dist } from "../core/math.js";
 import { walk } from "../gameplay/movement.js";
@@ -187,6 +188,7 @@ function cvDrop(u, c) {
   Rr.s += c.s;
   Rr.f = (Rr.f || 0) + c.f;
   qNote("cv");
+  roleHooks.ach("gift");
   if (c.to === LPL()) {
     hudDisplayState.msgS = "Convoy delivered: +" + cvText(c);
     hudDisplayState.msgT = 4;

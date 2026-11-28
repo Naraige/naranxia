@@ -624,7 +624,7 @@ function drawGameMenu(UW, UH, fh) {
     l = listBegin("gm", b.x, b.y + 1, b.w, b.h - 14);
   l.section("Game");
   l.row({ label: "Back to Game", fn: startGame }, 22);
-  if (!MP.on)
+  if (!MP.on || MP.host)
     l.row(
       {
         label: "Save / Load",

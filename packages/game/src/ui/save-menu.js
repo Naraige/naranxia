@@ -13,6 +13,7 @@ import { saveMenuState } from "./panel-state.js";
 
 export { saveMenuState };
 
+const COOP = "Co-op ";
 let svBusy = "";
 let svSel = -1;
 
@@ -61,9 +62,9 @@ export async function continueLast() {
 }
 
 export async function saveGame(name, quiet) {
-  if (MP.on || !sessionState.inGame || sessionState.over) {
+  if ((MP.on && !MP.host) || !sessionState.inGame || sessionState.over) {
     if (!quiet) {
-      hudDisplayState.msgS = MP.on ? "Saving is for solo games" : "Nothing to save";
+      hudDisplayState.msgS = MP.on ? "Only the host saves a co-op game" : "Nothing to save";
       hudDisplayState.msgT = 3;
     }
     return;
@@ -71,7 +72,8 @@ export async function saveGame(name, quiet) {
   svBusy = "Saving...";
   try {
     const d = await svPack();
-    await SVST.put(name || svName(), d, { date: Date.now(), wave: sessionState.waveN });
+    /* a co-op save (#206) says so in its name: it is loaded from a co-op game, by the host */
+    await SVST.put(name || (MP.on ? COOP : "") + svName(), d, { date: Date.now(), wave: sessionState.waveN });
     svBusy = "";
     if (!quiet) {
       hudDisplayState.msgS = "Game saved";
@@ -88,11 +90,26 @@ export async function saveGame(name, quiet) {
 }
 
 async function loadGame(name) {
+  const co = String(name).startsWith(COOP);
+  if (co !== !!MP.on || (MP.on && !MP.host)) {
+    hudDisplayState.msgS = co
+      ? "A co-op save: host a co-op game, then load it from Save / Load"
+      : MP.on
+        ? "Only the host loads a co-op save"
+        : "A solo save cannot be loaded in co-op";
+    hudDisplayState.msgT = 5;
+    svBusy = co && !MP.on ? "A co-op save: host a co-op game, then load it from Save / Load" : "";
+    if (svBusy) setTimeout(() => (svBusy = ""), 4000);
+    return;
+  }
   svBusy = "Loading...";
   try {
     const d = await SVST.get(name);
     if (!d) throw new Error("save not found");
-    await svApply(d);
+    if (MP.on) {
+      if (!MP.resume || !MP.resume(d)) throw new Error("busy");
+      saveMenuState.saveOpen = false;
+    } else await svApply(d);
     svBusy = "";
   } catch (e) {
     svBusy = "";
@@ -104,7 +121,7 @@ async function loadGame(name) {
 
 /* Load game / Save-Load: one row per save (banner thumbnail, wave tag, name, date); the selected row unfolds its Load / Delete line */
 export function drawSaves(UW, UH, fh, back) {
-  const ig = sessionState.inGame && !MP.on,
+  const ig = sessionState.inGame && (!MP.on || MP.host),
     b = kitScreen(UW, UH, { key: "sav", title: ig ? "Save / Load" : "Load game", close: back, fh, maxW: 480 }),
     g = canvasesState.ctx;
   if (!saveMenuState.svList) {
@@ -137,7 +154,7 @@ export function drawSaves(UW, UH, fh, back) {
   if (!list.length) l.para("No saved games yet", "#b59773", 0.88);
   list.forEach((s) => {
     const on = svSel === s.name,
-      wv = /^Wave (\d+)/.exec(String(s.name)),
+      wv = /^(?:Co-op )?Wave (\d+)/.exec(String(s.name)),
       d = new Date(s.t || 0);
     l.row(
       {

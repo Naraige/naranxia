@@ -4,6 +4,15 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v103, lot 4 (non sorti): succès à deux, minicarte tournante, reprise d'une partie coop
+
+- #207 cinq succès réservés à la coop (`duo()` = deux royaumes ou Roi + Dragon): 5 et 10 vagues à deux, convoi livré au partenaire, course d'anneaux gagnée, Colosse abattu à deux. Les deux joueurs les reçoivent.
+- #210 en vue rapprochée du Roi la minicarte est ronde et tourne avec la caméra, ce qu'il regarde en haut (`mmRot`, tour appliqué au fond en cache et aux marques). Le sens est déduit du calcul de `panCam`, pas vérifié en jeu; le clic sur la carte tournée n'est pas corrigé (la caméra suit le Roi dans cette vue).
+- #206 reprise coop: l'hôte peut sauvegarder en coop (nom préfixé « Co-op »), puis, dans une partie coop, charger cette sauvegarde depuis Sauvegarder / Charger: elle part chez le partenaire par le chemin de la resynchronisation (`mpResume`, méta `hm`), les deux machines la chargent (monde compris) et la vue revient au château. Une sauvegarde coop ne se charge pas en solo, ni l'inverse; l'invité ne sauvegarde ni ne charge. Pas de sauvegarde automatique en coop.
+- Nouveau test `mp_resume` (11 vérifications: la partie avance, reprise, une seule époque, retour au moment sauvegardé sur les deux, ticks identiques ensuite), ajouté à la suite complète.
+- Vérifié: `quality`, `textaudit`, `langcheck`, `mp_resume`, `mp_dragon`, `mpk`, une capture de la minicarte.
+- Restent: #221 galerie (il faut des modèles posés avec leur équipement hors de la scène de jeu: lot à part), et les modèles à choisir (#121 #132 #122 #179 #208 #209).
+
 ## 2026-11-28 · après la v103, lot 3 (non sorti): patrouilles, traces, courses d'anneaux
 
 - #170 patrouilles: Alt + clic droit avec des soldats: ils marchent entre leur place et le point visé jusqu'à un autre ordre (`pat` sur l'unité, entretenu une fois par seconde par la simulation; l'ordre `o` porte `pa`). Ligne pointillée verte quand ils sont sélectionnés. Deux bouts seulement, pas de circuit à plusieurs points.

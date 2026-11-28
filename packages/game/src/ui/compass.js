@@ -15,6 +15,9 @@ import { islandGate } from "../world/island.js";
    Drawing only. Returns the height it took. */
 const W = 220,
   H = 9;
+/* the close view of the King is on: the minimap turns with the camera then (#210, ui/hud.js) */
+export const kingClose = () => kingViewState.on && sessionState.started && !sessionState.over;
+
 export function compassBar(UW, y) {
   if (!kingViewState.on || !sessionState.started || sessionState.over) return 0;
   const k = kingOf(LPL()),

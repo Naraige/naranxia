@@ -1,4 +1,4 @@
-import { visibleAt } from "./minimap.js";
+import { mmRot, visibleAt } from "./minimap.js";
 import { cancelTrain } from "../multiplayer/commands.js";
 import { bossBar } from "../ai/wave-boss.js";
 import { wavePreview } from "../gameplay/wave-preview.js";
@@ -737,7 +737,25 @@ function drawUIBody() {
   const mx2 = UW - mw - 9,
     my2 = narrow ? py - mh - 9 : UH - mh - 9;
   frame(mx2 - 4, my2 - 4, mw + 8, mh + 8, MAPF, 5);
+  /* in the close view of the King the map is round and turns with the camera, what he faces on top (#210) */
+  mmRot.a = roleHooks.close() ? CAM.yaw + Math.PI : 0;
+  if (mmRot.a) {
+    const g = canvasesState.ctx,
+      cx = mx2 + mw / 2,
+      cy = my2 + mh / 2;
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, Math.min(mw, mh) / 2, 0, 6.2832);
+    g.clip();
+    g.translate(cx, cy);
+    g.rotate(mmRot.a);
+    g.translate(-cx, -cy);
+  }
   drawWorld(mx2, my2, mw, mh, false);
+  if (mmRot.a) {
+    canvasesState.ctx.restore();
+    mmRot.a = 0;
+  }
   mmRect = U(mx2, my2, mw, mh);
   hudState.uiRects.push(U(mx2 - 3, my2 - 3, mw + 6, mh + 6));
   const bw2 = (mw + 6 - 3) / 2,

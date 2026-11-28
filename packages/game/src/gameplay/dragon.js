@@ -466,6 +466,7 @@ function race(d, dt) {
       for (const r of playersState.RESP) r.g += gold;
       d.rc = null;
       sessionState.bannerT = 4;
+      if (sessionState.DRGP) roleHooks.ach("race");
       sessionState.bannerS = "RING RACE WON";
       sessionState.bannerS2 = "+" + gold + " gold";
       snd("fanfare");

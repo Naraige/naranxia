@@ -41,6 +41,7 @@ export function bossFell(u) {
     sessionState.bannerS = "THE COLOSSUS HAS FALLEN";
     sessionState.bannerS2 = "Naranxia stands. A game by King Naraige - thank you for holding the walls";
     ach("col");
+    if (sessionState.SITE2 || sessionState.DRGP) ach("colduo");
     snd("victory");
     if (!sessionState.SITE2 && !sessionState.DRGP && !sessionState.peace) {
       prestigeUp();

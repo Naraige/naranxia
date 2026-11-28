@@ -43,6 +43,28 @@ export async function mpResync() {
   MP.rsy = "sent";
 }
 
+/* resume a co-op game from a save of the host (#206): the save goes to the partner the way a resync snapshot does, both machines load
+   it and go on from there. The world, the two kingdoms and the dragon come from the save; the view goes home on both machines */
+export function mpResume(txt) {
+  if (!MP.on || !MP.host || MP.rsy || sessionState.over) return false;
+  MP.rsy = "pack";
+  MP.rsLast = performance.now();
+  const T = MP.tick,
+    M = {
+      ep: MP.ep + 1,
+      t: T,
+      sd: (Math.imul(T + 1, 2654435761) ^ Math.floor(terrainState.SEED * 1e6)) >>> 0,
+      hm: 1,
+    },
+    n = Math.ceil(txt.length / RSCH);
+  mpSend({ k: "rs0", ep: M.ep, t: T, n, sd: M.sd, hm: 1 });
+  for (let i = 0; i < n; i++) mpSend({ k: "rs1", ep: M.ep, i, d: txt.slice(i * RSCH, (i + 1) * RSCH) });
+  MP.rsTxt = txt;
+  MP.rsMeta = M;
+  MP.rsy = "sent";
+  return true;
+}
+
 export function mpResMsg(m) {
   /* a request from before the last resync (other epoch) is dropped: it used to start a second, needless one when the first took over 8 s */
   if (m.k === "rsq") {
@@ -54,7 +76,7 @@ export function mpResMsg(m) {
     MP.rsy = "recv";
     MP.rsBuf = new Array(m.n);
     MP.rsGot = 0;
-    MP.rsMeta = { ep: m.ep, t: m.t, sd: m.sd };
+    MP.rsMeta = { ep: m.ep, t: m.t, sd: m.sd, hm: m.hm ? 1 : 0 };
     return;
   }
   if (m.k === "rs1" && !MP.host && MP.rsy === "recv" && MP.rsMeta && m.ep === MP.rsMeta.ep) {
@@ -158,16 +180,24 @@ async function mpResApply(txt, M) {
   } finally {
     Math.random = R0;
   }
-  Object.assign(CAM, cam); /* build3D() ends with home(): the view jumped back to the castle at every resync */
-  for (const u of sessionState.units) u.sel = keep.has(u.uid);
-  selectionState.selB = sb != null ? sessionState.structs.find((q) => q.sid === sb) || null : null;
-  selectionState.castleSel = cs;
+  /* build3D() ends with home(): the view jumped back to the castle at every resync. A resumed save (`hm`) is another game: the view
+     stays home and nothing stays selected */
+  if (!M.hm) {
+    Object.assign(CAM, cam);
+    for (const u of sessionState.units) u.sel = keep.has(u.uid);
+    selectionState.selB = sb != null ? sessionState.structs.find((q) => q.sid === sb) || null : null;
+    selectionState.castleSel = cs;
+  } else {
+    for (const u of sessionState.units) u.sel = false;
+    selectionState.selB = null;
+    selectionState.castleSel = false;
+  }
   selectionState.SELBS = [];
   /* what this player sent for ticks the snapshot does not hold yet (t >= M.t) was dropped with the old epoch on both machines: a click made just before a resync
     would vanish (nothing is paid, nothing built). Those commands go out again, in order, before anything new. */
   {
     const re = [];
-    for (const [t, c] of MP.sl || []) if (t >= M.t) re.push(...c);
+    if (!M.hm) for (const [t, c] of MP.sl || []) if (t >= M.t) re.push(...c);
     MP.sl = [];
     if (re.length) MP.out = re.concat(MP.out);
   }
@@ -186,7 +216,7 @@ async function mpResApply(txt, M) {
     MP.loc[k] = [];
     MP.rem[k] = [];
   }
-  hudDisplayState.msgS = "Resynchronized with your partner";
+  hudDisplayState.msgS = M.hm ? "The saved game is resumed for both of you" : "Resynchronized with your partner";
   hudDisplayState.msgT = 4;
 }
 
@@ -197,4 +227,6 @@ export function initializeResync() {
      fresh shared random stream: everything rebuilt while loading is rebuilt the same way on both sides, so the games agree again.
      Command and hash messages carry an epoch so nothing from before the resync is applied after it. */
   Object.assign(MP, { ep: 0, rsy: null, rsLast: -1e9, rsTxt: null, rsMeta: null, rsBuf: null, rsGot: 0 });
+  /* the save menu resumes a co-op save through this (ui/save-menu.js cannot import this module) */
+  MP.resume = mpResume;
 }
