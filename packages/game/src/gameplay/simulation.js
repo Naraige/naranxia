@@ -603,6 +603,22 @@ export function update0(dt) {
       if (c && c.hp > 0 && k.hp < mx && dist(k.x, k.y, c.x, c.y) < TS * 14)
         k.hp = Math.min(mx, k.hp + mx * (((k.kt | 0) >> 11) & 1 ? 0.03 : 0.015) * dt);
     }
+  /* patrols (#170): a soldier with a patrol and no order walks to its other end; one that was drawn away (a fight, a push) goes back
+     to the end he was walking to. Looked at once a second */
+  if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
+    for (const u of sessionState.units)
+      if (u.pat && u.t === 0 && u.hp > 0) {
+        if (u.gar || u.cap || u.rg || u.shel) {
+          u.pat = null;
+          continue;
+        }
+        if (u.o) continue;
+        const P = u.pat;
+        if (dist(u.x, u.y, P[P[4] * 2], P[P[4] * 2 + 1]) < TS * 2.5) P[4] = 1 - P[4];
+        const ex = P[P[4] * 2],
+          ey = P[P[4] * 2 + 1];
+        u.o = { x: ex, y: ey, g: mkG(Math.floor(ex / TS), Math.floor(ey / TS), u.x / TS, u.y / TS) };
+      }
   /* the legendary sword (#163), a quest in three steps kept on the King (`lq`): 1 a boss has fallen (its shard), 2 a royal forge stands in
      his kingdom, 3 he reaches level 3 and the sword is forged: from then his blows strike half as hard again (combat.js and
      king-strike.js read `lq === 3`). Looked at once a second */

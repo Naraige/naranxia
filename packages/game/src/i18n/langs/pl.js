@@ -2093,4 +2093,12 @@ export const PL = {
   "Chieftain": "Wódz",
   "Ram bearer": "Niosący taran",
   "Works": "Budowy",
+  "Patrol: they walk between here and there until another order":
+    "Patrol: chodzą między tym miejscem a tamtym do kolejnego rozkazu",
+  "Right-click to move or attack, Alt + right-click to patrol":
+    "Prawy przycisk: ruch lub atak, Alt + prawy przycisk: patrol",
+  "Ring race: fly through the five rings in the sky for gold":
+    "Wyścig pierścieni: przeleć przez pięć pierścieni na niebie po złoto",
+  "The race is lost: too slow": "Wyścig przegrany: za wolno",
+  "RING RACE WON": "WYŚCIG PIERŚCIENI WYGRANY",
 };

@@ -851,6 +851,11 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v104 */
 Object.assign(TRD,{
+"Ring race: fly through the five rings in the sky for gold":["Course d'anneaux : traversez les cinq anneaux dans le ciel pour de l'or","Carrera de anillos: atraviesa los cinco anillos del cielo por oro","Ringrennen: Flieg durch die fünf Ringe am Himmel für Gold","Corsa degli anelli: attraversa i cinque anelli in cielo per l'oro","Corrida de anéis: atravesse os cinco anéis no céu por ouro"],
+"The race is lost: too slow":["Course perdue : trop lent","Carrera perdida: demasiado lento","Rennen verloren: zu langsam","Corsa persa: troppo lento","Corrida perdida: demasiado lento"],
+"RING RACE WON":["COURSE D'ANNEAUX GAGNÉE","CARRERA DE ANILLOS GANADA","RINGRENNEN GEWONNEN","CORSA DEGLI ANELLI VINTA","CORRIDA DE ANÉIS GANHA"],
+"Patrol: they walk between here and there until another order":["Patrouille : ils marchent entre ici et là-bas jusqu'à un autre ordre","Patrulla: caminan entre aquí y allí hasta otra orden","Patrouille: Sie gehen zwischen hier und dort bis zum nächsten Befehl","Pattuglia: camminano tra qui e là fino a un altro ordine","Patrulha: andam entre aqui e ali até outra ordem"],
+"Right-click to move or attack, Alt + right-click to patrol":["Clic droit pour déplacer ou attaquer, Alt + clic droit pour patrouiller","Clic derecho para mover o atacar, Alt + clic derecho para patrullar","Rechtsklick zum Bewegen oder Angreifen, Alt + Rechtsklick für Patrouille","Clic destro per muovere o attaccare, Alt + clic destro per pattugliare","Clique direito para mover ou atacar, Alt + clique direito para patrulhar"],
 "Works":["Chantiers","Obras","Baustellen","Cantieri","Obras"],
 "Zombie":["Zombie","Zombi","Zombie","Zombie","Zombie"],
 "Runner":["Coureur","Corredor","Läufer","Corridore","Corredor"],

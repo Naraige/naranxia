@@ -1,11 +1,11 @@
 import { roleHooks } from "./role-hooks.js";
 import { snd } from "../audio/sound.js";
 import { mkU } from "./entities.js";
-import { LPL } from "./players.js";
+import { LPL, playersState } from "./players.js";
 import { TS } from "./rules.js";
 import { sessionState } from "./session.js";
 import { drBallDmg, drBallRad, drFire, drRad, drRoarT } from "./dragon-skills.js";
-import { SW, swDense, swNear, swSlow, swSplash } from "./swarm.js";
+import { SW, swDense, swNear, swPending, swSlow, swSplash } from "./swarm.js";
 import { puff, ring, shake } from "../rendering/effects.js";
 import { hudDisplayState } from "../ui/hud-state.js";
 import { islandGate } from "../world/island.js";
@@ -415,6 +415,64 @@ function wounds(d, dt, bite) {
   }
 }
 
+/* ring races (#197): after each wave five rings hang in the sky around the dragon's home, placed from the wave number alone. A ridden
+   dragon that flies through them in order within 60 seconds of the first (4 tiles in plan) earns gold for every kingdom; one race a
+   wave, gone when the next horde walks. `rc` on the dragon: the ring to take and the time left; `rw`: the wave already raced */
+export const RACE_N = 5;
+export function raceRings(d) {
+  const w = sessionState.waveN | 0,
+    out = [];
+  for (let i = 0; i < RACE_N; i++) {
+    const a = w * 2.4 + i * 1.3,
+      r = TS * (15 + 6 * (i % 2));
+    out.push([Math.round(d.hx + Math.cos(a) * r), Math.round(d.hy + Math.sin(a) * r)]);
+  }
+  return out;
+}
+function race(d, dt) {
+  if (d.ai) return;
+  const calm = (sessionState.waveN | 0) >= 1 && SW.n === 0 && !swPending();
+  if (!calm) {
+    d.rc = null;
+    return;
+  }
+  if (!d.rc) {
+    if (d.rw === sessionState.waveN) return;
+    d.rw = sessionState.waveN;
+    d.rc = [0, 60];
+    if (dragonMine()) {
+      hudDisplayState.msgS = "Ring race: fly through the five rings in the sky for gold";
+      hudDisplayState.msgT = 6;
+    }
+    return;
+  }
+  const rc = d.rc;
+  if (rc[0] > 0) rc[1] -= dt;
+  if (rc[1] <= 0) {
+    d.rc = null;
+    if (dragonMine()) {
+      hudDisplayState.msgS = "The race is lost: too slow";
+      hudDisplayState.msgT = 4;
+    }
+    return;
+  }
+  const g = raceRings(d)[rc[0]];
+  if (d.fl && (d.x - g[0]) * (d.x - g[0]) + (d.y - g[1]) * (d.y - g[1]) < TS * 4 * (TS * 4)) {
+    rc[0]++;
+    ring(g[0], g[1], "#ffd23c", 30, 320);
+    snd("coin", g[0], g[1]);
+    if (rc[0] >= RACE_N) {
+      const gold = 60 + 10 * Math.min(24, sessionState.waveN | 0);
+      for (const r of playersState.RESP) r.g += gold;
+      d.rc = null;
+      sessionState.bannerT = 4;
+      sessionState.bannerS = "RING RACE WON";
+      sessionState.bannerS2 = "+" + gold + " gold";
+      snd("fanfare");
+    }
+  }
+}
+
 export function dragonTick(dt) {
   if (!sessionState.DRG) {
     /* solo (#126): the egg in the castle hatches at wave 10 and the dragon flies for the kingdom by itself */
@@ -457,6 +515,7 @@ export function dragonTick(dt) {
   if (sessionState.over) return;
   d.cv = Math.max(0, (d.cv || 0) - dt);
   if (d.ai && !(d.dn > 0)) selfFly(d, dt);
+  race(d, dt);
   wounds(d, dt, hunters(d, dt));
   /* on the ground it fights with claws and tail (#202): what stands within 3.5 tiles of a landed dragon is torn, 50 a second */
   if (!d.fl && !(d.dn > 0)) burn(d.x, d.y, TS * 3.5, 50 * (1 + 0.03 * sessionState.waveN) * dt, 8, d);

@@ -1,3 +1,4 @@
+import { tracks } from "../rendering/tracks.js";
 import { variantCmd } from "../multiplayer/commands.js";
 import { variant0, variantBar, variantTick } from "../gameplay/unit-variants.js";
 import { pingCmd } from "../multiplayer/commands.js";
@@ -45,6 +46,7 @@ export function initializeRoles() {
     veil3D(dt);
     huntersDraw();
     critters();
+    tracks(dt);
     nightSky();
     return dragonFrame(dt, keys) || kingViewFrame(dt, keys);
   };

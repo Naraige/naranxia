@@ -241,6 +241,31 @@ async () => {
       q0 === 0 && q1 === 1 && K.lq === 3,
     );
   }
+  /* patrols (#170): a soldier sent with `pa` walks to the place, comes back to where he stood, and stops at the next order */
+  {
+    for (let i = units.length - 1; i >= 0; i--) if (units[i].t === 1) units.splice(i, 1);
+    units.forEach((u) => (u.sel = false));
+    const s = mkU(0, "knight", CS.x - TS * 6, CS.y + TS * 30);
+    units.push(s);
+    s.sel = true;
+    const x0 = s.x,
+      bx = s.x + TS * 12;
+    order({ x: bx, y: s.y, pa: 1 });
+    let far = 0,
+      back = 1e9;
+    for (let n = 0; n < 900; n++) {
+      update(1 / 30);
+      if (s.x - x0 > far) far = s.x - x0;
+      else if (far > TS * 9 && s.x - x0 < back) back = s.x - x0;
+    }
+    chk(
+      "a patrol walks there and back (" + (far / TS).toFixed(1) + ", " + (back / TS).toFixed(1) + ")",
+      !!s.pat && far > TS * 9 && back < TS * 3,
+    );
+    order({ x: s.x + TS * 2, y: s.y });
+    chk("another order ends it", !s.pat);
+    s.sel = false;
+  }
   Math.random = RR;
   return JSON.stringify({ ok: true });
 };

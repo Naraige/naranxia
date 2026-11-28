@@ -2106,4 +2106,12 @@ export const NL = {
   "Chieftain": "Hoofdman",
   "Ram bearer": "Ramdrager",
   "Works": "Werken",
+  "Patrol: they walk between here and there until another order":
+    "Patrouille: ze lopen tussen hier en daar tot een ander bevel",
+  "Right-click to move or attack, Alt + right-click to patrol":
+    "Rechtsklik om te bewegen of aan te vallen, Alt + rechtsklik om te patrouilleren",
+  "Ring race: fly through the five rings in the sky for gold":
+    "Ringenrace: vlieg door de vijf ringen in de lucht voor goud",
+  "The race is lost: too slow": "Race verloren: te traag",
+  "RING RACE WON": "RINGENRACE GEWONNEN",
 };

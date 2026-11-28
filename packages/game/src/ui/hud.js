@@ -707,7 +707,7 @@ function drawUIBody() {
           ? "Right-click a resource to harvest, a building to repair"
           : S2.some((u) => u.type === "captain")
             ? "[G] group nearby soldiers behind the captain"
-            : "Right-click to move or attack",
+            : "Right-click to move or attack, Alt + right-click to patrol",
       w = Math.max(tw(txt, 0.9), tw(hint, 0.78)) + 14;
     frame(px, sy - 26, w, 26, CHAT, 5);
     T_(txt, px + 7, sy - 22, "#ffff55", 0.9);
@@ -1064,6 +1064,23 @@ export function drawBars() {
         u.t === 1 ? cb("#c66bff", "#cc79a7") : u.t === 2 ? cb("#e8c040", "#f0e442") : cb("#6fdc6f", "#56b4e9"),
       );
   }
+  /* the patrol of a selected soldier (#170): a dashed line between its two ends */
+  for (const u of sessionState.units)
+    if (u.sel && u.pat && u.t === 0) {
+      const a = scr(u.pat[0] / TS, (u.dy || 0) + 0.1, u.pat[1] / TS),
+        b = scr(u.pat[2] / TS, (u.dy || 0) + 0.1, u.pat[3] / TS);
+      if (!a.ok || !b.ok) continue;
+      const cx = canvasesState.ctx;
+      drew = 1;
+      cx.strokeStyle = "rgba(123,224,138,.8)";
+      cx.lineWidth = Math.max(1, k);
+      cx.setLineDash([4 * k, 4 * k]);
+      cx.beginPath();
+      cx.moveTo(a.x, a.y);
+      cx.lineTo(b.x, b.y);
+      cx.stroke();
+      cx.setLineDash([]);
+    }
   {
     let n0 = 0;
     for (const u of sessionState.units) if (u.shel) n0++;

@@ -1,4 +1,4 @@
-import { dragonlings } from "../gameplay/dragon.js";
+import { dragonlings, RACE_N, raceRings } from "../gameplay/dragon.js";
 import { TS } from "../gameplay/rules.js";
 import { sessionState } from "../gameplay/session.js";
 import { scene } from "./scene.js";
@@ -24,7 +24,42 @@ function init() {
   scene.add(mesh);
 }
 
+/* the rings of a race (#197): the one to take is gold and turns, those after it are pale; they stand upright nine tiles over the ground */
+const RG = [];
+function rings(d) {
+  const on = sessionState.started && !sessionState.over && d && d.rc;
+  if (!on) {
+    for (const m of RG) m.visible = false;
+    return;
+  }
+  if (!RG.length)
+    for (let i = 0; i < RACE_N; i++) {
+      const m = new THREE.Mesh(
+        new THREE.TorusGeometry(3.2, 0.45, 6, 20),
+        new THREE.MeshBasicMaterial({ color: 0xffd23c, transparent: true, opacity: 0.9, fog: false }),
+      );
+      m.frustumCulled = false;
+      scene.add(m);
+      RG.push(m);
+    }
+  const P = raceRings(d),
+    T = sessionState.clockT;
+  for (let i = 0; i < RACE_N; i++) {
+    const m = RG[i];
+    m.visible = i >= d.rc[0];
+    if (!m.visible) continue;
+    const x = P[i][0] / TS,
+      z = P[i][1] / TS,
+      nx = i === d.rc[0];
+    m.position.set(x, gh(x, z) + 9, z);
+    m.rotation.set(0, nx ? T * 0.8 : 0, 0);
+    m.material.opacity = nx ? 0.95 : 0.35;
+    m.scale.setScalar(nx ? 1 + Math.sin(T * 3) * 0.06 : 0.85);
+  }
+}
+
 export function huntersDraw() {
+  rings(sessionState.DRG);
   const d = sessionState.DRG,
     ok = sessionState.started && !sessionState.over && d,
     /* the hunters, then the two dragonlings of the castle (#200) drawn the same way, smaller */

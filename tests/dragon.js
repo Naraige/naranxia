@@ -235,6 +235,35 @@ async () => {
     chk("the dive kills the hunters around it", DRG.fo.length === 0);
     waveN = w0;
   }
+  /* ring races (#197): one a wave when no horde walks; five rings in order within the minute pay every kingdom */
+  {
+    const w0 = waveN;
+    waveN = 3;
+    for (let i = units.length - 1; i >= 0; i--) if (units[i].t === 1) units.splice(i, 1);
+    DRG.ai = 0;
+    DRG.rw = -1;
+    DRG.rc = null;
+    DRG.fo = [];
+    dragonTick(1 / 30);
+    chk("a race opens between two waves", !!DRG.rc && DRG.rc[0] === 0);
+    const g0 = RESP[0].g,
+      R5 = raceRings(DRG);
+    DRG.fl = 1;
+    DRG.x = R5[1][0];
+    DRG.y = R5[1][1];
+    dragonTick(1 / 30);
+    chk("the rings are taken in order", DRG.rc[0] === 0);
+    for (const r of R5) {
+      DRG.fl = 1;
+      DRG.x = r[0];
+      DRG.y = r[1];
+      dragonTick(1 / 30);
+    }
+    chk("five rings pay 90 gold at wave 3 (" + (RESP[0].g - g0) + ")", !DRG.rc && RESP[0].g - g0 === 90);
+    dragonTick(1 / 30);
+    chk("one race a wave", !DRG.rc);
+    waveN = w0;
+  }
   Math.random = RR;
   return JSON.stringify({ ok: true });
 };

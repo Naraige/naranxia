@@ -118,6 +118,22 @@ export const ROLEK = new Set(["rb+", "rb-", "rr+", "rr-", "rt+", "rt-"]),
     return roleAdj0(r, d);
   };
 
+/* an order, and the patrol (#170): any order ends the patrol of the men it is given to; one given with `pa` makes the soldiers among
+   them walk between where they stood and the place each was sent to (`pat` on the unit: both ends and which one he walks to),
+   kept going by the simulation */
+function orderP(w) {
+  const S = sel().slice(),
+    from = S.map((u) => [u.x | 0, u.y | 0]);
+  for (const u of S) u.pat = null;
+  const r = _N.order(w);
+  if (w.pa)
+    S.forEach((u, i) => {
+      if (u.o && u.t === 0 && u.type !== "peasant" && u.type !== "king" && u.type !== "cannon")
+        u.pat = [from[i][0], from[i][1], u.o.x | 0, u.o.y | 0, 1];
+    });
+  return r;
+}
+
 function withSel(S, fn) {
   const keep = sessionState.units.map((u) => u.sel);
   sessionState.units.forEach((u) => (u.sel = S.has(u.uid)));
@@ -298,7 +314,7 @@ export let mpExec = function mpExec(c, mine) {
         formationsState.FORCEF = c.fa == null ? null : c.fa;
         try {
           withSel(new Set(c.i), () => {
-            if (sel().length) _N.order({ x: c.x, y: c.y });
+            if (sel().length) orderP({ x: c.x, y: c.y, pa: c.pa });
           });
         } finally {
           formationsState.FORCEF = null;
@@ -500,10 +516,18 @@ export function initializeCommands() {
 
   setOrderHandler(function (w) {
     if (gated()) {
-      mpPush({ k: "o", i: selIds(), x: w.x, y: w.y, f: constructionState.formType, fa: formationsState.FORCEF });
+      mpPush({
+        k: "o",
+        i: selIds(),
+        x: w.x,
+        y: w.y,
+        f: constructionState.formType,
+        fa: formationsState.FORCEF,
+        pa: w.pa ? 1 : 0,
+      });
       return;
     }
-    return _N.order(w);
+    return orderP(w);
   });
 
   setBuildHandler(function (t, x, y) {

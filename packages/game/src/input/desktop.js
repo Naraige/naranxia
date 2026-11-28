@@ -203,6 +203,7 @@ export function initializeDesktopInput() {
       x: e.clientX,
       y: e.clientY,
       m: 0,
+      alt: e.altKey,
       pan: e.button === 0 && inputState.panMode,
       rot: e.button !== 0 && !fo,
       fo: fo ? { w0: wpos(), w1: null } : null,
@@ -383,8 +384,14 @@ export function initializeDesktopInput() {
         } else if (sel().length) {
           const ps = pickStruct(p),
             w2 = ps && ps.t === 0 ? { x: ps.x, y: ps.y } : w;
+          /* Alt: the soldiers walk between where they stand and there until another order (#170) */
+          if (inputState.ptr.alt && !(ps && ps.t === 0)) {
+            w2.pa = 1;
+            hudDisplayState.msgS = "Patrol: they walk between here and there until another order";
+            hudDisplayState.msgT = 3;
+          }
           order(w2);
-          puff(w2.x, w2.y, "#ffe14a", 8, 40);
+          puff(w2.x, w2.y, w2.pa ? "#7be08a" : "#ffe14a", 8, 40);
         }
       } else if (sessionState.mode && !sessionState.over)
         build(sessionState.mode, Math.floor(w.x / TS), Math.floor(w.y / TS));

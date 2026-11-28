@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v103, lot 3 (non sorti): patrouilles, traces, courses d'anneaux
+
+- #170 patrouilles: Alt + clic droit avec des soldats: ils marchent entre leur place et le point visé jusqu'à un autre ordre (`pat` sur l'unité, entretenu une fois par seconde par la simulation; l'ordre `o` porte `pa`). Ligne pointillée verte quand ils sont sélectionnés. Deux bouts seulement, pas de circuit à plusieurs points.
+- #153 traces (`rendering/tracks.js`, dessin seul): pas dans la neige en hiver pour tous, herbe foulée par la horde le reste de l'année; 700 marques, 45 s.
+- #197 courses d'anneaux: après chaque vague, cinq anneaux autour du perchoir (placés depuis le numéro de vague); un dragon monté qui les prend dans l'ordre en moins de 60 s après le premier rapporte 60 + 10 par vague (plafond 24) d'or à chaque royaume. Une course par vague, annulée quand la horde marche. Les anneaux se lisent à plat vus de haut; non essayé en vol par un humain.
+- Vérifié: `quality`, `textaudit`, `langcheck`, `det mp8 ui smoke` (avant les anneaux), `horde` (31), `dragon` (49), trois captures.
+- Restent: #221 galerie, #206 #207 #210, et les modèles à choisir (#121 #132 #122 #179 #208 #209).
+
 ## 2026-11-28 · après la v103, lot 2 (non sorti): spécialistes, écailles, épée légendaire, infobulle ennemie, chantiers
 
 - #165 #166 #167 #172 spécialistes: variantes de l'archer, du chevalier et du porte-bannière (arbalétrier, pavois lourd, mage de lumière, soigneur), fanion de couleur, pas de nouveau modèle. Commande `sv`.

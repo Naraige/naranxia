@@ -2089,4 +2089,10 @@ export const TR = {
   "Chieftain": "Reis",
   "Ram bearer": "Koçbaşı taşıyıcı",
   "Works": "İnşaatlar",
+  "Patrol: they walk between here and there until another order":
+    "Devriye: başka bir emre kadar burasıyla orası arasında yürürler",
+  "Right-click to move or attack, Alt + right-click to patrol": "Sağ tık: hareket veya saldırı, Alt + sağ tık: devriye",
+  "Ring race: fly through the five rings in the sky for gold": "Halka yarışı: altın için gökteki beş halkadan geç",
+  "The race is lost: too slow": "Yarış kaybedildi: çok yavaş",
+  "RING RACE WON": "HALKA YARIŞI KAZANILDI",
 };

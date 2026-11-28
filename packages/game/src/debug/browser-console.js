@@ -118,7 +118,7 @@ import { hudDisplayState } from "../ui/hud-state.js";
 import { inputState, keys } from "../input/state.js";
 import { kingViewState } from "../input/king-view.js";
 import { dragonViewState } from "../rendering/dragon-rider.js";
-import { dragonMaxHp, dragonTick } from "../gameplay/dragon.js";
+import { dragonMaxHp, dragonTick, raceRings } from "../gameplay/dragon.js";
 import { roleHooks } from "../gameplay/role-hooks.js";
 import { PR, prBuy, prCode, prFromCode, prGain, prSend } from "../gameplay/dragon-prog.js";
 import { dragonPanelKey, dragonPanelState } from "../ui/dragon-panel.js";
@@ -427,6 +427,7 @@ export function installBrowserConsole() {
     kingViewState: { get: () => kingViewState },
     dragonViewState: { get: () => dragonViewState },
     dragonTick: { get: () => dragonTick },
+    raceRings: { get: () => raceRings },
     dragonMaxHp: { get: () => dragonMaxHp },
     laneGuard: { get: () => laneGuard },
     roleHooks: { get: () => roleHooks },
