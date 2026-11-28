@@ -67,7 +67,7 @@ async () => {
   /* levels: 25 -> level 2 and one point */
   kingXp(kg, 9);
   chk("level2", kxLevel(kg) === 2 && kPoints(kg) === 1 && kg.kxp === 25);
-  kingTalent0(2);
+  kingTalent0(3); /* three branches since the builder (#156): 3 is the first that does not exist */
   chk("badBranch", !kg.kt && kPoints(kg) === 1);
   kingTalent0(0);
   chk("branchOrder", kHas(kg, 0) && !kHas(kg, 2) && kPoints(kg) === 0);
