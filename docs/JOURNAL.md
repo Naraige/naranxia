@@ -4,6 +4,18 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: 37 idées choisies sur 50, mises en issues (#121 à #155, plus #81 et #82), rien de codé
+
+Le Roi a demandé 50 suggestions et en a choisi 37. Une issue par idée (étiquette `idea`). Un lot par conversation, dans cet ordre proposé:
+
+- Lot A, petits et sûrs: #123 le Roi se soigne au château, #131 nom du chef, #141 routes pavées plus rapides, #127 flammes des flèches de feu, #145 torches des civils, #155 touches des ordres du Roi, #154 statistiques de fin.
+- Lot B, dragon (réseau du dragon, à tester en coop): #81 transport, #82 ennemi volant, #124 piqué, #125 perchoir, #126 œuf en solo.
+- Lot C, horde: #128 bélier, #129 nageurs, #130 vague surprise de jour.
+- Lot D, bâtiments et unités (chacun demande un modèle en blocs, donc une planche de choix): #135 moulin, #136 taverne, #137 mine, #138 hôpital, #139 statue, #140 niveaux de maison, #133 pont-levis, #134 douves, #132 écurie et cavaliers, #121 monture du Roi.
+- Lot E, vie et image: #143 enfants et chiens, #144 fête, #146 animaux de ferme, #147 bateaux de pêche, #149 ciel, #152 dégâts visibles, #153 traces, #148 météo qui compte, #142 marchand ambulant.
+- Lot F, son et tenues: #150 musique de combat, #151 voix du Roi, #122 tenues du Roi.
+- Toujours en attente de son feu vert: sortir en v103 les onze idées de l'entrée suivante.
+
 ## 2026-11-28 · après la v102: onze des treize idées choisies par le Roi (non sorti)
 
 Le Roi a demandé « more than 10 suggestions », en a choisi 13 sur 14 (tout sauf l'esquive). Faites ici: 11. Restent #81 (le dragon transporte) et #82 (ennemi volant), plus lourdes (réseau du dragon): à faire dans une conversation neuve.
