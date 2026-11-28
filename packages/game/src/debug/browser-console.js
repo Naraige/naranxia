@@ -1,3 +1,4 @@
+import { GALLERY, galleryState } from "../rendering/title-scene.js";
 import { mpResume } from "../multiplayer/resync.js";
 import { PKL } from "../rendering/live-site-preview.js";
 import { islandBridge, islandGate } from "../world/island.js";
@@ -460,6 +461,8 @@ export function installBrowserConsole() {
     },
     mpExec: { get: () => mpExec, set: setMpExecHandler },
     mpHash: { get: () => mpHash },
+    galleryState: { get: () => galleryState },
+    GALLERY: { get: () => GALLERY },
     mpResume: { get: () => mpResume },
     mpMsg: { get: () => mpMsg, set: setMpMsgHandler },
     mpPush: { get: () => mpPush },

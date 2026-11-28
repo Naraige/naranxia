@@ -1,3 +1,5 @@
+import { galleryState } from "../rendering/title-scene.js";
+import { sGeo } from "../rendering/models/structures.js";
 import { kingClose } from "../ui/compass.js";
 import { tracks } from "../rendering/tracks.js";
 import { variantCmd } from "../multiplayer/commands.js";
@@ -73,6 +75,7 @@ export function initializeRoles() {
   };
   roleHooks.rider = dragonMine;
   roleHooks.close = kingClose;
+  galleryState.geo = sGeo;
   roleHooks.viewToggle = kingViewToggle;
   roleHooks.kingStrike = kingStrikeSim;
   roleHooks.rally = kingRallyCmd;

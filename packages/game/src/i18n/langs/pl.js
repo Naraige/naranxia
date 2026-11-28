@@ -2117,4 +2117,8 @@ export const PL = {
     "Zapis kooperacji: załóż grę kooperacyjną, potem wczytaj go w Zapisz / Wczytaj",
   "Only the host loads a co-op save": "Tylko gospodarz wczytuje zapis kooperacji",
   "A solo save cannot be loaded in co-op": "Zapisu solo nie da się wczytać w kooperacji",
+  "Gallery": "Galeria",
+  "Previous": "Poprzedni",
+  "Next": "Następny",
+  "Castle": "Zamek",
 };

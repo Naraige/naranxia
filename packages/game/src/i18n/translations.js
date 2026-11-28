@@ -851,6 +851,10 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v104 */
 Object.assign(TRD,{
+"Next":["Suivant","Siguiente","Weiter","Successivo","Seguinte"],
+"Castle":["Château","Castillo","Burg","Castello","Castelo"],
+"Gallery":["Galerie","Galería","Galerie","Galleria","Galeria"],
+"Previous":["Précédent","Anterior","Zurück","Precedente","Anterior"],
 "The saved game is resumed for both of you":["La partie sauvegardée reprend pour vous deux","La partida guardada se reanuda para los dos","Das gespeicherte Spiel geht für euch beide weiter","La partita salvata riprende per entrambi","O jogo guardado é retomado para os dois"],
 "Only the host saves a co-op game":["Seul l'hôte sauvegarde une partie coop","Solo el anfitrión guarda una partida cooperativa","Nur der Host speichert ein Koop-Spiel","Solo l'host salva una partita cooperativa","Só o anfitrião guarda um jogo cooperativo"],
 "A co-op save: host a co-op game, then load it from Save / Load":["Sauvegarde coop : hébergez une partie coop, puis chargez-la depuis Sauvegarder / Charger","Guardado cooperativo: crea una partida cooperativa y cárgalo desde Guardar / Cargar","Koop-Spielstand: Hoste ein Koop-Spiel und lade ihn über Speichern / Laden","Salvataggio cooperativo: ospita una partita cooperativa, poi caricalo da Salva / Carica","Gravação cooperativa: crie um jogo cooperativo e carregue-a em Guardar / Carregar"],

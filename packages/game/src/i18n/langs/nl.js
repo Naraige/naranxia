@@ -2130,4 +2130,8 @@ export const NL = {
     "Co-op-opslag: host een co-opspel en laad het via Opslaan / Laden",
   "Only the host loads a co-op save": "Alleen de host laadt een co-op-opslag",
   "A solo save cannot be loaded in co-op": "Een solo-opslag kan niet in co-op worden geladen",
+  "Gallery": "Galerij",
+  "Previous": "Vorige",
+  "Next": "Volgende",
+  "Castle": "Kasteel",
 };

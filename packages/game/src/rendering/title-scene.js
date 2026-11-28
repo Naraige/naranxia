@@ -1,5 +1,5 @@
 import { hyp } from "../core/math.js";
-import { TS } from "../gameplay/rules.js";
+import { BSZ, TS } from "../gameplay/rules.js";
 import { frameState } from "./frame.js";
 import { matV } from "./materials.js";
 import { buildArmy, resSway, titlePose, TRES } from "./models/title-army.js";
@@ -10,7 +10,7 @@ import { camera } from "./scene.js";
 import { DEC, FOR, VAR } from "./terrain-props.js";
 import { THREE } from "./three.js";
 import { animUnit } from "./unit-animation.js";
-import { matUI } from "./unit-instances.js";
+import { buildUnitGroup, matUI } from "./unit-instances.js";
 import { cvs } from "../ui/canvases.js";
 
 export const titleSceneState = {
@@ -162,6 +162,89 @@ function zPose(type, zv) {
   ];
   if (mdl.armL) parts.push([mdl.armL, M(-mdl.ax, mdl.sh, 0, -1.35)]);
   return { geo: mergePosed(parts), sc: mdl.sc || 1.35 };
+}
+
+/* ---- gallery (#221): every model of the game, one at a time, turning ----
+   The model stands high over the battlefield of the title (same sky, same lights), the camera of the title turns around it. Units and
+   enemies come from buildUnitGroup, buildings from sGeo with a made-up structure; a model that cannot be built is skipped. Drawing
+   only, title screen only. */
+export const GALLERY = [
+  ...["peasant", "knight", "spearman", "archer", "bannerman", "captain", "guard", "king", "cannon"].map((k) => [
+    "u",
+    k,
+  ]),
+  ...["zombie", "runner", "husk", "brute"].map((k) => ["z", k]),
+  ...Object.keys(BSZ).map((k) => ["b", k]),
+];
+/* `geo`: the geometry of a building, set at start-up (core/roles.js: this module cannot import the structure models) */
+export const galleryState = { on: false, i: 0, yaw: 0.7, geo: null };
+const GALY = 400;
+let galM = null,
+  galI = -1,
+  galBox = null;
+function galleryBuild() {
+  if (galM) {
+    TS3.remove(galM);
+    galM = null;
+  }
+  const n = GALLERY.length;
+  for (let k = 0; k < n; k++) {
+    const [kind, type] = GALLERY[galleryState.i];
+    try {
+      if (kind === "b") {
+        const sz = BSZ[type],
+          s = {
+            type,
+            t: 0,
+            pl: 0,
+            tier: 1,
+            sz,
+            tx: 0,
+            ty: 0,
+            x: 0,
+            y: 0,
+            rot: 0,
+            tiles: [],
+            prog: 1,
+            hp: 1,
+            max: 1,
+            sid: 1,
+          };
+        galM = new THREE.Mesh(galleryState.geo(s, 0), matV);
+      } else galM = buildUnitGroup(type, kind === "z" ? 1 : 0);
+      galM.position.set(0, GALY, 0);
+      TS3.add(galM);
+      galM.updateMatrixWorld(true);
+      galBox = new THREE.Box3().setFromObject(galM);
+      if (!isFinite(galBox.min.x) || galBox.max.y - galBox.min.y < 0.05) throw new Error("empty");
+      break;
+    } catch {
+      if (galM) TS3.remove(galM);
+      galM = null;
+      galleryState.i = (galleryState.i + (galleryState.dir || 1) + n) % n;
+    }
+  }
+  galI = galleryState.i;
+}
+function galleryFrame(dt) {
+  if (!galleryState.on) {
+    if (galM) {
+      TS3.remove(galM);
+      galM = null;
+      galI = -1;
+    }
+    return false;
+  }
+  if (galI !== galleryState.i || !galM) galleryBuild();
+  if (!galM) return false;
+  galleryState.yaw += dt * 0.5;
+  const c = galBox.getCenter(new THREE.Vector3()),
+    sz = galBox.getSize(new THREE.Vector3()),
+    hr = Math.hypot(sz.x, sz.z) / 2,
+    d = (Math.max(sz.y / 2, hr * 0.8) / Math.tan((camera.fov * Math.PI) / 360)) * 1.45 * (galM.isMesh ? 1 : 0.72) + hr;
+  camera.position.set(c.x + Math.sin(galleryState.yaw) * d, c.y + d * 0.35, c.z + Math.cos(galleryState.yaw) * d);
+  camera.lookAt(c.x, c.y, c.z);
+  return true;
 }
 
 export function titleDispose() {
@@ -613,6 +696,7 @@ export function renderTitle(dt) {
     camera.position.set(...window.__cam.p);
     camera.lookAt(...window.__cam.l);
   }
+  if (galleryFrame(dt)) TFADE = 0;
   /* army idle + occasional volleys */
   frameState.frameN++;
   for (const u of TARMY) {

@@ -1,6 +1,6 @@
 import { prestige } from "../core/prefs.js";
 import { seasonalEvent } from "../core/seasonal-events.js";
-import { AC, sndOn, toggleSound } from "../audio/sound.js";
+import { AC, snd, sndOn, toggleSound } from "../audio/sound.js";
 import { inputState } from "../input/state.js";
 import { GNOTES } from "../core/version.js";
 import { notesLines } from "../core/notes.js";
@@ -12,7 +12,8 @@ import { MP } from "../multiplayer/session.js";
 import { bannerTile, gemSwatch, saveTheme } from "../rendering/kingdom-banner.js";
 import { bannerIcon } from "../rendering/banner-icon.js";
 import { retheme } from "../rendering/structures.js";
-import { TFADE } from "../rendering/title-scene.js";
+import { GALLERY, galleryState, TFADE } from "../rendering/title-scene.js";
+import { NAMES } from "./build-catalog.js";
 import { SEAS, SEASC } from "../rendering/weather.js";
 import { uiBtn } from "./build-menu.js";
 import { canvasesState } from "./canvases.js";
@@ -49,6 +50,7 @@ let TT0 = -1;
 let scrKey = "main";
 let notesOpen = false;
 let recOpen = false;
+const GALZ = { zombie: "Zombie", runner: "Runner", husk: "Husk", brute: "Brute" };
 export const titleDebug = {
   rec(v) {
     recOpen = v;
@@ -135,7 +137,8 @@ function drawTitleScreen(UW, UH) {
     settingsState.profOpen ||
     modeState.open ||
     notesOpen ||
-    recOpen;
+    recOpen ||
+    galleryState.on;
   titleBlur(!ig && !sub);
   if (!ig && TFADE > 0.003 && !window.__cam) {
     g.fillStyle = "rgba(4,3,8," + (TFADE * 0.92).toFixed(3) + ")";
@@ -280,6 +283,26 @@ function drawTitleScreen(UW, UH) {
     );
     return;
   }
+  if (galleryState.on && !ig) {
+    /* the gallery (#221): the model turns in the title scene (rendering/title-scene.js); here its name and three buttons */
+    const n = GALLERY.length,
+      [kind, type] = GALLERY[galleryState.i],
+      nm = L(kind === "z" ? GALZ[type] : type === "castle" ? "Castle" : NAMES[type] || type),
+      go = (d) => () => {
+        galleryState.dir = d;
+        galleryState.i = (galleryState.i + d + n) % n;
+        snd("click");
+      },
+      bw = 84,
+      by2 = UH - 34;
+    TC(L("Gallery"), UW / 2, 14, "#e9b93c", 1.3);
+    TC(nm, UW / 2, 34, "#ffffff", 1.05);
+    TC(galleryState.i + 1 + " / " + n, UW / 2, 50, "#b9b2a2", 0.85);
+    bevelBtn(UW / 2 - bw * 1.5 - 8, by2, bw, 22, "Previous", "dark", go(-1), { sc: 0.9 });
+    bevelBtn(UW / 2 - bw / 2, by2, bw, 22, "Back", "dark", () => (galleryState.on = false), { sc: 0.9 });
+    bevelBtn(UW / 2 + bw / 2 + 8, by2, bw, 22, "Next", "go", go(1), { sc: 0.9 });
+    return;
+  }
   if (ig) {
     drawGameMenu(UW, UH, fh);
     return;
@@ -376,6 +399,12 @@ function drawLobby(UW, UH) {
       },
     ],
   ];
+  items.push([
+    "Gallery",
+    () => {
+      galleryState.on = true;
+    },
+  ]);
   items.unshift(["Your kingdom", openProfile]);
   if (GNOTES) items.unshift(["Update", openNotes, notesNew()]);
   const cw = nar ? UW - 2 * m : Math.min(184, UW * 0.3),

@@ -4,6 +4,12 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v103, lot 5 (non sorti): galerie
+
+- #221 galerie: entrée « Galerie » sur la carte de l'écran-titre; 40 modèles (9 unités, 4 ennemis, 27 bâtiments) un par un, qui tournent tout seuls dans la scène du titre, boutons Précédent / Retour / Suivant. Unités par `buildUnitGroup`, bâtiments par `sGeo` avec une structure factice (injecté par `core/roles.js`). Pas de rotation à la souris, pas les fortifications, ni le dragon, ni les variantes de zombies.
+- Vérifié: `quality`, les 40 modèles se construisent sans erreur, deux captures (Roi, château), `ui`, `smoke`.
+- Restent ouverts: seulement les idées à modèles (#121 monture du Roi, #132 cavaliers, #122 tenues du Roi, #179 catapulte de rempart, #208 animaux sauvages, #209 carte dessinée): à présenter sur planche.
+
 ## 2026-11-28 · après la v103, lot 4 (non sorti): succès à deux, minicarte tournante, reprise d'une partie coop
 
 - #207 cinq succès réservés à la coop (`duo()` = deux royaumes ou Roi + Dragon): 5 et 10 vagues à deux, convoi livré au partenaire, course d'anneaux gagnée, Colosse abattu à deux. Les deux joueurs les reçoivent.

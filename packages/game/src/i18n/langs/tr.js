@@ -2111,4 +2111,8 @@ export const TR = {
     "Eşli kayıt: bir eşli oyun kur, sonra Kaydet / Yükle'den yükle",
   "Only the host loads a co-op save": "Eşli kaydı yalnızca kurucu yükler",
   "A solo save cannot be loaded in co-op": "Tek kişilik kayıt eşli oyunda yüklenemez",
+  "Gallery": "Galeri",
+  "Previous": "Önceki",
+  "Next": "Sonraki",
+  "Castle": "Kale",
 };
