@@ -4,7 +4,9 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
-## 2026-11-28 · v103 prête, PAS sortie: un royaume à commander
+## 2026-11-28 · v103: un royaume à commander
+
+- Le Roi, le soir: « continue de tout faire et publie la v103 ». Sortie telle quelle (80 idées sur 104), les 24 restantes continuent après, pour la v104.
 
 - Le Roi: « fait toutes les suggestions comme dit et sors la v103 quand tout fait ». 80 idées traitées sur 104 (lots A à M ci-dessous et les onze idées d'avant). Tout n'est donc pas fait: la sortie attend son mot.
 - Prêt pour sortir: `announce/v103.md`, les notes dans `announce/v103-notes.md` (à copier dans `game/NOTES.md`, leurs traductions sont déjà dans les tables), puis `tools/release.sh v103`.
