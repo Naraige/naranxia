@@ -24,6 +24,11 @@ export const ACHD = {
   k100: ["Zombie Slayer", "Slay 100 zombies"],
   k500: ["The End?", "Slay 500 zombies"],
   res: ["Getting an Upgrade", "Finish a research"],
+  /* the hidden ones (#220): nothing announces them before they are earned */
+  col: ["Giant Slayer", "Fell the Colossus"],
+  fort: ["Bridge Warden", "Raise a bridge fort"],
+  heir: ["Long Live the King", "An heir takes the crown"],
+  egg: ["Hatchling", "The dragon egg hatches"],
 };
 
 export function ach(k) {

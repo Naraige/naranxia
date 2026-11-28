@@ -599,6 +599,18 @@ export function update0(dt) {
         mx = T.king.hp;
       if (c && c.hp > 0 && k.hp < mx && dist(k.x, k.y, c.x, c.y) < TS * 14) k.hp = Math.min(mx, k.hp + mx * 0.015 * dt);
     }
+  /* the planted banner of a King (#158): the men of his kingdom within 10 tiles of it are marked, a marked man strikes a fifth harder
+     (gameplay/combat.js reads `kbu`); a ring shows it every second and a half */
+  for (const k of sessionState.units)
+    if (k.type === "king" && k.t === 0 && k.kbt > sessionState.time) {
+      for (const a of sessionState.units)
+        if (a.t === 0 && a.hp > 0 && (a.pl | 0) === (k.pl | 0) && dist(a.x, a.y, k.kbx, k.kby) < TS * 10)
+          a.kbu = sessionState.time + 0.5;
+      if (Math.floor(sessionState.time / 1.5) !== Math.floor((sessionState.time - dt) / 1.5)) {
+        ring(k.kbx, k.kby, "#ffd23c", 30, 400);
+        puff(k.kbx, k.kby, "#ffe9a0", 6, 40, { z: 3, vz: 2.5, g: -0.4 });
+      }
+    }
   /* between two waves the peasants mend what was struck (#180): while no wave is on, every damaged finished building of a kingdom that
      still has a peasant regains 1 % of its life a second. Nobody is seen walking to it */
   if (!wavesState.waveOn) {

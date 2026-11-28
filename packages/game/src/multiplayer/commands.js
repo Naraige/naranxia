@@ -170,6 +170,25 @@ export const kingRallyCmd = function (m) {
   }
   return kingRally0(c);
 };
+/* the King plants his banner where he stands (#158): for 30 s the men of his kingdom within 10 tiles strike a fifth harder; 75 s before
+   the next. On the King (saved whole): kbx, kby where, kbt until when, kbc when he may plant again */
+export function kingBanner0() {
+  const k = kingOf(playersState.CURPL | 0);
+  if (!k || k.hp <= 0 || k.kbc > sessionState.time) return;
+  k.kbx = k.x;
+  k.kby = k.y;
+  k.kbt = sessionState.time + 30;
+  k.kbc = sessionState.time + 75;
+  if ((playersState.CURPL | 0) === LPL()) snd("horn");
+}
+export const kingBannerCmd = function () {
+  const c = { k: "kb" };
+  if (gated()) {
+    mpPush(c);
+    return;
+  }
+  return kingBanner0();
+};
 /* the general recall: the army walks back to the castle */
 export function kingRecall0() {
   const k = kingOf(playersState.CURPL | 0),
@@ -333,6 +352,9 @@ export let mpExec = function mpExec(c, mine) {
         break;
       case "kc":
         kingRecall0();
+        break;
+      case "kb":
+        kingBanner0();
         break;
       case "ra":
         roleHooks.repairSim();

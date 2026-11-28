@@ -222,21 +222,26 @@ export function kingBar(UW, y) {
     false,
     !led,
   );
-  /* the general recall (#173) */
-  pill(
-    x0,
-    y3 + 17,
-    w * 2 + 6,
-    15,
-    "Call the army home" + " [" + kdisp(KB.recall) + "]",
-    BTN,
-    BTNH,
-    () => roleHooks.recall(),
-    null,
-    0.68,
-    false,
-    false,
-  );
+  /* the general recall (#173) and his banner (#158) */
+  pill(x0, y3 + 17, w, 15, "Call the army home", BTN, BTNH, () => roleHooks.recall(), null, 0.64, false, false);
+  {
+    const up = k.kbt > sessionState.time,
+      cd = Math.ceil((k.kbc || 0) - sessionState.time);
+    pill(
+      x0 + w + 6,
+      y3 + 17,
+      w,
+      15,
+      up ? "The banner flies" : cd > 0 ? "Plant the banner " + cd + "s" : "Plant the banner",
+      up ? GRN : BTN,
+      up ? GRNH : BTNH,
+      () => roleHooks.banner(),
+      null,
+      0.64,
+      up,
+      cd > 0 && !up,
+    );
+  }
   /* last row, when a dragon flies for this kingdom (#80): mark the ground where the King stands */
   const d = sessionState.DRG;
   if (!d) return 70;

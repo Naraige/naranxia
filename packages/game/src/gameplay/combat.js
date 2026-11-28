@@ -153,6 +153,7 @@ export function hit(u, e) {
   e.hp -=
     d.dmg *
     (u.buff || 1) *
+    (u.t === 0 && u.kbu > sessionState.time ? 1.2 : 1) *
     (1 + 0.12 * vr) *
     (u.t === 0 && RS2.done.iron ? 1.25 : 1) *
     (u.t === 0 && RS2.done.steel ? 1.2 : 1) *

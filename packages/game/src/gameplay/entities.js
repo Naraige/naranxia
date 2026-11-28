@@ -1,3 +1,4 @@
+import { roleHooks } from "./role-hooks.js";
 import { bridgeFort } from "../world/island.js";
 import { rnd } from "../core/math.js";
 import { doorTiles, faceRot, tilesFor } from "./construction.js";
@@ -36,6 +37,7 @@ export function mk(t, type, tx, ty, sz, done, ax, gl, tiles0) {
       bt: BT[type] || 1,
     };
   if (t === 0 && type === "tower" && bridgeFort(tx, ty, sz)) {
+    roleHooks.ach("fort");
     hudDisplayState.msgS = "Bridge fort: this tower reaches further, looses more arrows and stands longer";
     hudDisplayState.msgT = 6;
   }

@@ -4,6 +4,16 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: lot J (fin de partie et bannière), non sorti
+
+- #158 bannière plantée: bouton « Plant the banner » dans la barre du Roi: 30 s durant, les hommes de son royaume à 10 cases de l'endroit frappent 20 % plus fort; 75 s d'attente. Commande `kb`. À l'image: un anneau doré toutes les 1,5 s, pas de bannière posée.
+- #191 Colosse: le boss de la vague 50 a trois fois la vie d'un boss, une taille et demie, et entre en rage aux deux tiers et au tiers de sa vie (six brutes autour de lui). C'est une brute agrandie.
+- #222 générique: à sa chute, une bannière de 12 s (« THE COLOSSUS HAS FALLEN », une ligne de remerciement). Pas un écran de générique déroulant. La partie continue.
+- #217 prestige: chaque Colosse abattu en solo ajoute un prestige (9 au plus, `dk_prest`): les hordes des parties solo suivantes sont 15 % plus grosses par prestige (`pr` sur le château). Affiché sur le titre. Pas de couronne dorée (celle du Roi l'est déjà).
+- #220 succès cachés: quatre succès que rien n'annonce (Colosse, fort du pont, héritier, œuf). Le jeu n'a pas de liste de succès: ils n'apparaissent qu'en bandeau quand on les gagne, comme les autres.
+- Le bouton du rappel n'affiche plus sa touche (Retour arrière) faute de place: elle reste réglable.
+- Essai à la main: le Colosse entre en rage deux fois et sa chute affiche la bannière. Tests: passent det (inchangé) features horde kingview ui bossabil save smoke mp8. Aucun test nouveau.
+
 ## 2026-11-28 · après la v102: lot I, non sorti
 
 - #162 héritier: quand le Roi d'un royaume est tombé (`kf` sur son château) et que le château tient, un nouveau Roi arrive avec ses gardes à la vague battue.

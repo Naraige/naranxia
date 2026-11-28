@@ -194,7 +194,7 @@ function wave0() {
     }
     const zf = (sessionState.SITE2 ? 0.8 : 1) * laneK(L, sessionState.nextL),
       /* the first five waves are fuller (#114): a kingdom now starts with five soldiers and towers that reach, v102 made them a walk */
-      em = EARLY[sessionState.waveN - 1] || 1,
+      em = (EARLY[sessionState.waveN - 1] || 1) * (1 + 0.15 * ((sessionState.CS && sessionState.CS.pr) | 0)),
       nh = Math.min(260, Math.round((16 + sessionState.waveN * 10) * df.zm * zf * em)),
       nz = Math.round(sessionState.waveN * 2.2 * df.zm * zf * em),
       nr = sessionState.waveN >= 3 ? Math.round(sessionState.waveN * 0.8 * df.zm * zf) : 0,
@@ -442,6 +442,7 @@ export function waveTick() {
       setPl(pl);
       roleHooks.startKing(c);
       setPl(p0);
+      ach("heir");
       hudDisplayState.msgS = "An heir takes the crown";
       hudDisplayState.msgT = 6;
     }

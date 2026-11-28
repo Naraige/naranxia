@@ -1,3 +1,4 @@
+import { prestige } from "../core/prefs.js";
 import { eventId } from "../core/seasonal-events.js";
 import { campsState } from "../ai/camps.js";
 import { laneSpawnIdx, WSEE } from "../ai/zombie-lanes.js";
@@ -184,6 +185,8 @@ export function reset() {
   sessionState.CS2 = null;
   sessionState.CS = mk(0, "castle", terrainState.CX - CHALF, terrainState.CY - CHALF, CSZ, true);
   sessionState.CS.rot = castleRotAt(sessionState.CS, sessionState.CROT);
+  /* prestige (#217): a solo game carries the prestige of this browser on its castle (saved); a co-op game has none */
+  sessionState.CS.pr = sessionState.SITE2 || sessionState.DRGP ? 0 : prestige();
   if (sessionState.SITE2) {
     ensureAround(sessionState.SITE2.tx, sessionState.SITE2.ty, 3);
     setPl(1);

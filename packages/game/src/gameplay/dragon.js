@@ -1,3 +1,4 @@
+import { roleHooks } from "./role-hooks.js";
 import { snd } from "../audio/sound.js";
 import { mkU } from "./entities.js";
 import { LPL } from "./players.js";
@@ -418,6 +419,7 @@ export function dragonTick(dt) {
       sessionState.DRG = mkDragon(sessionState.CS);
       sessionState.DRG.ai = 1;
       sessionState.bannerT = 5;
+      roleHooks.ach("egg");
       sessionState.bannerS = "THE EGG HAS HATCHED";
       sessionState.bannerS2 = "A dragon flies for your kingdom";
       snd("dragonroar", sessionState.CS.x, sessionState.CS.y);

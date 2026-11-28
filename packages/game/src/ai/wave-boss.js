@@ -1,8 +1,10 @@
 import { snd } from "../audio/sound.js";
+import { prestigeUp } from "../core/prefs.js";
 import { dist, rnd } from "../core/math.js";
 import { zcount } from "./zombie-lanes.js";
 import { solidAt } from "../world/traversal.js";
 import { target } from "../gameplay/combat.js";
+import { ach } from "../gameplay/achievements.js";
 import { mkU } from "../gameplay/entities.js";
 import { setLightShade } from "../gameplay/light-state.js";
 import { edgeDist, T, TS } from "../gameplay/rules.js";
@@ -33,6 +35,20 @@ export function jrnAdd(k, bn) {
 }
 export function bossFell(u) {
   jrnAdd(1, u.bn);
+  if (u.col) {
+    /* the end of the tale (#191, #222): the Colossus of wave 50 is down. The game goes on for whoever wants more */
+    sessionState.bannerT = 12;
+    sessionState.bannerS = "THE COLOSSUS HAS FALLEN";
+    sessionState.bannerS2 = "Naranxia stands. A game by King Naraige - thank you for holding the walls";
+    ach("col");
+    snd("victory");
+    if (!sessionState.SITE2 && !sessionState.DRGP && !sessionState.peace) {
+      prestigeUp();
+      hudDisplayState.msgS = "Prestige gained: your next solo games will be harder";
+      hudDisplayState.msgT = 10;
+    }
+    return;
+  }
   sessionState.bannerT = 4.5;
   sessionState.bannerS = "BOSS SLAIN";
   sessionState.bannerS2 = BOSSN[u.bn | 0] + " - has fallen";
@@ -46,11 +62,19 @@ export function bossSpawn(L0) {
   zu.bn = (sessionState.waveN / 10 - 1) % BOSSN.length;
   zu.sv = 1.6;
   zu.hp *= 3.5 + sessionState.waveN * 0.25;
+  if (sessionState.waveN === 50) {
+    /* the Colossus (#191): three times the life of a boss of its wave, half as tall again; it rages at two thirds and at one third */
+    zu.col = 1;
+    zu.sv = 2.4;
+    zu.hp *= 3;
+  }
   zu.bmax = zu.hp;
   zu.ph = an.ph;
   sessionState.units.push(zu);
   jrnAdd(0, zu.bn);
-  sessionState.bannerS2 = BOSSN[zu.bn] + " - " + BOSSL[zu.bn];
+  sessionState.bannerS2 = zu.col
+    ? "The Colossus - the last of the old world walks to your walls"
+    : BOSSN[zu.bn] + " - " + BOSSL[zu.bn];
 }
 
 export function bossStomp(u) {
@@ -165,7 +189,30 @@ export function giftAI(u, dt) {
   puff(u.x, u.y, "#e8f6ff", 1, 20, { T: 0.7, z: 1.3, vz: 0.8, g: -0.3, s: 0.09 });
 }
 
+/* the rages of the Colossus: at two thirds and at one third of its life six brutes rise around it and the ground shakes */
+function colossus(u) {
+  const ph = u.hp < u.bmax / 3 ? 2 : u.hp < (u.bmax * 2) / 3 ? 1 : 0;
+  if ((u.cp | 0) >= ph) return;
+  u.cp = ph;
+  for (let i = 0; i < 6 && zcount() < 720; i++) {
+    const a = (i / 6) * 6.2832,
+      x = u.x + Math.cos(a) * TS * 4,
+      y = u.y + Math.sin(a) * TS * 4;
+    if (solidAt(x, y)) continue;
+    const z = mkU(1, "brute", x, y, null, u.lane);
+    z.hp *= 1 + 0.05 * sessionState.waveN;
+    z.ph = u.ph;
+    sessionState.units.push(z);
+  }
+  ring(u.x, u.y, "#b46bff", 44, 520);
+  shake(0.4);
+  snd("dragonroar", u.x, u.y);
+  sessionState.bannerT = 4;
+  sessionState.bannerS = "THE COLOSSUS RAGES";
+  sessionState.bannerS2 = ph === 2 ? "One third of its life is left" : "Two thirds of its life are left";
+}
 export function bossAI(u, dt) {
+  if (u.col) colossus(u);
   bossPower(u, dt);
   u.bt = (u.bt || 3) - dt;
   if (u.bt > 0) return;

@@ -44,3 +44,20 @@ export const cbSet = (v) => {
   _cbT = performance.now();
 };
 export const cb = (a, b) => (cbOn() ? b : a);
+
+/* prestige (#217): how many times the Colossus of wave 50 was felled in a solo game on this browser, nine at most. Each one makes the
+   hordes of the next solo games 15 % larger (gameplay/reset.js copies it on the castle, so the simulation reads a saved number) */
+export const prestige = () => {
+  try {
+    return Math.max(0, Math.min(9, +localStorage.getItem("dk_prest") || 0));
+  } catch {
+    return 0;
+  }
+};
+export const prestigeUp = () => {
+  try {
+    localStorage.setItem("dk_prest", String(Math.min(9, prestige() + 1)));
+  } catch {
+    /* without storage the prestige is not kept */
+  }
+};

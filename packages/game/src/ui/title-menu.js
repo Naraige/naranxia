@@ -1,3 +1,4 @@
+import { prestige } from "../core/prefs.js";
 import { seasonalEvent } from "../core/seasonal-events.js";
 import { AC, sndOn, toggleSound } from "../audio/sound.js";
 import { inputState } from "../input/state.js";
@@ -364,6 +365,7 @@ function drawLobby(UW, UH) {
     cnt("crown", String(best.w), "Best wave");
     cnt("skull", String(best.k), "Zombies slain");
     if (run) cnt("glass", String(run.w), "Last game");
+    if (prestige()) cnt("crown", String(prestige()), "Prestige");
   }
   /* --- season card: version, season of the last game, What's new / Records --- */
   const items = [

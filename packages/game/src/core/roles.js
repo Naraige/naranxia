@@ -1,3 +1,4 @@
+import { ach } from "../gameplay/achievements.js";
 import { compassBar } from "../ui/compass.js";
 import { repairAll0, repairBar, towerBar, towerUp0 } from "../gameplay/tower-upgrades.js";
 import { ambientLife } from "../rendering/ambient-life.js";
@@ -5,7 +6,14 @@ import { civilians } from "../rendering/civilians.js";
 import { veil3D } from "../rendering/veil.js";
 import { huntersDraw } from "../rendering/hunters.js";
 import { kingStrikeSim } from "../gameplay/king-strike.js";
-import { dragonSend, kingRallyCmd, kingRecallCmd, repairAllCmd, towerUpCmd } from "../multiplayer/commands.js";
+import {
+  dragonSend,
+  kingBannerCmd,
+  kingRallyCmd,
+  kingRecallCmd,
+  repairAllCmd,
+  towerUpCmd,
+} from "../multiplayer/commands.js";
 import { dragonMine, dragonSet0, dragonTick, mkDragon } from "../gameplay/dragon.js";
 import { mkU, spawnPos } from "../gameplay/entities.js";
 import { roleHooks } from "../gameplay/role-hooks.js";
@@ -30,7 +38,9 @@ export function initializeRoles() {
   roleHooks.viewToggle = kingViewToggle;
   roleHooks.kingStrike = kingStrikeSim;
   roleHooks.rally = kingRallyCmd;
+  roleHooks.ach = ach;
   roleHooks.recall = kingRecallCmd;
+  roleHooks.banner = kingBannerCmd;
   roleHooks.towerUp = towerUpCmd;
   roleHooks.towerUpSim = towerUp0;
   roleHooks.towerBar = (UW, y) => {
