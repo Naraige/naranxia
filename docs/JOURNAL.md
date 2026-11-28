@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v103 (sortie, suite GitHub verte, annonce postée par le flux): deux idées de plus, non sorties
+
+- v103 publiée: artefact QrDKDMuFAotHdCus8kQiz5 mis à jour avec le build du commit de sortie, changelog régénéré, `main` et `release-v84` à jour.
+- #159 jusqu'à quatre gardes royaux: un troisième quand la Maçonnerie est connue, un quatrième pour un Roi de niveau 4; les gardes restent en tête de l'escouade du Roi, ses suiveurs après (corrige aussi: un garde formé pendant que des soldats suivaient le Roi ne le rejoignait pas).
+- #205 marque pour le partenaire: clic du milieu sur le sol, anneau doré, point rouge sur la boussole et alerte 8 s sur les deux machines. Commande `pg`.
+- #149 fermée: le ciel de nuit sombre et la teinte du couchant existaient déjà, la v103 ajoute étoiles et lune.
+- Restent 21 idées ouvertes. Modèle à choisir sur planche: #121, #132, #165, #166, #167, #172, #122, #179, #208, #209. Chantiers: #163, #170, #197, #201 (il faut refaire la grille des apparences du panneau du dragon), #206, #207, #210 (la minicarte est mise en cache puis recouverte de marques: tout doit tourner ensemble), #213, #215, #221, #153.
+
 ## 2026-11-28 · v103: un royaume à commander
 
 - Le Roi, le soir: « continue de tout faire et publie la v103 ». Sortie telle quelle (80 idées sur 104), les 24 restantes continuent après, pour la v104.
