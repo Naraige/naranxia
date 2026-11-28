@@ -20,6 +20,7 @@ export const roleHooks = {
   /* the King marks the ground where he stands for the dragon (#80) */
   mark: (_k) => {},
   rally: (_on) => {},
+  recall: () => {},
   towerUp: (_s, _u) => {},
   towerUpSim: (_c) => {},
   towerBar: (_w, _y) => 0,

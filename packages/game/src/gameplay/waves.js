@@ -430,7 +430,14 @@ export function waveTick() {
     sessionState.bannerS = "WAVE " + sessionState.waveN + " BEATEN";
     sessionState.bannerS2 = "Dawn is coming - next wave in " + mmss(sessionState.waveT);
     snd("victory");
-    hudDisplayState.slowT = 1.6; /* the frame loop plays the next moments slowly (solo, core/frame-loop.js) */
+    hudDisplayState.slowT = 1.6;
+    /* the treasury pays (#187): 3 % of the gold of each kingdom when a wave is beaten, 60 at most */
+    for (const Rp of playersState.RESP)
+      if (Rp && Rp.g > 0)
+        Rp.g += Math.min(
+          60,
+          Math.floor(Rp.g * 0.03),
+        ); /* the frame loop plays the next moments slowly (solo, core/frame-loop.js) */
     /* what the wave cost (#94) */
     const kd = sessionState.DRG ? Math.max(0, (sessionState.DRG.kills | 0) - (wavesState.d0 | 0)) : 0,
       kl = Math.max(0, (sessionState.kills | 0) - (wavesState.k0 | 0)),

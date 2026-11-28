@@ -62,3 +62,7 @@ export function initializeSessionPreferences() {
     /* Unavailable or invalid storage keeps the initialized session defaults. */
   }
 }
+
+/* the season of the simulation (#189): 0 spring, 1 summer, 2 autumn, 3 winter, four waves each. From the wave number alone: the seasonal
+   event of the real calendar (a winter look) is drawing only and is not read here */
+export const simSeason = () => (((sessionState.waveN | 0) / 4) | 0) % 4;

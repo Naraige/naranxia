@@ -222,13 +222,28 @@ export function kingBar(UW, y) {
     false,
     !led,
   );
-  /* fourth row, when a dragon flies for this kingdom (#80): mark the ground where the King stands */
-  const d = sessionState.DRG;
-  if (!d) return 53;
-  const mc = Math.ceil(d.mc || 0);
+  /* the general recall (#173) */
   pill(
     x0,
     y3 + 17,
+    w * 2 + 6,
+    15,
+    "Call the army home" + " [" + kdisp(KB.recall) + "]",
+    BTN,
+    BTNH,
+    () => roleHooks.recall(),
+    null,
+    0.68,
+    false,
+    false,
+  );
+  /* last row, when a dragon flies for this kingdom (#80): mark the ground where the King stands */
+  const d = sessionState.DRG;
+  if (!d) return 70;
+  const mc = Math.ceil(d.mc || 0);
+  pill(
+    x0,
+    y3 + 34,
     w * 2 + 6,
     15,
     d.mt > 0 ? "The dragon burns harder here" : mc > 0 ? "Mark for the dragon " + mc + "s" : "Mark for the dragon",
@@ -240,7 +255,7 @@ export function kingBar(UW, y) {
     d.mt > 0,
     mc > 0,
   );
-  return 70;
+  return 87;
 }
 
 export let kingSkill = function kingSkill(n) {

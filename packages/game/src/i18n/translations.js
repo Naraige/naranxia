@@ -851,6 +851,10 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v103 */
 Object.assign(TRD,{
+"Call the army home":["Rappeler l'armée","Llamar al ejército","Das Heer heimrufen","Richiamare l'esercito","Chamar o exército"],
+"King: call the army home":["Roi : rappeler l'armée","Rey: llamar al ejército","König: Das Heer heimrufen","Re: richiamare l'esercito","Rei: chamar o exército"],
+"The bell calls the army home":["La cloche rappelle l'armée","La campana llama al ejército a casa","Die Glocke ruft das Heer heim","La campana richiama l'esercito","O sino chama o exército para casa"],
+"No soldier to call":["Aucun soldat à rappeler","Ningún soldado que llamar","Kein Soldat zu rufen","Nessun soldato da richiamare","Nenhum soldado para chamar"],
 "Mill":["Moulin","Molino","Mühle","Mulino","Moinho"],
 "Doubles the harvest of the farms nearby":["Double la récolte des fermes voisines","Duplica la cosecha de las granjas cercanas","Verdoppelt die Ernte der Höfe in der Nähe","Raddoppia il raccolto delle fattorie vicine","Duplica a colheita das quintas vizinhas"],
 "One mill serves the farms within 16 tiles":["Un moulin sert les fermes à 16 cases","Un molino sirve a las granjas a 16 casillas","Eine Mühle versorgt Höfe im Umkreis von 16 Feldern","Un mulino serve le fattorie entro 16 caselle","Um moinho serve as quintas a 16 casas"],

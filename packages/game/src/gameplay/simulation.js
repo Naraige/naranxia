@@ -1,3 +1,4 @@
+import { throneK } from "./king-round.js";
 import { updateCamps } from "../ai/camps.js";
 import { updateRuins } from "./ruins.js";
 import {
@@ -81,7 +82,7 @@ export function update0(dt) {
   eventsTick();
   if (sessionState.inGame) fowUpdate(dt);
   if (RS.on) {
-    RS.t += dt;
+    RS.t += dt * throneK();
     if (RS.t >= RT_TIME) finishResearch();
     else {
       hudDisplayState.msgS = "Researching Masonry " + Math.floor((RS.t / RT_TIME) * 100) + "%";
@@ -598,6 +599,15 @@ export function update0(dt) {
         mx = T.king.hp;
       if (c && c.hp > 0 && k.hp < mx && dist(k.x, k.y, c.x, c.y) < TS * 14) k.hp = Math.min(mx, k.hp + mx * 0.015 * dt);
     }
+  /* food spoils (#185): what a kingdom holds over 400, plus 400 a granary, rots at 2 a second */
+  for (let p = 0; p < playersState.RESP.length; p++) {
+    const Rp = playersState.RESP[p];
+    if (!Rp || !(Rp.f > 400)) continue;
+    let cap = 400;
+    for (const s of sessionState.structs)
+      if (s.t === 0 && s.type === "granary" && s.prog >= 1 && s.hp > 0 && (s.pl | 0) === p) cap += 400;
+    if (Rp.f > cap) Rp.f = Math.max(cap, Rp.f - 2 * dt);
+  }
   /* houses grow by themselves (#140): every 4 minutes a finished house gains a level, two at most, and each level lodges 2 more
      (gameplay/economy.js popCap) */
   for (const so of sessionState.structs)

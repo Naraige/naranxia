@@ -4,6 +4,23 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: lot G (règles simples de la liste des 67), non sorti
+
+- #160 le coup du Roi répare: un mur, une porte ou un bâtiment abîmé du royaume devant lui regagne 40.
+- #161 trône: la recherche va un tiers plus vite tant qu'un Roi est à 14 cases du centre d'un château.
+- #173 rappel général: bouton « Call the army home » (touche Retour arrière, réglable): tous les soldats sans escouade ni garnison reviennent à la porte du château. Commande `kc`.
+- #185 la nourriture pourrit: au-dessus de 400, plus 400 par grenier, elle baisse de 2 par seconde.
+- #187 trésor: à chaque vague battue, 3 % de l'or du royaume en plus, 60 au plus.
+- #189 saisons (4 vagues chacune, `simSeason` dans `session.js`): les fermes donnent le double en été et rien en hiver.
+- #193 zombies gelés l'hiver: les corps de la horde ont moitié plus de vie. PAS ralentis (le ralenti de la horde est global et sert au rugissement): à moitié fait.
+- #194 l'été les zombies font 30 % de dégâts en plus aux bâtiments en bois. Pas de feu qui se propage.
+- #199 le rugissement du dragon fait apparaître un anneau rouge sur chaque éclaireur vivant (dans le monde, pas sur la minicarte).
+- #203 altitude: le souffle brûle de +30 % au ras du sol à -30 % de très haut.
+- #211 boussole et #212 côté de l'attaque: bande sous les boutons du Roi en vue rapprochée (château or, pont gris, portails violets, attaque rouge avec flèche clignotante au bout).
+- Fermées sans code, déjà dans le jeu: #164 (le Roi fait travailler plus vite), #168 (grades), #190 (quêtes), #195 (un soldat tué se relève zombie), #216 (taille de l'interface), #218 (pas de fin à la vague 50).
+- Équilibre: hiver sans récolte + nourriture qui pourrit + zombies plus solides = hivers durs. Non joué.
+- Tests: det ré-épinglé (répétable). Passent: det features horde kingview dragon waves save smoke ui kingxp quests mpk mp8. Aucun test nouveau pour ce lot.
+
 ## 2026-11-28 · après la v102: lot D (bâtiments) en partie, non sorti
 
 - Outil: `tools/addbuilding.py NOM TAILLE "Nom" "ligne 1" "ligne 2" CATEGORIE` inscrit un bâtiment en blocs partout où un type doit être connu (une quinzaine d'endroits), en copiant le port. Restent à écrire: modèle, coût, effet, traductions.

@@ -2002,4 +2002,8 @@ export const PL = {
   "A house has grown: room for 2 more": "Dom się rozrósł: miejsce dla 2 więcej",
   "Only one Tavern per kingdom": "Tylko jedna karczma na królestwo",
   "Only one Statue of the King per kingdom": "Tylko jeden posąg Króla na królestwo",
+  "Call the army home": "Wezwij armię do domu",
+  "King: call the army home": "Król: wezwij armię do domu",
+  "The bell calls the army home": "Dzwon wzywa armię do domu",
+  "No soldier to call": "Nie ma kogo wzywać",
 };

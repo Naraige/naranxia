@@ -1,5 +1,5 @@
 import { snd } from "../audio/sound.js";
-import { T, TS } from "./rules.js";
+import { SH, T, TS } from "./rules.js";
 import { sessionState } from "./session.js";
 import { SW, swSplash } from "./swarm.js";
 import { puff, vflash } from "../rendering/effects.js";
@@ -27,6 +27,15 @@ export function kingStrikeSim(k, x, y) {
       z.hp -= dm;
       z.hurt = 0.25;
       n++;
+    }
+  /* his blow mends what is his (#160): a damaged wall, gate or building of his kingdom in front of him gains 40 */
+  for (const s of sessionState.structs)
+    if (s.t === 0 && (s.pl | 0) === (k.pl | 0) && s.prog >= 1 && s.hp > 0 && s.hp < (s.max || SH[s.type] || 0)) {
+      const h = (s.sz || 2) * TS * 0.5 + R;
+      if (Math.abs(s.x - px) < h && Math.abs(s.y - py) < h) {
+        s.hp = Math.min(s.max || SH[s.type], s.hp + 40);
+        puff(s.x, s.y, "#7dffa0", 4, 50);
+      }
     }
   snd("sword", k.x, k.y);
   puff(px, py, "#ffe9a0", 6, 110, { T: 0.22, z: 0.9, vz: 0.6, g: 0, s: 0.09 });

@@ -1,3 +1,4 @@
+import { throneK } from "./king-round.js";
 import { snd } from "../audio/sound.js";
 import { REALR } from "../core/random.js";
 import { ach } from "./achievements.js";
@@ -382,7 +383,7 @@ export function extraSim(dt) {
   }
   if (LASTALERT.t > 0) LASTALERT.t -= dt;
   if (RS2.on) {
-    RS2.t += dt;
+    RS2.t += dt * throneK();
     if (RS2.t >= RT2[RS2.on]) {
       const k = RS2.on;
       RS2.done[k] = true;

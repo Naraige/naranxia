@@ -17,3 +17,12 @@ export function kingRound(u) {
     }
   return 1;
 }
+
+/* the throne (#161): research goes a third faster while a King of the kingdom is at home, within 14 tiles of the middle of a castle */
+export function throneK() {
+  for (const k of sessionState.units)
+    if (k.t === 0 && k.type === "king" && k.hp > 0 && !k.kdead)
+      for (const c of [sessionState.CS, sessionState.CS2])
+        if (c && c.hp > 0 && (k.x - c.x) * (k.x - c.x) + (k.y - c.y) * (k.y - c.y) < 14 * TS * (14 * TS)) return 1.33;
+  return 1;
+}

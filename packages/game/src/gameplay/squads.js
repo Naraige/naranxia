@@ -80,6 +80,31 @@ export function kingRally(K, on) {
   return n;
 }
 
+/* the general recall (#173): every soldier of the King's kingdom who follows nobody and garrisons nothing walks back to the door of
+   its castle. Returns how many were called */
+export function kingRecall(K, c, mk) {
+  if (!K || !c) return 0;
+  let n = 0;
+  for (const u of sessionState.units)
+    if (
+      u.t === 0 &&
+      (u.pl | 0) === (K.pl | 0) &&
+      u.hp > 0 &&
+      !u.cap &&
+      !u.rg &&
+      !u.gar &&
+      u.type !== "peasant" &&
+      u.type !== "king" &&
+      u.type !== "cannon"
+    ) {
+      const p = spawnPos(c);
+      u.o = { x: p.x, y: p.y, g: mk(Math.floor(p.x / TS), Math.floor(p.y / TS), u.x / TS, u.y / TS) };
+      u.stn = "agg";
+      n++;
+    }
+  return n;
+}
+
 export function leaveSquad(u) {
   if (u.cap) {
     if (u.cap.sq) u.cap.sq = u.cap.sq.filter((f) => f !== u);

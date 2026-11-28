@@ -288,6 +288,12 @@ function dragonRoar0() {
   d.rt = drRoarT(d.u);
   d.rx = d.x;
   d.ry = d.y;
+  /* the roar flushes the scouts out (#199): each one alive is shown on the map for a while */
+  for (const z of sessionState.units)
+    if (z.t === 1 && z.hp > 0 && z.sc) {
+      ring(z.x, z.y, "#ff5a4a", 30, 420);
+      ring(z.x, z.y, "#ffd23c", 18, 260);
+    }
 }
 
 /* 'dg' command: whole numbers only. x, y world units; a height above sea in hundredths of a tile; w yaw, p pitch in thousandths of a
@@ -451,6 +457,8 @@ export function dragonTick(dt) {
     }
   }
   if (!d.f || d.dn > 0) return;
-  const dm = DRAGON.dps * (1 + 0.03 * sessionState.waveN) * drFire(u, lv) * dt;
+  /* height counts (#203): low over the horde the breath burns up to 30 % harder, from high up 30 % less (and nothing claws it there) */
+  const alt = Math.max(0.7, Math.min(1.3, 1.3 - (d.g | 0) / 3000)),
+    dm = DRAGON.dps * (1 + 0.03 * sessionState.waveN) * drFire(u, lv) * alt * dt;
   burn(d.ax, d.ay, DRAGON.rad * drRad(u), dm, DRAGON.cap, d);
 }

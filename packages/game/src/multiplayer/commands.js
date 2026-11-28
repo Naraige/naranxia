@@ -17,12 +17,20 @@ import { roleHooks } from "../gameplay/role-hooks.js";
 import { formationsState, order, setOrderHandler, setSetStanceHandler, setStance } from "../gameplay/formations.js";
 import { evCur, resolveEvent0, setEvChooseHandler } from "../gameplay/events.js";
 import { kingOf, kingSkill0, kingTalent0, setKingSkillHandler, setKingTalentHandler } from "../gameplay/king-skills.js";
-import { LPL, playersState, setPl, setTier } from "../gameplay/players.js";
+import { CASTLES, LPL, playersState, setPl, setTier } from "../gameplay/players.js";
+import { mkG } from "../world/pathfinding.js";
 import { RN2, RS, RS2 } from "../gameplay/rules.js";
 import { curB, sel, selectionState } from "../gameplay/selection.js";
 import { qSetOn0, questsState } from "../gameplay/quests.js";
 import { sessionState } from "../gameplay/session.js";
-import { groupSel, kingRally, setGroupSelHandler, setUngroupSelHandler, ungroupSel } from "../gameplay/squads.js";
+import {
+  groupSel,
+  kingRally,
+  kingRecall,
+  setGroupSelHandler,
+  setUngroupSelHandler,
+  ungroupSel,
+} from "../gameplay/squads.js";
 import { callWave, setCallWaveHandler } from "../gameplay/waves.js";
 import { sendConvoy0 } from "./convoys.js";
 import { MP } from "./session.js";
@@ -152,6 +160,26 @@ export const kingRallyCmd = function (m) {
     return;
   }
   return kingRally0(c);
+};
+/* the general recall: the army walks back to the castle */
+export function kingRecall0() {
+  const k = kingOf(playersState.CURPL | 0),
+    c = CASTLES()[playersState.CURPL | 0];
+  if (!k || !c) return;
+  const n = kingRecall(k, c, mkG);
+  if ((playersState.CURPL | 0) === LPL()) {
+    hudDisplayState.msgS = n ? "The bell calls the army home" : "No soldier to call";
+    hudDisplayState.msgT = 3;
+    if (n) snd("horn");
+  }
+}
+export const kingRecallCmd = function () {
+  const c = { k: "kc" };
+  if (gated()) {
+    mpPush(c);
+    return;
+  }
+  return kingRecall0();
 };
 /* the King strikes towards a point (King view, left click) */
 export function kingStrike0(w) {
@@ -293,6 +321,9 @@ export let mpExec = function mpExec(c, mine) {
         break;
       case "ko":
         kingRally0(c);
+        break;
+      case "kc":
+        kingRecall0();
         break;
       case "tu":
         roleHooks.towerUpSim(c);

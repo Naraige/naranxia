@@ -1,3 +1,4 @@
+import { simSeason } from "../gameplay/session.js";
 import { dist } from "../core/math.js";
 import { inDoor, tfo } from "../gameplay/construction.js";
 import { moveTo, stepF } from "../gameplay/movement.js";
@@ -106,6 +107,8 @@ export function farmOff(u) {
   }
 }
 
+/* the seasons count (#189): the fields give double in summer and nothing in winter */
+const SEASF = [1, 2, 1, 0];
 /* a finished mill of the same kingdom within 16 tiles of the farm (#135) */
 function millNear(f) {
   for (const s of sessionState.structs)
@@ -165,7 +168,7 @@ export function farmer(u, dt) {
   s.fw = (s.fw || 0) + dt;
   if (s.fw >= FARMT) {
     s.fw -= FARMT;
-    playersState.RESP[u.pl | 0].f += FARMY * (RS2.done.harvest ? 1.5 : 1) * (millNear(s) ? 2 : 1);
+    playersState.RESP[u.pl | 0].f += FARMY * (RS2.done.harvest ? 1.5 : 1) * (millNear(s) ? 2 : 1) * SEASF[simSeason()];
     puff(s.x, s.y, "#f2d060", 5, 36, { T: 0.8, z: 0.4, vz: 1.6, g: -0.6, s: 0.07 });
   }
 }

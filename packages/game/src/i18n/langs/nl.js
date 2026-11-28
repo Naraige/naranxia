@@ -2015,4 +2015,8 @@ export const NL = {
   "A house has grown: room for 2 more": "Een huis is gegroeid: plaats voor 2 meer",
   "Only one Tavern per kingdom": "Slechts één taveerne per koninkrijk",
   "Only one Statue of the King per kingdom": "Slechts één standbeeld van de Koning per koninkrijk",
+  "Call the army home": "Het leger thuisroepen",
+  "King: call the army home": "Koning: het leger thuisroepen",
+  "The bell calls the army home": "De klok roept het leger naar huis",
+  "No soldier to call": "Geen soldaat om te roepen",
 };

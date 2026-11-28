@@ -1999,4 +1999,8 @@ export const TR = {
   "A house has grown: room for 2 more": "Bir ev büyüdü: 2 kişilik yer daha",
   "Only one Tavern per kingdom": "Krallık başına yalnızca bir meyhane",
   "Only one Statue of the King per kingdom": "Krallık başına yalnızca bir Kral heykeli",
+  "Call the army home": "Orduyu eve çağır",
+  "King: call the army home": "Kral: orduyu eve çağır",
+  "The bell calls the army home": "Çan orduyu eve çağırıyor",
+  "No soldier to call": "Çağrılacak asker yok",
 };

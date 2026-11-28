@@ -6,7 +6,7 @@ import { target } from "./combat.js";
 import { ALERTS, economyState } from "./economy.js";
 import { aliveC, LC, playersState } from "./players.js";
 import { H, RS2, T, TH, TS, TW, W } from "./rules.js";
-import { sessionState } from "./session.js";
+import { sessionState, simSeason } from "./session.js";
 import { blood, puff } from "../rendering/effects.js";
 import { NAMES } from "../ui/build-catalog.js";
 import { hudDisplayState } from "../ui/hud-state.js";
@@ -153,7 +153,8 @@ export function swQueue(L, an, cnt) {
       left: cnt,
       r: Math.min(14, 5 + Math.floor(cnt / 2500)),
       rate: Math.max(45, cnt / 30),
-      hp: 5 * (1 + 0.04 * sessionState.waveN),
+      /* frozen in winter (#193): half as tough again */
+      hp: 5 * (1 + 0.04 * sessionState.waveN) * (simSeason() === 3 ? 1.5 : 1),
     });
 }
 
