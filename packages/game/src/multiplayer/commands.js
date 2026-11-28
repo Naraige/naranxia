@@ -189,6 +189,15 @@ export const kingBannerCmd = function () {
   }
   return kingBanner0();
 };
+/* soldiers made specialists (gameplay/unit-variants.js) */
+export const variantCmd = function (v, ids) {
+  const c = { k: "sv", v, u: ids.slice(0, 40) };
+  if (gated()) {
+    mpPush(c);
+    return;
+  }
+  return roleHooks.variantSim(c);
+};
 /* a mark on the ground for the partner (#205, middle click): a ring in the world, a red dot on the compass and the minimap alert for 8 s
    on both machines. `mine`: the machine that sent it */
 export function ping0(c, mine) {
@@ -392,6 +401,9 @@ export let mpExec = function mpExec(c, mine) {
         break;
       case "pg":
         ping0(c, mine);
+        break;
+      case "sv":
+        roleHooks.variantSim(c);
         break;
       case "ra":
         roleHooks.repairSim();

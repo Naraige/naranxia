@@ -1,3 +1,5 @@
+import { variantCmd } from "../multiplayer/commands.js";
+import { variant0, variantBar, variantTick } from "../gameplay/unit-variants.js";
 import { pingCmd } from "../multiplayer/commands.js";
 import { ALERTS } from "../gameplay/economy.js";
 import { TS } from "../gameplay/rules.js";
@@ -79,7 +81,8 @@ export function initializeRoles() {
   roleHooks.towerBar = (UW, y) => {
     const h = towerBar(UW, y);
     const h2 = h + repairBar(UW, y + h);
-    return h2 + drawBar(UW, y + h2);
+    const h3 = h2 + drawBar(UW, y + h2);
+    return h3 + variantBar(UW, y + h3);
   };
   roleHooks.repairAll = repairAllCmd;
   roleHooks.repairSim = repairAll0;
@@ -90,7 +93,12 @@ export function initializeRoles() {
   roleHooks.key = dragonPanelKey;
   roleHooks.mark = (k) => dragonSend({ x: Math.round(k.x), y: Math.round(k.y) }, "km");
   roleHooks.panel = dragonPanelDraw;
-  roleHooks.tick = dragonTick;
+  roleHooks.tick = (dt) => {
+    dragonTick(dt);
+    variantTick(dt);
+  };
+  roleHooks.variant = variantCmd;
+  roleHooks.variantSim = variant0;
   roleHooks.dragonSet = dragonSet0;
   roleHooks.mkDragon = mkDragon;
   /* every kingdom starts with its King and his two guards at the castle door: the player walks him from the first second */

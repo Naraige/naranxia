@@ -78,7 +78,8 @@ export function lightSources() {
   }
   for (const u of sessionState.units)
     if (u.hp > 0 && u.t !== 1 && !u.gar && (u.type === "bannerman" || u.type === "captain"))
-      L.push([u.x, u.y, (u.type === "bannerman" ? 5.5 : 4.5) * TS * (shade ? shade(u.x, u.y) : 1)]);
+      /* a mage of light (#166) carries 10 tiles of it */
+      L.push([u.x, u.y, (u.vr === 3 ? 10 : u.type === "bannerman" ? 5.5 : 4.5) * TS * (shade ? shade(u.x, u.y) : 1)]);
   return L;
 }
 let darkMsg = -1e9,

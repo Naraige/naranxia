@@ -851,6 +851,12 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v104 */
 Object.assign(TRD,{
+"Make specialists: 30 to 40 gold each":["Former des spécialistes : 30 à 40 or chacun","Formar especialistas: de 30 a 40 de oro cada uno","Spezialisten ausbilden: je 30 bis 40 Gold","Forma specialisti: da 30 a 40 oro ciascuno","Formar especialistas: 30 a 40 de ouro cada"],
+"Crossbowman":["Arbalétrier","Ballestero","Armbrustschütze","Balestriere","Besteiro"],
+"Heavy shield":["Bouclier lourd","Escudo pesado","Schwerer Schild","Scudo pesante","Escudo pesado"],
+"Mage of light":["Mage de lumière","Mago de luz","Lichtmagier","Mago della luce","Mago da luz"],
+"Field healer":["Soigneur de campagne","Sanador de campaña","Feldheiler","Guaritore da campo","Curandeiro de campanha"],
+"Specialists trained":["Spécialistes formés","Especialistas formados","Spezialisten ausgebildet","Specialisti formati","Especialistas formados"],
 "Your partner marks a place":["Votre partenaire marque un endroit","Tu compañero marca un lugar","Dein Partner markiert einen Ort","Il tuo compagno segna un punto","O seu parceiro marca um local"]
 });
 /* texts added in v103 */

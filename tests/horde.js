@@ -170,6 +170,22 @@ async () => {
       (ensureAround(Math.round(fx), Math.round(fy), 2), pth[Math.round(fy) * TW + Math.round(fx)] === 2),
     );
   }
+  /* specialists (#165 to #167, #172): paid once, the crossbowman strikes harder, the healer mends his neighbours */
+  {
+    res.g = 1000;
+    const ar = mkU(0, "archer", CS.x + TS * 60, CS.y + TS * 6),
+      bn = mkU(0, "bannerman", CS.x + TS * 60, CS.y + TS * 8),
+      kn = mkU(0, "knight", CS.x + TS * 61, CS.y + TS * 8);
+    units.push(ar, bn, kn);
+    roleHooks.variant(1, [ar.uid]);
+    roleHooks.variant(4, [bn.uid]);
+    roleHooks.variant(2, [bn.uid]);
+    chk("specialists are made for gold, once", ar.vr === 1 && bn.vr === 4 && res.g === 1000 - 30 - 40);
+    kn.hp = 50;
+    for (let n = 0; n < 60; n++) update(1 / 30);
+    chk("a field healer mends the men around him (" + kn.hp.toFixed(0) + ")", kn.hp > 55);
+    for (const u of [ar, bn, kn]) units.splice(units.indexOf(u), 1);
+  }
   /* the King mends at home (#123), and only there */
   {
     const K = kingOf(0);

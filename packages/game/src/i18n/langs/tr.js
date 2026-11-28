@@ -2065,4 +2065,10 @@ export const TR = {
   "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
     "Ayrıca: sürüyü tutmak için asma köprü, hepsini onar, bir adayı paylaşmak için harita kodları, Kral düşünce bir varis, Dev'den sonra prestij, sonda dalga grafiği.",
   "Your partner marks a place": "Ortağın bir yeri işaretliyor",
+  "Make specialists: 30 to 40 gold each": "Uzman yetiştir: her biri 30 ila 40 altın",
+  "Crossbowman": "Arbaletçi",
+  "Heavy shield": "Ağır kalkan",
+  "Mage of light": "Işık büyücüsü",
+  "Field healer": "Saha şifacısı",
+  "Specialists trained": "Uzmanlar yetiştirildi",
 };

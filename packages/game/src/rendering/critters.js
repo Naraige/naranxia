@@ -10,7 +10,8 @@ import { ter, WLV } from "../world/terrain-state.js";
    Drawing only, from the real clock: two sheep and three hens wander the pen of every finished farm, and a boat with a white sail goes
    round on the water off every finished fishing port. A few coloured boxes each, in one instanced mesh; nothing here is read by the
    simulation, reduced motion keeps them still. */
-const CAP = 600,
+const PEN = ["", "#b8bcc4", "#4a7bd8", "#ffe9a0", "#7dffa0"],
+  CAP = 600,
   VIEW = 70;
 let mesh = null;
 const o = new THREE.Object3D(),
@@ -114,6 +115,23 @@ export function critters() {
       box(x, y + 1.1, z, 0.12, 1.9, 0.12, yaw, "#4a3524");
       box(x, y + 1.25, z, 0.06, 1.3, 1.1, yaw, "#f3efe6");
     }
+  }
+  /* the pennon of a specialist (gameplay/unit-variants.js): a small coloured block over his head */
+  for (const u of sessionState.units) {
+    if (!u.vr || u.t !== 0 || u.hp <= 0 || u.gar) continue;
+    const x = u.x / TS,
+      z = u.y / TS;
+    if (Math.abs(x - CAM.x) > VIEW || Math.abs(z - CAM.z) > VIEW) continue;
+    box(
+      x,
+      (u.dy != null ? u.dy : gh(x, z)) + 3.1 + Math.sin(T * 3 + u.uid) * 0.06,
+      z,
+      0.32,
+      0.32,
+      0.32,
+      T + u.uid,
+      PEN[u.vr] || "#ffffff",
+    );
   }
   mesh.count = n;
   mesh.instanceMatrix.needsUpdate = true;

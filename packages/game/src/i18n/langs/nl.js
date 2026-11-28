@@ -2082,4 +2082,10 @@ export const NL = {
   "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
     "Ook: een ophaalbrug om de horde tegen te houden, alles herstellen, kaartcodes om een eiland te delen, een erfgenaam als de Koning valt, prestige na de Kolos, een golvengrafiek aan het eind.",
   "Your partner marks a place": "Je partner markeert een plek",
+  "Make specialists: 30 to 40 gold each": "Specialisten opleiden: 30 tot 40 goud per stuk",
+  "Crossbowman": "Kruisboogschutter",
+  "Heavy shield": "Zwaar schild",
+  "Mage of light": "Lichtmagiër",
+  "Field healer": "Veldgenezer",
+  "Specialists trained": "Specialisten opgeleid",
 };

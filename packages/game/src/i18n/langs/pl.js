@@ -2069,4 +2069,10 @@ export const PL = {
   "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
     "Ponadto: most zwodzony, by zatrzymać hordę, napraw wszystko, kody map do dzielenia się wyspą, dziedzic, gdy Król polegnie, prestiż po Kolosie, wykres fal na końcu.",
   "Your partner marks a place": "Twój partner oznacza miejsce",
+  "Make specialists: 30 to 40 gold each": "Szkol specjalistów: 30 do 40 złota za każdego",
+  "Crossbowman": "Kusznik",
+  "Heavy shield": "Ciężka tarcza",
+  "Mage of light": "Mag światła",
+  "Field healer": "Polowy uzdrowiciel",
+  "Specialists trained": "Wyszkolono specjalistów",
 };

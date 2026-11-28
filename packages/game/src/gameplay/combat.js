@@ -153,6 +153,9 @@ export function hit(u, e) {
   e.hp -=
     d.dmg *
     (u.buff || 1) *
+    /* specialists (gameplay/unit-variants.js): the crossbowman's bolt, the heavy shield's guard */
+    (u.vr === 1 ? (e.boss || e.type === "brute" ? 5.2 : 2.6) : u.vr === 2 ? 0.7 : 1) *
+    (e.vr === 2 ? 0.55 : 1) *
     (u.t === 0 && u.kbu > sessionState.time ? 1.2 : 1) *
     (1 + 0.12 * vr) *
     (u.t === 0 && RS2.done.iron ? 1.25 : 1) *
@@ -184,7 +187,7 @@ export function hit(u, e) {
   }
   snd(ar ? "arrow" : z ? "zhit" : "sword", u.x, u.y);
   if (!(e.type in T)) snd("stone", e.x, e.y);
-  u.cd = d.cdt;
+  u.cd = d.cdt * (u.vr === 1 ? 2 : 1);
   if (!(e.type in T)) puff(e.x, e.y, "#8a8a90", 3, 50, { T: 0.4, z: 0.8, vz: 2, g: 8, s: 0.07 });
   else {
     spark(e.x, e.y);
