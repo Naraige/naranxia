@@ -15,6 +15,7 @@
     "kwr",
     "lph",
     "mal",
+    "mhs",
     "mrk",
     "mt",
     "sr",
