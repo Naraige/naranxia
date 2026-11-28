@@ -410,7 +410,7 @@ export function update0(dt) {
         if (j >= 0) {
           const s = slotPos(C, j);
           /* the King's followers stand ahead of him: when that is inside a wall or a cliff (he faces it) they take the same place behind */
-          if (C.type === "king" && j >= 2 && solid(Math.floor(s.x / TS), Math.floor(s.y / TS))) {
+          if (C.type === "king" && !u.rg && solid(Math.floor(s.x / TS), Math.floor(s.y / TS))) {
             s.x = 2 * C.x - s.x;
             s.y = 2 * C.y - s.y;
           }

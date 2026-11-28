@@ -3,27 +3,36 @@ import { dist } from "../core/math.js";
 import { ALERTS, royalOf } from "./economy.js";
 import { mkU, spawnPos } from "./entities.js";
 import { LPL } from "./players.js";
-import { TS } from "./rules.js";
+import { RS, TS } from "./rules.js";
 import { sel } from "./selection.js";
 import { sessionState } from "./session.js";
 import { puff } from "../rendering/effects.js";
 import { hudDisplayState } from "../ui/hud-state.js";
 
 const FRM_COLS = 5;
+/* the level of a King from his experience (the table of gameplay/king-skills.js, which this module cannot import) */
+const KXL0 = [0, 25, 70, 140, 240];
+const kingLevel = (k) => {
+  let l = 1;
+  for (let i = 1; i < KXL0.length; i++) if ((k.kxp | 0) >= KXL0[i]) l = i + 1;
+  return l;
+};
 
 export function slotPos(C, j) {
   const f = [Math.sin(C.fm || 0), Math.cos(C.fm || 0)],
     p = [f[1], -f[0]];
-  if (C.type === "king" && j >= 2) {
+  /* his guards come first in his squad (up to four, #159), the soldiers he called after them */
+  const ng = C.type === "king" && C.sq ? C.sq.filter((u) => u.rg).length : 0;
+  if (C.type === "king" && C.sq && C.sq[j] && !C.sq[j].rg) {
     /* the soldiers he called (kingRally): rows of five AHEAD of him, the way he looks. Behind him they stood between the player and his
        King in the third-person view */
-    const q = j - 2,
+    const q = j - ng,
       a = C.face || 0,
       fx = Math.sin(a),
       fy = Math.cos(a);
     /* his three formations (#169, `kfm`): 0 rows of five, 1 a wedge, its point ahead, 2 a ring around him */
     if (C.kfm === 2) {
-      const n = Math.max(6, C.sq.length - 2),
+      const n = Math.max(6, C.sq.length - ng),
         t = (q / n) * 6.2832;
       return { x: C.x + Math.sin(t) * 105, y: C.y + Math.cos(t) * 105 };
     }
@@ -156,9 +165,13 @@ export function royalSpawn(nu, b, quiet) {
     nu.rg = 1;
     if (K) {
       if (!K.sq) K.sq = [];
-      if (K.sq.length < 2) {
+      /* up to four guards (#159): two, a third once Masonry is known, a fourth for a King of level 4. A new guard takes his place
+         before the soldiers who follow the King */
+      const have = K.sq.filter((u) => u.rg && u.hp > 0).length,
+        max = 2 + (RS.done ? 1 : 0) + (kingLevel(K) >= 4 ? 1 : 0);
+      if (have < max) {
         nu.cap = K;
-        K.sq.push(nu);
+        K.sq.splice(have, 0, nu);
       }
     }
   }
@@ -241,8 +254,12 @@ const RGS = 62,
 export function royalPost(K, j, fa) {
   const f = [Math.sin(fa), Math.cos(fa)],
     p = [f[1], -f[0]],
-    s = j ? 1 : -1;
-  return { x: K.x + p[0] * s * RGS + f[0] * RGF, y: K.y + p[1] * s * RGS + f[1] * RGF };
+    s = j & 1 ? 1 : -1,
+    row = j >> 1; /* the third and fourth guard (#159) stand wider and further back */
+  return {
+    x: K.x + p[0] * s * (RGS + row * 14) + f[0] * (RGF - row * 48),
+    y: K.y + p[1] * s * (RGS + row * 14) + f[1] * (RGF - row * 48),
+  };
 }
 
 export function setGroupSelHandler(handler) {
