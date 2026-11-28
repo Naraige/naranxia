@@ -1,3 +1,7 @@
+import { nightSky } from "../rendering/night-sky.js";
+import { critters } from "../rendering/critters.js";
+import { drawbridgeCmd } from "../multiplayer/commands.js";
+import { drawBar } from "../gameplay/tower-upgrades.js";
 import { ach } from "../gameplay/achievements.js";
 import { compassBar } from "../ui/compass.js";
 import { repairAll0, repairBar, towerBar, towerUp0 } from "../gameplay/tower-upgrades.js";
@@ -30,6 +34,8 @@ export function initializeRoles() {
     civilians(dt);
     veil3D(dt);
     huntersDraw();
+    critters();
+    nightSky();
     return dragonFrame(dt, keys) || kingViewFrame(dt, keys);
   };
   roleHooks.zoom = (d) => dragonZoom(d) || kingViewZoom(d);
@@ -41,11 +47,13 @@ export function initializeRoles() {
   roleHooks.ach = ach;
   roleHooks.recall = kingRecallCmd;
   roleHooks.banner = kingBannerCmd;
+  roleHooks.drawbridge = drawbridgeCmd;
   roleHooks.towerUp = towerUpCmd;
   roleHooks.towerUpSim = towerUp0;
   roleHooks.towerBar = (UW, y) => {
     const h = towerBar(UW, y);
-    return h + repairBar(UW, y + h);
+    const h2 = h + repairBar(UW, y + h);
+    return h2 + drawBar(UW, y + h2);
   };
   roleHooks.repairAll = repairAllCmd;
   roleHooks.repairSim = repairAll0;

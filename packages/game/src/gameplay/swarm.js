@@ -6,7 +6,8 @@ import { target } from "./combat.js";
 import { ALERTS, economyState } from "./economy.js";
 import { aliveC, LC, playersState } from "./players.js";
 import { H, RS2, T, TH, TS, TW, W } from "./rules.js";
-import { sessionState, simSeason } from "./session.js";
+import { drawUp, sessionState, simSeason } from "./session.js";
+import { islandBridge } from "../world/island.js";
 import { blood, puff } from "../rendering/effects.js";
 import { NAMES } from "../ui/build-catalog.js";
 import { hudDisplayState } from "../ui/hud-state.js";
@@ -433,7 +434,8 @@ export function swUpdate(dt) {
 const blkOcc = (a, b, c, d) => !!occ.get(d * TW + c);
 
 function swStep() {
-  const COLD = simSeason() === 3;
+  const COLD = simSeason() === 3,
+    DRAW = drawUp();
   if (!SW.sk || !SW.sa) {
     SW.sk = new Uint8Array(SWMAX);
     SW.sa = new Int32Array(SWMAX);
@@ -763,6 +765,8 @@ function swStep() {
       if (sx * sx + sy * sy < SWSLR2) sp *= SWSLF;
     }
     if (COLD) sp *= 0.85; /* frozen in winter (#193): a little slower */
+    if (DRAW && islandBridge(Math.floor(x / TS), Math.floor(y / TS)) === 1)
+      sp *= 0.03; /* the drawbridge is up (#133) */
     let nx = x + vx * sp,
       ny = y + vy * sp;
     nx = nx < TS ? TS : nx > W - TS ? W - TS : nx;

@@ -79,3 +79,7 @@ export function simWeather() {
   if (s === 2) return h < 30 ? 2 : h < 60 ? 1 : 0;
   return h < 55 ? 3 : h < 65 ? 2 : 0;
 }
+
+/* the drawbridge (#133): while it is up (20 s, `dwT` on the first castle, saved) whatever of the horde stands on the bridge hardly moves;
+   `dwC` is when it may be raised again (150 s after) */
+export const drawUp = () => !!(sessionState.CS && sessionState.CS.dwT > sessionState.time);

@@ -633,6 +633,32 @@ const SFX = {
     ns(0.5, 0.34, "bandpass", 1200, 180, 1, 0.02);
     tn(150, 0.42, "triangle", 0.16, 62);
   },
+  /* the voice of the King (#151): no words, a man's shout made of two vowels over a low note, for the war cry and the charge */
+  kingcry: () => {
+    /* "HO-AH": an open o, then an a a third higher */
+    formant(118, 0.45, 0.2, 0, [
+      [450, 8, 1],
+      [800, 10, 0.7],
+    ]);
+    formant(147, 0.6, 0.22, 0.4, [
+      [750, 8, 1],
+      [1200, 10, 0.6],
+    ]);
+  },
+  kingcharge: () => {
+    /* "HA!": short, rising */
+    formant(
+      147,
+      0.45,
+      0.22,
+      0,
+      [
+        [750, 8, 1],
+        [1200, 10, 0.6],
+      ],
+      1.25,
+    );
+  },
   /* the veil closing in (#118): a low swell under the night */
   veil: () => {
     tn(49, 2.6, "sine", 0.3, 41);
@@ -829,6 +855,8 @@ const META = {
     dragonwing: [2, 0.4, 0.3, 0.1, 0.5],
     dragonhurt: [2, 0.9, 0.8, 0.06, 0.8],
     veil: [1, 3, 2.8, 0, 0.8],
+    kingcry: [2, 0.8, 1, 0.2, 0.9],
+    kingcharge: [2, 0.6, 0.6, 0.2, 0.9],
     dragonroar: [2, 1, 1.5, 0.3, 0.9],
     dragonlevel: [0, 0.5, 0.6, 0.1, 0.9],
     dragonbuy: [0, 0.2, 0.4, 0.05, 0.9],

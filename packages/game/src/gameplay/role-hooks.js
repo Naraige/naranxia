@@ -23,6 +23,7 @@ export const roleHooks = {
   ach: (_k) => {},
   recall: () => {},
   banner: () => {},
+  drawbridge: () => {},
   towerUp: (_s, _u) => {},
   repairAll: () => {},
   repairSim: () => {},

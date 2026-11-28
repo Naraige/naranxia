@@ -2056,4 +2056,9 @@ export const NL = {
   "The banner flies": "De banier wappert",
   "Prestige gained: your next solo games will be harder": "Prestige verdiend: je volgende solospellen worden zwaarder",
   "Prestige": "Prestige",
+  "Raise the drawbridge": "Haal de ophaalbrug op",
+  "The drawbridge is up {0}s": "De ophaalbrug is omhoog {0} s",
+  "Drawbridge {0}s": "Ophaalbrug {0} s",
+  "The drawbridge is up: the horde on the bridge is held for 20 s":
+    "De ophaalbrug is omhoog: de horde op de brug wordt 20 s tegengehouden",
 };

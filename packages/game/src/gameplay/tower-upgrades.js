@@ -4,6 +4,7 @@ import { LPL, playersState } from "./players.js";
 import { selectionState } from "./selection.js";
 import { SH } from "./rules.js";
 import { sessionState } from "./session.js";
+import { wavesState } from "./waves.js";
 import { puff, ring } from "../rendering/effects.js";
 import { BTN, BTNH, GRN, GRNH } from "../ui/drawing.js";
 import { hudDisplayState } from "../ui/hud-state.js";
@@ -119,6 +120,33 @@ export function repairBar(UW, y) {
     0.68,
     false,
     false,
+  );
+  return 17;
+}
+
+/* ================= THE DRAWBRIDGE (#133) =================
+   One button while a wave is on (and while the bridge is up or resting): the bridge lifts for 20 s and what stands on it hardly moves.
+   Either player of a co-op game may raise it. Lockstep command 'dw'. */
+export function drawBar(UW, y) {
+  const c = sessionState.CS;
+  if (!sessionState.started || sessionState.over || !c) return 0;
+  const up = Math.ceil((c.dwT || 0) - sessionState.time),
+    cd = Math.ceil((c.dwC || 0) - sessionState.time);
+  if (!wavesState.waveOn && up <= 0 && cd <= 0) return 0;
+  const w = Math.min(230, UW - 30);
+  pill(
+    Math.round(UW / 2 - w / 2),
+    y,
+    w,
+    15,
+    up > 0 ? "The drawbridge is up " + up + "s" : cd > 0 ? "Drawbridge " + cd + "s" : "Raise the drawbridge",
+    up > 0 ? GRN : BTN,
+    up > 0 ? GRNH : BTNH,
+    () => roleHooks.drawbridge(),
+    null,
+    0.68,
+    up > 0,
+    cd > 0 && up <= 0,
   );
   return 17;
 }

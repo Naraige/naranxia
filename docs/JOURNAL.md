@@ -4,6 +4,19 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: lot L (pont-levis, dragon, petites vies), non sorti
+
+- #133 pont-levis: bouton pendant une vague (« Raise the drawbridge »): 20 s durant, ce qui est sur le pont n'avance presque plus (3 % de sa vitesse); 150 s d'attente. Commande `dw`, état sur le premier château. Rien ne se lève à l'image: c'est un effet, pas un pont qui bouge.
+- #202 au sol le dragon se bat: ce qui est à 3,5 cases d'un dragon posé prend 50 par seconde.
+- #204 dragon ennemi: toutes les dix vagues dès la vague 30, un chasseur géant (vie 1500 + 40 par vague, morsure triple). Dessiné comme un chasseur agrandi.
+- #200 dragonnets: dès la vague 12, quand un dragon vole pour le royaume, deux petits tournent à 12 cases de son château et brûlent toutes les 2 s le plus proche de la horde. Pas de nid à bâtir.
+- #144 fête: après chaque dixième vague les civils dansent 40 s sous des lanternes. Pas de musique propre.
+- #146 animaux de ferme: deux moutons et trois poules dans l'enclos de chaque ferme. #147 bateaux: une barque à voile blanche tourne au large de chaque port. Boîtes colorées, dessin seul (`rendering/critters.js`).
+- #151 voix du Roi: deux cris sans paroles (synthèse à formants) sur le cri de guerre et la charge. Pas de répliques parlées.
+- #149 ciel: 700 étoiles et une lune apparaissent la nuit (`rendering/night-sky.js`) mais le ciel du jeu reste clair la nuit, on les voit à peine. Laissé OUVERT: il faut assombrir le ciel et faire l'aube et le couchant.
+- Tests: det ré-épinglé (répétable; je n'ai pas identifié quel changement de ce lot a déplacé l'empreinte); passent features horde dragon waves save ui smoke mpk mp_dragon.
+- Non vérifié à l'image: animaux, bateaux, chasseur géant, dragonnets; non entendu: les cris du Roi.
+
 ## 2026-11-28 · après la v102: lot K (météo, tours liées), non sorti
 
 - #148 météo qui compte (`simWeather` dans `session.js`, même tirage que l'image): sous la pluie les garnisons d'archers portent 15 % moins loin, par brouillard les tours voient 5 cases de moins. Les archers à pied et la vue du joueur ne changent pas.

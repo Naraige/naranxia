@@ -136,7 +136,8 @@ export function civilians(dt) {
   }
   const step = sessionState.paused ? 0 : dt;
   /* a wave has just been beaten: out they come, and they cheer */
-  if (wasWave && !wavesState.waveOn) cheer = CHEER;
+  /* a feast after every tenth wave (#144): they dance five times as long, under lanterns */
+  if (wasWave && !wavesState.waveOn) cheer = sessionState.waveN % 10 === 0 ? CHEER * 5 : CHEER;
   wasWave = wavesState.waveOn;
   if (cheer > 0) cheer -= step;
   const danger = cheer <= 0 && (nightK > 0.3 || wavesState.hordeOn),
@@ -188,6 +189,7 @@ export function civilians(dt) {
         glow(hx, (u.dy || 0) + 1.9, hz, 0.55 * fl, 1, 0.62, 0.2, 0.9);
         glow(hx, (u.dy || 0) + 1.9, hz, 2.6, 1, 0.5, 0.15, 0.22 * fl);
       }
+      if (cheer > CHEER) glow(u.x / TS, (u.dy || 0) + 3.2, u.y / TS, 0.5, 1, 0.75, 0.3, 0.8);
       if (cheer > 0) {
         /* both arms up and a hop, each in his own time */
         const d = u.m.userData,

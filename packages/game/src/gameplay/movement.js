@@ -1,7 +1,8 @@
+import { islandBridge } from "../world/island.js";
 import { dist, hyp } from "../core/math.js";
 import { veilBars } from "./light-state.js";
 import { H, T, TH, TS, TW, W } from "./rules.js";
-import { sessionState } from "./session.js";
+import { drawUp, sessionState } from "./session.js";
 import { dust, SLOWK } from "../rendering/effects.js";
 import { mkG } from "../world/pathfinding.js";
 import { D8, gOK } from "../world/routes.js";
@@ -35,6 +36,7 @@ export function moveTo(u, x, y, dt) {
         (u.spdK || 1) *
         (u.spj || 1) *
         (u.rsl > sessionState.time ? 0.35 : 1) *
+        (u.t === 1 && drawUp() && islandBridge(tx, ty) === 1 ? 0.03 : 1) *
         dt,
     ) / d;
   const ox = u.x,

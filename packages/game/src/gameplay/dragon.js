@@ -207,6 +207,9 @@ function hunters(d, dt) {
     if (sessionState.waveN >= DRAGON.huntWave) {
       const g = islandGate(),
         n = Math.min(5, 1 + Math.floor((sessionState.waveN - DRAGON.huntWave) / 5));
+      /* a dragon of the horde (#204): every tenth wave from wave 30, far tougher, its bite three times a hunter's */
+      if (sessionState.waveN >= 30 && sessionState.waveN % 10 === 0)
+        d.fo.push([Math.round(g.x * TS), Math.round(g.y * TS), 1500 + 40 * sessionState.waveN, 1]);
       for (let i = 0; i < n; i++)
         d.fo.push([
           Math.round(g.x * TS + (i - n / 2) * TS * 3),
@@ -232,7 +235,7 @@ function hunters(d, dt) {
     const dx = d.x - h[0],
       dy = d.y - h[1],
       l = Math.hypot(dx, dy);
-    if (l < DRAGON.huntR) bite += DRAGON.huntBite;
+    if (l < DRAGON.huntR * (h[3] ? 1.6 : 1)) bite += DRAGON.huntBite * (h[3] ? 3 : 1);
     else {
       h[0] += (dx / l) * DRAGON.huntSpd * dt;
       h[1] += (dy / l) * DRAGON.huntSpd * dt;
@@ -271,6 +274,14 @@ function selfFly(d, dt) {
   d.f = fight && l < TS * 14 ? 1 : 0;
   d.ax = Math.round(tx);
   d.ay = Math.round(ty);
+}
+
+/* where the two dragonlings fly now: a ring of 12 tiles around the dragon's castle, from the clock of the simulation (the drawing asks
+   the same function, rendering/hunters.js) */
+export function dragonlings(d) {
+  if (!d || sessionState.waveN < 12) return [];
+  const a = sessionState.time * 0.5;
+  return [0, Math.PI].map((o) => [d.hx + Math.cos(a + o) * TS * 12, d.hy + Math.sin(a + o) * TS * 12]);
 }
 
 /* the King marks the ground where he stands (#80): for a while the dragon's breath and fireballs burn half again as hard there */
@@ -447,6 +458,23 @@ export function dragonTick(dt) {
   d.cv = Math.max(0, (d.cv || 0) - dt);
   if (d.ai && !(d.dn > 0)) selfFly(d, dt);
   wounds(d, dt, hunters(d, dt));
+  /* on the ground it fights with claws and tail (#202): what stands within 3.5 tiles of a landed dragon is torn, 50 a second */
+  if (!d.fl && !(d.dn > 0)) burn(d.x, d.y, TS * 3.5, 50 * (1 + 0.03 * sessionState.waveN) * dt, 8, d);
+  /* the dragonlings (#200): two small dragons circle its castle from wave 12 on; every 2 s each burns the nearest of the horde within
+     10 tiles of itself */
+  if (sessionState.waveN >= 12) {
+    d.dl = (d.dl || 0) - dt;
+    if (d.dl <= 0) {
+      d.dl = 2;
+      for (const p of dragonlings(d)) {
+        const i = SW.n ? swNear(p[0], p[1], TS * 10) : -1;
+        if (i >= 0) {
+          d.kills += swSplash(SW.x[i], SW.y[i], TS * 2, 70, 6);
+          puff(SW.x[i], SW.y[i], "#ff8a1f", 6, 60, { T: 0.5, z: 0.5, vz: 1.5, g: -0.6, s: 0.12 });
+        }
+      }
+    }
+  }
   /* fireballs burst where they were thrown */
   if (d.bl && d.bl.length) {
     const wv = 1 + 0.03 * sessionState.waveN;

@@ -2040,4 +2040,8 @@ export const TR = {
   "Prestige gained: your next solo games will be harder":
     "Prestij kazanıldı: sonraki tek kişilik oyunların daha zor olacak",
   "Prestige": "Prestij",
+  "Raise the drawbridge": "Asma köprüyü kaldır",
+  "The drawbridge is up {0}s": "Asma köprü kalkık {0} sn",
+  "Drawbridge {0}s": "Asma köprü {0} sn",
+  "The drawbridge is up: the horde on the bridge is held for 20 s": "Asma köprü kalkık: köprüdeki sürü 20 sn tutuluyor",
 };

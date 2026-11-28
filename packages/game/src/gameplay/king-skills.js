@@ -116,12 +116,14 @@ export function kingSkill0(n) {
     ring(k.x, k.y, "#ffd23c", 34, 340);
     ring(k.x, k.y, "#fff3c0", 20, 200);
     snd("horn", k.x, k.y);
+    snd("kingcry", k.x, k.y);
     shake(0.15);
     hudDisplayState.msgS = "War cry!";
     hudDisplayState.msgT = 2;
   } else {
     k["sk_" + n] = sessionState.time + KSK[n].cd - (kHas(k, 6) ? 7 : 0);
     k.chT = sessionState.time + 4 + (kHas(k, 6) ? 2 : 0);
+    snd("kingcharge", k.x, k.y);
     const hv = kHas(k, 4),
       br = kHas(k, 7);
     for (const e of sessionState.units)

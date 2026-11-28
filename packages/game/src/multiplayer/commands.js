@@ -189,6 +189,24 @@ export const kingBannerCmd = function () {
   }
   return kingBanner0();
 };
+/* the drawbridge is raised (#133, gameplay/session.js drawUp) */
+export function drawbridge0() {
+  const c = sessionState.CS;
+  if (!c || c.dwC > sessionState.time) return;
+  c.dwT = sessionState.time + 20;
+  c.dwC = sessionState.time + 150;
+  hudDisplayState.msgS = "The drawbridge is up: the horde on the bridge is held for 20 s";
+  hudDisplayState.msgT = 5;
+  snd("horn");
+}
+export const drawbridgeCmd = function () {
+  const c = { k: "dw" };
+  if (gated()) {
+    mpPush(c);
+    return;
+  }
+  return drawbridge0();
+};
 /* the general recall: the army walks back to the castle */
 export function kingRecall0() {
   const k = kingOf(playersState.CURPL | 0),
@@ -355,6 +373,9 @@ export let mpExec = function mpExec(c, mine) {
         break;
       case "kb":
         kingBanner0();
+        break;
+      case "dw":
+        drawbridge0();
         break;
       case "ra":
         roleHooks.repairSim();

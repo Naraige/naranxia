@@ -2043,4 +2043,9 @@ export const PL = {
   "The banner flies": "Sztandar powiewa",
   "Prestige gained: your next solo games will be harder": "Zdobyto prestiż: kolejne gry solo będą trudniejsze",
   "Prestige": "Prestiż",
+  "Raise the drawbridge": "Podnieś most zwodzony",
+  "The drawbridge is up {0}s": "Most zwodzony jest podniesiony {0} s",
+  "Drawbridge {0}s": "Most zwodzony {0} s",
+  "The drawbridge is up: the horde on the bridge is held for 20 s":
+    "Most zwodzony podniesiony: horda na moście jest zatrzymana na 20 s",
 };
