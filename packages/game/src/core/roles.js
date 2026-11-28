@@ -1,3 +1,11 @@
+import { pingCmd } from "../multiplayer/commands.js";
+import { ALERTS } from "../gameplay/economy.js";
+import { TS } from "../gameplay/rules.js";
+import { inputState } from "../input/state.js";
+import { pickGround } from "../rendering/camera.js";
+import { ring } from "../rendering/effects.js";
+import { snd } from "../audio/sound.js";
+import { hudDisplayState } from "../ui/hud-state.js";
 import { nightSky } from "../rendering/night-sky.js";
 import { critters } from "../rendering/critters.js";
 import { drawbridgeCmd } from "../multiplayer/commands.js";
@@ -39,7 +47,25 @@ export function initializeRoles() {
     return dragonFrame(dt, keys) || kingViewFrame(dt, keys);
   };
   roleHooks.zoom = (d) => dragonZoom(d) || kingViewZoom(d);
-  roleHooks.mouse = (e, down) => dragonMouse(e, down) || kingViewMouse(e, down);
+  roleHooks.mouse = (e, down) => {
+    /* middle click: a mark on the ground for the partner (#205) */
+    if (down && e.button === 1 && sessionState.started && !sessionState.over) {
+      const g = pickGround(inputState.mouse.x, inputState.mouse.y);
+      if (g) pingCmd(g.x * TS, g.z * TS);
+      return true;
+    }
+    return dragonMouse(e, down) || kingViewMouse(e, down);
+  };
+  roleHooks.ping = (x, y, mine) => {
+    ALERTS.push({ x, y, t: 8 });
+    ring(x, y, "#ffd23c", 34, 420);
+    ring(x, y, "#ffffff", 20, 260);
+    snd("click");
+    if (!mine) {
+      hudDisplayState.msgS = "Your partner marks a place";
+      hudDisplayState.msgT = 4;
+    }
+  };
   roleHooks.rider = dragonMine;
   roleHooks.viewToggle = kingViewToggle;
   roleHooks.kingStrike = kingStrikeSim;

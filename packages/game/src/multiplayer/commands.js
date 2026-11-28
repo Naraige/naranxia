@@ -189,6 +189,19 @@ export const kingBannerCmd = function () {
   }
   return kingBanner0();
 };
+/* a mark on the ground for the partner (#205, middle click): a ring in the world, a red dot on the compass and the minimap alert for 8 s
+   on both machines. `mine`: the machine that sent it */
+export function ping0(c, mine) {
+  roleHooks.ping(c.x | 0, c.y | 0, mine);
+}
+export const pingCmd = function (x, y) {
+  const c = { k: "pg", x: Math.round(x), y: Math.round(y) };
+  if (gated()) {
+    mpPush(c);
+    return;
+  }
+  return ping0(c, true);
+};
 /* the drawbridge is raised (#133, gameplay/session.js drawUp) */
 export function drawbridge0() {
   const c = sessionState.CS;
@@ -376,6 +389,9 @@ export let mpExec = function mpExec(c, mine) {
         break;
       case "dw":
         drawbridge0();
+        break;
+      case "pg":
+        ping0(c, mine);
         break;
       case "ra":
         roleHooks.repairSim();

@@ -2064,4 +2064,5 @@ export const TR = {
     "Krallık yaşıyor: köylüler işlerine koşar, tezahürat yapar ve şölen kurar, çocuklar oynar, çiftlik hayvanları ve balıkçı tekneleri, gece meşaleleri, yaklaşan bir örtü.",
   "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
     "Ayrıca: sürüyü tutmak için asma köprü, hepsini onar, bir adayı paylaşmak için harita kodları, Kral düşünce bir varis, Dev'den sonra prestij, sonda dalga grafiği.",
+  "Your partner marks a place": "Ortağın bir yeri işaretliyor",
 };

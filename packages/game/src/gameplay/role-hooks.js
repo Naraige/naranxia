@@ -24,6 +24,7 @@ export const roleHooks = {
   recall: () => {},
   banner: () => {},
   drawbridge: () => {},
+  ping: (_x, _y, _mine) => {},
   towerUp: (_s, _u) => {},
   repairAll: () => {},
   repairSim: () => {},

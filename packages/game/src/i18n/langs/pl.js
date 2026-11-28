@@ -2068,4 +2068,5 @@ export const PL = {
     "Królestwo żyje: wieśniacy załatwiają sprawy, wiwatują i ucztują, dzieci się bawią, zwierzęta gospodarskie i łodzie rybackie, pochodnie nocą, zasłona, która się zbliża.",
   "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
     "Ponadto: most zwodzony, by zatrzymać hordę, napraw wszystko, kody map do dzielenia się wyspą, dziedzic, gdy Król polegnie, prestiż po Kolosie, wykres fal na końcu.",
+  "Your partner marks a place": "Twój partner oznacza miejsce",
 };

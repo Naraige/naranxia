@@ -849,7 +849,11 @@ export const TRD={
 },TRX=new Map(),TRT=[],TRC=new Map();
 
 export function initializeTranslations() {
-  /* texts added in v103 */
+  /* texts added in v104 */
+Object.assign(TRD,{
+"Your partner marks a place":["Votre partenaire marque un endroit","Tu compañero marca un lugar","Dein Partner markiert einen Ort","Il tuo compagno segna un punto","O seu parceiro marca um local"]
+});
+/* texts added in v103 */
 Object.assign(TRD,{
 "A kingdom to command: orders, new buildings, a dragon for everyone.":["Un royaume à commander : des ordres, de nouveaux bâtiments, un dragon pour tous.","Un reino que mandar: órdenes, nuevos edificios, un dragón para todos.","Ein Königreich zum Befehligen: Befehle, neue Gebäude, ein Drache für alle.","Un regno da comandare: ordini, nuovi edifici, un drago per tutti.","Um reino para comandar: ordens, novos edifícios, um dragão para todos."],
 "The King gives orders: Follow me, Hold here, Call the army home, Plant the banner. He has a reticle, a compass, a third branch of talents, and mends walls with his blow.":["Le Roi donne des ordres : Suivez-moi, Tenez ici, Rappeler l'armée, Planter la bannière. Il a un viseur, une boussole, une troisième branche de talents, et répare les murs de son coup.","El Rey da órdenes: Seguidme, Resistid aquí, Llamar al ejército, Plantar el estandarte. Tiene retícula, brújula, una tercera rama de talentos, y repara los muros con su golpe.","Der König gibt Befehle: Folgt mir, Haltet hier, Das Heer heimrufen, Banner aufpflanzen. Er hat ein Fadenkreuz, einen Kompass, einen dritten Talentzweig und repariert Mauern mit seinem Schlag.","Il Re dà ordini: Seguitemi, Tenete qui, Richiamare l'esercito, Pianta lo stendardo. Ha un mirino, una bussola, un terzo ramo di talenti, e ripara le mura col suo colpo.","O Rei dá ordens: Sigam-me, Aguentem aqui, Chamar o exército, Fincar o estandarte. Tem mira, bússola, um terceiro ramo de talentos, e repara as muralhas com o seu golpe."],

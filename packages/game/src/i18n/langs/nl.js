@@ -2081,4 +2081,5 @@ export const NL = {
     "Het koninkrijk leeft: dorpelingen doen boodschappen, juichen en feesten, kinderen spelen, boerderijdieren en vissersboten, fakkels in de nacht, een sluier die oprukt.",
   "Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.":
     "Ook: een ophaalbrug om de horde tegen te houden, alles herstellen, kaartcodes om een eiland te delen, een erfgenaam als de Koning valt, prestige na de Kolos, een golvengrafiek aan het eind.",
+  "Your partner marks a place": "Je partner markeert een plek",
 };
