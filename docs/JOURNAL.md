@@ -4,6 +4,12 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: 67 idées de plus choisies sur 100, en issues #156 à #222, rien de codé
+
+Le Roi a demandé 100 suggestions de plus et en a choisi 67 (numéros de ma liste dans le corps de chaque issue, étiquette `idea`). Avec les 37 de l'entrée suivante: 104 idées en attente.
+Une issue par idée, dans l'ordre de la liste: #156 à #164 le Roi, #165 à #173 soldats et armée, #174 à #181 défenses, #182 à #190 économie, #191 à #195 horde, #196 à #204 dragon,
+#205 à #207 coop, #208 et #209 monde, #210 à #216 interface, #217 à #222 jeu long. À répartir en lots avec le Roi: il n'a pas donné d'ordre de priorité.
+
 ## 2026-11-28 · après la v102: 37 idées choisies sur 50, mises en issues (#121 à #155, plus #81 et #82), rien de codé
 
 Le Roi a demandé 50 suggestions et en a choisi 37. Une issue par idée (étiquette `idea`). Un lot par conversation, dans cet ordre proposé:
