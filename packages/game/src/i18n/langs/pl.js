@@ -1973,4 +1973,8 @@ export const PL = {
   "Food from the sea, without a peasant": "Żywność z morza, bez chłopa",
   "Must stand by the water": "Musi stać nad wodą",
   "A fishing port must stand by the water": "Port rybacki musi stać nad wodą",
+  "A chieftain leads the horde": "Wódz prowadzi hordę",
+  "Zombies slain, wave by wave": "Zabite zombie, fala po fali",
+  "King: follow me": "Król: za mną",
+  "King: hold here": "Król: trzymać tutaj",
 };

@@ -1986,4 +1986,8 @@ export const NL = {
   "Food from the sea, without a peasant": "Voedsel uit de zee, zonder boer",
   "Must stand by the water": "Moet aan het water staan",
   "A fishing port must stand by the water": "Een vissershaven moet aan het water staan",
+  "A chieftain leads the horde": "Een hoofdman leidt de horde",
+  "Zombies slain, wave by wave": "Gedode zombies, golf na golf",
+  "King: follow me": "Koning: volg mij",
+  "King: hold here": "Koning: houd hier stand",
 };

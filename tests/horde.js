@@ -170,6 +170,23 @@ async () => {
       (ensureAround(Math.round(fx), Math.round(fy), 2), pth[Math.round(fy) * TW + Math.round(fx)] === 2),
     );
   }
+  /* the King mends at home (#123), and only there */
+  {
+    const K = kingOf(0);
+    K.x = CS.x + TS * 12;
+    K.y = CS.y;
+    K.hp = 200;
+    K.hurt = 0;
+    for (let n = 0; n < 60; n++) update(1 / 30);
+    const home = K.hp;
+    K.x = CS.x + TS * 40;
+    K.hp = 200;
+    for (let n = 0; n < 60; n++) update(1 / 30);
+    chk(
+      "the King mends near his castle (" + home.toFixed(0) + "), not far from it (" + K.hp.toFixed(0) + ")",
+      home > 220 && K.hp < 205,
+    );
+  }
   Math.random = RR;
   return JSON.stringify({ ok: true });
 };

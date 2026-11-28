@@ -1970,4 +1970,8 @@ export const TR = {
   "Food from the sea, without a peasant": "Denizden yiyecek, köylü gerekmez",
   "Must stand by the water": "Su kenarında olmalı",
   "A fishing port must stand by the water": "Balıkçı limanı su kenarında olmalı",
+  "A chieftain leads the horde": "Bir reis sürüye önderlik ediyor",
+  "Zombies slain, wave by wave": "Öldürülen zombiler, dalga dalga",
+  "King: follow me": "Kral: beni izleyin",
+  "King: hold here": "Kral: burada tutun",
 };

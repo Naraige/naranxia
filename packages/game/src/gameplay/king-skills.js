@@ -199,7 +199,7 @@ export function kingBar(UW, y) {
     y3,
     w,
     15,
-    led ? "Follow me (" + led + ")" : "Follow me",
+    "Follow me" + " [" + kdisp(KB.follow) + "]",
     led ? GRN : BTN,
     led ? GRNH : BTNH,
     () => roleHooks.rally(1),
@@ -208,7 +208,20 @@ export function kingBar(UW, y) {
     led > 0,
     false,
   );
-  pill(x0 + w + 6, y3, w, 15, "Hold here", BTN, BTNH, () => roleHooks.rally(0), null, 0.68, false, !led);
+  pill(
+    x0 + w + 6,
+    y3,
+    w,
+    15,
+    "Hold here" + " [" + kdisp(KB.hold) + "]",
+    BTN,
+    BTNH,
+    () => roleHooks.rally(0),
+    null,
+    0.68,
+    false,
+    !led,
+  );
   /* fourth row, when a dragon flies for this kingdom (#80): mark the ground where the King stands */
   const d = sessionState.DRG;
   if (!d) return 53;

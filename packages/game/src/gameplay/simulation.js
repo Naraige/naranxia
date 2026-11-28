@@ -27,7 +27,7 @@ import { mkU, spawnPos } from "./entities.js";
 import { capField, fgTick, fgUnit, garrison, garSlot, garTarget, royalEscort, ungar } from "./formations.js";
 import { darkTick, lightingState, nightTick } from "./lighting.js";
 import { chase, collide, moveTo, walk } from "./movement.js";
-import { HOMEC, killPl, LPL, playersState, setPl } from "./players.js";
+import { CASTLES, HOMEC, killPl, LPL, playersState, setPl } from "./players.js";
 import { edgeDist, GRNG, RS, RS2, RT_TIME, rulesState, SH, T, TS, TW } from "./rules.js";
 import { selectionState } from "./selection.js";
 import { sessionState } from "./session.js";
@@ -591,6 +591,13 @@ export function update0(dt) {
         puff(so.x, so.y, "#f2d060", 3, 30, { T: 0.8, z: 0.4, vz: 1.4, g: -0.6, s: 0.06 });
       }
     }
+  /* the King mends at home (#123): within 14 tiles of the middle of his own castle, 1.5 % of his life a second while he is not struck */
+  for (const k of sessionState.units)
+    if (k.type === "king" && k.t === 0 && k.hp > 0 && !(k.hurt > 0)) {
+      const c = CASTLES()[k.pl | 0],
+        mx = T.king.hp;
+      if (c && c.hp > 0 && k.hp < mx && dist(k.x, k.y, c.x, c.y) < TS * 14) k.hp = Math.min(mx, k.hp + mx * 0.015 * dt);
+    }
   /* fishing port (#90): 3 food every 6 s */
   for (const so of sessionState.structs)
     if (so.t === 0 && so.type === "port" && so.prog >= 1 && so.hp > 0) {
@@ -656,7 +663,19 @@ export function update0(dt) {
           t = fl + k * 0.035,
           x2 = k ? cx + Math.cos(a) * r : b.x,
           y2 = k ? cy + Math.sin(a) * r : b.y;
-        sessionState.fx.push({ x1: s.x, y1: s.y, x2, y2, t, T: t, a: true, arc: 1, tw: 1, dmg: dm });
+        sessionState.fx.push({
+          x1: s.x,
+          y1: s.y,
+          x2,
+          y2,
+          t,
+          T: t,
+          a: true,
+          arc: 1,
+          tw: 1,
+          dmg: dm,
+          f: s.up === 3 ? 1 : 0,
+        });
       }
       s.cd = s.up === 2 ? 1.1 : 1.7; /* the tower upgrades (#119): 1 reach (towerReach), 2 rate, 3 fire */
     }

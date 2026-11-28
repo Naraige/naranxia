@@ -201,7 +201,8 @@ function drawEnd(UW, UH) {
     nr = SB ? SB.top.length : 0,
     sc1 = 1.6,
     H1 = Math.round(9 * 3 * 1.25 * 0.86) + 11 + 11 + 8 + Math.round(9 * sc1 * 1.25 * 0.88) + 4,
-    H2 = 10 + 4 * 12 + (SB ? 12 + nr * 11 + 4 : 0),
+    WV = G.wv && G.wv.length > 1 ? G.wv.slice(-40) : null,
+    H2 = 10 + 4 * 12 + (WV ? 26 : 0) + (SB ? 12 + nr * 11 + 4 : 0),
     H3 = 10 + 22 + 6 + 22;
   let y = Math.max(6, Math.round((UH - (H1 + H2 + H3)) / 2)),
     ts = 3;
@@ -288,6 +289,20 @@ function drawEnd(UW, UH) {
       0.8,
     );
     y += 12;
+  }
+  if (WV) {
+    /* the waves of this game as bars (#154): how many fell in each, the last forty */
+    const mx = Math.max(1, ...WV),
+      bw = Math.max(2, Math.min(8, Math.floor((pw - 20) / WV.length) - 1)),
+      x0 = Math.round(cx - (WV.length * (bw + 1)) / 2);
+    WV.forEach((v, i) => {
+      const h = Math.max(1, Math.round((v / mx) * 16));
+      canvasesState.ctx.fillStyle = i === WV.length - 1 ? "#ff7a5a" : UIT.gold;
+      canvasesState.ctx.fillRect(x0 + i * (bw + 1), Math.round(y + 16 - h), bw, h);
+    });
+    y += 19;
+    TC("Zombies slain, wave by wave", cx, y, "#c4a37a", 0.62);
+    y += 7;
   }
   if (SB) {
     y += 2;

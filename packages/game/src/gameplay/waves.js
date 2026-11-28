@@ -227,6 +227,11 @@ function wave0() {
       ch.ph = an.ph;
       sessionState.units.push(ch);
       if (!wmsg) wmsg = "A chieftain leads the horde: while he lives it runs to your walls";
+      /* he has a name, the same on both machines (#131), and his entrance is announced */
+      ch.cn = CHIEFS[(sessionState.waveN * 7 + L * 3) % CHIEFS.length];
+      sessionState.bannerT = 4;
+      sessionState.bannerS = ch.cn.toUpperCase();
+      sessionState.bannerS2 = "A chieftain leads the horde";
     }
     const n0 = sessionState.units.length;
     if (swarmState.SWF > 0) swQueue(L, an, nh * swarmState.SWF);
@@ -318,6 +323,8 @@ export let callWave = function callWave() {
    at night whatever stands outside the light is hurt by the darkness */
 
 const EARLY = [1.8, 1.7, 1.55, 1.4, 1.2];
+/* proper names, the same in every language */
+const CHIEFS = ["Gorrak", "Mordrun", "Vashka", "Uldrek", "Skarn", "Brakka", "Ythar", "Drogmar", "Hesk", "Tolvar"];
 export const restT = () => 600 * D_().tm;
 
 /* the wave is finished when only a handful of stragglers is left (2%, or after 15 min at worst): the rest timer starts, and at dawn the sun burns the stragglers */
@@ -371,6 +378,7 @@ export function waveTick() {
     const kd = sessionState.DRG ? Math.max(0, (sessionState.DRG.kills | 0) - (wavesState.d0 | 0)) : 0,
       kl = Math.max(0, (sessionState.kills | 0) - (wavesState.k0 | 0)),
       lo = Math.max(0, (rulesState.GST ? rulesState.GST.lost | 0 : 0) - (wavesState.l0 | 0));
+    if (rulesState.GST) (rulesState.GST.wv || (rulesState.GST.wv = [])).push(kl + kd);
     hudDisplayState.msgS = sessionState.DRG
       ? "Wave " + sessionState.waveN + ": " + kl + " slain by the kingdom, " + kd + " by the dragon, " + lo + " lost"
       : "Wave " + sessionState.waveN + ": " + kl + " slain, " + lo + " lost";

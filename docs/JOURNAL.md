@@ -4,6 +4,20 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-28 · après la v102: lot A des idées du Roi (« fait tout »), non sorti
+
+Le Roi: « fait tout » pour les 104 idées en issues. Lot A fait ici; les autres lots, un par conversation (ordre dans l'entrée #121 à #155 plus bas, puis les #156 à #222 à répartir).
+
+- #123 le Roi se soigne chez lui: 1,5 % de sa vie par seconde à moins de 14 cases du centre de son château, tant qu'il n'est pas frappé.
+- #131 le chef a un nom (dix noms propres, choisi par vague et route, le même sur les deux machines) et une bannière à son entrée.
+- #127 flèches de feu: les flèches d'une tour améliorée « feu » volent en flamme (le dessin existait pour les flèches enflammées, il suffisait du drapeau `f`).
+- #145 torches: les civils portent une flamme en rentrant la nuit.
+- #155 touches: F1 « Follow me », F2 « Hold here », affichées sur les boutons et réglables dans les options. Le compteur de soldats a quitté le bouton (le bouton vert dit qu'ils suivent).
+- #154 statistiques de fin: barres des zombies tués vague par vague (les quarante dernières) sous l'écran de défaite.
+- #141 routes plus rapides: c'était déjà le cas (`movement.js`: x1,7 sur chemin, x2,2 sur pavé). Fermé sans code.
+- Tests: `horde` +1 (le Roi se soigne près du château, pas loin). Passent: det (inchangé) features kingview horde ui save smoke kingxp waves mpk.
+- Non vérifié à l'image: bannière du chef, torches, barres de fin de partie, flèches en flamme.
+
 ## 2026-11-28 · après la v102: 67 idées de plus choisies sur 100, en issues #156 à #222, rien de codé
 
 Le Roi a demandé 100 suggestions de plus et en a choisi 67 (numéros de ma liste dans le corps de chaque issue, étiquette `idea`). Avec les 37 de l'entrée suivante: 104 idées en attente.

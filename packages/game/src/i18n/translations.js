@@ -851,6 +851,10 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v103 */
 Object.assign(TRD,{
+"A chieftain leads the horde":["Un chef mène la horde","Un caudillo guía a la horda","Ein Häuptling führt die Horde","Un capo guida l'orda","Um chefe lidera a horda"],
+"Zombies slain, wave by wave":["Zombies tués, vague par vague","Zombis abatidos, oleada a oleada","Getötete Zombies, Welle für Welle","Zombie uccisi, ondata per ondata","Zombies abatidos, vaga a vaga"],
+"King: follow me":["Roi : suivez-moi","Rey: seguidme","König: Folgt mir","Re: seguitemi","Rei: sigam-me"],
+"King: hold here":["Roi : tenez ici","Rey: resistid aquí","König: Haltet hier","Re: tenete qui","Rei: aguentem aqui"],
 "Fishing port":["Port de pêche","Puerto pesquero","Fischerhafen","Porto di pesca","Porto de pesca"],
 "Food from the sea, without a peasant":["Nourriture de la mer, sans paysan","Comida del mar, sin campesino","Nahrung aus dem Meer, ohne Bauer","Cibo dal mare, senza contadino","Comida do mar, sem camponês"],
 "Must stand by the water":["Doit être au bord de l'eau","Debe estar junto al agua","Muss am Wasser stehen","Deve stare vicino all'acqua","Tem de ficar junto à água"],

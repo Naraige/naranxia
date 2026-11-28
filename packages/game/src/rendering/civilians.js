@@ -5,6 +5,7 @@ import { CASTLES } from "../gameplay/players.js";
 import { DIR4, ROTT, TH, TS, TW } from "../gameplay/rules.js";
 import { sessionState } from "../gameplay/session.js";
 import { wavesState } from "../gameplay/waves.js";
+import { glow } from "./effects.js";
 import { frameState } from "./frame.js";
 import { nightK } from "./lighting.js";
 import { CAM } from "./scene.js";
@@ -179,6 +180,14 @@ export function civilians(dt) {
     animUnit(u, step, false, frameState.frameN + 1);
     if (u.m) {
       u.m.visible = true;
+      /* on the way home in the dark each carries a torch (#145): a small flame at the hand, flickering */
+      if (danger && nightK > 0.3) {
+        const fl = 0.8 + 0.2 * Math.sin(T * 13 + (u.uid % 9)),
+          hx = u.x / TS + Math.cos(u.face || 0) * 0.45,
+          hz = u.y / TS - Math.sin(u.face || 0) * 0.45;
+        glow(hx, (u.dy || 0) + 1.9, hz, 0.55 * fl, 1, 0.62, 0.2, 0.9);
+        glow(hx, (u.dy || 0) + 1.9, hz, 2.6, 1, 0.5, 0.15, 0.22 * fl);
+      }
       if (cheer > 0) {
         /* both arms up and a hop, each in his own time */
         const d = u.m.userData,
