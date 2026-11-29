@@ -106,7 +106,8 @@ function link(s) {
   if (!c || c.hp <= 0) return;
   const r = (ROTT.has(s.type) && s.sz >= 2 && route(c, s, true)) || route(c, s, false);
   if (!r) return;
-  const want = RS.done ? 2 : 1;
+  const want = RS.done ? 2 : 1,
+    laid = [];
   /* a road three tiles wide: one tile was a thread beside buildings of 12 (the King, v101: "les bâtiments ne font pas de chemins ?") */
   for (const [rx, ry] of r)
     for (let y = ry - 1; y <= ry + 1; y++)
@@ -114,10 +115,32 @@ function link(s) {
         if (x < 1 || y < 1 || x >= TW - 1 || y >= TH - 1) continue;
         const i = y * TW + x;
         if (ter[i] !== 0 || occ.has(i) || stairs.has(i) || pth[i] >= want || !gOK(x, y)) continue;
+        if (!pth[i]) laid.push(i);
         pth[i] = want;
         mmTile(i);
         markT(x, y);
       }
+  /* the tiles this road paved, so it can be taken up when the building turns (#232) */
+  s.pt = laid;
+}
+
+/* a building turned (#232: "besoin d'adapter les chemins si on tourne le batiment"): the road it laid is taken up, but for the tiles
+   another building's road needs too, and a new one is laid to its new door at the next call of autoPaths. When the castle turns, every
+   road of its kingdom starts again from the new door. Buildings of an older save have no list: they only get the new road */
+export function relink(s) {
+  const L = s.type === "castle" ? sessionState.structs.filter((q) => q.t === 0 && (q.pl | 0) === (s.pl | 0)) : [s],
+    keep = new Set();
+  for (const q of sessionState.structs) if (q.pt && !L.includes(q)) for (const i of q.pt) keep.add(i);
+  for (const q of L) {
+    for (const i of q.pt || [])
+      if (!keep.has(i) && pth[i]) {
+        pth[i] = 0;
+        mmTile(i);
+        markT(i % TW, (i / TW) | 0);
+      }
+    q.pt = null;
+    q.lnk = 0;
+  }
 }
 
 /* one building per call, so a loaded old save is linked a little at a time */

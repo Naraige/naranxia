@@ -61,6 +61,9 @@ export function cannonG() {
 /* visual only: gold sleeve stripes (0..3) from the promotion rank, soldiers of the player team */
 const rkOf = (u) =>
   u.t === 0 && (u.type === "knight" || u.type === "archer") ? Math.min(3, ((u.xp || 0) / 4) | 0) : 0;
+const RSW_SINK = 0.04,
+  RSW_K = 0.7,
+  RSW_Z = 0.17;
 /* the men are 23 voxels tall, not the 32 of the model the horse is drawn on: it is brought to their size */
 const HS = 0.72;
 function addHorse(g, th, look) {
@@ -571,6 +574,34 @@ export function animUnit(u, dt, anyDmg, frame) {
     shdPose(d, u.sr);
   }
   if (ty === "king") {
+    /* at rest the King leans on his sword: a sword of its own, planted upright before him, the point in the ground and the hilt under his
+       hands (the King, v105: "épée mal positionné": the sword in his hand slanted across his legs). The sword of the hand comes back with
+       the first step or blow */
+    const rest = atk < 0 && !wl && sessionState.clockT - (d.kcb || -99) > 2.2;
+    if (d.weap) {
+      if (!d.rsw && rest) {
+        d.rsw = new THREE.Mesh(d.weap.geometry, d.weap.material);
+        d.rsw.rotation.set(Math.PI / 2, Math.PI / 2, 0, "YXZ");
+        d.rsw.castShadow = SHADOWS;
+        /* the size of the sword in the hand (the arm and the body are scaled), and its point on the ground */
+        const a = new THREE.Vector3(),
+          b = new THREE.Vector3();
+        g.updateMatrixWorld(true);
+        d.weap.getWorldScale(a);
+        g.getWorldScale(b);
+        /* a little shorter than in the hand, so the pommel comes to his hands and not to his chin */
+        const k = (a.x / b.x) * RSW_K;
+        d.rsw.scale.setScalar(k);
+        if (!d.weap.geometry.boundingBox) d.weap.geometry.computeBoundingBox();
+        d.rsw.userData.y = d.weap.geometry.boundingBox.max.z * k - RSW_SINK;
+        g.add(d.rsw);
+      }
+      if (d.rsw) {
+        d.rsw.position.set(0, d.rsw.userData.y, RSW_Z);
+        d.rsw.visible = rest;
+      }
+      d.weap.visible = !rest;
+    }
     const kz = Math.min(1, dt * 7);
     d.arm.rotation.z += (arz - d.arm.rotation.z) * kz;
     if (d.armL) d.armL.rotation.z += (alz - d.armL.rotation.z) * kz;

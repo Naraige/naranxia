@@ -4,6 +4,7 @@ export const sessionState = {
   CS2: null,
   SITE2: null,
   PKROT: 0,
+  PKMAN: false /* the player turned the castle himself while choosing its site */,
   CROT: 0,
   started: false,
   inGame: false,

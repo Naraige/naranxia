@@ -120,6 +120,14 @@ export function islandSiteMid() {
   const g = islandGate();
   return [TW / 2 + g.ex * ISL_SHIFT, TH / 2 + g.ey * ISL_SHIFT];
 }
+/* the quarter turn that puts the door of a castle at (tx, ty) towards the bridgehead (the King, v105: "face la porte du chateau en
+   direction du pont par defaut"); same turns as faceRot (construction.js): 0 south, 1 east, 2 north, 3 west */
+export function bridgeRot(tx, ty) {
+  const g = islandGate(),
+    dx = g.hx - tx,
+    dy = g.hy - ty;
+  return Math.abs(dy) >= Math.abs(dx) ? (dy > 0 ? 0 : 2) : dx > 0 ? 1 : 3;
+}
 export function islandSiteN(x, y) {
   const m = islandSiteMid();
   return Math.hypot(x - m[0], y - m[1]) / ISL_R;

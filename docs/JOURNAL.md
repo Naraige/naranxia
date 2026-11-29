@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · après la v105 (non sorti)
+
+- #228 la porte du château regarde le pont par défaut: au choix du site (clic ou site au hasard) le quart de tour vers la tête de pont (`bridgeRot`, world/island.js), tant que le joueur n'a pas tourné lui-même (`PKMAN`). Vérifié sur 6 mondes (rotation conforme au sens du pont).
+- #229 épée du Roi au repos: une épée à part, plantée droite devant lui, pointe au sol, garde sous les mains (70 % de la taille en main); l'épée en main revient au premier pas ou coup. Capture de face.
+- #230 la découpe devant le Roi est un tramage fin qui s'éclaircit doucement vers le milieu (14 % du mur encore visible au centre), plus de trou net; l'encre est retirée sur toute la zone tramée.
+- #231 #232 routes: une route automatique garde la liste des dalles qu'elle a posées (`pt`, sur le bâtiment, sauvegardé). Quand un bâtiment tourne, sa route est retirée (sauf les dalles partagées) et refaite vers la nouvelle porte; quand le château tourne, toutes les routes du royaume repartent de la nouvelle porte. C'était la cause de la capture (route partie de l'ancienne porte). Les bâtiments d'une vieille sauvegarde n'ont pas de liste: ils reçoivent juste la nouvelle route.
+- Vérifié: `quality`, `det save ui smoke kingview storage` (storage: nouvelle vérification du château tourné).
+
 ## 2026-11-29 · v105
 
 - Feu vert du Roi (« sors la v105 »): mode spectateur et les cinq corrections d'après la v104 (entrées ci-dessous). Notes joueurs, `announce/v105.md`, traductions dans les huit langues.

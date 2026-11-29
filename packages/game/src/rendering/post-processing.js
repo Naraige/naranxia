@@ -86,11 +86,11 @@ export function initializePostProcessing() {
     const VS = "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
     const FS = `uniform sampler2D tC,tD,tFow;uniform vec4 fowP;uniform vec2 px,nf,fogR;uniform float lw,uN,uT,uSky,uInk;uniform vec4 uCut;uniform mat4 uIPV;uniform vec3 uCam,uHor,uZen;varying vec2 vUv;
  float W(vec2 u){float d=texture2D(tD,u).x;return(nf.y-d*(nf.y-nf.x))/(nf.x*nf.y);}
- /* the hole cut before the King (materials.js): 1 where the pixel shows a surface in the dithered rim of that hole. No ink is drawn
+ /* the hole cut before the King (materials.js): 1 where the pixel shows a surface in the dithered part of that cut. No ink is drawn
     there nor beside it: every pixel of the rim is a jump of depth, and the rim came out as a thick black ring (v104) */
  float CB(vec2 u){float d=texture2D(tD,u).x;vec4 p=uIPV*vec4(u*2.-1.,d*2.-1.,1.);vec3 P=p.xyz/p.w;if(P.y<=uCut.y+1.7)return 0.;
   vec3 cb=uCut.xyz-uCam;float ct=dot(P-uCam,cb)/dot(cb,cb);if(ct<=0.||ct>=.94)return 0.;
-  float cr=length(P-(uCam+cb*ct))/(uCut.w*(.05+.95*ct));return step(.66,cr)*step(cr,1.12);}
+  float cr=length(P-(uCam+cb*ct))/(uCut.w*(.05+.95*ct));return step(cr,1.12);}
  float hs2(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
  float vn2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hs2(i),hs2(i+vec2(1.,0.)),f.x),mix(hs2(i+vec2(0.,1.)),hs2(i+vec2(1.,1.)),f.x),f.y);}
  void main(){vec3 c=texture2D(tC,vUv).rgb;float d0=texture2D(tD,vUv).x;

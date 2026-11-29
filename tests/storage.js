@@ -42,6 +42,40 @@ async () => {
     got > 0 && got < st.sz / 2 + 2,
   );
   chk("and the wood is counted", RESP[0].w > w0);
+  /* roads follow a turned castle (#232): the road of a house starts again from the new door, the old one is taken up */
+  {
+    const c = CS,
+      DIR = [
+        [0, 1],
+        [1, 0],
+        [0, -1],
+        [-1, 0],
+      ],
+      front = (r) => {
+        const [dx, dy] = DIR[r & 3],
+          z = c.sz,
+          a = 10;
+        return dy ? [c.tx + a, dy > 0 ? c.ty + z + 1 : c.ty - 2] : [dx > 0 ? c.tx + z + 1 : c.tx - 2, c.ty + a];
+      };
+    const hs = structs.filter((q) => q.type === "storage" || q.type === "house");
+    for (let n = 0; n < 60; n++) update(1 / 30);
+    const r0 = c.rot & 3,
+      f0 = front(r0),
+      paved0 = pth[f0[1] * TW + f0[0]] > 0;
+    let turned = false;
+    for (let k = 0; k < 3 && !turned; k++) {
+      build("rotate", c.tx + 5, c.ty + 5);
+      turned = (c.rot & 3) !== r0;
+    }
+    for (let n = 0; n < 90; n++) update(1 / 30);
+    const f1 = front(c.rot & 3);
+    chk(
+      "a turned castle: the road leaves from its new door, not the old one (" +
+        [paved0, turned, pth[f1[1] * TW + f1[0]], pth[f0[1] * TW + f0[0]]] +
+        ")",
+      paved0 && turned && pth[f1[1] * TW + f1[0]] > 0 && !pth[f0[1] * TW + f0[0]] && hs.every((q) => q.lnk),
+    );
+  }
   Math.random = RR;
   return JSON.stringify({ ok: true });
 };

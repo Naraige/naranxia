@@ -1,3 +1,4 @@
+import { relink } from "./auto-paths.js";
 import { islandCliff } from "../world/island.js";
 import { FOR_R } from "../ai/workplaces.js";
 import { snd } from "../audio/sound.js";
@@ -716,6 +717,7 @@ function rotateB(s) {
     sessionState.fdDirty = true;
   }
   buildStructMesh(s);
+  relink(s);
   snd("click");
   hudDisplayState.msgS = NAMES[s.type] + " rotated";
   hudDisplayState.msgT = 1.5;

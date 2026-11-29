@@ -468,6 +468,12 @@ export function installBrowserConsole() {
     mpExec: { get: () => mpExec, set: setMpExecHandler },
     mpHash: { get: () => mpHash },
     galleryState: { get: () => galleryState },
+    PKROT: {
+      get: () => sessionState.PKROT,
+      set: (value) => {
+        sessionState.PKROT = value;
+      },
+    },
     fdDirty: {
       get: () => sessionState.fdDirty,
       set: (value) => {

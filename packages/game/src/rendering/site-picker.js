@@ -1,3 +1,4 @@
+import { bridgeRot } from "../world/island.js";
 import { fb, hs } from "../core/math.js";
 import { reset } from "../gameplay/reset.js";
 import { TH, TW } from "../gameplay/rules.js";
@@ -421,6 +422,8 @@ function pkTile(h) {
 
 export function pkSet(tx, ty, ok) {
   sitePickerState.pickPos = { tx, ty, ok };
+  /* the door looks at the bridge, until the player turns the castle himself */
+  if (!sessionState.PKMAN) sessionState.PKROT = bridgeRot(tx, ty);
 }
 
 export let renderPick = function renderPick(dt) {

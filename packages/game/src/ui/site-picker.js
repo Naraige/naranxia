@@ -1,6 +1,6 @@
 import { pref } from "../core/prefs.js";
 import { snd } from "../audio/sound.js";
-import { ISL_R, ISL_SITE, islandSiteMid, islandSiteN } from "../world/island.js";
+import { ISL_R, ISL_SITE, bridgeRot, islandSiteMid, islandSiteN } from "../world/island.js";
 import { startGame } from "../gameplay/lifecycle.js";
 import { reset } from "../gameplay/reset.js";
 import { TH, TW } from "../gameplay/rules.js";
@@ -182,6 +182,7 @@ export function randomSite(mainOnly = true) {
         ty = Math.round(mid[1] + Math.sin(an) * rr);
       if (siteOK(tx, ty) && (!main || siteOnMainland(tx, ty))) {
         sitePickerState.pickPos = { tx, ty, ok: true };
+        if (!sessionState.PKMAN) sessionState.PKROT = bridgeRot(tx, ty);
         return;
       }
     }
@@ -193,6 +194,7 @@ export function openPicker() {
   pkLeave();
   sitePickerState.pickPos = null;
   sitePickerState.pickMsg = "";
+  sessionState.PKMAN = false;
   if (sitePickerState.pvKey !== terrainState.SEED) buildPreview();
   randomSite();
   if (!PK) pkInit();
@@ -438,6 +440,7 @@ function drawPickerIn(UW, UH) {
 /* turn the castle a quarter turn while choosing its site (its door faces the new side) */
 export function pkRotate() {
   sessionState.PKROT = (sessionState.PKROT + 1) & 3;
+  sessionState.PKMAN = true;
   snd("click");
   sitePickerState.pickMsg = "";
 }
