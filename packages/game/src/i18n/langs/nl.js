@@ -2187,4 +2187,6 @@ export const NL = {
   "The veil of the night is an even mist, the view through walls before the King is softer, and he plants his sword at rest.":
     "De sluier van de nacht is een egale mist, het zicht door muren voor de Koning is zachter, en in rust plant hij zijn zwaard.",
   "The population limit is shown again in the top bar.": "De bevolkingsgrens staat weer in de bovenbalk.",
+  "Cancel the building (refunded) [P]": "Gebouw annuleren (terugbetaald) [P]",
+  "under construction": "in aanbouw",
 };

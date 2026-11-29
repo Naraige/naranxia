@@ -326,9 +326,12 @@ export function buildStructMesh0(s) {
   }
   if (s.type === "tower" || s.type === "keep") {
     /* the banner of the kingdom down each face of the shaft (one block in from the foot of a great tower), between its two slits */
-    const k = big ? 1.5 : 1,
-      f = (big ? 1 : 0) - WALLBN * k,
-      y = big ? (s.type === "keep" ? 12.9 : 8.9) : 6.9;
+    /* in wood the upper floor of a great tower is framed one block further in than the stone one, with a beam at its foot: the banner hung
+       a block before it (the King, v106: "bannière volante"). It hangs on the framed wall, from under the crown, a little shorter */
+    const wood = big && s.tier === 0,
+      k = big ? (wood && s.type !== "keep" ? 1.2 : 1.5) : 1,
+      f = (big ? (wood ? 2 : 1) : 0) - WALLBN * k,
+      y = big ? (s.type === "keep" ? 12.9 : wood ? 9.9 : 8.9) : 6.9;
     if (s.t !== 2)
       [
         [tc, s.sz - f, 0],

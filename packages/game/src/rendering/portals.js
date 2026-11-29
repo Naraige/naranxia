@@ -77,7 +77,18 @@ export function pulsePortals() {
       group.remove(c);
       c.children.forEach((k) => k.geometry && k.geometry.dispose());
     }
-    for (const q of P) group.add(buildOne(q));
+    /* one portal where several lanes open close together (the King, v106: "un seul portail central"): those within 24 tiles of each
+       other are drawn as one, at the middle of them, facing along the first lane. Drawing only: the lanes keep their own portals */
+    const done = new Set();
+    for (const q of P) {
+      if (done.has(q)) continue;
+      const near = P.filter((o) => !done.has(o) && Math.hypot(o.x - q.x, o.y - q.y) < 24);
+      near.forEach((o) => done.add(o));
+      const x = near.reduce((s, o) => s + o.x, 0) / near.length,
+        y = near.reduce((s, o) => s + o.y, 0) / near.length,
+        w = Math.min(...near.map((o) => o.w | 0));
+      group.add(buildOne({ ...q, x, y, w }));
+    }
   }
   portalMat.uniforms.uT.value = sessionState.clockT;
   /* they breathe (#95): a slow swell, each on its own beat */

@@ -1,3 +1,4 @@
+import { buy } from "../gameplay/economy.js";
 import { buildStructMesh } from "../rendering/structures.js";
 import { wildlife } from "../rendering/wildlife.js";
 import { wildTick } from "../gameplay/wildlife.js";
@@ -79,6 +80,7 @@ export function initializeRoles() {
   };
   roleHooks.rider = dragonMine;
   roleHooks.close = kingClose;
+  roleHooks.cancelB = () => buy("demolish");
   roleHooks.remesh = (s) => buildStructMesh(s);
   galleryState.geo = sGeo;
   roleHooks.viewToggle = kingViewToggle;

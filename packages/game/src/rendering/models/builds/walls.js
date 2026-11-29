@@ -224,11 +224,57 @@ function greatTower(t, op, top, keep) {
       ps: { south: [2, 7], north: [2, 7], east: [2, 7], west: [2, 7] },
       brace: { south: true, north: true, east: true, west: true },
     });
+    /* a window either side of the banner that hangs down the middle of each face (the King, v106: the banner hung over a window in the
+       middle and seemed to float before it) */
     for (const y of rows) {
-      windows(vb, P, "south", 6, [[4, 2]], y, 2);
-      windows(vb, P, "north", 3, [[4, 2]], y, 2);
-      windows(vb, P, "east", 6, [[4, 2]], y, 2);
-      windows(vb, P, "west", 3, [[4, 2]], y, 2);
+      windows(
+        vb,
+        P,
+        "south",
+        6,
+        [
+          [3, 1],
+          [6, 1],
+        ],
+        y,
+        2,
+      );
+      windows(
+        vb,
+        P,
+        "north",
+        3,
+        [
+          [3, 1],
+          [6, 1],
+        ],
+        y,
+        2,
+      );
+      windows(
+        vb,
+        P,
+        "east",
+        6,
+        [
+          [3, 1],
+          [6, 1],
+        ],
+        y,
+        2,
+      );
+      windows(
+        vb,
+        P,
+        "west",
+        3,
+        [
+          [3, 1],
+          [6, 1],
+        ],
+        y,
+        2,
+      );
     }
   }
   vb.set(3, 2, 9, "sconce[facing=south]").set(6, 2, 9, "sconce[facing=south]");

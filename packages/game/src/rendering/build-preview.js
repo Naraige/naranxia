@@ -667,3 +667,56 @@ export function initializeBuildPreview() {
   rangeRing.visible = false;
   scene.add(rangeRing);
 }
+
+/* ---- the placement grid (#240: "aide quadrillage placement des bâtiments") ----
+   While a building is being placed, the tile lines on the ground around the pointer, fading out over 14 tiles; the lines of the grid of
+   the fortifications (every FCELL tiles) a little stronger. One line object, rebuilt when the pointer changes tile. Drawing only. */
+const GR = 14;
+let grid = null,
+  gridAt = "";
+export function gridShow(tx, ty, on) {
+  if (!on) {
+    if (grid) grid.visible = false;
+    return;
+  }
+  if (!grid) {
+    grid = new THREE.LineSegments(
+      new THREE.BufferGeometry(),
+      new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    grid.frustumCulled = false;
+    grid.renderOrder = 4;
+    scene.add(grid);
+  }
+  grid.visible = true;
+  const key = tx + "," + ty;
+  if (key === gridAt) return;
+  gridAt = key;
+  const P = [],
+    C = [],
+    h = (x, z) => {
+      const i = Math.max(0, Math.min(TH - 1, z | 0)) * TW + Math.max(0, Math.min(TW - 1, x | 0));
+      return (HT[i] || 0) + 0.04;
+    },
+    seg = (x0, z0, x1, z1, strong) => {
+      const d = Math.hypot((x0 + x1) / 2 - tx - 0.5, (z0 + z1) / 2 - ty - 0.5) / GR;
+      if (d >= 1) return;
+      const a = (1 - d) * (strong ? 0.85 : 0.4);
+      P.push(x0, h(Math.min(x0, x1), Math.min(z0, z1)), z0, x1, h(Math.min(x0, x1), Math.min(z0, z1)), z1);
+      C.push(a, a, a, a, a, a);
+    };
+  for (let z = ty - GR; z <= ty + GR + 1; z++)
+    for (let x = tx - GR; x <= tx + GR; x++) seg(x, z, x + 1, z, z % FCELL === 0);
+  for (let x = tx - GR; x <= tx + GR + 1; x++)
+    for (let z = ty - GR; z <= ty + GR; z++) seg(x, z, x, z + 1, x % FCELL === 0);
+  const g = grid.geometry;
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
+  g.computeBoundingSphere();
+}

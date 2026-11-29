@@ -45,8 +45,9 @@ function route(c, s, door) {
      all around it when it has no front (door false: a gate, or a door that is walled in) */
   if (door) {
     const [dx, dy] = DIR4[(s.rot | 0) & 3],
-      m = (s.sz >> 1) - 1;
-    for (let a = m; a <= m + 1; a++) {
+      m = s.sz >> 1;
+    /* the second of the two door tiles: the road, two tiles wide, covers it and the one before it */
+    for (let a = m; a <= m; a++) {
       const x = dy ? s.tx + a : dx > 0 ? s.tx + s.sz : s.tx - 1,
         y = dy ? (dy > 0 ? s.ty + s.sz : s.ty - 1) : s.ty + a;
       if (x >= x0 && x <= x1 && y >= y0 && y <= y1) goal[(y - y0) * w + x - x0] = 1;
@@ -108,10 +109,12 @@ function link(s) {
   if (!r) return;
   const want = RS.done ? 2 : 1,
     laid = [];
-  /* a road three tiles wide: one tile was a thread beside buildings of 12 (the King, v101: "les bâtiments ne font pas de chemins ?") */
+  /* a road two tiles wide, as wide as the doors (two tiles: the castle's, the buildings', the towers'), each tile of the way and the one
+     before it on both axes: it meets a door square on (the King, v106: "le chemin ne prend pas la taille de la porte"; it was three
+     wide and off by one) */
   for (const [rx, ry] of r)
-    for (let y = ry - 1; y <= ry + 1; y++)
-      for (let x = rx - 1; x <= rx + 1; x++) {
+    for (let y = ry - 1; y <= ry; y++)
+      for (let x = rx - 1; x <= rx; x++) {
         if (x < 1 || y < 1 || x >= TW - 1 || y >= TH - 1) continue;
         const i = y * TW + x;
         if (ter[i] !== 0 || occ.has(i) || stairs.has(i) || pth[i] >= want || !gOK(x, y)) continue;

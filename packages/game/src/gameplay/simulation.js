@@ -844,6 +844,7 @@ export function update0(dt) {
       if (s.cd > 0) continue;
       const st = s.tier !== 0;
       let [b] = targetZ(s, towerReach(s));
+      const own = !!b && b.t !== 0;
       /* linked towers (#181): a tower with nothing in its own reach joins the volley of a tower of its kingdom within 14 tiles that
          shot in the last two seconds, when that mark is no further than its reach and a quarter */
       if (!b || b.t === 0)
@@ -854,6 +855,9 @@ export function update0(dt) {
             q.t === 0 &&
             (q.pl | 0) === (s.pl | 0) &&
             q.lt > sessionState.time - 2 &&
+            /* only a tower that shot at a mark of its own: two towers lent each other their last mark and shot at the empty ground for
+               ever (the King, v106: "tour buguée ne s'arrête pas de tirer") */
+            q.lo &&
             dist(q.x, q.y, s.x, s.y) < TS * 14 &&
             dist(q.lx, q.ly, s.x, s.y) < towerReach(s) * 1.25
           ) {
@@ -896,6 +900,7 @@ export function update0(dt) {
       s.lx = b.x;
       s.ly = b.y;
       s.lt = sessionState.time;
+      s.lo = own ? 1 : 0;
       s.cd = s.up === 2 ? 1.1 : 1.7; /* the tower upgrades (#119): 1 reach (towerReach), 2 rate, 3 fire */
     }
   /* can the owner of s see this spot? (sight of their own buildings and units, same on every machine) */

@@ -11,6 +11,8 @@ export const roleHooks = {
   mouse: (_e, _down) => false,
   /* is the local player the dragon rider? */
   rider: () => false,
+  /* cancel a building under construction (the demolish command on it) */
+  cancelB: (_s) => {},
   /* rebuild the picture of a structure that changed (a catapult set on a wall) */
   remesh: (_s) => {},
   /* is the close view of the King what is shown? (the minimap turns with the camera then, #210) */

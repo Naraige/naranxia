@@ -76,6 +76,32 @@ export function towerUp0(c) {
 
 export function towerBar(UW, y) {
   const s = selectionState.selB;
+  /* a building being built, chosen with a click: cancel it, everything paid comes back (#242) */
+  if (
+    sessionState.started &&
+    !sessionState.over &&
+    s &&
+    s.t === 0 &&
+    s.prog < 1 &&
+    s.hp > 0 &&
+    sessionState.structs.includes(s) &&
+    (s.pl | 0) === LPL()
+  ) {
+    const w = Math.min(230, UW - 30);
+    pill(
+      Math.round(UW / 2 - w / 2),
+      y,
+      w,
+      15,
+      "Cancel the building (refunded) [P]",
+      BTN,
+      BTNH,
+      () => roleHooks.cancelB(s),
+      null,
+      0.68,
+    );
+    return 17;
+  }
   if (sessionState.started && !sessionState.over && wallOk(s) && (s.pl | 0) === LPL()) {
     const w = Math.min(230, UW - 30);
     pill(

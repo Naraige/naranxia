@@ -35,6 +35,7 @@ import {
   ghostMake,
   govBuild,
   govHide,
+  gridShow,
   groupBoxes,
   MCHOV,
   MCSEL,
@@ -496,6 +497,7 @@ export let render3D = function render3D(dt) {
       );
   } else govHide();
   ghost.visible = rangeRing.visible = false;
+  gridShow(0, 0, false);
   GB1.g.visible = false;
   rampPool.forEach((m) => (m.visible = false));
   ghost.material.depthTest = true;
@@ -745,6 +747,7 @@ export let render3D = function render3D(dt) {
         ghost.scale.set(gx, hh, gz);
         ghost.position.set(cx2, yy, cz2);
         ghost.visible = showG && !GBM.has(sessionState.mode);
+        gridShow(tx, ty, sessionState.mode !== "demolish" && sessionState.mode !== "movec");
         if (FP) ghostMake(GB1, sessionState.mode, FP.x0, FP.y0, FP.ax, good, 0.62, FP.tiles);
         else if (GBM.has(sessionState.mode)) {
           const mc = sessionState.mode === "movec",

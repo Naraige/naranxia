@@ -371,6 +371,43 @@ function voxGeo(s) {
   return kt === k ? g : (GEO[kt] = turnedLogs(g));
 }
 /* the marks of the model of a block building, in blocks from the corner of its footprint (the model is built once, with its geometry) */
+/* for the tests: every banner of every block building, with what stands right behind its cloth at its top, middle and foot */
+export function bannerAudit() {
+  const out = [];
+  for (const type in VOXB)
+    for (const tier of [0, 1])
+      for (let v = 0; v < (VOXB[type].variants || 1); v++) {
+        const M = VOXB[type].make(tier, v);
+        for (const m0 of M.marks || []) {
+          const m = settle(M, m0),
+            F = BNOUT[m.face];
+          if (m.t !== "wall" || !F) continue;
+          const at = (x, y, z) =>
+            x < 0 || y < 0 || z < 0 || x >= M.w || y >= M.h || z >= M.l ? 0 : M.vox[(y * M.l + z) * M.w + x];
+          const touch = [0.2, 1.25, 2.3].map((f) => {
+            const y = Math.floor(m.y - f * (m.k || 1)),
+              px = m.x - F[0] * 0.5,
+              pz = m.z - F[1] * 0.5;
+            return !!(F[0]
+              ? at(Math.floor(px), y, Math.floor(pz - 0.4)) || at(Math.floor(px), y, Math.floor(pz + 0.4))
+              : at(Math.floor(px - 0.4), y, Math.floor(pz)) || at(Math.floor(px + 0.4), y, Math.floor(pz)));
+          });
+          out.push([
+            type,
+            tier,
+            v,
+            m0.face,
+            +m0.x.toFixed(1),
+            +m0.y.toFixed(1),
+            +m0.z.toFixed(1),
+            +(m.x - m0.x).toFixed(1),
+            +(m.z - m0.z).toFixed(1),
+            touch.map((b) => (b ? 1 : 0)).join(""),
+          ]);
+        }
+      }
+  return out;
+}
 export function voxMarks(s) {
   if (!VOXB[s.type]) return [];
   const [B, v, k] = voxKey(s);

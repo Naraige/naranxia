@@ -2168,4 +2168,6 @@ export const TR = {
   "The veil of the night is an even mist, the view through walls before the King is softer, and he plants his sword at rest.":
     "Gecenin peçesi düzgün bir sis, Kral'ın önündeki duvarların arkası daha yumuşak görünüyor, dinlenirken kılıcını yere saplıyor.",
   "The population limit is shown again in the top bar.": "Nüfus sınırı üst çubukta yeniden görünüyor.",
+  "Cancel the building (refunded) [P]": "Binayı iptal et (iade) [P]",
+  "under construction": "yapım aşamasında",
 };

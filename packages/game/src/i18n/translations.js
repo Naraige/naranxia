@@ -849,7 +849,12 @@ export const TRD={
 },TRX=new Map(),TRT=[],TRC=new Map();
 
 export function initializeTranslations() {
-  /* texts added in v106 */
+  /* texts added in v107 */
+Object.assign(TRD,{
+"under construction":["en construction","en construcción","im Bau","in costruzione","em construção"],
+"Cancel the building (refunded) [P]":["Annuler le bâtiment (remboursé) [P]","Cancelar el edificio (reembolsado) [P]","Gebäude abbrechen (erstattet) [P]","Annulla l'edificio (rimborsato) [P]","Cancelar o edifício (reembolsado) [P]"]
+});
+/* texts added in v106 */
 Object.assign(TRD,{
 "Tougher buildings, and a few things set right.":["Des bâtiments plus solides, et quelques corrections.","Edificios más resistentes, y algunos arreglos.","Stärkere Gebäude, und einiges zurechtgerückt.","Edifici più robusti, e qualche correzione.","Edifícios mais resistentes, e algumas correções."],
 "Buildings have three times the life, walls and towers twice, the castle half as much again.":["Les bâtiments ont trois fois plus de vie, murs et tours deux fois, le château moitié plus.","Los edificios tienen el triple de vida, muros y torres el doble, el castillo la mitad más.","Gebäude haben dreimal so viel Leben, Mauern und Türme doppelt, die Burg anderthalbmal.","Gli edifici hanno il triplo della vita, mura e torri il doppio, il castello una volta e mezza.","Os edifícios têm o triplo da vida, muralhas e torres o dobro, o castelo metade mais."],

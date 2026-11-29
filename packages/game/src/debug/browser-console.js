@@ -1,3 +1,4 @@
+import { bannerAudit } from "../rendering/models/structures.js";
 import { CUTU } from "../rendering/materials.js";
 import { MAP_LOOK } from "../ui/minimap.js";
 import { CATA_LOOK } from "../rendering/models/catapult.js";
@@ -468,6 +469,8 @@ export function installBrowserConsole() {
     mpExec: { get: () => mpExec, set: setMpExecHandler },
     mpHash: { get: () => mpHash },
     galleryState: { get: () => galleryState },
+    fx: { get: () => sessionState.fx },
+    bannerAudit: { get: () => bannerAudit },
     CROT: {
       get: () => sessionState.CROT,
       set: (value) => {

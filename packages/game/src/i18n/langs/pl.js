@@ -2174,4 +2174,6 @@ export const PL = {
   "The veil of the night is an even mist, the view through walls before the King is softer, and he plants his sword at rest.":
     "Zasłona nocy to równa mgła, widok przez mury przed Królem jest łagodniejszy, a w spoczynku wbija miecz w ziemię.",
   "The population limit is shown again in the top bar.": "Limit populacji znów widać na górnym pasku.",
+  "Cancel the building (refunded) [P]": "Anuluj budynek (zwrot) [P]",
+  "under construction": "w budowie",
 };

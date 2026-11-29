@@ -424,7 +424,23 @@ export function initializeDesktopInput() {
         } else {
           const ps = pickStruct(p),
             o = ps || occ.get(Math.floor(w.y / TS) * TW + Math.floor(w.x / TS));
-          if (o && o.t === 0 && (!MP.on || (o.pl | 0) === playersState.CURPL) && o.prog >= 1 && !sel().length) {
+          /* a building still being built can be chosen too, to cancel it (#242) */
+          if (
+            o &&
+            o.t === 0 &&
+            (!MP.on || (o.pl | 0) === playersState.CURPL) &&
+            o.prog < 1 &&
+            o.hp > 0 &&
+            !sel().length
+          ) {
+            selectionState.selB = o;
+            selectionState.castleSel = false;
+            selectionState.SELBS = [];
+            snd("select");
+            hudDisplayState.msgS =
+              (NAMES[o.type] || o.type) + " - under construction - " + Math.floor(o.prog * 100) + " %";
+            hudDisplayState.msgT = 4;
+          } else if (o && o.t === 0 && (!MP.on || (o.pl | 0) === playersState.CURPL) && o.prog >= 1 && !sel().length) {
             const dblB =
               Date.now() - selectionState.lastClkB < 380 && selectionState.lastTyB === o.type && o.type !== "castle";
             selectionState.lastClkB = Date.now();

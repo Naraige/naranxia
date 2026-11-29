@@ -6,6 +6,16 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 
 ## 2026-11-29 · après la v106: la tour de mage (non sorti)
 
+## 2026-11-29 · après la v106: lot du soir (non sorti)
+
+- #239 bannières des tours en bois: l'étage de la grande tour en bois est encadré un bloc plus loin que la pierre (mesuré: mur à 2 blocs du milieu entre y 7 et 9, poutre à 3 en y 6), la bannière pendait un bloc devant; elle pend contre le mur, sous la couronne, un peu plus courte (k 1,2). Les fenêtres du milieu de chaque face sont remplacées par deux fenêtres de part et d'autre de la bannière. `bannerAudit()` (structures.js) vérifie les 22 bannières des bâtiments en blocs: toutes touchent leur mur.
+- #241 routes: deux tuiles de large, la largeur des portes (château 9-10, bâtiments et tours: les deux tuiles du milieu), et alignées dessus (elles faisaient trois de large, décalées d'une).
+- #243 tours qui tiraient sans fin: deux tours liées se prêtaient leur dernière cible et tiraient sur le sol vide pour toujours. Seule une tour qui a tiré sur sa propre cible prête sa cible (`lo`). Vérifié: 216 flèches en 20 s sans ennemi avant, 0 après.
+- #242 un bâtiment en construction se sélectionne au clic: message « en construction, N % », bouton « Annuler le bâtiment (remboursé) [P] » (la démolition existante rembourse tout).
+- #240 quadrillage pendant le placement: lignes des tuiles autour du pointeur sur 14 tuiles, plus fortes tous les 4 (grille des fortifications). Capture.
+- #244 un seul portail quand plusieurs couloirs s'ouvrent à moins de 24 tuiles (dessin seul).
+- `det` repinné (routes, tours). Vérifié: `quality`, `storage horde det save mp8 ui portals`.
+
 - Le Roi précise que les captures sans texte (grille en biais, tour aux escaliers) sont la tour de mage (#234). La grille de façade était posée en z = 6, hors du mur rond (cellules 2 à 5): elle pendait dans le vide. Fenêtres grillagées replacées dans le mur, une de plus sur trois côtés. La tour n'avait pas de porte: porte double en arc de pierre avec lanterne sur la façade. Deux captures.
 
 ## 2026-11-29 · v106
