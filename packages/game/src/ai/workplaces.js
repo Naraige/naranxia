@@ -226,11 +226,14 @@ function plantPick(u, s) {
     cy = s.ty + (s.sz >> 1),
     ux = Math.floor(u.x / TS),
     uy = Math.floor(u.y / TS),
-    C = [];
-  for (let dy = -FOR_R; dy <= FOR_R; dy++)
-    for (let dx = -FOR_R; dx <= FOR_R; dx++) {
+    C = [],
+    /* FOR_R tiles beyond the walls of the hut: counted from its middle, 7 tiles fell inside a hut 16 tiles wide since the block
+       buildings, and the forester never planted a tree (the King, v105: "le forestier ne fonctionne pas") */
+    R = FOR_R + (s.sz >> 1);
+  for (let dy = -R; dy <= R; dy++)
+    for (let dx = -R; dx <= R; dx++) {
       const r2 = dx * dx + dy * dy;
-      if (r2 > FOR_R * FOR_R + 2) continue;
+      if (r2 > R * R + 2) continue;
       /* not on the building or its walls */
       if (cx + dx >= s.tx - 1 && cx + dx <= s.tx + s.sz && cy + dy >= s.ty - 1 && cy + dy <= s.ty + s.sz) continue;
       const i = (cy + dy) * TW + cx + dx;

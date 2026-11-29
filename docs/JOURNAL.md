@@ -6,6 +6,10 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 
 ## 2026-11-29 · après la v105 (non sorti)
 
+- #233 voile: les colonnes (cônes) sont remplacées par des bouffées de brume rondes, larges, toujours tournées vers la caméra, qui se fondent (texture en dégradé radial, additif, très pâle). Captures: une brume violette uniforme, plus aucune arête.
+- #235 le forestier ne plantait rien: son rayon de plantation (7 tiles) était compté depuis le milieu d'une cabane qui fait 16 tiles depuis les bâtiments en blocs, donc entièrement sous ses murs. Rayon compté depuis les murs; distance entre deux forestiers corrigée de même. `storage` vérifie qu'il plante (7 jeunes arbres en 90 s dans l'essai).
+- #234 grille flottante contre une tour, et la capture de la tour de pierre aux escaliers: pas reproduits, question posée au Roi.
+
 - #228 la porte du château regarde le pont par défaut: au choix du site (clic ou site au hasard) le quart de tour vers la tête de pont (`bridgeRot`, world/island.js), tant que le joueur n'a pas tourné lui-même (`PKMAN`). Vérifié sur 6 mondes (rotation conforme au sens du pont).
 - #229 épée du Roi au repos: une épée à part, plantée droite devant lui, pointe au sol, garde sous les mains (70 % de la taille en main); l'épée en main revient au premier pas ou coup. Capture de face.
 - #230 la découpe devant le Roi est un tramage fin qui s'éclaircit doucement vers le milieu (14 % du mur encore visible au centre), plus de trou net; l'encre est retirée sur toute la zone tramée.

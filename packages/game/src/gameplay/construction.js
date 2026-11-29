@@ -260,7 +260,7 @@ export function placeErr(type, tx, ty) {
         s.type === "forester" &&
         s.hp > 0 &&
         (s.pl | 0) === (playersState.CURPL | 0) &&
-        Math.hypot(s.tx + h - cx, s.ty + h - cy) < 2 * FOR_R + 1
+        Math.hypot(s.tx + h - cx, s.ty + h - cy) < 2 * (FOR_R + h) + 1
       )
         return "Too close to another forester: their planting areas would touch";
   }

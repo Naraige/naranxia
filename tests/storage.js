@@ -76,6 +76,22 @@ async () => {
       paved0 && turned && pth[f1[1] * TW + f1[0]] > 0 && !pth[f0[1] * TW + f0[0]] && hs.every((q) => q.lnk),
     );
   }
+  /* the forester plants (#235: a hut 16 tiles wide had all its planting ground under its own walls) */
+  {
+    const ff = freeSite("forester", CS.tx - 40, CS.ty + 10, 80);
+    build("forester", ff[0], ff[1]);
+    structs.filter((q) => q.type === "forester").pop().prog = 1;
+    fdDirty = true;
+    for (const u of units)
+      if (u.type === "peasant") {
+        u.job = null;
+        u.o = null;
+        u.carry = false;
+      }
+    const n0 = SAPL.size;
+    for (let n = 0; n < 30 * 60; n++) update(1 / 30);
+    chk("the forester plants trees (" + (SAPL.size - n0) + " in a minute)", SAPL.size - n0 >= 3);
+  }
   Math.random = RR;
   return JSON.stringify({ ok: true });
 };

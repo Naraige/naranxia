@@ -5,7 +5,7 @@ import { sessionState } from "../gameplay/session.js";
 import { wavesState } from "../gameplay/waves.js";
 import { snd } from "../audio/sound.js";
 import { nightK } from "./lighting.js";
-import { CAM, scene } from "./scene.js";
+import { CAM, camera, scene } from "./scene.js";
 import { THREE } from "./three.js";
 import { gh } from "../world/terrain-queries.js";
 
@@ -25,28 +25,31 @@ let mesh = null,
 const o = new THREE.Object3D(),
   col = new THREE.Color();
 
+/* the veil is a bank of mist: many large soft round puffs, always turned to the camera, that melt into each other (the King, v105: "le
+   voile est toujours des vieux cônes il faut quelque chose de plus uniforme"). No edge anywhere: each puff is a round fade */
+function puffTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d"),
+    r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "rgba(255,255,255,1)");
+  r.addColorStop(0.45, "rgba(255,255,255,.55)");
+  r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  const tx = new THREE.CanvasTexture(c);
+  tx.minFilter = THREE.LinearFilter;
+  return tx;
+}
 function init() {
-  /* wide, round and close together so they melt into one bank of mist (the King, v104: "plus brumeux et uniforme") */
-  const g = new THREE.CylinderGeometry(2.4, 3.6, 1, 14, 5, true);
-  g.translate(0, 0.5, 0);
-  const p = g.attributes.position,
-    c = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) {
-    /* bright at the foot, gone at the top: with additive blending black is nothing */
-    const k = Math.pow(1 - p.getY(i), 1.25);
-    c[i * 3] = 0.22 * k;
-    c[i * 3 + 1] = 0.16 * k;
-    c[i * 3 + 2] = 0.48 * k;
-  }
-  g.setAttribute("color", new THREE.BufferAttribute(c, 3));
   mesh = new THREE.InstancedMesh(
-    g,
+    new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({
-      vertexColors: true,
+      map: puffTex(),
+      color: 0xffffff,
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      side: THREE.DoubleSide,
       fog: false,
     }),
     CAP,
@@ -111,20 +114,20 @@ export function veil3D(dt) {
         if (q === 15 || q === 7 || q === 11 || q === 13 || q === 14 || q === 3 || q === 12) continue;
       }
       const k = 1 - Math.max(0, d) / BAND,
-        w = Math.sin(T * 0.35 + h1 * 6.28) * 0.5 + 0.5,
-        ht = (7 + 4 * k) * (0.93 + 0.07 * w) * amt;
+        w = Math.sin(T * 0.25 + h1 * 6.28) * 0.5 + 0.5,
+        sz = (7 + 3 * h2) * (0.9 + 0.1 * w) * amt;
       o.position.set(
-        px + Math.sin(T * 0.3 + h2 * 6.28) * 0.5,
-        gh(px, pz) - 0.2,
-        pz + Math.cos(T * 0.27 + h1 * 6.28) * 0.5,
+        px + Math.sin(T * 0.2 + h2 * 6.28) * 0.6,
+        gh(px, pz) + 1.2 + 2.6 * k * (0.7 + 0.3 * h1),
+        pz + Math.cos(T * 0.18 + h1 * 6.28) * 0.6,
       );
-      o.rotation.set(0, h1 * 6.28 + T * 0.05 * (h2 > 0.5 ? 1 : -1), 0);
-      o.scale.set(1 + h2 * 0.3, ht, 1 + h1 * 0.3);
+      o.quaternion.copy(camera.quaternion);
+      o.scale.set(sz, sz * (0.8 + 0.4 * k), 1);
       o.updateMatrix();
       mesh.setMatrixAt(n, o.matrix);
-      /* faint: the columns stand many deep before the eye and add up; brighter ones burnt out to a hard pink glare */
-      const a = amt * (0.045 + 0.02 * k) * (0.94 + 0.06 * w);
-      mesh.setColorAt(n, col.setRGB(a, a, a));
+      /* purple, deeper towards the light where the bank is thick, blue-black further out */
+      const a = amt * (0.07 + 0.07 * k) * (0.9 + 0.1 * w);
+      mesh.setColorAt(n, col.setRGB(a * (0.55 + 0.3 * k), a * (0.28 + 0.1 * k), a));
       n++;
     }
   mesh.count = n;
