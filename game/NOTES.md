@@ -1,9 +1,9 @@
-A kingdom to command: orders, new buildings, a dragon for everyone.
+Horses, wild lands and a kingdom for two.
 
-- The King gives orders: Follow me, Hold here, Call the army home, Plant the banner. He has a reticle, a compass, a third branch of talents, and mends walls with his blow.
-- Ten new buildings: fishing port, mill, tavern, mine, sawmill, statue of the King, lighthouse, mage tower, and two bridgehead squares where a tower becomes a fort. Towers take one upgrade.
-- The dragon dives (Q), carries a man (C), fights on the ground, and is hunted by winged things. In solo a dragon hatches at wave 10 and flies by itself.
-- A harder horde: fuller first waves, named chieftains, battering rams, swimmers, raids by day, and the Colossus at wave 50.
-- Seasons and weather count: double harvest in summer, none in winter; rain and fog shorten the reach; food rots without granaries; the treasury pays at every wave.
-- The kingdom lives: villagers run errands, cheer and feast, children play, farm animals and fishing boats, torches at night, a veil that creeps in.
-- Also: a drawbridge to hold the horde, repair all, map codes to share an island, an heir when the King falls, prestige after the Colossus, a waves chart at the end.
+- The stable: the King rides out of combat, twice as fast, and knights become riders with a lance, deadly to scouts.
+- Wild animals: deer to hunt for food, and wolves that prowl outside the light at night.
+- Specialists: crossbowmen, heavy shields, mages of light and field healers. A catapult can be set on a wall.
+- The King: a legendary sword to earn, four outfits, up to four royal guards, and a round minimap that turns with his view.
+- The dragon: ring races in the sky for gold, and scales from fallen bosses that open two new looks.
+- Co-op: save and resume a game together, achievements for two, a mark for your partner with a middle click.
+- Also: patrols with Alt and a right click, enemy tooltips, a works panel, tracks on the ground, a gallery of every model, a world map drawn on paper. Farm animals and boats are no longer drawn black.

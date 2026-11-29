@@ -2131,4 +2131,19 @@ export const PL = {
   "King's outfit": "Strój Króla",
   "Gilded": "Złocony",
   "next at wave {0}": "następny przy fali {0}",
+  "Horses, wild lands and a kingdom for two.": "Konie, dzikie ziemie i królestwo dla dwojga.",
+  "The stable: the King rides out of combat, twice as fast, and knights become riders with a lance, deadly to scouts.":
+    "Stajnia: Król jeździ konno poza walką, dwa razy szybciej, a rycerze zostają jeźdźcami z kopią, zabójczymi dla zwiadowców.",
+  "Wild animals: deer to hunt for food, and wolves that prowl outside the light at night.":
+    "Dzikie zwierzęta: jelenie do polowania na żywność i wilki, które nocą krążą poza światłem.",
+  "Specialists: crossbowmen, heavy shields, mages of light and field healers. A catapult can be set on a wall.":
+    "Specjaliści: kusznicy, ciężkie tarcze, magowie światła i uzdrowiciele. Na murze można postawić katapultę.",
+  "The King: a legendary sword to earn, four outfits, up to four royal guards, and a round minimap that turns with his view.":
+    "Król: legendarny miecz do zdobycia, cztery stroje, do czterech gwardzistów i okrągła minimapa, która obraca się z jego widokiem.",
+  "The dragon: ring races in the sky for gold, and scales from fallen bosses that open two new looks.":
+    "Smok: wyścigi pierścieni na niebie po złoto i łuski pokonanych bossów, które otwierają dwa nowe wyglądy.",
+  "Co-op: save and resume a game together, achievements for two, a mark for your partner with a middle click.":
+    "Kooperacja: zapisujcie i wznawiajcie grę razem, osiągnięcia dla dwojga, znacznik dla partnera środkowym przyciskiem.",
+  "Also: patrols with Alt and a right click, enemy tooltips, a works panel, tracks on the ground, a gallery of every model, a world map drawn on paper. Farm animals and boats are no longer drawn black.":
+    "Także: patrole z Alt i prawym przyciskiem, podpowiedzi o wrogach, panel budów, ślady na ziemi, galeria wszystkich modeli, mapa świata rysowana na papierze. Zwierzęta gospodarskie i łodzie nie są już rysowane na czarno.",
 };

@@ -4,6 +4,12 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · v104
+
+- Feu vert du Roi (« continue termine tout et post l'update »): sortie de tout ce qui a suivi la v103, lots 1 à 6, réponse à la planche et finitions (entrées ci-dessous).
+- Notes joueurs, `announce/v104.md` (sans emoji), traductions des huit lignes dans les huit langues.
+- Non fait et dit au Roi: #47 coop à 4 et #36 spectateur (chantiers réseau à part), #38 #39 #40 (ses comptes).
+
 ## 2026-11-29 · après la planche: finitions (non sorti)
 
 - CI: `mp_convoy` échouait sur 88ff811: l'observateur des tests comparait `mhs` (note d'affichage d'une unité montée). Ajouté à sa liste d'exclusions avec `catArm`; pas une désynchronisation. Suite GitHub verte sur 9754fbf.

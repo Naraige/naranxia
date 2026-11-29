@@ -2144,4 +2144,19 @@ export const NL = {
   "King's outfit": "Tenue van de Koning",
   "Gilded": "Verguld",
   "next at wave {0}": "volgende bij golf {0}",
+  "Horses, wild lands and a kingdom for two.": "Paarden, wilde landen en een koninkrijk voor twee.",
+  "The stable: the King rides out of combat, twice as fast, and knights become riders with a lance, deadly to scouts.":
+    "De stal: de Koning rijdt buiten gevecht, twee keer zo snel, en ridders worden ruiters met een lans, dodelijk voor verkenners.",
+  "Wild animals: deer to hunt for food, and wolves that prowl outside the light at night.":
+    "Wilde dieren: herten om op te jagen voor voedsel, en wolven die 's nachts buiten het licht rondsluipen.",
+  "Specialists: crossbowmen, heavy shields, mages of light and field healers. A catapult can be set on a wall.":
+    "Specialisten: kruisboogschutters, zware schilden, lichtmagiërs en veldgenezers. Op een muur past een katapult.",
+  "The King: a legendary sword to earn, four outfits, up to four royal guards, and a round minimap that turns with his view.":
+    "De Koning: een legendarisch zwaard om te verdienen, vier tenues, tot vier koninklijke wachters en een ronde minikaart die met zijn blik meedraait.",
+  "The dragon: ring races in the sky for gold, and scales from fallen bosses that open two new looks.":
+    "De draak: ringenraces in de lucht voor goud, en schubben van gevallen bazen die twee nieuwe uiterlijken openen.",
+  "Co-op: save and resume a game together, achievements for two, a mark for your partner with a middle click.":
+    "Co-op: sla samen een spel op en hervat het, prestaties voor twee, een markering voor je partner met een middelklik.",
+  "Also: patrols with Alt and a right click, enemy tooltips, a works panel, tracks on the ground, a gallery of every model, a world map drawn on paper. Farm animals and boats are no longer drawn black.":
+    "Ook: patrouilles met Alt en rechtsklik, vijandinfo, een werkenpaneel, sporen op de grond, een galerij van elk model, een wereldkaart op papier. Boerderijdieren en boten worden niet meer zwart getekend.",
 };

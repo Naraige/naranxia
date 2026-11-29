@@ -2125,4 +2125,19 @@ export const TR = {
   "King's outfit": "Kralın kıyafeti",
   "Gilded": "Yaldızlı",
   "next at wave {0}": "sonraki {0}. dalgada",
+  "Horses, wild lands and a kingdom for two.": "Atlar, yaban topraklar ve iki kişilik bir krallık.",
+  "The stable: the King rides out of combat, twice as fast, and knights become riders with a lance, deadly to scouts.":
+    "Ahır: Kral savaş dışında ata biner, iki kat hızlı; şövalyeler mızraklı süvari olur, gözcüler için ölümcül.",
+  "Wild animals: deer to hunt for food, and wolves that prowl outside the light at night.":
+    "Yaban hayvanları: yiyecek için avlanacak geyikler ve gece ışığın dışında dolaşan kurtlar.",
+  "Specialists: crossbowmen, heavy shields, mages of light and field healers. A catapult can be set on a wall.":
+    "Uzmanlar: arbaletçiler, ağır kalkanlar, ışık büyücüleri ve sahra şifacıları. Surun üstüne mancınık kurulabilir.",
+  "The King: a legendary sword to earn, four outfits, up to four royal guards, and a round minimap that turns with his view.":
+    "Kral: kazanılacak efsanevi bir kılıç, dört kıyafet, dörde kadar kraliyet muhafızı ve bakışıyla dönen yuvarlak bir mini harita.",
+  "The dragon: ring races in the sky for gold, and scales from fallen bosses that open two new looks.":
+    "Ejderha: altın için gökte halka yarışları ve düşen patronların pulları iki yeni görünüm açar.",
+  "Co-op: save and resume a game together, achievements for two, a mark for your partner with a middle click.":
+    "Eşli oyun: oyunu birlikte kaydedip sürdürün, iki kişilik başarımlar, orta tıkla ortağınıza işaret.",
+  "Also: patrols with Alt and a right click, enemy tooltips, a works panel, tracks on the ground, a gallery of every model, a world map drawn on paper. Farm animals and boats are no longer drawn black.":
+    "Ayrıca: Alt ve sağ tıkla devriyeler, düşman bilgi kutuları, inşaat paneli, yerde izler, tüm modellerin galerisi, kâğıda çizilmiş dünya haritası. Çiftlik hayvanları ve tekneler artık siyah çizilmiyor.",
 };
