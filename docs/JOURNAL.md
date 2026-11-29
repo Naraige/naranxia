@@ -11,6 +11,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Nouvelles variantes derrière des interrupteurs, le jeu inchangé tant que le Roi n'a pas choisi: `BUILD_LOOK` (models/builds/homes.js: `statue1`, `mine1`, `sawmill1`), `HUD_LOOK.cam` (ui/hud.js), `KING_PANEL.v`. Planche publiée (5 lignes).
 - `voxel_preview.py` ne sait pas dessiner `kingdom_tile` ni la scierie (palette sans thème): les captures viennent de la galerie du jeu.
 - Vérifié: quality, ui smoke det; captures galerie et HUD.
+- Réponse du Roi: « 4B 5B »: nouvelle mine et nouvelle scierie (`BUILD_LOOK = { statue: 0, mine: 1, sawmill: 1 }`); statue, panneau du Roi et boutons de caméra restent comme avant.
 
 ## 2026-11-29 · après la v106: passe critique 10/10 (#249, non sorti)
 

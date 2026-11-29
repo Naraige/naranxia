@@ -772,8 +772,8 @@ export function mine(t) {
   return vb.model();
 }
 
-/* looks put on the board of the review pass (#250): 0 the one in the game, 1 the new one; the King picks */
-export const BUILD_LOOK = { statue: 0, mine: 0, sawmill: 0 };
+/* looks put on the board of the review pass (#250): 0 the old one, 1 the new one; the King chose 4B 5B (new mine and sawmill) */
+export const BUILD_LOOK = { statue: 0, mine: 1, sawmill: 1 };
 
 /* the statue of the King (#139): a stone figure on a stepped plinth, a crown of gold, his sword raised */
 export function statue(t) {
