@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · après la v106: passe design 10/10 (#250, non sorti)
+
+- Le Roi: « atteins un 10/10 en design / modèle / menu / interface ». Galerie des 41 modèles passée en revue (`dist/qa/gal.py`, une page, une capture par modèle).
+- Points faibles trouvés: statue du Roi (une colonne), mine (un bloc), scierie (un toit sur poteaux), panneau du Roi (4 rangées), 4 boutons de caméra au-dessus de la carte, double cadre de vue sur la minicarte (non traité).
+- Nouvelles variantes derrière des interrupteurs, le jeu inchangé tant que le Roi n'a pas choisi: `BUILD_LOOK` (models/builds/homes.js: `statue1`, `mine1`, `sawmill1`), `HUD_LOOK.cam` (ui/hud.js), `KING_PANEL.v`. Planche publiée (5 lignes).
+- `voxel_preview.py` ne sait pas dessiner `kingdom_tile` ni la scierie (palette sans thème): les captures viennent de la galerie du jeu.
+- Vérifié: quality, ui smoke det; captures galerie et HUD.
+
 ## 2026-11-29 · après la v106: passe critique 10/10 (#249, non sorti)
 
 - Le Roi: « atteins un objectif de 10/10 en avis ». Grille de notes et reste à faire dans `docs/REVIEW_AUDIT.md`.

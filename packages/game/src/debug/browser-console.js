@@ -97,6 +97,7 @@ import { NAV } from "../ui/menu-nav.js";
 import { KB, kdisp, layInit, layNote, loadKB, settingsDebug, settingsState } from "../ui/settings.js";
 import { titleDebug } from "../ui/title-menu.js";
 import { KING_PANEL } from "../gameplay/king-skills.js";
+import { HUD_LOOK } from "../ui/hud.js";
 import { guideState, guideWatch, openGuide } from "../ui/video-guide.js";
 import { languageState, setLang } from "../i18n/language.js";
 import { L as dbgL } from "../i18n/language.js";
@@ -705,6 +706,7 @@ export function installBrowserConsole() {
     bannerIcon: { get: () => bannerIcon },
     titleDebug: { get: () => titleDebug },
     KING_PANEL: { get: () => KING_PANEL },
+    HUD_LOOK: { get: () => HUD_LOOK },
     guideState: { get: () => guideState },
     openGuide: { get: () => openGuide },
     guideWatch: { get: () => guideWatch },

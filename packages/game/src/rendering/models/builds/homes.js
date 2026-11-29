@@ -755,6 +755,7 @@ export function tavern(t) {
 
 /* the mine (#137): a timbered mouth in a block of rock, the spoil beside it, a cart of ore */
 export function mine(t) {
+  if (BUILD_LOOK.mine === 1) return mine1(t);
   const P = palette(t, "slate"),
     vb = model(12, 10, 12);
   vb.box(2, 0, 1, 9, 4, 6, "cobblestone")
@@ -771,8 +772,12 @@ export function mine(t) {
   return vb.model();
 }
 
+/* looks put on the board of the review pass (#250): 0 the one in the game, 1 the new one; the King picks */
+export const BUILD_LOOK = { statue: 0, mine: 0, sawmill: 0 };
+
 /* the statue of the King (#139): a stone figure on a stepped plinth, a crown of gold, his sword raised */
 export function statue(t) {
+  if (BUILD_LOOK.statue === 1) return statue1(t);
   const P = palette(t, "slate"),
     vb = model(8, 12, 8);
   void P;
@@ -794,8 +799,74 @@ export function statue(t) {
   return vb.model();
 }
 
+/* the statue, new look (#250): the King in white stone in the proportions of his men (legs, body, arms, head), his cloak in the
+   colours of the kingdom, a gold crown and belt, the sword held up high; a plinth of three steps with lanterns at its corners */
+function statue1(t) {
+  void t;
+  const vb = model(8, 20, 8),
+    W = "calcite";
+  vb.box(0, 0, 0, 7, 0, 7, "stone_bricks").box(1, 1, 1, 6, 1, 6, "polished_andesite");
+  vb.box(1, 1, 6, 6, 1, 6, "gold_block");
+  /* his men's proportions: legs two wide, the body four, the head a cube as wide as the body */
+  vb.box(2, 2, 3, 3, 5, 4, "smooth_stone").box(4, 2, 3, 5, 5, 4, "smooth_stone");
+  vb.box(2, 6, 3, 5, 9, 4, W).box(2, 6, 3, 5, 6, 4, "gold_block");
+  vb.box(2, 10, 2, 5, 13, 5, W);
+  /* the eyes and the beard carved in the face */
+  vb.set(3, 12, 5, "polished_andesite").set(4, 12, 5, "polished_andesite").box(3, 10, 5, 4, 10, 5, "smooth_stone");
+  /* the crown: a ring of gold round the top of the head, points at its corners */
+  for (let x = 2; x <= 5; x++) vb.set(x, 14, 2, "gold_block").set(x, 14, 5, "gold_block");
+  vb.box(2, 14, 3, 2, 14, 4, "gold_block").box(5, 14, 3, 5, 14, 4, "gold_block");
+  for (const [x, z] of [
+    [2, 2],
+    [5, 2],
+    [2, 5],
+    [5, 5],
+  ])
+    vb.set(x, 15, z, "gold_block");
+  /* the cloak at his back, in his colours */
+  vb.box(2, 3, 2, 5, 9, 2, "kingdom_tile");
+  /* one arm down, the other raised with the sword */
+  vb.box(1, 6, 3, 1, 9, 4, W).box(6, 9, 3, 6, 12, 4, W);
+  vb.set(6, 13, 4, "gold_block").set(6, 13, 3, "gold_block");
+  vb.box(6, 14, 4, 6, 18, 4, "iron_bars[north=true,south=true]");
+  for (const [x, z] of [
+    [0, 0],
+    [7, 0],
+    [0, 7],
+    [7, 7],
+  ])
+    vb.set(x, 1, z, "lantern");
+  return vb.model();
+}
+
+/* the mine, new look (#250): the same rock with a wooden head frame and its wheel over the mouth, rails of planks out of it,
+   a heap of spoil with gold glinting in it */
+function mine1(t) {
+  const P = palette(t, "slate"),
+    vb = model(12, 12, 12);
+  vb.box(1, 0, 1, 10, 3, 6, "cobblestone")
+    .box(2, 4, 1, 9, 5, 5, "cobblestone")
+    .box(3, 6, 2, 8, 6, 4, "mossy_cobblestone")
+    .box(4, 7, 2, 6, 7, 3, "andesite");
+  vb.box(4, 0, 6, 7, 2, 6, 0).box(5, 0, 5, 6, 1, 5, 0);
+  /* the head frame: two legs, a beam, the wheel */
+  for (const x of [3, 8]) vb.box(x, 0, 7, x, 5, 7, P.post);
+  vb.box(3, 3, 7, 8, 3, 7, P.bx).box(3, 6, 7, 8, 6, 7, P.bx);
+  vb.set(5, 7, 7, "wheel").set(6, 7, 7, "wheel").set(5, 8, 7, "wheel").set(6, 8, 7, "wheel");
+  vb.box(5, 4, 7, 6, 5, 7, "chain");
+  vb.set(3, 2, 8, "lantern").set(8, 2, 8, "lantern");
+  /* the rails and a cart of ore */
+  vb.box(5, 0, 7, 6, 0, 11, P.plank);
+  cart(vb, P, 1, 9, "sacks");
+  /* the spoil heap, gold in it */
+  vb.box(9, 0, 8, 11, 0, 10, "gravel").box(9, 1, 9, 10, 1, 10, "gravel").set(11, 1, 9, "gravel");
+  vb.set(10, 1, 8, "gold_block").set(9, 2, 10, "gold_block");
+  return vb.model();
+}
+
 /* the sawmill (#182): an open shed over the saw bench, logs waiting on one side, planks stacked on the other */
 export function sawmill(t) {
+  if (BUILD_LOOK.sawmill === 1) return sawmill1(t);
   const P = palette(t, "red"),
     vb = model(12, 10, 12);
   vb.box(1, 0, 2, 8, 0, 7, P.plank);
@@ -812,6 +883,46 @@ export function sawmill(t) {
     .set(5, 2, 4, "iron_bars[east=true,west=true]");
   vb.box(10, 0, 2, 11, 0, 6, "spruce_log").box(10, 1, 3, 11, 1, 5, "spruce_log").set(10, 2, 4, "spruce_log");
   vb.box(2, 0, 9, 5, 0, 10, P.plank).box(2, 1, 9, 4, 1, 10, P.plank);
+  return vb.model();
+}
+
+/* the sawmill, new look (#250): plank walls on two sides, a round saw blade turning in its bench with a log on it, a water wheel
+   driving it from the side, logs waiting under a lean-to, planks stacked by the road */
+function sawmill1(t) {
+  const P = palette(t, "red"),
+    vb = model(12, 10, 12),
+    shed = rect(1, 2, 8, 7);
+  plinth(vb, P, shed);
+  vb.box(1, 1, 2, 8, 3, 2, P.plank).box(1, 1, 2, 1, 3, 7, P.plank);
+  for (const [x, z] of [
+    [8, 7],
+    [1, 7],
+    [8, 2],
+  ])
+    vb.box(x, 1, z, x, 4, z, P.post);
+  gabled(vb, P, shed, 4, { alongX: true });
+  /* the bench, a log lying on it, the blade upright through it */
+  vb.box(3, 1, 4, 7, 1, 5, P.bx);
+  vb.box(3, 2, 4, 5, 2, 4, "spruce_log");
+  vb.set(6, 2, 4, "wheel").set(6, 3, 4, "wheel").set(6, 2, 5, "wheel").set(6, 3, 5, "wheel");
+  /* the water wheel in its race on the east side */
+  vb.box(9, 0, 3, 10, 0, 6, "water_low");
+  for (const [y, z] of [
+    [1, 4],
+    [1, 5],
+    [2, 3],
+    [2, 6],
+    [3, 4],
+    [3, 5],
+    [2, 4],
+    [2, 5],
+  ])
+    vb.set(9, y, z, "wheel");
+  vb.box(8, 2, 4, 8, 2, 5, P.post);
+  /* logs under a lean-to, planks by the road */
+  vb.box(1, 0, 9, 4, 0, 10, "spruce_log").box(1, 1, 9, 3, 1, 10, "spruce_log");
+  vb.box(6, 0, 9, 9, 0, 10, P.plank).box(6, 1, 9, 8, 1, 10, P.plank).box(7, 2, 9, 8, 2, 10, P.plank);
+  vb.set(11, 0, 1, "barrel").set(11, 0, 2, "barrel");
   return vb.model();
 }
 

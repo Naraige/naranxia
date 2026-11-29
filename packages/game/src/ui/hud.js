@@ -180,6 +180,7 @@ const JOBN = {
     t: "Terraformer",
   },
   JOBR = { w: "Wood", s: "Stone", g: "Gold", f: "Food", p: "Food" };
+export const HUD_LOOK = { cam: 0 };
 export function selJob(j) {
   const P = sessionState.units.filter(
     (u) =>
@@ -902,28 +903,34 @@ function drawUIBody() {
       T_("Map", x + 19, y + 4, "#fff", 0.95);
     },
   );
-  const qw = (mw + 6 - 9) / 4,
-    yb = ya - 19;
-  [
-    [IC.zoomIn, () => camZoom(-1), "Zoom in"],
-    [IC.zoomOut, () => camZoom(1), "Zoom out"],
+  /* HUD_LOOK.cam (board of the review pass #250): 0 the four camera buttons over the map, 1 none of them with a mouse (the wheel,
+     Ctrl + wheel and the keys do it; a touch screen keeps them) */
+  const camB = !HUD_LOOK.cam || inputState.touch,
+    qw = (mw + 6 - 9) / 4,
+    yb = camB ? ya - 19 : ya;
+  if (camB)
     [
-      IC.rotL,
-      () => {
-        CAM.yaw += 0.4;
-      },
-      "Turn camera left [" + kdisp(KB.rotL) + "]",
-    ],
-    [
-      IC.rotR,
-      () => {
-        CAM.yaw -= 0.4;
-      },
-      "Turn camera right [" + kdisp(KB.rotR) + "]",
-    ],
-  ].forEach(([ic, fn, t], i) =>
-    uiBtn(mx2 - 3 + i * (qw + 3), yb, qw, 17, BTN, BTNH, fn, [t], (x, y, w) => dIc(ic, x + (w - 12) / 2, y + 2.5, 12)),
-  );
+      [IC.zoomIn, () => camZoom(-1), "Zoom in"],
+      [IC.zoomOut, () => camZoom(1), "Zoom out"],
+      [
+        IC.rotL,
+        () => {
+          CAM.yaw += 0.4;
+        },
+        "Turn camera left [" + kdisp(KB.rotL) + "]",
+      ],
+      [
+        IC.rotR,
+        () => {
+          CAM.yaw -= 0.4;
+        },
+        "Turn camera right [" + kdisp(KB.rotR) + "]",
+      ],
+    ].forEach(([ic, fn, t], i) =>
+      uiBtn(mx2 - 3 + i * (qw + 3), yb, qw, 17, BTN, BTNH, fn, [t], (x, y, w) =>
+        dIc(ic, x + (w - 12) / 2, y + 2.5, 12),
+      ),
+    );
   if (!narrow) drawUnitCard(UW, UH, settingsState.TOPH + 18, yb - 8);
   /* touch: floating camera (one-finger pan on/off) and cancel (build mode, selection) buttons, 44 css px, left edge */
   if (inputState.touch && !sessionState.showMap && !sessionState.over) {
