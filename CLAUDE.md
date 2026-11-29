@@ -56,7 +56,7 @@ bash tools/ci_status.sh [--wait]                          # GitHub Actions runs 
 
 Tests: `smoke` (packed build plays a wave), `det` (same game twice = same hashes), `tools` (test mode and bug report), `features` (v91 features: seasons, traps, boss, king skills, stats, goals),
 `mp8` / `mpk` (2 headless co-op clients: economy, research, waves / king, guards, fights; FIRST DIVERGENCE on a desync),
-`mp_resync` (one machine corrupted on purpose, the auto resync must fix it), `mp_resume` (the host resumes a co-op game from a save, both machines load it), `mp_convoy` (convoy delivered at the same tick on both),
+`mp_resync` (one machine corrupted on purpose, the auto resync must fix it), `mp_resume` (the host resumes a co-op game from a save, both machines load it), `mp_spec` (a third machine watches: same ticks as the host, no orders), `mp_convoy` (convoy delivered at the same tick on both),
 `mp_quests` (co-op quests paid to both, fixed world), `mp_events` (events and a resync in co-op), `quests`, `spearman`, `ui` (keys on QWERTY and AZERTY, quest arrow, banners),
 `save` (save / load round trip and continuation must match; shared terrain references must survive restore), `waves` (routing and stuck-wave safety),
 `mp_build` (guest/host placement and ownership), `runner` (test-result contracts), `desktop` (preload/save bridge).

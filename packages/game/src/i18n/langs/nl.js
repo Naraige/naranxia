@@ -2159,4 +2159,11 @@ export const NL = {
     "Co-op: sla samen een spel op en hervat het, prestaties voor twee, een markering voor je partner met een middelklik.",
   "Also: patrols with Alt and a right click, enemy tooltips, a works panel, tracks on the ground, a gallery of every model, a world map drawn on paper. Farm animals and boats are no longer drawn black.":
     "Ook: patrouilles met Alt en rechtsklik, vijandinfo, een werkenpaneel, sporen op de grond, een galerij van elk model, een wereldkaart op papier. Boerderijdieren en boten worden niet meer zwart getekend.",
+  "You are watching: you cannot give orders": "Je kijkt mee: je kunt geen bevelen geven",
+  " to watch...": " om mee te kijken...",
+  "Connected: you will watch as soon as the game starts.": "Verbonden: je kijkt mee zodra het spel begint.",
+  "Watching: joining the game, a few seconds": "Toeschouwer: het spel wordt geladen, een paar seconden",
+  "Watching: waiting for the players": "Toeschouwer: wachten op de spelers",
+  "Watching a co-op game: you cannot give orders": "Je kijkt naar een co-opspel: je kunt geen bevelen geven",
+  " is watching your game": " kijkt naar je spel",
 };

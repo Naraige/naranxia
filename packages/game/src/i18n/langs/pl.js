@@ -2146,4 +2146,11 @@ export const PL = {
     "Kooperacja: zapisujcie i wznawiajcie grę razem, osiągnięcia dla dwojga, znacznik dla partnera środkowym przyciskiem.",
   "Also: patrols with Alt and a right click, enemy tooltips, a works panel, tracks on the ground, a gallery of every model, a world map drawn on paper. Farm animals and boats are no longer drawn black.":
     "Także: patrole z Alt i prawym przyciskiem, podpowiedzi o wrogach, panel budów, ślady na ziemi, galeria wszystkich modeli, mapa świata rysowana na papierze. Zwierzęta gospodarskie i łodzie nie są już rysowane na czarno.",
+  "You are watching: you cannot give orders": "Oglądasz: nie możesz wydawać rozkazów",
+  " to watch...": " do oglądania...",
+  "Connected: you will watch as soon as the game starts.": "Połączono: zaczniesz oglądać, gdy gra się rozpocznie.",
+  "Watching: joining the game, a few seconds": "Widz: dołączanie do gry, kilka sekund",
+  "Watching: waiting for the players": "Widz: czekanie na graczy",
+  "Watching a co-op game: you cannot give orders": "Oglądasz grę kooperacyjną: nie możesz wydawać rozkazów",
+  " is watching your game": " ogląda twoją grę",
 };

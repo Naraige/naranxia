@@ -2140,4 +2140,11 @@ export const TR = {
     "Eşli oyun: oyunu birlikte kaydedip sürdürün, iki kişilik başarımlar, orta tıkla ortağınıza işaret.",
   "Also: patrols with Alt and a right click, enemy tooltips, a works panel, tracks on the ground, a gallery of every model, a world map drawn on paper. Farm animals and boats are no longer drawn black.":
     "Ayrıca: Alt ve sağ tıkla devriyeler, düşman bilgi kutuları, inşaat paneli, yerde izler, tüm modellerin galerisi, kâğıda çizilmiş dünya haritası. Çiftlik hayvanları ve tekneler artık siyah çizilmiyor.",
+  "You are watching: you cannot give orders": "İzliyorsun: emir veremezsin",
+  " to watch...": " izlemek için...",
+  "Connected: you will watch as soon as the game starts.": "Bağlandı: oyun başlar başlamaz izleyeceksin.",
+  "Watching: joining the game, a few seconds": "İzleyici: oyuna katılıyor, birkaç saniye",
+  "Watching: waiting for the players": "İzleyici: oyuncular bekleniyor",
+  "Watching a co-op game: you cannot give orders": "Eşli bir oyunu izliyorsun: emir veremezsin",
+  " is watching your game": " oyununu izliyor",
 };

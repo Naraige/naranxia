@@ -93,6 +93,9 @@
     rngHash = hash(rngHash + ":" + value);
     return value;
   };
+  /* the state of the stream passes through (a spectator's snapshot reads it, multiplayer/spectate.js) */
+  rng.get = () => inner.get();
+  rng.set = (v) => inner.set(v);
   Object.defineProperty(MP, "simR", {
     configurable: true,
     get: () => rng,

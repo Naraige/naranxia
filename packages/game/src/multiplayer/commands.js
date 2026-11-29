@@ -47,7 +47,15 @@ let _snd;
 export let _N;
 
 const selIds = () => sel().map((u) => u.uid);
-export const mpPush = (c) => MP.out.push(c);
+export const mpPush = (c) => {
+  /* a spectator (#36) gives no orders */
+  if (MP.spec) {
+    hudDisplayState.msgS = "You are watching: you cannot give orders";
+    hudDisplayState.msgT = 3;
+    return;
+  }
+  MP.out.push(c);
+};
 const gated = () => MP.on && !MP.ex;
 
 /* Placement log for the bug report (F8): the last 20 building commands as this machine ran them. Read only, never read by the simulation.

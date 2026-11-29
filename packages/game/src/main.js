@@ -29,6 +29,7 @@ import { initializeLobby, initializeLobbyState, mpRematch } from "./multiplayer/
 import { initializeLockstep, initializeMultiplayerFrame } from "./multiplayer/lockstep.js";
 import { initializePings } from "./multiplayer/pings.js";
 import { initializeResync } from "./multiplayer/resync.js";
+import { initializeSpectate } from "./multiplayer/spectate.js";
 import { initializeSitePreview } from "./multiplayer/site-preview.js";
 import { initializeBuildPreview } from "./rendering/build-preview.js";
 import { initializeCamera } from "./rendering/camera.js";
@@ -139,6 +140,7 @@ runBoot(
     initializeCommands,
     initializeRoles,
     initializeResync,
+    initializeSpectate,
     initializeMultiplayerFrame,
     initializeLobbyState,
     initializeConnection,

@@ -5,7 +5,7 @@ import { sessionState, worldSizePref } from "../gameplay/session.js";
 import { swarmState } from "../gameplay/swarm.js";
 import { L } from "../i18n/language.js";
 import { _N } from "./commands.js";
-import { lobbyHost, lobbyJoin } from "./connection.js";
+import { lobbyHost, lobbyJoin, lobbyWatch } from "./connection.js";
 import { mpBegin, mpSend } from "./lockstep.js";
 import { registryHide, registryList, registryOn } from "./registry.js";
 import { MP } from "./session.js";
@@ -48,6 +48,13 @@ export function mpBanner(now) {
   const nm = MP.pname || "Player",
     ws = MP.stall && !sessionState.paused ? (now - (MP.stallAt || now)) / 1000 : 0,
     quiet = (now - (MP.rxAt || now)) / 1000;
+  /* a spectator (#36) */
+  if (MP.spec)
+    return !MP.specOk
+      ? "Watching: joining the game, a few seconds"
+      : ws >= 3
+        ? "Watching: waiting for the players"
+        : "Watching a co-op game: you cannot give orders";
   if (MP.rsy || MP.desync) return "Co-op: putting both games back in step, a few seconds (nothing to do)";
   if (ws >= 1.5 && quiet >= 30)
     return (
@@ -412,6 +419,8 @@ export function initializeLobby() {
   $m("mpBack").onclick = pubBack;
 
   $m("mpGo").onclick = () => lobbyJoin($m("mpCode").value);
+  /* watch the game of that room without playing (#36) */
+  $m("mpWatch").onclick = () => lobbyWatch($m("mpCode").value);
   /* the room code travels by the clipboard: Copy beside the code of the host, Paste beside the field of the guest */
   const flash = (b, t) => {
     const was = b.dataset.t || (b.dataset.t = "Copy");

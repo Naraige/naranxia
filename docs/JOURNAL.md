@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · après la v104: mode spectateur (non sorti)
+
+- #36 un troisième joueur regarde une partie coop: bouton « Regarder » à côté de « Rejoindre » (même code de salon). `multiplayer/spectate.js`. L'hôte garde une liste de spectateurs; au bord d'un tick il capture sa partie (format de sauvegarde, capturé d'un coup, compressé ensuite) avec l'état du flux aléatoire partagé (`rngf` a maintenant `get` / `set`), l'envoie, puis relaie à chaque tick les commandes des deux joueurs avec le joueur d'origine (`st`) et son hash tous les 90 ticks (`sh`). Le spectateur charge l'instantané par `mpResApply` et rejoue les ticks; il ne donne aucun ordre (`mpPush` les jette), est vu comme joueur 0, ne met pas en pause, et redemande un instantané si son hash diffère. Les joueurs n'attendent jamais le spectateur. Après une resynchronisation des joueurs (ou une reprise de sauvegarde), chaque spectateur reçoit un nouvel instantané. Les ticks joués récemment sont gardés 20 s, car un instantané pris un instant plus tôt retombe sur eux.
+- Hooks `MP.spec*` (connection.js et lockstep.js ne peuvent pas importer le module sans cycle).
+- Nouveau test `mp_spec` (14 vérifications: 300 ticks identiques à l'hôte, il suit, ordre jeté, second instantané en phase). L'observateur des tests coop laisse passer `get` / `set` du flux.
+- Non fait: pas de choix du joueur regardé (toujours le premier château), plusieurs spectateurs non essayés en vrai réseau, rien d'essayé sur PeerJS réel (le test passe les messages à la main).
+- #47 coop à 4: non commencé (le jeu entier est écrit pour deux royaumes).
+
 ## 2026-11-29 · après la v104: entrepôt et voile (non sorti)
 
 - Le Roi confirme: les « unités bloquées » de #225 étaient les villageois (corrigé ci-dessous).

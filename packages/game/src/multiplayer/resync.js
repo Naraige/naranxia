@@ -113,6 +113,8 @@ export function mpResMsg(m) {
         MP.rsy = null;
         MP.rsLast = performance.now();
         mpSend({ k: "rsgo", ep: M.ep });
+        /* the spectators are on the old epoch: a new snapshot for each */
+        for (const S of MP.specs || []) S.want = true;
       },
       () => {
         MP.rsy = null;
@@ -129,7 +131,7 @@ export function mpResMsg(m) {
 /* load a snapshot inside a running co-op game: the local view (camera, selection, menu) is kept. Same steps as svApply, but the
    decoding (asynchronous) comes first, then everything that touches the simulation runs in one go with a seeded random stream,
    so the host and the guest rebuild exactly the same game */
-async function mpResApply(txt, M) {
+export async function mpResApply(txt, M) {
   const cam = { ...CAM },
     keep = new Set(sessionState.units.filter((u) => u.sel).map((u) => u.uid)),
     sb = selectionState.selB && sessionState.structs.includes(selectionState.selB) ? selectionState.selB.sid : null,
@@ -203,6 +205,8 @@ async function mpResApply(txt, M) {
   }
   MP.ep = M.ep;
   MP.simR = rngf(M.sd);
+  /* a spectator's snapshot (#36) carries the very state of the host's random stream */
+  if (M.r != null) MP.simR.set(M.r);
   MP.tick = M.t;
   MP.sent = M.t + MPD - 1;
   MP.acc = 0;
@@ -216,8 +220,10 @@ async function mpResApply(txt, M) {
     MP.loc[k] = [];
     MP.rem[k] = [];
   }
-  hudDisplayState.msgS = M.hm ? "The saved game is resumed for both of you" : "Resynchronized with your partner";
-  hudDisplayState.msgT = 4;
+  if (M.r == null) {
+    hudDisplayState.msgS = M.hm ? "The saved game is resumed for both of you" : "Resynchronized with your partner";
+    hudDisplayState.msgT = 4;
+  }
 }
 
 export function initializeResync() {

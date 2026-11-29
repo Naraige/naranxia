@@ -148,7 +148,7 @@ function mpChk(t) {
   }
 }
 
-function mpGen() {
+export function mpGen() {
   let n = 0;
   while (terrainState.GI < terrainState.GORD.length && n < 2) {
     const k = terrainState.GORD[terrainState.GI++];
@@ -184,8 +184,14 @@ function mpWatch() {
 
 export function mpFrame(dt) {
   if (sessionState.over) return;
+  /* a spectator plays the ticks the host sends (multiplayer/spectate.js) */
+  if (MP.spec) {
+    MP.specFrame(dt);
+    return;
+  }
   mpWatch();
   if (MP.rsy) return;
+  if (MP.host && MP.specs.length) MP.specSnap();
   MP.acc = Math.min(0.3, MP.acc + dt);
   if (sessionState.paused) {
     MP.acc = 0;
@@ -216,6 +222,7 @@ export function mpFrame(dt) {
       cm = MP.host
         ? [...L.map((c) => [c, 1]), ...r.map((c) => [c, 0])]
         : [...r.map((c) => [c, 0]), ...L.map((c) => [c, 1])];
+    if (MP.host && MP.specs.length) MP.specRelay(MP.tick, cm);
     Math.random = MP.simR;
     try {
       mpGen();
@@ -233,6 +240,7 @@ export function mpFrame(dt) {
       const h = mpHash();
       MP.hs[MP.tick] = h;
       mpSend({ k: "h", t: MP.tick, h, e: MP.ep });
+      if (MP.host && MP.specs.length) MP.specHash(MP.tick, h);
       mpChk(MP.tick);
     }
   }
@@ -260,6 +268,8 @@ export function mpBegin(st) {
   settingsState.settingsOpen = false;
   MP.on = true;
   MP.side = 0;
+  /* the start message, for the spectators who join later (multiplayer/spectate.js) */
+  MP.st0 = { ...st };
   const sd = Math.floor(terrainState.SEED * 1e6) + 1;
   Math.random = rngf(sd);
   try {
@@ -386,7 +396,9 @@ export let mpMsg = function mpMsg(m) {
 export function mpLost() {
   if (!MP.conn && !MP.on) return;
   const was = MP.on;
+  if (MP.host && MP.specEnd) MP.specEnd();
   if (was && (sessionState.CS2 || sessionState.DRG)) MP.side = LPL();
+  MP.spec = false;
   MP.conn = false;
   MP.on = false;
   MP.rsy = null;

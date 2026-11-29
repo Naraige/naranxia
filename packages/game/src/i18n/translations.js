@@ -849,7 +849,17 @@ export const TRD={
 },TRX=new Map(),TRT=[],TRC=new Map();
 
 export function initializeTranslations() {
-  /* texts added in v104 */
+  /* texts added in v105 */
+Object.assign(TRD,{
+"You are watching: you cannot give orders":["Vous regardez : vous ne pouvez pas donner d'ordres","Estás mirando: no puedes dar órdenes","Du schaust zu: du kannst keine Befehle geben","Stai guardando: non puoi dare ordini","Está a assistir: não pode dar ordens"],
+" to watch...":[" pour regarder..."," para mirar..."," zum Zuschauen..."," per guardare..."," para assistir..."],
+"Connected: you will watch as soon as the game starts.":["Connecté : vous regarderez dès que la partie commencera.","Conectado: mirarás en cuanto empiece la partida.","Verbunden: Du schaust zu, sobald das Spiel beginnt.","Connesso: guarderai appena inizia la partita.","Ligado: vai assistir assim que o jogo começar."],
+"Watching: joining the game, a few seconds":["Spectateur : arrivée dans la partie, quelques secondes","Espectador: entrando en la partida, unos segundos","Zuschauer: Spiel wird geladen, einige Sekunden","Spettatore: ingresso nella partita, qualche secondo","Espectador: a entrar no jogo, alguns segundos"],
+"Watching: waiting for the players":["Spectateur : en attente des joueurs","Espectador: esperando a los jugadores","Zuschauer: Warten auf die Spieler","Spettatore: in attesa dei giocatori","Espectador: à espera dos jogadores"],
+"Watching a co-op game: you cannot give orders":["Vous regardez une partie coop : vous ne pouvez pas donner d'ordres","Estás mirando una partida cooperativa: no puedes dar órdenes","Du schaust einem Koop-Spiel zu: du kannst keine Befehle geben","Stai guardando una partita cooperativa: non puoi dare ordini","Está a assistir a um jogo cooperativo: não pode dar ordens"],
+" is watching your game":[" regarde votre partie"," está mirando tu partida"," schaut deinem Spiel zu"," sta guardando la tua partita"," está a assistir ao seu jogo"]
+});
+/* texts added in v104 */
 Object.assign(TRD,{
 "Horses, wild lands and a kingdom for two.":["Des chevaux, des terres sauvages et un royaume à deux.","Caballos, tierras salvajes y un reino para dos.","Pferde, wildes Land und ein Königreich zu zweit.","Cavalli, terre selvagge e un regno per due.","Cavalos, terras selvagens e um reino a dois."],
 "The stable: the King rides out of combat, twice as fast, and knights become riders with a lance, deadly to scouts.":["L'écurie : le Roi monte à cheval hors combat, deux fois plus rapide, et les chevaliers deviennent cavaliers à la lance, mortels pour les éclaireurs.","El establo: el Rey cabalga fuera de combate, el doble de rápido, y los caballeros se hacen jinetes con lanza, letales para los exploradores.","Der Stall: Der König reitet außerhalb des Kampfes, doppelt so schnell, und Ritter werden Reiter mit Lanze, tödlich für Späher.","La scuderia: il Re cavalca fuori dal combattimento, due volte più veloce, e i cavalieri diventano cavallerizzi con la lancia, letali per gli esploratori.","O estábulo: o Rei cavalga fora de combate, duas vezes mais rápido, e os cavaleiros tornam-se ginetes de lança, mortais para os batedores."],
