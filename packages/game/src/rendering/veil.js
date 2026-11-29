@@ -14,7 +14,7 @@ import { gh } from "../world/terrain-queries.js";
    wall of slow purple columns stands at the edge of the lit ground, tall where the light ends and lower further out, so the kingdom sits
    in a bowl of light with the veil towering around it. Drawing only (additive, no depth written), from the lights the simulation already
    keeps (lightingState.LITL) and the real clock; with reduced motion the columns stand still. */
-const CAP = 900,
+const CAP = 1500,
   STEP = 3 /* tiles between two columns */,
   BAND = 12 /* how far beyond the light they stand */,
   CREEP = 3;
@@ -26,16 +26,17 @@ const o = new THREE.Object3D(),
   col = new THREE.Color();
 
 function init() {
-  const g = new THREE.CylinderGeometry(1.5, 2.7, 1, 7, 4, true);
+  /* wide, round and close together so they melt into one bank of mist (the King, v104: "plus brumeux et uniforme") */
+  const g = new THREE.CylinderGeometry(2.4, 3.6, 1, 14, 5, true);
   g.translate(0, 0.5, 0);
   const p = g.attributes.position,
     c = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     /* bright at the foot, gone at the top: with additive blending black is nothing */
-    const k = Math.pow(1 - p.getY(i), 1.6);
-    c[i * 3] = 0.3 * k;
-    c[i * 3 + 1] = 0.09 * k;
-    c[i * 3 + 2] = 0.52 * k;
+    const k = Math.pow(1 - p.getY(i), 1.25);
+    c[i * 3] = 0.22 * k;
+    c[i * 3 + 1] = 0.16 * k;
+    c[i * 3 + 2] = 0.48 * k;
   }
   g.setAttribute("color", new THREE.BufferAttribute(c, 3));
   mesh = new THREE.InstancedMesh(
@@ -97,19 +98,32 @@ export function veil3D(dt) {
         if (d < 0) break;
       }
       if (d < 0.5 - creep || d > BAND) continue;
+      /* not between the buildings: a place with lights on three sides of it or more is inside the kingdom, a gap between two lit
+         rounds, and no mist rises there (the King, v104) */
+      if (d < 9) {
+        let q = 0;
+        for (let i = 0; i < L.length; i++) {
+          const ex = L[i][0] - px * TS,
+            ez = L[i][1] - pz * TS;
+          if (ex * ex + ez * ez > (L[i][2] + 11 * TS) * (L[i][2] + 11 * TS)) continue;
+          q |= Math.abs(ex) > Math.abs(ez) ? (ex > 0 ? 1 : 2) : ez > 0 ? 4 : 8;
+        }
+        if (q === 15 || q === 7 || q === 11 || q === 13 || q === 14 || q === 3 || q === 12) continue;
+      }
       const k = 1 - Math.max(0, d) / BAND,
-        w = Math.sin(T * 0.5 + h1 * 6.28) * 0.5 + 0.5,
-        ht = (5 + 9 * k) * (0.8 + 0.4 * w) * amt;
+        w = Math.sin(T * 0.35 + h1 * 6.28) * 0.5 + 0.5,
+        ht = (7 + 4 * k) * (0.93 + 0.07 * w) * amt;
       o.position.set(
         px + Math.sin(T * 0.3 + h2 * 6.28) * 0.5,
         gh(px, pz) - 0.2,
         pz + Math.cos(T * 0.27 + h1 * 6.28) * 0.5,
       );
-      o.rotation.set(0, h1 * 6.28 + T * 0.12 * (h2 > 0.5 ? 1 : -1), 0);
-      o.scale.set(1 + h2 * 0.8, ht, 1 + h1 * 0.8);
+      o.rotation.set(0, h1 * 6.28 + T * 0.05 * (h2 > 0.5 ? 1 : -1), 0);
+      o.scale.set(1 + h2 * 0.3, ht, 1 + h1 * 0.3);
       o.updateMatrix();
       mesh.setMatrixAt(n, o.matrix);
-      const a = amt * (0.35 + 0.65 * k) * (0.7 + 0.3 * w);
+      /* faint: the columns stand many deep before the eye and add up; brighter ones burnt out to a hard pink glare */
+      const a = amt * (0.045 + 0.02 * k) * (0.94 + 0.06 * w);
       mesh.setColorAt(n, col.setRGB(a, a, a));
       n++;
     }

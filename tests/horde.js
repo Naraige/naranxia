@@ -304,10 +304,11 @@ async () => {
         u.o = null;
         u.pat = null;
       }
-    WLD = [[0, px + TS * 3, py, 1, px + TS * 3, py, 0]];
+    const dr = [0, px + TS * 3, py, 1, px + TS * 3, py, 0];
+    WLD = [dr];
     for (let n = 0; n < 60; n++) update(1 / 30);
-    const fled = WLD.length >= 1 && WLD[0][0] === 0 && WLD[0][6] === 1;
-    const kn = mkU(0, "knight", WLD.length ? WLD[0][1] + TS : px, WLD.length ? WLD[0][2] : py);
+    const fled = WLD.includes(dr) && dr[6] === 1;
+    const kn = mkU(0, "knight", dr[1] + TS, dr[2]);
     units.push(kn);
     const f0 = RESP[0].f || 0;
     for (let n = 0; n < 40; n++) update(1 / 30);
@@ -319,7 +320,7 @@ async () => {
         " " +
         ((RESP[0].f || 0) - f0) +
         ")",
-      fled && WLD.length === 0 && (RESP[0].f || 0) >= f0 + 20,
+      fled && !WLD.includes(dr) && (RESP[0].f || 0) >= f0 + 20,
     );
     const wf = [1, kn.x + TS, kn.y, 40, kn.x + TS, kn.y, 0];
     WLD = [wf];

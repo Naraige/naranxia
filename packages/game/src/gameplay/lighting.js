@@ -73,7 +73,11 @@ export function lightSources() {
        middle (a house is 12 tiles wide: 4 tiles from its middle lit nothing but its own floor), and half as far again as before */
     let r = s.type === "wall" ? (lampWall(s) ? 4 : 0) : LIGHTR[s.type] || 4;
     if (s.type === "castle" && s.tier) r = 18;
-    if (r) r = r * 1.5 + (s.type === "wall" ? 0 : (s.sz || 2) / 2);
+    /* the ordinary buildings reach 5 tiles further (the King, v104: the veil stood in the gaps between the buildings of the kingdom,
+       "il ne faut pas"): two of them up to 20 tiles apart now share their light */
+    if (r)
+      r =
+        r * 1.5 + (s.type === "wall" ? 0 : (s.sz || 2) / 2) + (s.type !== "wall" && (LIGHTR[s.type] || 4) <= 7 ? 5 : 0);
     if (r) L.push([s.x, s.y, r * TS * (shade && s.type !== "castle" && s.type !== "keep" ? shade(s.x, s.y) : 1)]);
   }
   for (const u of sessionState.units)

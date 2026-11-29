@@ -183,7 +183,12 @@ export function atDepot(u) {
     if (s.type === "castle") {
       const p = dpt(s);
       if (dist(u.x, u.y, p.x, p.y) < 46) return s;
-    } else if (dist(u.x, u.y, s.x, s.y) < 76) return s;
+    } else {
+      /* beside the building, whatever its size: the storage is 16 tiles wide since the block buildings, and nobody could come within
+         76 px of its middle any more (the King, v104: "il n'arrive pas a deposer les ressources a l'entrepot") */
+      const h = ((s.sz || 3) / 2 + 1.4) * TS;
+      if (Math.abs(u.x - s.x) < h && Math.abs(u.y - s.y) < h) return s;
+    }
   }
   return null;
 }

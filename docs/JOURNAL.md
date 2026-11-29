@@ -4,6 +4,13 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · après la v104: entrepôt et voile (non sorti)
+
+- Le Roi confirme: les « unités bloquées » de #225 étaient les villageois (corrigé ci-dessous).
+- #226 les paysans ne déposaient rien à l'entrepôt: `atDepot` demandait 76 px du milieu d'un bâtiment de 16 tiles (TS = 40). Le dépôt se fait maintenant à côté du bâtiment, quelle que soit sa taille. Nouveau test `storage` (3 vérifications). Probablement cassé depuis les bâtiments en blocs.
+- #227 voile: depuis la correction des couleurs d'instance (v104) les colonnes 3D du voile, jusque-là invisibles, brûlaient en rose vif. Colonnes larges, rondes, très pâles (elles s'additionnent en profondeur), aucune là où des lumières se trouvent de trois côtés ou de part et d'autre (entre les bâtiments). Le lavis du sol (fog.js) n'a plus de stries: violet doux presque immobile, liseré faible. Règle: les bâtiments ordinaires éclairent 5 tiles plus loin, deux bâtiments jusqu'à 20 tiles l'un de l'autre partagent leur lumière (le voile ne s'installe plus dans les trous du royaume). C'est un changement de simulation.
+- Vérifié: `quality`, captures de nuit avant/après, `storage horde runner det save ui mp8`.
+
 ## 2026-11-29 · après la v104: trois bugs vus par le Roi (non sorti)
 
 - #223 anneau noir épais autour de la découpe devant le Roi: le bord tramé de la découpe est une suite de sauts de profondeur, que la passe d'encre noircissait. La passe d'encre reçoit `uCut` et n'encre plus un pixel du bord ni ses voisins (`CB` dans post-processing.js). Vérifié sur une capture (découpe forcée dans le château: bord tramé, plus d'anneau).
