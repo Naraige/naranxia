@@ -13,7 +13,7 @@ export function wavePreview(n) {
   if (n >= 10) kinds.push("Acid spitters");
   if (n >= 15) kinds.push("Miners");
   const ev = [];
-  if (n % 5 === 3 && n >= 3) ev.push("Blood Moon");
+  if (n % 5 === 3 && n >= 8) ev.push("Blood Moon");
   if (n >= 10 && n % 10 === 0) ev.push("Boss");
   if (n >= 7 && n % 9 === 7) ev.push("Wolf pack");
   if (n >= 8 && n % 11 === 8) ev.push("Eclipse");

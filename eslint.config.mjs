@@ -66,7 +66,7 @@ export default [
     rules: { "no-undef": "off" },
   },
   {
-    files: ["tools/shots/**/*.js", "tools/preview/j_*.js"],
+    files: ["tools/shots/**/*.js", "tools/preview/j_*.js", "tools/play/*.js"],
     languageOptions: {
       ecmaVersion: "latest",
       sourceType: "script",

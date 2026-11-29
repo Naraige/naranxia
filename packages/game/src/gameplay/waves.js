@@ -42,7 +42,9 @@ export function wave() {
   const L0 = sessionState.nextL.slice();
   wave0();
   if (!MP.on && sessionState.waveN > 1) setTimeout(() => saveGame("Autosave", true), 400);
-  const bm = sessionState.waveN % 5 === 3 && sessionState.waveN >= 3,
+  /* the first blood moon comes at wave 8 (playtest #251: at wave 3 it more than doubled the horde, 1500 then 2900 then 6500 bodies,
+     and the King found wave 3 nearly impossible); then every five waves as before */
+  const bm = sessionState.waveN % 5 === 3 && sessionState.waveN >= 8,
     mc = sessionState.waveN % 4 === 2;
   if (bm) {
     for (const L of L0) {
@@ -388,7 +390,8 @@ function dayRaid() {
   snd("horn");
 }
 /* lighter since the King found wave 3 nearly impossible (v106, #247): were 1.8 1.7 1.55 1.4 1.2 */
-const EARLY = [1.25, 1.15, 1.05, 1, 1];
+/* playtest #251: a gold-starved kingdom with 12 soldiers fell at wave 3; the third wave is a touch lighter (was 1.25 1.15 1.05) */
+const EARLY = [1.15, 1.05, 0.95, 1, 1];
 /* proper names, the same in every language */
 const CHIEFS = ["Gorrak", "Mordrun", "Vashka", "Uldrek", "Skarn", "Brakka", "Ythar", "Drogmar", "Hesk", "Tolvar"];
 export const restT = () => 600 * D_().tm;

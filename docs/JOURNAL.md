@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-30 · après la v106: test du gameplay et rééquilibrage (#251, non sorti)
+
+- Le Roi: « teste le jeu / le gameplay et adapte le tout ». Bot de test `tools/play/bot.js` (via tools/run.py): récolte, construit (18 bâtiments dans l'ordre), forme paysans et soldats, appelle les vagues en option, mesure chaque vague.
+- Constats: le bois manquait dès la 7e minute (3 bûcherons = 48 bois/min, un arbre ne prend qu'un ouvrier, le bosquet de départ avait 3 arbres de 10 coupes; l'or et la pierre s'empilaient); la vague 3 était la première lune de sang: 1500, 2900 puis 6500 corps, le château tombait.
+- Changements: bosquet de départ 5 arbres de 24 coupes (`starterTiles`), `GET` bois 12 (8) pierre 9 (7), `WORK` 3,5 s (4,5), première lune de sang à la vague 8 (puis toutes les 5), `EARLY` 1,15 1,05 0,95 1 1.
+- Après: graines 7 et 33 tiennent la vague 3 à 100 % du château (23 à 31 soldats); graine 21 tombe encore à la vague 3, faute d'or (le bot ne commerce pas au marché).
+- Tests ajustés: market (lune de sang à la vague 8), waves (vague 3 ≈ 2500 corps), det re-épinglé.
+
 ## 2026-11-29 · après la v106: passe design 10/10 (#250, non sorti)
 
 - Le Roi: « atteins un 10/10 en design / modèle / menu / interface ». Galerie des 41 modèles passée en revue (`dist/qa/gal.py`, une page, une capture par modèle).

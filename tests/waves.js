@@ -7,7 +7,7 @@ async () => {
    Spawn far (v94 lot): the hordes appear at the far end of their route, never within 100 tiles of a castle of either player (widest zoom shows about 90),
    on 8 more worlds (solo, co-op near, picked lanes over 10 draws) and on the real queue of wave 1 in the three worlds above.
    Horde pile-up lot (v94): world 2 (lane 0 crosses a rock massif, one rock mountain between lane and castle) took 875 s in wave 3: the horde crossed the way points without field in single file and every dense tile slowed it to 30 %.
-   Flow check on all four worlds (world 2 plays its wave 3, 6225 zombies, must end under 700 s; v94 far spawn 875 s): no more than 60 zombies within 40 tiles of a castle that bite nothing and stayed within one tile for 60 s (stand), and the wave ends in time.
+   Flow check on all four worlds (world 2 plays its wave 3, about 2500 zombies since #251 (6225 with the old blood moon), must end under 800 s; v94 far spawn 875 s): no more than 60 zombies within 40 tiles of a castle that bite nothing and stayed within one tile for 60 s (stand), and the wave ends in time.
    Same worlds and seeds as tests/waves_probe.js (trial = world). */
   renderer.render = function () {};
   const KR = 16,
@@ -194,7 +194,8 @@ async () => {
     O["sp" + trial] = Math.round(spMin);
     spMin = 1e9;
     spTot = 0;
-    chk("ends" + trial, r.end < (trial === 2 ? 800 : 600) && r.z > (trial === 2 ? 5000 : 500));
+    /* wave 3 is no longer a blood moon (#251): about 2500 bodies instead of 6000 */
+    chk("ends" + trial, r.end < (trial === 2 ? 800 : 600) && r.z > (trial === 2 ? 1500 : 500));
     chk("reachesDefence" + trial, r.arrivals > 0);
     chk("noneStuck" + trial, r.stk2 === 0);
     chk("flows" + trial, r.stand <= 60);

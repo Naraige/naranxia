@@ -165,9 +165,11 @@ export const CWOOD = { wall: { w: 12 }, gate: { w: 25 }, tower: { w: 50 }, barra
     guild: { s: 60 },
   },
   SH = { wall: 400, tower: 520, gate: 360, barracks: 700, castle: 3000, ballista: 260, trebuchet: 420 },
-  GET = { g: 10, w: 8, s: 7 },
+  /* playtest #251: three woodcutters brought 48 wood a minute while a house costs 50 and a barracks 100; wood and stone per load
+     raised (were 8 and 7) and a cut shortened (was 4.5 s) */
+  GET = { g: 10, w: 12, s: 9 },
   CODE = { g: 4, w: 2, s: 3 },
-  WORK = 4.5;
+  WORK = 3.5;
 
 export const RS2 = {
     on: null,

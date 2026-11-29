@@ -73,7 +73,8 @@ async () => {
     d = wavePreview(15);
   chk("previewRead", JSON.stringify([waveN, nextL, R.g, R.w, units.length]) === p0);
   chk("w1", a.n === 1 && a.kinds.join() === "Husks,Zombies" && a.ev.length === 0);
-  chk("w3", b.ev.includes("Blood Moon") && b.kinds.includes("Runners"));
+  /* the first blood moon is at wave 8 now (#251) */
+  chk("w3", !b.ev.includes("Blood Moon") && b.kinds.includes("Runners") && wavePreview(8).ev.includes("Blood Moon"));
   chk(
     "w10",
     c.boss === "The Knight of Darkness" &&

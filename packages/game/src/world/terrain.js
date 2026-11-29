@@ -812,10 +812,12 @@ export function starterTiles() {
       return !(RAWF[r] & 19);
     };
     /* the heart of the island is open meadow (#68): the first trees and rocks hold more, so the first minutes do not wait on a far grove */
+    /* the starter grove is bigger (playtest #251: the bot ran out of wood by minute 7 with gold and stone piling up): five trees of
+       24 cuts instead of three of 10 */
     [
       [4, 40],
       [3, 16],
-      [2, 10],
+      [2, 24],
     ].forEach(([code, am], k) => {
       for (let s = 0; s < 44; s++) {
         const a = ga + k * 2.094 + (s % 2 ? 1 : -1) * Math.ceil(s / 2) * 0.11,
@@ -841,7 +843,7 @@ export function starterTiles() {
               [1, 1],
               [-1, -1],
             ]) {
-          if (grp.length >= 3) break;
+          if (grp.length >= (code === 2 ? 5 : 3)) break;
           if (okT(ax + dx, ay + dy)) grp.push([ax + dx, ay + dy]);
         }
         if (grp.length < 3) continue;
