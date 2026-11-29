@@ -866,7 +866,13 @@ export function magetower(t) {
   const P = palette(t, "blue"),
     vb = model(8, 20, 8);
   for (let y = 0; y <= 11; y++) vb.disc(4, 4, y > 8 ? 2.7 : 2, y, y % 3 === 2 ? "mossy_cobblestone" : "cobblestone");
-  vb.set(3, 6, 6, "iron_bars[east=true,west=true]").set(4, 6, 6, "iron_bars[east=true,west=true]");
+  /* barred windows in the round wall itself (the wall spans the cells 2 to 5): the grate of z = 6 hung in the air beside it (#234) */
+  vb.set(3, 6, 5, "iron_bars[east=true,west=true]").set(4, 6, 5, "iron_bars[east=true,west=true]");
+  /* a door at its foot, on the front, under an arch of stone, and narrow windows on the other sides (the King, v105: the mage tower
+     had no door, its stepped round wall looked like stairs to nowhere) */
+  doorway(vb, P, "south", 6, 3, 0, { wide: true, arch: true, step: false, frame: "stone_bricks", lantern: true });
+  vb.set(2, 6, 3, "iron_bars[north=true,south=true]").set(5, 6, 4, "iron_bars[north=true,south=true]");
+  vb.set(4, 6, 2, "iron_bars[east=true,west=true]");
   vb.cone(4, 4, 2.8, 12, P.roof, [2, 3, 3], 1, false, P.trim, [P.fin]);
   for (const [x, z] of [
     [1, 1],

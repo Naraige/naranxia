@@ -4,6 +4,10 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · après la v106: la tour de mage (non sorti)
+
+- Le Roi précise que les captures sans texte (grille en biais, tour aux escaliers) sont la tour de mage (#234). La grille de façade était posée en z = 6, hors du mur rond (cellules 2 à 5): elle pendait dans le vide. Fenêtres grillagées replacées dans le mur, une de plus sur trois côtés. La tour n'avait pas de porte: porte double en arc de pierre avec lanterne sur la façade. Deux captures.
+
 ## 2026-11-29 · v106
 
 - Feu vert du Roi (« fait tout et push la nouvelle maj »). En plus des entrées ci-dessous:
