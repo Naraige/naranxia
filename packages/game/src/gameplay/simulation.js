@@ -97,7 +97,8 @@ export function update0(dt) {
     calcFD();
     sessionState.fdT = 0.4;
   }
-  if (hudDisplayState.msgT > 0) hudDisplayState.msgT -= dt;
+  /* the message line lasts longer or shorter with the option (#248) */
+  if (hudDisplayState.msgT > 0) hudDisplayState.msgT -= dt / (hudDisplayState.msgK || 1);
   if (sessionState.bannerT > 0) sessionState.bannerT -= dt;
   if (sessionState.queue.length) {
     const seen = new Set();

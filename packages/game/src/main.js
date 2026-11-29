@@ -1,4 +1,6 @@
 import { initializeAutosave } from "./gameplay/autosave.js";
+import { initializeQolKeys, qolHud } from "./ui/notices.js";
+import { HUDX } from "./ui/hud-state.js";
 import { initializeWorkplaces } from "./ai/workplaces.js";
 import { initializeZombieLanes } from "./ai/zombie-lanes.js";
 import { initializeSound } from "./audio/sound.js";
@@ -152,6 +154,8 @@ runBoot(
     initializeChat,
     initializePings,
     initializeAutosave,
+    () => HUDX.push(qolHud),
+    initializeQolKeys,
     initializeChatMessages,
     initializeSitePreview,
     initializeBuildingIcons,

@@ -3,6 +3,7 @@ import { HOMEC, LPL } from "../gameplay/players.js";
 import { TH, TS, TW } from "../gameplay/rules.js";
 import { sessionState } from "../gameplay/session.js";
 import { inputState } from "../input/state.js";
+import { camMark, zoomStop } from "../input/qol.js";
 import { effectsState } from "./effects.js";
 import { CAM, camera, scene, SHADOWS, sun } from "./scene.js";
 import { gh } from "../world/terrain-queries.js";
@@ -133,6 +134,8 @@ export function scr(x, y, z) {
 }
 
 export function home() {
+  camMark();
+  zoomStop();
   const hc = LPL() === 1 && sessionState.CS2 ? sessionState.CS2 : HOMEC();
   CAM.x = hc.x / TS;
   CAM.z = hc.y / TS;

@@ -18,6 +18,7 @@ import { sel, selectionState, TRB } from "../gameplay/selection.js";
 import { sessionState } from "../gameplay/session.js";
 import { callWave } from "../gameplay/waves.js";
 import { inputState, keys } from "./state.js";
+import { camBack, camFwd, camMark, centreOf, qpref, selSummary, zoomGoal, zoomStop, zoomTo } from "./qol.js";
 import { lobbyShow } from "../multiplayer/lobby.js";
 import { setPause } from "../multiplayer/lockstep.js";
 import { MP } from "../multiplayer/session.js";
@@ -48,14 +49,34 @@ const pos = (e) => {
 /* a point of the minimap (canvas pixels) to the world tile it shows: the minimap is framed on the explored land (ui/minimap.js) */
 export function mmGo(p) {
   const w = mmToWorld((p.x - mmRect.x) / mmRect.w, (p.y - mmRect.y) / mmRect.h);
+  if (!hudState.mmDrag) camMark();
   CAM.x = Math.max(2, Math.min(TW - 2, w.x));
   CAM.z = Math.max(2, Math.min(TH - 2, w.y));
 }
 
 let hovHit = "";
-export function camZoom(d) {
+/* zoom (#248): eased over a few frames; from the wheel it closes in on the point under the cursor, and the option can turn the wheel round */
+export function camZoom(d, cur) {
+  if (cur && qpref("iz", false)) d = -d;
   if (roleHooks.zoom(d)) return;
-  CAM.dist = Math.max(7, Math.min(160, CAM.dist * (d > 0 ? 1.18 : 1 / 1.18)));
+  const d0 = zoomGoal(),
+    d1 = Math.max(7, Math.min(160, d0 * (d > 0 ? 1.18 : 1 / 1.18)));
+  let px = 0,
+    pz = 0;
+  if (cur && d1 !== d0) {
+    const w = wpos();
+    if (w && isFinite(w.x)) {
+      const f = 1 - d1 / d0;
+      px = (w.x / TS - CAM.x) * f;
+      pz = (w.y / TS - CAM.z) * f;
+    }
+  }
+  if (cur) zoomTo(d1, px, pz);
+  else {
+    /* the keys step at once */
+    zoomStop();
+    CAM.dist = d1;
+  }
 }
 
 export function panCam(dx, dy) {
@@ -148,6 +169,29 @@ export function initializeDesktopInput() {
   });
 
   cv.onpointerdown = (e) => {
+    /* the mouse Back button: the camera returns to where it was before the last jump (#248) */
+    if (e.button === 4 && sessionState.started) {
+      e.preventDefault();
+      camFwd();
+      return;
+    }
+    if (e.button === 3 && sessionState.started) {
+      e.preventDefault();
+      if (!camBack()) {
+        hudDisplayState.msgS = "No earlier view";
+        hudDisplayState.msgT = 1.5;
+      }
+      return;
+    }
+    /* a double click of the wheel button sets the camera back north, at its usual tilt (#248) */
+    if (e.button === 1 && sessionState.started) {
+      const n = performance.now();
+      if (n - (inputState.mdc || 0) < 400) {
+        CAM.yaw = 0;
+        CAM.pitch = 0.92;
+        inputState.mdc = 0;
+      } else inputState.mdc = n;
+    }
     cv.setPointerCapture(e.pointerId);
     const p = pos(e);
     inputState.mouse = p;
@@ -192,8 +236,16 @@ export function initializeDesktopInput() {
     }
     if (!sessionState.started || sessionState.over || sessionState.showMap) return;
     if (inR(p, mmRect)) {
-      hudState.mmDrag = true;
+      /* right-click on the minimap sends the selected units there (#248) */
+      if (e.button === 2 && sel().length && !sessionState.mode) {
+        const w = mmToWorld((p.x - mmRect.x) / mmRect.w, (p.y - mmRect.y) / mmRect.h),
+          w2 = { x: w.x * TS, y: w.y * TS };
+        order(w2);
+        snd("order");
+        return;
+      }
       mmGo(p);
+      hudState.mmDrag = true;
       return;
     }
     if (hudState.uiRects.some((r) => inR(p, r))) return;
@@ -204,8 +256,11 @@ export function initializeDesktopInput() {
       y: e.clientY,
       m: 0,
       alt: e.altKey,
-      pan: e.button === 0 && inputState.panMode,
-      rot: e.button !== 0 && !fo,
+      /* the wheel button drags the view along (#248); the right button still turns it */
+      pan: (e.button === 0 && inputState.panMode) || e.button === 1,
+      rot: e.button === 2 && !fo,
+      shift: e.shiftKey,
+      ctrl: e.ctrlKey || e.metaKey,
       fo: fo ? { w0: wpos(), w1: null } : null,
       sx: p.x,
       sy: p.y,
@@ -301,7 +356,9 @@ export function initializeDesktopInput() {
       if (inputState.ptr.m > 8) panCam(dx * k, dy * k);
     } else if (inputState.ptr.m > 8) {
       if (
+        /* walls are laid along the drag too, cell after cell (#248) */
         (sessionState.mode === "path" ||
+          sessionState.mode === "wall" ||
           sessionState.mode === "raise" ||
           sessionState.mode === "dig" ||
           sessionState.mode === "upgrade" ||
@@ -381,6 +438,16 @@ export function initializeDesktopInput() {
       if (inputState.ptr.btn === 2) {
         if (sessionState.mode) {
           sessionState.mode = null;
+        } else if (
+          !sel().length &&
+          selectionState.selB &&
+          selectionState.selB.type === "barracks" &&
+          selectionState.selB.t === 0
+        ) {
+          /* right-click with a barracks chosen sets its rally point, with the castle chosen the castle's (#248) */
+          build("rally", Math.floor(w.x / TS), Math.floor(w.y / TS));
+        } else if (!sel().length && selectionState.castleSel) {
+          build("rallyc", Math.floor(w.x / TS), Math.floor(w.y / TS));
         } else if (sel().length) {
           const ps = pickStruct(p),
             w2 = ps && ps.t === 0 ? { x: ps.x, y: ps.y } : w;
@@ -397,7 +464,30 @@ export function initializeDesktopInput() {
         build(sessionState.mode, Math.floor(w.x / TS), Math.floor(w.y / TS));
       else {
         const b = pickUnit(p);
-        if (b) {
+        if (b && inputState.ptr.shift) {
+          /* Shift + click adds the unit to the selection or takes it out (#248) */
+          snd("select");
+          sessionState.mode = null;
+          b.sel = !b.sel;
+          selectionState.selB = null;
+          selectionState.castleSel = false;
+          const L = sel();
+          hudDisplayState.msgS = L.length ? selSummary(L) : "";
+          hudDisplayState.msgT = 2;
+        } else if (b && inputState.ptr.ctrl) {
+          /* Ctrl + click: every unit of that kind in the kingdom (#248) */
+          snd("select");
+          sessionState.mode = null;
+          let n = 0;
+          sessionState.units.forEach((u) => {
+            u.sel = mine(u) && u.type === b.type && !u.gar && u.hp > 0;
+            if (u.sel) n++;
+          });
+          selectionState.selB = null;
+          selectionState.castleSel = false;
+          hudDisplayState.msgS = n + " x " + (NAMES[b.type] || b.type);
+          hudDisplayState.msgT = 2;
+        } else if (b) {
           snd("select");
           sessionState.mode = null;
           const dbl = Date.now() - lastClk < (inputState.touch ? 520 : 380) && lastTy === b.type && !b.gar;
@@ -406,7 +496,7 @@ export function initializeDesktopInput() {
           sessionState.units.forEach((u) => (u.sel = false));
           if (dbl) {
             sessionState.units.forEach((u) => {
-              if (u.t === 0 && u.type === b.type && !u.gar) {
+              if (mine(u) && u.type === b.type && !u.gar) {
                 const q = scr(u.x / TS, (u.dy || 0) + 0.32, u.y / TS);
                 if (q.ok && q.x >= 0 && q.x <= cv.width && q.y >= 0 && q.y <= cv.height) u.sel = true;
               }
@@ -441,8 +531,11 @@ export function initializeDesktopInput() {
               (NAMES[o.type] || o.type) + " - under construction - " + Math.floor(o.prog * 100) + " %";
             hudDisplayState.msgT = 4;
           } else if (o && o.t === 0 && (!MP.on || (o.pl | 0) === playersState.CURPL) && o.prog >= 1 && !sel().length) {
+            /* a double click, or Ctrl + click (#248), takes every building of that kind */
             const dblB =
-              Date.now() - selectionState.lastClkB < 380 && selectionState.lastTyB === o.type && o.type !== "castle";
+              ((Date.now() - selectionState.lastClkB < 380 && selectionState.lastTyB === o.type) ||
+                inputState.ptr.ctrl) &&
+              o.type !== "castle";
             selectionState.lastClkB = Date.now();
             selectionState.lastTyB = o.type;
             selectionState.SELBS = dblB
@@ -524,14 +617,27 @@ export function initializeDesktopInput() {
         y1 = Math.max(inputState.box.y1, inputState.box.y2);
       sessionState.mode = null;
       selectionState.castleSel = false;
+      /* Shift + box adds to the selection; a box of soldiers and peasants keeps the soldiers (a box of peasants only still takes them) (#248) */
+      const add = inputState.ptr.shift,
+        inB = [];
       sessionState.units.forEach((u) => {
-        if (u.t !== 0 || u.shel || (MP.on && (u.pl | 0) !== playersState.CURPL)) {
+        if (!mine(u) || u.shel) {
           u.sel = false;
           return;
         }
         const q = scr(u.x / TS, (u.dy || 0) + 0.32, u.y / TS);
-        u.sel = q.ok && q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1;
+        if (q.ok && q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1) inB.push(u);
+        else if (!add) u.sel = false;
       });
+      const sol = inB.some((u) => u.type !== "peasant");
+      for (const u of inB) if (!sol || u.type !== "peasant" || add) u.sel = true;
+      if (!add) for (const u of inB) if (sol && u.type === "peasant") u.sel = false;
+      if (inB.length) {
+        selectionState.selB = null;
+        selectionState.SELBS = [];
+        hudDisplayState.msgS = selSummary(sel());
+        hudDisplayState.msgT = 2;
+      }
       sessionState.units.forEach((u) => {
         if (u.sel && u.rg && u.cap) u.cap.sel = true;
       });
@@ -547,7 +653,17 @@ export function initializeDesktopInput() {
     e.preventDefault();
     inputState.mouse = pos(e);
     if (!sessionState.started && kitWheel(e.deltaY, inputState.mouse)) return;
-    if (sessionState.started && !sessionState.showMap) camZoom(e.deltaY > 0 ? 1 : -1);
+    /* Ctrl + wheel turns the camera, Alt + wheel tilts it (#248) */
+    /* Shift + wheel turns the building being placed (#248) */
+    if (sessionState.started && sessionState.mode && e.shiftKey && ROTT.has(sessionState.mode)) {
+      /* with Shift held the browser may report the wheel sideways */
+      constructionState.buildRot = (constructionState.buildRot + ((e.deltaY || e.deltaX) > 0 ? 1 : 3)) & 3;
+      hudDisplayState.msgS = "Rotated " + constructionState.buildRot * 90 + " deg";
+      hudDisplayState.msgT = 1.5;
+    } else if (sessionState.started && !sessionState.showMap && e.ctrlKey) CAM.yaw += e.deltaY > 0 ? 0.12 : -0.12;
+    else if (sessionState.started && !sessionState.showMap && e.altKey)
+      CAM.pitch = Math.max(CAM.pmin || 0.35, Math.min(1.38, CAM.pitch + (e.deltaY > 0 ? 0.06 : -0.06)));
+    else if (sessionState.started && !sessionState.showMap) camZoom(e.deltaY > 0 ? 1 : -1, true);
     else if (sitePickerState.picking && PKL.on) camZoom(e.deltaY > 0 ? 1 : -1);
     else if (sitePickerState.picking && PK)
       PK.dist = Math.max(50, Math.min(900, PK.dist * (e.deltaY > 0 ? 1.15 : 1 / 1.15)));
@@ -624,6 +740,12 @@ export function initializeDesktopInput() {
     }
     if (k === "escape") {
       if (roleHooks.key(k)) return;
+      /* a box being drawn is dropped first (#248) */
+      if (inputState.box) {
+        inputState.box = null;
+        inputState.ptr = null;
+        return;
+      }
       if (questPanelState.log) questPanelState.log = false;
       else if (sessionState.showMap) sessionState.showMap = false;
       else if (sessionState.mode || sel().length) {
@@ -658,6 +780,8 @@ export function initializeDesktopInput() {
       } else if (k === "+" || k === "=") camZoom(-1);
       else if (k === "-") camZoom(1);
       else if (k === ",") selIdle();
+      else if (k === "home") home();
+      else if (k === "end") centreSel();
       return;
     }
     if ((k.length === 1 && !/[a-z0-9]/.test(k)) || /^f\d+$/.test(k)) e.preventDefault();
@@ -732,7 +856,11 @@ export function initializeDesktopInput() {
       setPause(!sessionState.paused);
       e.preventDefault();
     } else if (a === "speed") {
-      if (!MP.on) sessionState.spd = (sessionState.spd % 3) + 1;
+      if (!MP.on) {
+        sessionState.spd = (sessionState.spd % 3) + 1;
+        hudDisplayState.msgS = "Game speed x" + sessionState.spd;
+        hudDisplayState.msgT = 1.5;
+      }
     }
   });
 
@@ -746,4 +874,29 @@ export function initializeDesktopInput() {
   });
 
   addEventListener("resize", rs);
+  /* the mouse left the window: no edge scrolling until it comes back (#248) */
+  document.addEventListener("mouseleave", () => (inputState.out = true));
+  document.addEventListener("mouseenter", () => (inputState.out = false));
+  addEventListener("blur", () => (inputState.out = true));
+  addEventListener("focus", () => (inputState.out = false));
+}
+
+/* a unit this machine may command */
+const mine = (u) => u.t === 0 && (!MP.on || (u.pl | 0) === playersState.CURPL);
+
+/* End: the camera goes to the selection, or to the selected building (#248) */
+export function centreSel() {
+  const L = sel();
+  if (L.length || selectionState.selB) camMark();
+  if (L.length) {
+    const c = centreOf(L);
+    CAM.x = c.x;
+    CAM.z = c.y;
+  } else if (selectionState.selB) {
+    CAM.x = selectionState.selB.x / TS;
+    CAM.z = selectionState.selB.y / TS;
+  } else {
+    hudDisplayState.msgS = "Nothing selected";
+    hudDisplayState.msgT = 1.5;
+  }
 }

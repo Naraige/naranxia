@@ -2,6 +2,8 @@ import { snd } from "../audio/sound.js";
 import { LPL } from "../gameplay/players.js";
 import { selectionState } from "../gameplay/selection.js";
 import { sessionState } from "../gameplay/session.js";
+import { TS } from "../gameplay/rules.js";
+import { CAM } from "../rendering/scene.js";
 import { canvasesState } from "./canvases.js";
 import { L, T_, tw } from "../i18n/language.js";
 import { MP } from "../multiplayer/session.js";
@@ -80,7 +82,23 @@ const TROOPO = [
   ],
   TRIC2 = { king: "crown", guard: "sword" };
 
+/* a second click on the same row within half a second takes the camera there (#248) */
+const TRC = { k: "", t: 0 };
 function selectUnits(L) {
+  const key = L.map((u) => u.uid).join(","),
+    n = performance.now();
+  if (key === TRC.k && n - TRC.t < 500 && L.length) {
+    let x = 0,
+      y = 0;
+    for (const u of L) {
+      x += u.x;
+      y += u.y;
+    }
+    CAM.x = x / L.length / TS;
+    CAM.z = y / L.length / TS;
+  }
+  TRC.k = key;
+  TRC.t = n;
   sessionState.units.forEach((u) => (u.sel = false));
   for (const u of L) if (u.hp > 0) u.sel = true;
   selectionState.selB = null;

@@ -6,6 +6,7 @@ import { mpChatI } from "../multiplayer/chat.js";
 import { CAM } from "../rendering/scene.js";
 import { hudDisplayState } from "../ui/hud-state.js";
 import { nameTyping } from "../ui/settings.js";
+import { camMark, selSummary } from "./qol.js";
 
 /* ---- control groups: Shift+1..9 recall, Ctrl+1..9 (or Shift+Alt+1..9) save ---- */
 const CG = {};
@@ -20,7 +21,20 @@ export function initializeControlGroups() {
       const d = m[1];
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (e.ctrlKey || e.metaKey || (e.shiftKey && e.altKey)) {
+      /* the groups belong to one game: a new game (another castle) starts with none (#248) */
+      if (CG.cs !== sessionState.CS) {
+        for (const k in CG) delete CG[k];
+        CG.cs = sessionState.CS;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey) {
+        /* Ctrl + Shift + digit adds the selection to the group (#248) */
+        const S = new Set(CG[d] || []);
+        for (const u of sel()) S.add(u.uid);
+        CG[d] = [...S];
+        hudDisplayState.msgS = "Group " + d + " saved (" + S.size + ")";
+        hudDisplayState.msgT = 2;
+        snd("click");
+      } else if (e.ctrlKey || e.metaKey || (e.shiftKey && e.altKey)) {
         const S = sel().map((u) => u.uid);
         CG[d] = S;
         hudDisplayState.msgS = "Group " + d + " saved (" + S.length + ")";
@@ -41,10 +55,11 @@ export function initializeControlGroups() {
         CG.last = d;
         CG.lt = Date.now();
         if (again) {
+          camMark();
           CAM.x = L[0].x / TS;
           CAM.z = L[0].y / TS;
         }
-        hudDisplayState.msgS = "Group " + d + " (" + L.length + ")";
+        hudDisplayState.msgS = "Group " + d + " - " + selSummary(L);
         hudDisplayState.msgT = 2;
         snd("select");
       }

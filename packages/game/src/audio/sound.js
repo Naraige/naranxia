@@ -889,8 +889,24 @@ function duck(d) {
 }
 
 /* returns the gain node of the voice it started (nothing when the sound was dropped): the video guide fades its own voices on pause */
+/* "Hover sounds: Off" (#248), read twice a second at most */
+let hvOff = false,
+  hvT = -1e9;
+const hoverOff = () => {
+  const n = performance.now();
+  if (n - hvT > 500) {
+    hvT = n;
+    try {
+      hvOff = localStorage.getItem("dk_hvs") === "0";
+    } catch {
+      hvOff = false;
+    }
+  }
+  return hvOff;
+};
 export let snd = function snd(n, x, y) {
   if (!AC || !sndOn || !SFX[n]) return;
+  if (n === "hover" && hoverOff()) return;
   if (!BENCH) {
     if (AC.state !== "running") return;
     audioWake();
@@ -1132,6 +1148,20 @@ export async function audioBench(sc, sec) {
 
 export function initializeSound() {
   setMusicAudioState(musicAudioState);
+  /* "Sound when away: Off" (#248): the game goes quiet while its tab or window is hidden, and comes back as it was */
+  document.addEventListener("visibilitychange", () => {
+    if (!MG || !AC) return;
+    let away;
+    try {
+      away = localStorage.getItem("dk_mbg") === "1";
+    } catch {
+      return;
+    }
+    if (!away) return;
+    const t = AC.currentTime;
+    MG.gain.cancelScheduledValues(t);
+    MG.gain.setTargetAtTime(document.hidden ? 0 : sndOn ? 1 : 0, t, 0.1);
+  });
   /* the levels and the slider curve changed: old saved volumes and an old mute are dropped once */
   try {
     if (localStorage.getItem("dk_aud") !== "2") {

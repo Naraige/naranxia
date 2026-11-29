@@ -1,0 +1,298 @@
+/* Quality-of-life notices and HUD readouts (#248), visual only: they read the state of this machine and write the message line,
+   never the simulation. Checked once a second; a notice never covers a message that is still showing. */
+import { snd } from "../audio/sound.js";
+import { lack, ok, popCap, popUsed } from "../gameplay/economy.js";
+import { C, GCAP, T, TH, TS, TW } from "../gameplay/rules.js";
+import { wpos } from "../rendering/camera.js";
+import { amt, ter } from "../world/terrain-state.js";
+import { visibleAt } from "./minimap.js";
+
+const RESK = { 2: "Tree", 3: "Boulder", 4: "Gold vein" },
+  RESN = { w: "Wood", s: "Stone", g: "Gold", f: "Food" };
+import { pickStruct } from "../rendering/structures.js";
+import { rangeOf } from "../ai/kingdoms.js";
+import { inputState } from "../input/state.js";
+import { LPL, playersState } from "../gameplay/players.js";
+import { sessionState } from "../gameplay/session.js";
+import { wavesState } from "../gameplay/waves.js";
+import { L, T_, tw } from "../i18n/language.js";
+import { frame, TIPP, UIT } from "./drawing.js";
+import { hudState, inR } from "./hud.js";
+import { NAMES } from "./build-catalog.js";
+import { wkOf, WKT } from "../ai/workplaces.js";
+import { qpref } from "../input/qol.js";
+import { MP } from "../multiplayer/session.js";
+import { hudDisplayState } from "./hud-state.js";
+import { settingsState } from "./panel-state.js";
+import { KB, kdisp, nameTyping } from "./settings.js";
+import { QUICK, quickLoad, saveGame } from "./save-menu.js";
+import { build } from "../gameplay/construction.js";
+import { selectionState } from "../gameplay/selection.js";
+
+const N = { built: new Map(), hn: 0, t: 0, popF: false, idleT: 0, w10: -1, fps: 0, fn: 0, ft: 0, res: null, resT: 0 };
+
+const say = (s, t) => {
+  if (hudDisplayState.msgT > 0.3) return false;
+  hudDisplayState.msgS = s;
+  hudDisplayState.msgT = t || 3;
+  return true;
+};
+
+const idleN = () => {
+  let n = 0;
+  for (const u of sessionState.units)
+    if (
+      u.t === 0 &&
+      u.type === "peasant" &&
+      (!MP.on || (u.pl | 0) === playersState.CURPL) &&
+      !u.job &&
+      !u.o &&
+      !u.carry &&
+      u.hp > 0 &&
+      !u.shel &&
+      !u.role
+    )
+      n++;
+  return n;
+};
+
+/* the tab of the browser says where the game stands (#248): "Wave 3 - Naranxia", paused or not */
+let title0 = "";
+function titleTick() {
+  if (!title0) title0 = document.title || "Naranxia";
+  const t =
+    sessionState.started && sessionState.inGame && !sessionState.over
+      ? (sessionState.paused ? L("Paused") + " - " : "") + L("Wave") + " " + (sessionState.waveN | 0) + " - " + title0
+      : title0;
+  if (document.title !== t) document.title = t;
+}
+
+function watch() {
+  titleTick();
+  if (!sessionState.started || sessionState.over || !sessionState.inGame || sessionState.paused) return;
+  const on = qpref("rmd", true);
+  /* the population is full: said once each time it fills */
+  const p = LPL(),
+    full = popUsed(p) >= popCap(p);
+  if (full && !N.popF && on && say("Population limit reached: build houses for more", 4)) snd("err");
+  N.popF = full;
+  /* idle peasants: a reminder every minute while some stand idle */
+  N.idleT += 1;
+  if (on && N.idleT >= 60) {
+    const n = idleN();
+    if (n && say("Idle peasants - " + n + " - Press " + kdisp(KB.idle) + " to find them", 4)) N.idleT = 0;
+    else if (!n) N.idleT = 0;
+  }
+  /* ten seconds before the wave */
+  if (!wavesState.waveOn && !sessionState.peace && sessionState.waveT <= 10 && sessionState.waveT > 8) {
+    if (N.w10 !== sessionState.waveN && on && say("The wave comes in 10 seconds", 3)) {
+      N.w10 = sessionState.waveN;
+      snd("horn");
+    }
+  }
+  /* the King below a third of his life, the castle below half of its walls: told once each time they fall under it */
+  const K = sessionState.units.find((u) => u.t === 0 && u.type === "king" && (!MP.on || (u.pl | 0) === p));
+  const kl = K && K.hp > 0 && K.hp < T.king.hp * 0.33;
+  if (kl && !N.kl && on && say("King Naraige is badly hurt - pull him back", 4)) snd("alarm");
+  N.kl = kl;
+  const cs = p === 1 && sessionState.CS2 ? sessionState.CS2 : sessionState.CS,
+    cl = cs && cs.hp > 0 && cs.hp < cs.max * 0.5;
+  if (cl && !N.cl && on && say("The castle is below half its strength", 4)) snd("alarm");
+  N.cl = cl;
+  /* a building of yours finished, or lost (walls, paths and torches are too many to tell) */
+  const now = new Set();
+  for (const s of sessionState.structs)
+    if (s.t === 0 && (!MP.on || (s.pl | 0) === p) && !QUIET.has(s.type) && s.hp > 0) {
+      now.add(s);
+      if (s.prog >= 1 && N.built.has(s) && N.built.get(s)[0] < 1 && on)
+        say((NAMES[s.type] || s.type) + " finished", 2.5);
+    }
+  if (N.built.size && on)
+    for (const [s, v] of N.built)
+      /* gone after being beaten down (a building pulled down by its owner was whole) */
+      if (!now.has(s) && v[0] >= 1 && v[1] < 0.6 && s.type !== "castle") {
+        if (say("Your " + (NAMES[s.type] || s.type).toLowerCase() + " was destroyed", 4)) snd("alarm");
+        break;
+      }
+  N.built = new Map([...now].map((s) => [s, [s.prog, s.hp / (s.max || 1)]]));
+}
+const QUIET = new Set(["wall", "path", "torch", "gate", "spike"]);
+
+/* top left, under the bar: frames per second and the clock of the computer, when the options are on */
+export function qolHud(UW, dt) {
+  N.fn++;
+  N.ft += dt;
+  if (N.ft >= 0.5) {
+    N.fps = Math.round(N.fn / N.ft);
+    N.fn = 0;
+    N.ft = 0;
+  }
+  /* the building under the pointer, four times a second, for its reach (rendering/frame.js draws it when nothing is selected) */
+  if (++N.hn >= 15) {
+    N.hn = 0;
+    let h = null,
+      hb = null;
+    if (sessionState.started && !inputState.ptr && !inputState.touch && inputState.mouse.x >= 0 && qpref("utp", true)) {
+      const s = pickStruct(inputState.mouse);
+      if (s && s.t === 0 && (!MP.on || (s.pl | 0) === LPL())) hb = s;
+      if (hb && s.prog >= 1 && rangeOf(s)) h = s;
+    }
+    inputState.hov = qpref("hrg", true) ? h : null;
+    /* a tree, a boulder or a gold vein under the pointer: what is left of it */
+    N.rs = null;
+    if (
+      !hb &&
+      sessionState.started &&
+      !inputState.ptr &&
+      !inputState.touch &&
+      inputState.mouse.x >= 0 &&
+      qpref("utp", true)
+    ) {
+      const w = wpos();
+      if (w && isFinite(w.x) && visibleAt(w.x, w.y)) {
+        const tx = Math.floor(w.x / TS),
+          ty = Math.floor(w.y / TS),
+          i = ty * TW + tx;
+        if (tx >= 0 && ty >= 0 && tx < TW && ty < TH && RESK[ter[i]] && amt[i] > 0) N.rs = [ter[i], amt[i]];
+      }
+    }
+    N.hb = hb;
+  }
+  N.t += dt;
+  if (N.t >= 1) {
+    N.t = 0;
+    watch();
+  }
+  const P = [];
+  if (qpref("fps", false)) P.push(N.fps + " FPS");
+  if (qpref("clk", false)) {
+    const d = new Date();
+    P.push(String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"));
+  }
+  if (P.length) T_(P.join("   "), 4, (settingsState.TOPH || 24) + 3, "#d9c9a0", 0.75);
+  /* what a building of yours is, under the pointer (#248): its name, its life, who works it and its reach */
+  const B = N.hb;
+  if (
+    B &&
+    !hudDisplayState.utip &&
+    !sessionState.mode &&
+    sessionState.structs.includes(B) &&
+    !hudState.uiHits.some((h) => inR(inputState.mouse, h))
+  ) {
+    const ln = [L(NAMES[B.type] || B.type)];
+    if (B.prog < 1) ln.push(L("Under construction") + " " + Math.floor(B.prog * 100) + " %");
+    else ln.push(L("Health") + ": " + Math.ceil(B.hp) + " / " + Math.ceil(B.max));
+    if (B.prog >= 1 && WKT.has(B.type)) ln.push(L(wkOf(B) ? "Worked by a peasant" : "Nobody works it"));
+    /* who stands on a wall or a tower, and what a barracks is training */
+    if (B.prog >= 1 && GCAP[B.type])
+      ln.push(L("Garrison") + ": " + (B.garr ? B.garr.length : 0) + " / " + GCAP[B.type]);
+    const q = sessionState.queue.find((x) => x.b === B);
+    if (q)
+      ln.push(L("Training") + ": " + L(NAMES[q.type] || q.type) + " " + Math.floor((1 - q.left / q.tot) * 100) + " %");
+    const rg = B.prog >= 1 && rangeOf(B);
+    if (rg) ln.push(L("Range") + ": " + Math.round(rg.r) + " " + L("tiles"));
+    const w = Math.max(...ln.map((s) => tw(s, 0.9))) + 14,
+      h = ln.length * 11 + 8,
+      tx = Math.min(UW - w - 2, Math.max(2, Math.round(inputState.mouse.x / hudDisplayState.UIS) + 12)),
+      ty = Math.max(26, Math.round(inputState.mouse.y / hudDisplayState.UIS) - h - 6);
+    frame(tx, ty, w, h, TIPP, UIT.rad.small);
+    ln.forEach((s, i) => T_(s, tx + 7, ty + 5 + i * 11, i ? "#aaaaaa" : "#ffe9b0", 0.9));
+  }
+  if (
+    N.rs &&
+    !N.hb &&
+    !hudDisplayState.utip &&
+    !sessionState.mode &&
+    !hudState.uiHits.some((h) => inR(inputState.mouse, h))
+  ) {
+    const ln = [L(RESK[N.rs[0]]), L("Loads left") + ": " + N.rs[1]],
+      w = Math.max(...ln.map((s) => tw(s, 0.9))) + 14,
+      h = ln.length * 11 + 8,
+      tx = Math.min(UW - w - 2, Math.max(2, Math.round(inputState.mouse.x / hudDisplayState.UIS) + 12)),
+      ty = Math.max(26, Math.round(inputState.mouse.y / hudDisplayState.UIS) - h - 6);
+    frame(tx, ty, w, h, TIPP, UIT.rad.small);
+    ln.forEach((s, i) => T_(s, tx + 7, ty + 5 + i * 11, i ? "#aaaaaa" : "#cfe8a0", 0.9));
+  }
+  /* placing something the kingdom cannot pay: what is missing, beside the pointer (#248) */
+  /* and what it costs when it can be paid */
+  const md = sessionState.mode;
+  if (md && C[md] && Object.keys(C[md]).length && inputState.mouse.x >= 0 && !inputState.touch) {
+    const can = ok(C[md]),
+      s = can
+        ? Object.entries(C[md])
+            .filter(([, v]) => v > 0)
+            .map(([k, v]) => v + " " + L(RESN[k] || k))
+            .join("   ")
+        : lack(C[md]).replace("Not enough resources - ", ""),
+      x = Math.round(inputState.mouse.x / hudDisplayState.UIS) + 14,
+      y = Math.round(inputState.mouse.y / hudDisplayState.UIS) + 14;
+    if (s) T_(s, Math.min(x, UW - tw(s, 0.8) - 4), y, can ? "#bfe8a0" : "#ff8a7a", 0.8);
+  }
+  return UW;
+}
+
+/* keys added by #248, kept out of the input modules: quicksave and quickload, undo the last building, a guard before leaving the page */
+export function initializeQolKeys() {
+  hudDisplayState.msgK = qpref("msgk", 1);
+  addEventListener("keydown", (e) => {
+    if (nameTyping() || (document.activeElement && document.activeElement.tagName === "INPUT")) return;
+    const k = e.key;
+    /* Ctrl + S saves to the quicksave slot (never the browser's "save page"), Ctrl + Shift + S loads it; F5 stays the browser's reload */
+    if ((e.ctrlKey || e.metaKey) && (k === "s" || k === "S")) {
+      e.preventDefault();
+      if (!sessionState.inGame || sessionState.over) return;
+      if (e.shiftKey) quickLoad();
+      else
+        saveGame(QUICK, true).then(() => {
+          hudDisplayState.msgS = "Quicksaved - Ctrl+Shift+S loads it";
+          hudDisplayState.msgT = 2.5;
+        });
+      return;
+    }
+    /* Ctrl + A: the whole army (never the browser's "select all") */
+    if ((e.ctrlKey || e.metaKey) && (k === "a" || k === "A") && sessionState.started && !sessionState.over) {
+      e.preventDefault();
+      let n = 0;
+      for (const u of sessionState.units) {
+        u.sel = u.t === 0 && u.type !== "peasant" && u.hp > 0 && !u.shel && !u.gar && (!MP.on || (u.pl | 0) === LPL());
+        if (u.sel) n++;
+      }
+      selectionState.selB = null;
+      sessionState.mode = null;
+      hudDisplayState.msgS = n ? n + " x " + L("Soldiers") : "No soldiers";
+      hudDisplayState.msgT = 2;
+      return;
+    }
+    /* Ctrl + Z: the last building laid, still on its scaffold, is taken back and paid back */
+    if ((e.ctrlKey || e.metaKey) && (k === "z" || k === "Z") && sessionState.started && !sessionState.over) {
+      e.preventDefault();
+      let b = null;
+      for (const s of sessionState.structs)
+        if (
+          s.t === 0 &&
+          s.prog < 1 &&
+          s.hp > 0 &&
+          s.type !== "castle" &&
+          (!MP.on || (s.pl | 0) === LPL()) &&
+          (!b || s.sid > b.sid)
+        )
+          b = s;
+      if (!b) {
+        hudDisplayState.msgS = "Nothing to take back";
+        hudDisplayState.msgT = 2;
+        return;
+      }
+      selectionState.selB = b;
+      build("demolish", b.tx, b.ty);
+      selectionState.selB = null;
+      hudDisplayState.msgS = "Building taken back (refunded)";
+      hudDisplayState.msgT = 2;
+    }
+  });
+  /* the browser asks before the page is left during a game (the desktop launcher has its own close) */
+  addEventListener("beforeunload", (e) => {
+    if (window.NARX || !sessionState.inGame || sessionState.over || (sessionState.waveN | 0) < 1) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+}

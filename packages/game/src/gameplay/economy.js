@@ -258,13 +258,21 @@ export let train = function train(type) {
     snd("err");
     return;
   }
-  if (sessionState.over || sessionState.queue.filter((q) => q.b === b).length >= 6) return;
+  if (sessionState.over) return;
+  if (sessionState.queue.filter((q) => q.b === b).length >= 6) {
+    if (playersState.CURPL === LPL()) {
+      hudDisplayState.msgS = "The queue of this building is full (6)";
+      hudDisplayState.msgT = 2.5;
+      snd("err");
+    }
+    return;
+  }
   if (!ok(C[type])) {
     if ((C[type].f || 0) > (sessionState.res.f || 0) && playersState.CURPL === LPL()) {
       hudDisplayState.msgS = "Not enough food: build farms and put a peasant on each";
       hudDisplayState.msgT = 3;
       snd("err");
-    }
+    } else lackSay(C[type]);
     return;
   }
   pay(C[type]);
@@ -304,6 +312,21 @@ export function cancelTrain0(sid, i) {
   const q = sessionState.queue[qi];
   for (const [k, v] of Object.entries(C[q.type])) sessionState.res[k] += v;
   sessionState.queue.splice(qi, 1);
+}
+/* what is missing to pay c, for the message line (#248): "Not enough resources - 30 Wood missing - 10 Stone missing" */
+const RESN = { w: "Wood", s: "Stone", g: "Gold", f: "Food" };
+export function lack(c) {
+  const P = Object.entries(c || {})
+    .filter(([k, v]) => (sessionState.res[k] || 0) < v)
+    .map(([k, v]) => Math.ceil(v - (sessionState.res[k] || 0)) + " " + (RESN[k] || k) + " missing");
+  return "Not enough resources" + (P.length ? " - " + P.join(" - ") : "");
+}
+/* the same, said to this machine's player only (the command of the other one runs here too in co-op) */
+export function lackSay(c) {
+  if (playersState.CURPL !== LPL()) return;
+  hudDisplayState.msgS = lack(c);
+  hudDisplayState.msgT = 3;
+  snd("err");
 }
 export const ok = (c) => Object.entries(c).every(([k, v]) => sessionState.res[k] >= v),
   pay = (c) => Object.entries(c).forEach(([k, v]) => (sessionState.res[k] -= v));
@@ -473,7 +496,7 @@ export function doUpgrade(tx, ty) {
   const c = UPC[o.type];
   if (!c) return;
   if (!ok(c)) {
-    hudDisplayState.msgS = "Not enough resources to upgrade";
+    hudDisplayState.msgS = lack(c).replace("Not enough resources", "Not enough resources to upgrade");
     hudDisplayState.msgT = 2;
     snd("err");
     return;

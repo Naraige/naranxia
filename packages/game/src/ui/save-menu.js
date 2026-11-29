@@ -89,6 +89,22 @@ export async function saveGame(name, quiet) {
   }
 }
 
+/* Ctrl + S saves to the slot "Quicksave", Ctrl + Shift + S loads it (#248) */
+export const QUICK = "Quicksave";
+export async function quickLoad() {
+  if (svBusy) return;
+  try {
+    if (!(await SVST.get(QUICK))) {
+      hudDisplayState.msgS = "No quicksave yet: press Ctrl+S in a game";
+      hudDisplayState.msgT = 3;
+      return;
+    }
+  } catch {
+    return;
+  }
+  await loadGame(QUICK);
+}
+
 async function loadGame(name) {
   const co = String(name).startsWith(COOP);
   if (co !== !!MP.on || (MP.on && !MP.host)) {

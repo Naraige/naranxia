@@ -1,4 +1,5 @@
-import { cbOn, cbSet, pref, setPref } from "../core/prefs.js";
+import { cbOn, cbSet, pref, setPref, ASI, asMin } from "../core/prefs.js";
+import { CAMSP, MSGK, qpref, qset } from "../input/qol.js";
 import { applyVol, saveVol, snd, soundState } from "../audio/sound.js";
 import { startGame } from "../gameplay/lifecycle.js";
 import { sessionState } from "../gameplay/session.js";
@@ -398,6 +399,31 @@ function setGfx(v) {
   }
 }
 
+const QOLKEYS = [
+  ["Add to or take from the selection", "Shift + click"],
+  ["Every unit or building of that kind", "Ctrl + click"],
+  ["Add the box to the selection", "Shift + drag"],
+  ["Add the selection to a group", "Ctrl + Shift + 1-9"],
+  ["Back to the castle", "Home"],
+  ["Camera to the selection", "End"],
+  ["The attacks one after another", "Tab"],
+  ["Back to the previous view", "Mouse Back"],
+  ["Forward again", "Mouse Forward"],
+  ["Camera north again", "Double wheel click"],
+  ["Every soldier", "Ctrl + A"],
+  ["Every health bar", "Hold Alt"],
+  ["Turn the building being placed", "Shift + wheel"],
+  ["Rally point of the chosen barracks or castle", "Right-click"],
+  ["Move the view", "Wheel button drag"],
+  ["Turn the camera", "Ctrl + wheel"],
+  ["Tilt the camera", "Alt + wheel"],
+  ["Camera twice as fast", "Shift"],
+  ["Send the selection on the minimap", "Right-click"],
+  ["Train five", "Shift + click"],
+  ["Quicksave", "Ctrl + S"],
+  ["Load the quicksave", "Ctrl + Shift + S"],
+  ["Take back the last building", "Ctrl + Z"],
+];
 let setTab = 0;
 
 export const settingsDebug = {
@@ -494,6 +520,9 @@ export function drawSettings(UW, UH, fh, back) {
       }
       l.gap(21);
     }
+    /* the fixed keys and mouse moves, so they can be found (#248) */
+    l.section("Mouse and fixed keys");
+    for (const [a, k] of QOLKEYS) l.row({ label: a, value: k, raw: false });
     listEnd();
     return;
   }
@@ -568,6 +597,8 @@ export function drawSettings(UW, UH, fh, back) {
         /* Fullscreen is not available in this window. */
       }
     });
+    tog(l, "Mute when the game is hidden", pref("mbg", false), (v) => setPref("mbg", v));
+    tog(l, "Sounds when the pointer passes over buttons", pref("hvs", true), (v) => setPref("hvs", v));
     tog(l, "Colour-blind mode", cbOn(), (v) => {
       cbSet(v);
       applyCB();
@@ -597,6 +628,72 @@ export function drawSettings(UW, UH, fh, back) {
     prow(l, "Pause when away", "ap", true);
     prow(l, "Autosave", "as", true);
     {
+      const m = asMin(),
+        i = ASI.indexOf(m),
+        set = (v) => {
+          try {
+            localStorage.setItem("dk_asi", String(v));
+          } catch {
+            /* kept for this session */
+          }
+        };
+      l.row({
+        label: "Autosave every",
+        opts: ASI.map((v) => [v + " min", v === m, () => set(v)]),
+        fn: () => set(ASI[(i + 1) % ASI.length]),
+      });
+    }
+    /* camera and interface options (#248) */
+    l.section("Camera");
+    {
+      const v = qpref("csp", 1),
+        i = Math.max(
+          0,
+          CAMSP.findIndex((c) => Math.abs(c[1] - v) < 0.01),
+        );
+      l.row({
+        label: "Camera speed",
+        opts: CAMSP.map(([n, s], k) => [n, k === i, () => qset("csp", s)]),
+        fn: () => qset("csp", CAMSP[(i + 1) % CAMSP.length][1]),
+      });
+    }
+    tog(l, "Edge scrolling", qpref("es", false), (v) => qset("es", v));
+    tog(l, "Invert wheel zoom", qpref("iz", false), (v) => qset("iz", v));
+    l.section("Interface");
+    {
+      const on = qpref("hba", false);
+      l.row({
+        label: "Health bars",
+        opts: [
+          ["When hurt", !on, () => qset("hba", false)],
+          ["Always", on, () => qset("hba", true)],
+        ],
+        fn: () => qset("hba", !on),
+      });
+    }
+    tog(l, "Reminders (idle peasants, population, wave)", qpref("rmd", true), (v) => qset("rmd", v));
+    tog(l, "Tooltips over units, buildings and resources", qpref("utp", true), (v) => qset("utp", v));
+    tog(l, "Show where selected units go", qpref("dst", true), (v) => qset("dst", v));
+    tog(l, "Show a tower's reach under the pointer", qpref("hrg", true), (v) => qset("hrg", v));
+    {
+      const v = qpref("msgk", 1),
+        i = Math.max(
+          0,
+          MSGK.findIndex((c) => Math.abs(c[1] - v) < 0.01),
+        ),
+        set = (s) => {
+          qset("msgk", s);
+          hudDisplayState.msgK = s;
+        };
+      l.row({
+        label: "Messages stay",
+        opts: MSGK.map(([n, s], k) => [n, k === i, () => set(s)]),
+        fn: () => set(MSGK[(i + 1) % MSGK.length][1]),
+      });
+    }
+    tog(l, "Show FPS", qpref("fps", false), (v) => qset("fps", v));
+    tog(l, "Show the clock", qpref("clk", false), (v) => qset("clk", v));
+    {
       const on = pref("qi", false);
       l.row({
         label: "Studio intro",
@@ -624,7 +721,7 @@ export function drawSettings(UW, UH, fh, back) {
 export function settingsBack() {
   settingsState.settingsOpen = false;
   settingsState.rebind = null;
-  setTab = 0;
+  /* the tab stays where it was for the next time (#248) */
   if (settingsState.fromGame) {
     settingsState.fromGame = false;
     startGame();

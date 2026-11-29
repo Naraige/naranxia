@@ -1,3 +1,6 @@
+/* drawers added to the in-game HUD by main.js (ui/notices.js, #248): kept here so the HUD does not import them back */
+export const HUDX = [];
+
 export const hudDisplayState = {
   UIS: 2,
   msgT: 0,

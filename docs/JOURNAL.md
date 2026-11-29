@@ -4,6 +4,16 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · après la v106: cent QoL (#248, non sorti)
+
+- Le Roi: « fais-moi une centaine de QoL ». La liste des 100 est dans #248 (caméra, sélection, construction, infobulles, avis, sauvegarde, options, HUD).
+- Tout est affichage ou commande: rien ne lit l'horloge dans la simulation, les ordres passent par les commandes existantes (build, train, order). Seul changement de simulation: `msgT` décroît avec `hudDisplayState.msgK` (option « Messages »), état d'affichage non haché.
+- Nouveaux modules: `input/qol.js` (options en cache `qpref`/`qset`, zoom adouci et vers le curseur, défilement aux bords, historique de caméra Précédent/Suivant, résumé de sélection), `ui/notices.js` (avis une fois par seconde, FPS, heure, infobulles bâtiment/ressource, coût sous le pointeur, Ctrl+S / Ctrl+Maj+S / Ctrl+Z / Ctrl+A, garde avant de quitter la page). `notices.js` n'est importé que par `main.js` (tableau `HUDX` dans hud-state.js) pour ne créer aucun cycle.
+- `lack(c)` / `lackSay(c)` (economy.js): « Not enough resources - 30 Wood missing », dit seulement au joueur de cette machine.
+- F5 reste le rechargement du navigateur (le test ui l'exige): la sauvegarde rapide est sur Ctrl+S.
+- Test ui: 4 contrôles de plus (ressources manquantes, Fin, bouton Précédent, ajout à un groupe). Traductions: 122 clés (FR ES DE IT PT) + NL PL TR.
+- Vérifié: quality, ui smoke det save quests features storage tools mp8 mp_build; captures 1280x720 (HUD avec FPS/heure, réglages EN et DE).
+
 ## 2026-11-29 · après la v106: unités coincées, guilde, portée (non sorti)
 
 - #245 unités coincées dans un bâtiment: `eject()` (movement.js) pose l'unité au centre de la tuile libre la plus proche (anneaux jusqu'à 30); appelé par `pushOut0` quand l'ancienne et la nouvelle position sont pleines, et une fois par seconde pour toute unité du joueur debout sur une tuile pleine (simulation.js). Test `storage`: un homme posé au milieu d'un bâtiment en ressort. `horde`: le paysan du test des cerfs est posé sur un emplacement libre (`freeSite`).

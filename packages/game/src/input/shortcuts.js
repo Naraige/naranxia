@@ -6,12 +6,25 @@ import { selectionState } from "../gameplay/selection.js";
 import { sessionState } from "../gameplay/session.js";
 import { mpChatI } from "../multiplayer/chat.js";
 import { CAM } from "../rendering/scene.js";
+import { QCYC } from "./state.js";
+import { camMark } from "./qol.js";
 import { hudDisplayState } from "../ui/hud-state.js";
 import { openMenu } from "../gameplay/lifecycle.js";
 import { nameTyping, settingsDebug, settingsState } from "../ui/settings.js";
 import { troopPanelState } from "../ui/troop-panel.js";
 
 export function initializeShortcuts() {
+  /* Esc closes the troop panel first (#248) */
+  addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape" && sessionState.started && troopPanelState.troopsOpen && !nameTyping()) {
+        troopPanelState.troopsOpen = false;
+        e.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
   /* ---- Tab: jump to the last attack ---- */
   addEventListener("keydown", (e) => {
     if (e.key === "F8" && document.activeElement !== mpChatI && !nameTyping()) {
@@ -48,8 +61,15 @@ export function initializeShortcuts() {
   addEventListener("keydown", (e) => {
     if (e.key === "Tab" && sessionState.started) {
       e.preventDefault();
-      const a = ALERTS[ALERTS.length - 1] || (LASTALERT.t > 0 ? LASTALERT : null);
+      /* each press within 4 s goes one attack further back (#248) */
+      const now = performance.now();
+      QCYC.alert = now - QCYC.alertT < 4000 ? QCYC.alert + 1 : 0;
+      QCYC.alertT = now;
+      const a =
+        ALERTS[ALERTS.length - 1 - (ALERTS.length ? QCYC.alert % ALERTS.length : 0)] ||
+        (LASTALERT.t > 0 ? LASTALERT : null);
       if (a) {
+        camMark();
         CAM.x = a.x / TS;
         CAM.z = a.y / TS;
       } else {

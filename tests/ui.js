@@ -652,6 +652,40 @@ async () => {
   key("Escape", "Escape");
   chk("escThenMenu", started === false);
   startGame();
+  /* quality of life (#248) */
+  {
+    none();
+    const R = RESP[0],
+      w0 = R.w;
+    R.w = 0;
+    msgS = "";
+    msgT = 0;
+    build("house", CS.tx + 40, CS.ty + 40);
+    chk("qolMissingWood", /Wood missing/.test(msgS) && /^Not enough resources - /.test(msgS));
+    R.w = w0;
+    /* End goes to the selection, the mouse Back button comes home again */
+    const k = units.find((u) => u.t === 0 && u.type !== "peasant") || units.find((u) => u.t === 0);
+    home();
+    const hx = CAM.x;
+    k.x = (CAM.x + 30) * TS;
+    k.sel = true;
+    key("End", "End");
+    chk("qolEndCentres", Math.abs(CAM.x - k.x / TS) < 0.5);
+    cv.onpointerdown({ button: 3, preventDefault() {}, pointerId: 1, clientX: 0, clientY: 0 });
+    chk("qolBackReturns", Math.abs(CAM.x - hx) < 0.5);
+    /* Ctrl + Shift + digit adds to a group, the recall says what it holds */
+    none();
+    const P = units.filter((u) => u.t === 0 && u.hp > 0).slice(0, 2);
+    P[0].sel = true;
+    key("4", "Digit4", { ctrlKey: true });
+    none();
+    P[1].sel = true;
+    key("4", "Digit4", { ctrlKey: true, shiftKey: true });
+    none();
+    key("4", "Digit4", { shiftKey: true });
+    chk("qolGroupAdd", units.filter((u) => u.sel).length === 2 && / x /.test(msgS));
+    none();
+  }
   O.ok = C.every(Boolean);
   return JSON.stringify(O);
 };

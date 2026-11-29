@@ -18,3 +18,6 @@ export const inputState = {
 };
 
 export const keys = {};
+
+/* Tab and the idle key step through a list on each press (#248) */
+export const QCYC = { alert: 0, alertT: 0, idle: 0, idleT: 0 };

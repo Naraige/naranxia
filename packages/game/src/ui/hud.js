@@ -23,7 +23,8 @@ import { SW, swPending } from "../gameplay/swarm.js";
 import { callWave, wavesState } from "../gameplay/waves.js";
 import { L, T_, TC, TTL, TTS, tw, twH } from "../i18n/language.js";
 import { camZoom } from "../input/desktop.js";
-import { inputState } from "../input/state.js";
+import { inputState, keys, QCYC } from "../input/state.js";
+import { camMark, qpref } from "../input/qol.js";
 import { cb } from "../core/prefs.js";
 import { setPause } from "../multiplayer/lockstep.js";
 import { objBar } from "../multiplayer/objectives.js";
@@ -66,12 +67,12 @@ import {
   TIPP,
   UIT,
 } from "./drawing.js";
-import { hudDisplayState, topBox } from "./hud-state.js";
+import { HUDX, hudDisplayState, topBox } from "./hud-state.js";
 import { dIc, IC } from "./icons.js";
 import { PAL, THEME } from "./kingdom-theme.js";
 import { ownerName, ownerTheme } from "../rendering/owner-theme.js";
 import { bar, drawMapModal, drawWorld, mmss, pill } from "./minimap.js";
-import { KB, kdisp } from "./settings.js";
+import { KB, kdisp, settingsDebug } from "./settings.js";
 import { settingsState } from "./panel-state.js";
 import { drawPicker, sitePickerState } from "./site-picker.js";
 import { drawTitle } from "./title-menu.js";
@@ -167,6 +168,41 @@ export function selPeas() {
   hudDisplayState.msgT = 2;
 }
 
+/* the peasants on one kind of work (w wood, s stone, g gold, f food), from a click on its stock (#248) */
+const JOBN = {
+    w: "Woodcutter",
+    s: "Stone miner",
+    g: "Gold miner",
+    f: "Farmer",
+    p: "Farmer",
+    r: "Repairer",
+    b: "Builder",
+    t: "Terraformer",
+  },
+  JOBR = { w: "Wood", s: "Stone", g: "Gold", f: "Food", p: "Food" };
+export function selJob(j) {
+  const P = sessionState.units.filter(
+    (u) =>
+      u.t === 0 &&
+      u.type === "peasant" &&
+      u.hp > 0 &&
+      !u.shel &&
+      (!MP.on || (u.pl | 0) === playersState.CURPL) &&
+      (j === "f" ? u.job === "f" || u.job === "p" : u.job === j),
+  );
+  if (!P.length) {
+    hudDisplayState.msgS = "Nobody works on it";
+    hudDisplayState.msgT = 2;
+    return;
+  }
+  sessionState.units.forEach((u) => (u.sel = false));
+  P.forEach((u) => (u.sel = true));
+  sessionState.mode = null;
+  selectionState.selB = null;
+  hudDisplayState.msgS = P.length + " x " + NAMES.peasant;
+  hudDisplayState.msgT = 2;
+}
+
 export function selIdle() {
   const I = idleP();
   if (!I.length) {
@@ -177,8 +213,14 @@ export function selIdle() {
   sessionState.units.forEach((u) => (u.sel = false));
   sessionState.mode = null;
   I.forEach((u) => (u.sel = true));
-  CAM.x = I[0].x / TS;
-  CAM.z = I[0].y / TS;
+  /* pressed again within 4 s: the camera goes on to the next idle peasant (#248) */
+  const now = performance.now();
+  QCYC.idle = now - QCYC.idleT < 4000 ? QCYC.idle + 1 : 0;
+  QCYC.idleT = now;
+  const f = I[QCYC.idle % I.length];
+  camMark();
+  CAM.x = f.x / TS;
+  CAM.z = f.y / TS;
   hudDisplayState.msgS = I.length + " idle peasant" + (I.length > 1 ? "s" : "") + " selected";
   hudDisplayState.msgT = 3;
 }
@@ -442,6 +484,7 @@ function drawUIBody() {
   canvasesState.ctx.imageSmoothingEnabled = true;
   hudState.uiHits = [];
   hudState.uiRects = [];
+  hudDisplayState.utip = false;
   const UW = Math.floor(cv.width / hudDisplayState.UIS),
     UH = Math.floor(cv.height / hudDisplayState.UIS);
   guideWatch();
@@ -499,7 +542,14 @@ function drawUIBody() {
     ["Pause [Space]"],
     sessionState.paused,
   );
-  tb(18, sndOn ? IC.sound : IC.mute, toggleSound, ["Sound on/off [O]"]);
+  tb(18, sndOn ? IC.sound : IC.mute, toggleSound, ["Sound on/off [O]", "Right-click: the sound settings"]);
+  /* right-click on the sound button opens the sound settings (#248) */
+  hudState.uiHits[hudState.uiHits.length - 1].rfn = () => {
+    openMenu();
+    settingsState.settingsOpen = true;
+    settingsState.fromGame = true;
+    settingsDebug.tab(1);
+  };
   rx -= 21;
   uiBtn(
     rx,
@@ -511,10 +561,14 @@ function drawUIBody() {
     () => {
       if (!MP.on) sessionState.spd = (sessionState.spd % 3) + 1;
     },
-    ["Game speed [F]"],
+    ["Game speed [F]", "Right-click: slower"],
     (x, y, W2) => TC("x" + sessionState.spd, x + W2 / 2, y + 4, sessionState.spd > 1 ? "#ffd23c" : "#fff", 0.95),
     sessionState.spd > 1,
   );
+  /* right-click on the speed button goes the other way (#248) */
+  hudState.uiHits[hudState.uiHits.length - 1].rfn = () => {
+    if (!MP.on) sessionState.spd = ((sessionState.spd + 1) % 3) + 1;
+  };
   rx -= 6;
   const wp = [
     ["Wave " + sessionState.waveN, "#d9b8ff"],
@@ -576,7 +630,21 @@ function drawUIBody() {
       tip: ["Next wave", "Zombies come along the red lines", "Wave " + WPV.n + " brings:"].concat(
         WPV.kinds,
         WPV.ev.length ? ["Event:"].concat(WPV.ev, WPV.boss ? [WPV.boss] : []) : [],
+        ["Click: to the portals one after another"],
       ),
+      /* a click goes to the portals of the hordes, one after another (#248) */
+      fn: () => {
+        const P = sessionState.portals || [];
+        if (!P.length) {
+          hudDisplayState.msgS = "No portal yet";
+          hudDisplayState.msgT = 2;
+          return;
+        }
+        QCYC.portal = ((QCYC.portal | 0) + 1) % P.length;
+        camMark();
+        CAM.x = P[QCYC.portal].x;
+        CAM.z = P[QCYC.portal].y;
+      },
     });
   }
   let x = 6;
@@ -620,7 +688,7 @@ function drawUIBody() {
     compact = x + need > rx - 4;
   /* a short row (the King's bar takes the middle of the top): the items stand closer */
   const gap = compact ? 6 : 10;
-  const item = (ic, s, col, tip) => {
+  const item = (ic, s, col, tip, fn) => {
     let n = 16 + tw(s) + gap;
     if (typeof s === "number" && compact && Math.abs(s) >= 1e4) {
       tip = tip.concat([String(s)]);
@@ -630,17 +698,20 @@ function drawUIBody() {
     if (x + n > rx - 4) return;
     dIc(ic, x, ry + 2, 13);
     T_(s, x + 16, ry + 3.5, col);
-    hudState.uiHits.push({ ...U(x, ry, n - 4, 17), tip });
+    hudState.uiHits.push(fn ? { ...U(x, ry, n - 4, 17), tip, fn } : { ...U(x, ry, n - 4, 17), tip });
     x += n;
   };
-  item(IC.coin, sessionState.res.g, "#ffd23c", ["Gold"]);
-  item(IC.wood, sessionState.res.w, "#e8b27a", ["Wood"]);
-  item(IC.stone, sessionState.res.s, "#d4dae6", ["Stone"]);
-  item(IC.food, Math.floor(sessionState.res.f || 0), "#f2c14e", [
-    "Food",
-    "Farms make it while a peasant works them",
-    "Every unit costs food to train",
-  ]);
+  /* a click on a stock selects the peasants who bring it in (#248) */
+  item(IC.coin, sessionState.res.g, "#ffd23c", ["Gold", "Click: select the gold miners"], () => selJob("g"));
+  item(IC.wood, sessionState.res.w, "#e8b27a", ["Wood", "Click: select the woodcutters"], () => selJob("w"));
+  item(IC.stone, sessionState.res.s, "#d4dae6", ["Stone", "Click: select the stone miners"], () => selJob("s"));
+  item(
+    IC.food,
+    Math.floor(sessionState.res.f || 0),
+    "#f2c14e",
+    ["Food", "Farms make it while a peasant works them", "Every unit costs food to train", "Click: select the farmers"],
+    () => selJob("f"),
+  );
   {
     const hf =
       Math.max(0, sessionState.CS.hp + (sessionState.CS2 ? sessionState.CS2.hp : 0)) /
@@ -650,30 +721,55 @@ function drawUIBody() {
     const popW = 16 + tw(pop0) + gap;
     if (x + 86 + popW < rx - 4) {
       hearts(x, ry + 4.5, hf, 10);
-      hudState.uiHits.push({ ...U(x, ry, 80, 17), tip: ["Castle health", "Do not let it fall"] });
+      hudState.uiHits.push({
+        ...U(x, ry, 80, 17),
+        tip: ["Castle health", "Do not let it fall", "Click: back to the castle"],
+        fn: home,
+      });
       x += 86;
     } else if (x + 62 + popW < rx - 4) {
       dIc(IC.heart, x, ry + 2, 13);
       bar(x + 16, ry + 4.5, 38, hf, "#ff6a6a", "#c01f2f");
-      hudState.uiHits.push({ ...U(x, ry, 56, 17), tip: ["Castle health", "Do not let it fall"] });
+      hudState.uiHits.push({
+        ...U(x, ry, 56, 17),
+        tip: ["Castle health", "Do not let it fall", "Click: back to the castle"],
+        fn: home,
+      });
       x += 62;
     } else if (x + 38 + popW < rx - 4) {
       dIc(IC.heart, x, ry + 2, 13);
       bar(x + 16, ry + 4.5, 18, hf, "#ff6a6a", "#c01f2f");
-      hudState.uiHits.push({ ...U(x, ry, 36, 17), tip: ["Castle health", "Do not let it fall"] });
+      hudState.uiHits.push({
+        ...U(x, ry, 36, 17),
+        tip: ["Castle health", "Do not let it fall", "Click: back to the castle"],
+        fn: home,
+      });
       x += 38;
     }
   }
   {
     const pu = popUsed(LPL()),
       pc = popCap(LPL());
-    item(IC.bed, pu + "/" + pc, pu >= pc ? "#ff8a7a" : "#f2e2c0", [
-      "Population",
-      "Houses raise the limit (+6 each)",
-      "and every new unit costs food",
-    ]);
+    item(
+      IC.bed,
+      pu + "/" + pc,
+      pu >= pc ? "#ff8a7a" : "#f2e2c0",
+      [
+        "Population",
+        "Houses raise the limit (+6 each)",
+        "and every new unit costs food",
+        "Click: select every peasant",
+      ],
+      selPeas,
+    );
   }
-  item(IC.skull, sessionState.units.filter((u) => u.t === 1).length + SW.n, "#c4ee98", ["Zombies alive"]);
+  item(
+    IC.skull,
+    sessionState.units.filter((u) => u.t === 1).length + SW.n,
+    "#c4ee98",
+    ["Zombies alive", "Click: to the last attack"],
+    () => dispatchEvent(new KeyboardEvent("keydown", { key: "Tab" })),
+  );
   item(IC.sword, sessionState.kills, "#fbf0dc", ["Zombies slain"]);
   /* build menu */
   /* the dragon rider builds nothing: no menu */
@@ -740,7 +836,13 @@ function drawUIBody() {
         ...U(bx, by, 18, 18),
         fn: () => {},
         rfn: () => cancelTrain(q.b.sid, i),
-        tip: ["Right-click to cancel", "Refunds the full cost"],
+        /* the name and the time left in the tip (#248) */
+        tip: [
+          NAMES[q.type] || q.type,
+          i === 0 ? "Ready in " + Math.ceil(q.left) + " s" : "Takes " + Math.ceil(q.tot) + " s",
+          "Right-click to cancel",
+          "Refunds the full cost",
+        ],
       });
     });
   /* minimap = world map */
@@ -1006,12 +1108,14 @@ function drawUIBody() {
     !inputState.touch &&
     !sessionState.over &&
     !sessionState.showMap &&
+    qpref("utp", true) &&
     !hudState.uiHits.some((h) => inR(inputState.mouse, h))
   ) {
     let b = null,
       bd = 22 * inputState.DPR;
+    /* and one of yours (#248): its name, its life, its blow and its reach */
     for (const u of sessionState.units)
-      if (u.t === 1 && u.hp > 0 && visibleAt(u.x, u.y)) {
+      if (((u.t === 1 && visibleAt(u.x, u.y)) || (u.t === 0 && !u.shel && !u.gar)) && u.hp > 0) {
         const q = scr(u.x / TS, (u.dy || 0) + 0.4, u.y / TS);
         if (!q.ok) continue;
         const dd = Math.hypot(q.x - inputState.mouse.x, q.y - inputState.mouse.y);
@@ -1022,20 +1126,33 @@ function drawUIBody() {
       }
     if (b) {
       const d = T[b.type],
+        own = b.t === 0,
         ln = [
-          L(b.boss ? "Boss" : b.chief ? "Chieftain" : b.ram ? "Ram bearer" : ENAME[b.type] || "Zombie"),
+          own
+            ? L(NAMES[b.type] || b.type)
+            : L(b.boss ? "Boss" : b.chief ? "Chieftain" : b.ram ? "Ram bearer" : ENAME[b.type] || "Zombie"),
           L("Health") + ": " + Math.ceil(b.hp) + " / " + Math.max(Math.ceil(b.hp), b.max || d.hp),
           L("Damage") + ": " + Math.round(b.dmg || d.dmg || 0),
-        ],
-        w = Math.max(...ln.map((s) => tw(s, 0.9))) + 14,
+        ];
+      if (d.rng >= 40) ln.push(L("Range") + ": " + Math.round(d.rng / TS) + " " + L("tiles"));
+      /* the stance of a soldier of yours */
+      if (own && b.type !== "peasant" && b.stn) ln.push(L(NAMES[b.stn] || b.stn));
+      /* what a peasant of yours is doing, and what he carries */
+      if (own && b.type === "peasant") {
+        ln.push(L(b.role ? JOBN[b.role] || "Builder" : JOBN[b.job] || (b.o ? "Walking" : "Idle")));
+        if (b.carry && JOBR[b.cj]) ln.push(L("Carrying " + JOBR[b.cj]));
+      }
+      hudDisplayState.utip = true;
+      const w = Math.max(...ln.map((s) => tw(s, 0.9))) + 14,
         h = ln.length * 11 + 8,
         tx = Math.min(UW - w - 2, Math.max(2, Math.round(inputState.mouse.x / hudDisplayState.UIS) + 12)),
         ty = Math.max(26, Math.round(inputState.mouse.y / hudDisplayState.UIS) - h - 6);
       frame(tx, ty, w, h, TIPP, UIT.rad.small);
-      ln.forEach((s, i) => T_(s, tx + 7, ty + 5 + i * 11, i ? "#aaaaaa" : "#e0a0ff", 0.9));
+      ln.forEach((s, i) => T_(s, tx + 7, ty + 5 + i * 11, i ? "#aaaaaa" : own ? "#9fe39f" : "#e0a0ff", 0.9));
     }
   }
   drawToasts(UW);
+  for (const f of HUDX) f(UW, UIDT);
   fxGameIn(UW, UH);
   if (sessionState.showMap) drawMapModal(UW, UH);
   else {
@@ -1078,9 +1195,12 @@ export function drawBars() {
       cx.fillRect(sx, y0 + h - Math.max(1, Math.round(k * 0.6)), cw, Math.max(1, Math.round(k * 0.6)));
     }
   };
+  /* bars: the hurt, the selected ones always, and every unit with the option "Health bars: Always" (#248) */
+  /* Alt held shows them all for a moment */
+  const allB = qpref("hba", false) || keys.alt;
   for (const u of sessionState.units) {
     const m = T[u.type].hp;
-    if (u.hp >= m || u.hp <= 0 || u.shel) continue;
+    if ((u.hp >= m && !u.sel && !(allB && u.t === 0)) || u.hp <= 0 || u.shel) continue;
     const md = u.m && u.m.userData.mdl,
       q = scr(u.x / TS, (u.dy || 0) + (md ? md.h * (md.sc || 1.35) * UNITK : 0.8) + 0.1, u.y / TS);
     if (q.ok)
@@ -1091,6 +1211,34 @@ export function drawBars() {
         u.hp / m,
         u.t === 1 ? cb("#c66bff", "#cc79a7") : u.t === 2 ? cb("#e8c040", "#f0e442") : cb("#6fdc6f", "#56b4e9"),
       );
+  }
+  /* where the selected units are going (#248): a faint line to a small cross, forty units at most */
+  if (qpref("dst", true)) {
+    let n = 0;
+    const cx = canvasesState.ctx;
+    for (const u of sessionState.units) {
+      if (!u.sel || u.t !== 0 || !u.o || u.pat || !isFinite(u.o.x) || n >= 40) continue;
+      if (Math.abs(u.o.x - u.x) + Math.abs(u.o.y - u.y) < TS * 2) continue;
+      const a = scr(u.x / TS, (u.dy || 0) + 0.05, u.y / TS),
+        b = scr(u.o.x / TS, (u.dy || 0) + 0.05, u.o.y / TS);
+      if (!a.ok || !b.ok) continue;
+      n++;
+      drew = 1;
+      cx.strokeStyle = "rgba(255,225,74,.35)";
+      cx.lineWidth = Math.max(1, k * 0.8);
+      cx.beginPath();
+      cx.moveTo(a.x, a.y);
+      cx.lineTo(b.x, b.y);
+      cx.stroke();
+      cx.strokeStyle = "rgba(255,225,74,.85)";
+      const r = 3 * k;
+      cx.beginPath();
+      cx.moveTo(b.x - r, b.y - r);
+      cx.lineTo(b.x + r, b.y + r);
+      cx.moveTo(b.x + r, b.y - r);
+      cx.lineTo(b.x - r, b.y + r);
+      cx.stroke();
+    }
   }
   /* the patrol of a selected soldier (#170): a dashed line between its two ends */
   for (const u of sessionState.units)

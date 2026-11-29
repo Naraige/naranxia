@@ -4,7 +4,7 @@ import { FOR_R } from "../ai/workplaces.js";
 import { snd } from "../audio/sound.js";
 import { dist, hyp } from "../core/math.js";
 import { ach } from "./achievements.js";
-import { doUpgrade, ok, pay } from "./economy.js";
+import { doUpgrade, lackSay, ok, pay } from "./economy.js";
 import { mk } from "./entities.js";
 import { ungar } from "./formations.js";
 import { CASTLES, HOMEC, LPL, playersState, stoneOn } from "./players.js";
@@ -310,10 +310,17 @@ export let build = function build(type, tx, ty) {
     if (!sessionState.over) doUpgrade(tx, ty);
     return;
   }
-  if (sessionState.over || !ok(C[type])) return;
+  if (sessionState.over) return;
+  if (!ok(C[type])) {
+    lackSay(C[type]);
+    return;
+  }
   if (type === "wall") {
     const P = fortPlan("wall", tx, ty);
-    if (!P.ok) return;
+    if (!P.ok) {
+      cantHere(tx, ty);
+      return;
+    }
     pay(C.wall);
     clearTiles(P.tiles);
     const s = mk(0, "wall", P.x0, P.y0, FCELL, false, 0, 0, P.tiles);
@@ -326,7 +333,10 @@ export let build = function build(type, tx, ty) {
   }
   if (type === "tower" || type === "gate") {
     const P = fortPlan(type, tx, ty);
-    if (!P.ok) return;
+    if (!P.ok) {
+      cantHere(tx, ty);
+      return;
+    }
     const rep = P.walls.length;
     replaceWalls(P.walls);
     pay(C[type]);
@@ -590,6 +600,8 @@ export let build = function build(type, tx, ty) {
     refreshNear(s);
     puff(s.x, s.y, "#c9c4b6", 10, 70, { soft: 1, T: 1, s: 0.4, z: 0.3, vz: 0.7, g: -0.3 });
     snd("build", s.x, s.y);
+    /* one per kingdom: once laid, the placing ends by itself (#248) */
+    if (UNIQB[type] && (!MP.on || playersState.CURPL === LPL()) && sessionState.mode === type) sessionState.mode = null;
     return;
   }
   if (type === "path") {
@@ -613,6 +625,16 @@ export let build = function build(type, tx, ty) {
   puff(s.x, s.y, "#c9c9c9", 6, 50);
   snd("build", s.x, s.y);
 };
+
+/* a fortification that does not fit says so to its player (#248), unless one of his own already stands on that spot */
+function cantHere(tx, ty) {
+  if (MP.on && playersState.CURPL !== LPL()) return;
+  const o = occ.get(ty * TW + tx);
+  if (o && o.t === 0 && (o.type === "wall" || o.type === "tower" || o.type === "gate")) return;
+  hudDisplayState.msgS = "Cannot build here: the ground is taken or too steep";
+  hudDisplayState.msgT = 2;
+  snd("err");
+}
 
 export function wallAt(tx, ty) {
   const o = occ.get(ty * TW + tx);

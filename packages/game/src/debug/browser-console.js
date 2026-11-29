@@ -513,6 +513,12 @@ export function installBrowserConsole() {
         hudDisplayState.msgS = value;
       },
     },
+    msgT: {
+      get: () => hudDisplayState.msgT,
+      set: (value) => {
+        hudDisplayState.msgT = value;
+      },
+    },
     portals: { get: () => sessionState.portals },
     BSZ: { get: () => BSZ },
     /* a tile (corner) where a building of this type fits: every tile free and flat, nearest to (x, y) */

@@ -1,4 +1,5 @@
 import { roleHooks } from "./role-hooks.js";
+import { lack } from "./economy.js";
 import { snd } from "../audio/sound.js";
 import { LPL, playersState } from "./players.js";
 import { selectionState } from "./selection.js";
@@ -33,7 +34,7 @@ function catapult0(c) {
   if (!wallOk(s) || (s.pl | 0) !== (playersState.CURPL | 0) || s.cat) return;
   if (R.w < CAT_W || R.s < CAT_S) {
     if ((playersState.CURPL | 0) === LPL()) {
-      hudDisplayState.msgS = "Not enough resources";
+      hudDisplayState.msgS = lack({ w: CAT_W, s: CAT_S });
       hudDisplayState.msgT = 3;
       snd("err");
     }
@@ -60,7 +61,7 @@ export function towerUp0(c) {
   if (!mine(s) || (s.pl | 0) !== (playersState.CURPL | 0) || s.up || u < 1 || u > 3) return;
   if (R.g < TUP_G || R.w < TUP_W) {
     if ((playersState.CURPL | 0) === LPL()) {
-      hudDisplayState.msgS = "Not enough resources";
+      hudDisplayState.msgS = lack({ g: TUP_G, w: TUP_W });
       hudDisplayState.msgT = 3;
       snd("err");
     }

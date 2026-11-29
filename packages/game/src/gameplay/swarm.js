@@ -885,8 +885,8 @@ function swStep() {
       economyState.alertT = 8;
       ALERTS.push({ x: e.x, y: e.y, t: 5 });
       hudDisplayState.msgS = bs
-        ? "Your " + (NAMES[e.type] || "building").toLowerCase() + " is under attack!"
-        : "Your units are under attack!";
+        ? "Your " + (NAMES[e.type] || "building").toLowerCase() + " is under attack! - Tab to look"
+        : "Your units are under attack! - Tab to look";
       hudDisplayState.msgT = 3;
       snd("alarm");
     }

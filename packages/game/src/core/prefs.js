@@ -80,3 +80,14 @@ export const prestigeUp = () => {
     /* without storage the prestige is not kept */
   }
 };
+
+/* the autosave interval in minutes (#248) */
+export const ASI = [1, 3, 5, 10];
+export const asMin = () => {
+  try {
+    const v = +localStorage.getItem("dk_asi");
+    return ASI.includes(v) ? v : 3;
+  } catch {
+    return 3;
+  }
+};

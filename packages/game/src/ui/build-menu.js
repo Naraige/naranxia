@@ -44,7 +44,7 @@ import { curB, sel, selBs, selectionState, TRB } from "../gameplay/selection.js"
 import { sessionState } from "../gameplay/session.js";
 import { groupSel, ungroupSel } from "../gameplay/squads.js";
 import { L, setClipBox, T_, TCf, tw } from "../i18n/language.js";
-import { inputState } from "../input/state.js";
+import { inputState, keys } from "../input/state.js";
 import { roleAdj, ROLEK } from "../multiplayer/commands.js";
 import { MP } from "../multiplayer/session.js";
 import { ICT, TIERK } from "../rendering/model-icons.js";
@@ -695,7 +695,12 @@ function itemFn(it) {
                       : it.k === "buy"
                         ? it.tr !== undefined
                           ? () => tierPick(it)
-                          : () => buy(it.id)
+                          : it.id in T
+                            ? () => {
+                                /* Shift + click trains five at once (#248) */
+                                for (let n = keys.shift ? 5 : 1; n > 0; n--) buy(it.id);
+                              }
+                            : () => buy(it.id)
                         : it.k === "army"
                           ? army
                           : it.k === "group"
@@ -834,7 +839,12 @@ export function drawItem(it) {
         })());
   let tip = TIPS[it.id || it.k];
   if (it.k === "army" && HK.army) tip = ["Select army [" + HK.army + "]"].concat(tip.slice(1));
-  if (it.k === "buy" && C[it.id] && !TRADEK.has(it.id)) tip = [NAMES[it.id]].concat(TIPS[it.id].slice(1), [""]);
+  if (it.k === "buy" && C[it.id] && !TRADEK.has(it.id))
+    tip = [NAMES[it.id]].concat(
+      TIPS[it.id].slice(1),
+      it.id in T && it.id !== "king" && !inputState.touch ? ["Shift + click: train five"] : [],
+      [""],
+    );
   if (it.tr !== undefined)
     tip = [
       (it.tr ? "Stone " : "Wooden ") +

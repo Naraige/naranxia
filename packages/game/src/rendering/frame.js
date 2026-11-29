@@ -247,7 +247,10 @@ export let render3D = function render3D(dt) {
             : null,
       on = !!sb;
     MCSEL.visible = on;
-    selRangeShow(sb, sb && rangeOf(sb));
+    /* with nothing selected, the reach of the building under the pointer (ui/notices.js looks it up, #248) */
+    let rb = sb;
+    if (!rb && inputState.hov && sessionState.structs.includes(inputState.hov)) rb = inputState.hov;
+    selRangeShow(rb, rb && rangeOf(rb));
     groupBoxes(selBs(), sb);
     if (on) {
       const selB = sb;

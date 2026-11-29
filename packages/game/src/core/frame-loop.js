@@ -10,9 +10,11 @@ import { constructionState } from "../gameplay/construction.js";
 import { formSlots } from "../gameplay/formations.js";
 import { sel } from "../gameplay/selection.js";
 import { sessionState } from "../gameplay/session.js";
+import { LPL } from "../gameplay/players.js";
 import { update } from "../gameplay/statistics.js";
 import { roleHooks } from "../gameplay/role-hooks.js";
 import { inputState, keys } from "../input/state.js";
+import { camSpeed, edgePan, zoomFrame } from "../input/qol.js";
 import { mpFrame } from "../multiplayer/lockstep.js";
 import { drawPings, PINGS } from "../multiplayer/pings.js";
 import { MP } from "../multiplayer/session.js";
@@ -71,7 +73,8 @@ function frame(ts, warm) {
   sessionState.last = ts;
   sessionState.clockT += dt;
   if (sessionState.started) {
-    const sp = CAM.dist * 0.9 * dt,
+    /* camera speed option and Shift for twice as fast (#248) */
+    const sp = CAM.dist * 0.9 * dt * camSpeed(),
       s = Math.sin(CAM.yaw),
       c = Math.cos(CAM.yaw);
     let fx_ = 0,
@@ -83,11 +86,18 @@ function frame(ts, warm) {
       if (keys[KB.down] || keys.arrowdown) fz += 1;
       if (keys[KB.left] || keys.arrowleft) fx_ -= 1;
       if (keys[KB.right] || keys.arrowright) fx_ += 1;
+      if (!fx_ && !fz) {
+        const ep = edgePan(cv.width, cv.height);
+        fx_ = ep[0];
+        fz = ep[1];
+      }
       CAM.x += (fx_ * c + fz * s) * sp;
       CAM.z += (-fx_ * s + fz * c) * sp;
-      if (keys[KB.rotL]) CAM.yaw -= dt * 1.5;
-      if (keys[KB.rotR]) CAM.yaw += dt * 1.5;
+      const rk = keys.shift ? 3 : 1.5;
+      if (keys[KB.rotL]) CAM.yaw -= dt * rk;
+      if (keys[KB.rotR]) CAM.yaw += dt * rk;
     }
+    zoomFrame(dt);
     if (!MP.on && !sessionState.over && !sessionState.paused && !sessionState.showMap) {
       /* the last blow of a wave is played slowly (#120): solo only (in co-op the lockstep keeps the time), not with reduced motion */
       let k = 1;
@@ -183,6 +193,23 @@ function frame(ts, warm) {
             h = Math.abs(inputState.box.y2 - inputState.box.y1);
           canvasesState.ctx.fillRect(x, y, w, h);
           canvasesState.ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+          /* how many of your units the box holds, at its corner (#248) */
+          let n = 0;
+          for (const u of sessionState.units)
+            if (u.t === 0 && !u.shel && (!MP.on || (u.pl | 0) === LPL())) {
+              const q = scr(u.x / TS, (u.dy || 0) + 0.32, u.y / TS);
+              if (q.ok && q.x >= x && q.x <= x + w && q.y >= y && q.y <= y + h) n++;
+            }
+          if (n) {
+            const c = canvasesState.ctx,
+              f = Math.round(11 * Math.max(1, inputState.DPR));
+            c.font = "700 " + f + "px sans-serif";
+            c.textAlign = "left";
+            c.fillStyle = "#000";
+            c.fillText(String(n), x + w + 5, y + h + f + 1);
+            c.fillStyle = "#ffe14a";
+            c.fillText(String(n), x + w + 4, y + h + f);
+          }
         }
         if (PINGS.length) {
           frameLoopState.CWD = 1;

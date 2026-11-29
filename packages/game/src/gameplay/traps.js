@@ -2,7 +2,7 @@ import { snd } from "../audio/sound.js";
 import { dist } from "../core/math.js";
 import { REALR } from "../core/random.js";
 import { valid } from "./construction.js";
-import { ok, pay } from "./economy.js";
+import { lack, ok, pay } from "./economy.js";
 import { LPL, playersState } from "./players.js";
 import { edgeDist, FCELL, RS2, TS, TW } from "./rules.js";
 import { sessionState } from "./session.js";
@@ -77,7 +77,7 @@ export function placeSpike(tx, ty) {
   }
   if (!ok(SPKC)) {
     if (!MP.on || playersState.CURPL === LPL()) {
-      hudDisplayState.msgS = "Not enough resources";
+      hudDisplayState.msgS = lack(SPKC);
       hudDisplayState.msgT = 2;
       snd("err");
     }
