@@ -240,8 +240,8 @@ function wave0() {
       }
       if (!wmsg) wmsg = "Battering rams come for your gates";
     }
-    /* the chieftain (#86): from wave 3 (#114, was 4) one leads the horde on its first road; while he lives it keeps running much closer to the walls */
-    if (sessionState.waveN >= 3 && L === sessionState.nextL[0] && zcount() < 720) {
+    /* the chieftain (#86): from wave 4 (#247; #114 had made it 3) one leads the horde on its first road; while he lives it keeps running much closer to the walls */
+    if (sessionState.waveN >= 4 && L === sessionState.nextL[0] && zcount() < 720) {
       const ch = mkU(1, "brute", p[0] * TS, p[1] * TS, null, L);
       ch.hp *= 1.6 * (1 + 0.05 * sessionState.waveN);
       ch.chief = 1;
@@ -387,7 +387,8 @@ function dayRaid() {
   hudDisplayState.msgT = 7;
   snd("horn");
 }
-const EARLY = [1.8, 1.7, 1.55, 1.4, 1.2];
+/* lighter since the King found wave 3 nearly impossible (v106, #247): were 1.8 1.7 1.55 1.4 1.2 */
+const EARLY = [1.25, 1.15, 1.05, 1, 1];
 /* proper names, the same in every language */
 const CHIEFS = ["Gorrak", "Mordrun", "Vashka", "Uldrek", "Skarn", "Brakka", "Ythar", "Drogmar", "Hesk", "Tolvar"];
 export const restT = () => 600 * D_().tm;

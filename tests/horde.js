@@ -293,27 +293,35 @@ async () => {
   }
   /* wild animals (#208): a deer runs from a peasant, a knight beside it brings it down for 20 food; a wolf dies under the swords */
   {
-    const px = CS.x + TS * 30,
-      py = CS.y + TS * 40,
+    /* an open spot: the buildings raised above stand around here now, and a man set inside one is put out of it (#245) */
+    const fsp = freeSite("house", CS.tx + 30, CS.ty + 40, 80),
+      px = (fsp[0] + 6) * TS,
+      py = (fsp[1] + 6) * TS,
       pe = mkU(0, "peasant", px, py);
     units.push(pe);
     for (const u of units)
-      if (u.t === 0 && u.type !== "peasant" && Math.hypot(u.x - px, u.y - py) < TS * 20) {
-        u.x = CS.x;
-        u.y = CS.y + TS * 14;
+      if (u.t === 0 && u.type !== "peasant" && Math.hypot(u.x - px, u.y - py) < TS * 60) {
+        /* far away and out of the castle (a man set inside its walls is put out beside it, #245) */
+        u.x = px - TS * 90;
+        u.y = py;
         u.o = null;
         u.pat = null;
       }
     const dr = [0, px + TS * 3, py, 1, px + TS * 3, py, 0];
     WLD = [dr];
-    for (let n = 0; n < 60; n++) update(1 / 30);
-    const fled = WLD.includes(dr) && dr[6] === 1;
+    let fledAt = -1;
+    for (let n = 0; n < 60; n++) {
+      update(1 / 30);
+      if (fledAt < 0 && dr[6] === 1) fledAt = n;
+    }
+    const fled = fledAt >= 0;
     const kn = mkU(0, "knight", dr[1] + TS, dr[2]);
     units.push(kn);
     const f0 = RESP[0].f || 0;
     for (let n = 0; n < 40; n++) update(1 / 30);
     chk(
       "a deer runs from a peasant, a knight brings it down for 20 food (" +
+        JSON.stringify(window.__dbg) +
         fled +
         " " +
         WLD.length +

@@ -1,7 +1,7 @@
 import { farmOff } from "./workplaces.js";
 import { snd } from "../audio/sound.js";
 import { dist } from "../core/math.js";
-import { stepF } from "../gameplay/movement.js";
+import { moveTo, stepF } from "../gameplay/movement.js";
 import { LPL, playersState } from "../gameplay/players.js";
 import { edgeDist, TS, TW } from "../gameplay/rules.js";
 import { sessionState } from "../gameplay/session.js";
@@ -11,6 +11,7 @@ import { leaveSquad } from "../gameplay/squads.js";
 import { NAMES } from "../ui/build-catalog.js";
 import { hudDisplayState } from "../ui/hud-state.js";
 import { gField } from "../world/pathfinding.js";
+import { solid } from "../world/traversal.js";
 
 export const workerRolesState = {
   roleT: 0,
@@ -111,7 +112,27 @@ export function guildWait(u, dt) {
   u.work = 0;
   const G = guildOf(u.pl | 0, u.x, u.y);
   if (!G) return;
-  if (edgeDist(G, u.x, u.y) > TS * 1.4) stepF(u, gField("s" + G.ty * TW + G.tx, G.tx, G.ty, G.sz), G.x, G.y, dt);
+  if (edgeDist(G, u.x, u.y) > TS * 5) {
+    stepF(u, gField("s" + G.ty * TW + G.tx, G.tx, G.ty, G.sz), G.x, G.y, dt);
+    return;
+  }
+  /* idle at the guild (#246): every few seconds he strolls to another free spot a step or three from its walls and stands there;
+     the spot comes from his id and the tick time, the same on both machines */
+  const sl = Math.floor(sessionState.time / 6 + (u.uid % 7) * 0.8);
+  if (u.gwS !== sl) {
+    u.gwS = sl;
+    const h = Math.imul(u.uid + 1, 2654435761) ^ Math.imul(sl + 7, 40503),
+      a = ((h >>> 3) % 360) * (Math.PI / 180),
+      r = ((G.sz || 3) * TS) / 2 + TS * (1.2 + ((h >>> 12) % 3)),
+      x = G.x + Math.sin(a) * r,
+      y = G.y + Math.cos(a) * r;
+    if (solid(Math.floor(x / TS), Math.floor(y / TS))) u.gwX = null;
+    else {
+      u.gwX = x;
+      u.gwY = y;
+    }
+  }
+  if (u.gwX != null && dist(u.x, u.y, u.gwX, u.gwY) > TS * 0.3) moveTo(u, u.gwX, u.gwY, dt * 0.45);
 }
 
 export function roleAdj0(r, d) {

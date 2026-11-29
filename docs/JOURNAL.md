@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · après la v106: unités coincées, guilde, portée (non sorti)
+
+- #245 unités coincées dans un bâtiment: `eject()` (movement.js) pose l'unité au centre de la tuile libre la plus proche (anneaux jusqu'à 30); appelé par `pushOut0` quand l'ancienne et la nouvelle position sont pleines, et une fois par seconde pour toute unité du joueur debout sur une tuile pleine (simulation.js). Test `storage`: un homme posé au milieu d'un bâtiment en ressort. `horde`: le paysan du test des cerfs est posé sur un emplacement libre (`freeSite`).
+- #246 gens de guilde: au repos, toutes les 6 s ils flânent vers un endroit libre à 1 à 3 tuiles des murs de la guilde (endroit tiré de l'uid et du temps de jeu, déterministe); retour à la guilde au-delà de 5 tuiles.
+- #247 portée x1,25 de toutes les unités (archer 160, lancier 48, garde 37, canon 640...), des garnisons (GRNG 7,5/7,5/11, donjon 13) et des tours (TOWR 32). Flèches de tour: dispersion 2,6 tuiles (1,5), chaque flèche touche la foule où elle tombe (1,1 tuile, 8 corps; 0,8/5 si elle a touché un gros), avant seulement sur un raté (0,5/3). Vagues 1 à 5 allégées (EARLY 1,25 1,15 1,05 1 1, était 1,8 1,7 1,55 1,4 1,2), chef de horde dès la vague 4 (3).
+- Vérifié: horde storage waves features quests smoke, det re-épinglé, save mp8 mpk.
+- Classement: local à chaque navigateur; un classement mondial demande un service en ligne (question posée au Roi).
+
 ## 2026-11-29 · après la v106: la tour de mage (non sorti)
 
 ## 2026-11-29 · après la v106: lot du soir (non sorti)

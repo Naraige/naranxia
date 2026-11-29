@@ -154,7 +154,7 @@ export const selH = (s) =>
 
 /* the reach of the shooting buildings follows the block-built scale (the King, #100: "x3"): a tower 26 tiles beyond its walls (was 11),
    a ballista 33 (18), a trebuchet 47.5 (32.5), the castle 30 from its middle (10, which was its own wall) */
-export const TOWR = 26;
+export const TOWR = 32; /* was 26: x1.25 (#247) */
 export const BALR = 1320,
   TRBR = 1900;
 /* how far a tower shoots from its middle (sim units): TOWR tiles (a tile and a half more in stone), plus what its footprint grew since the towers

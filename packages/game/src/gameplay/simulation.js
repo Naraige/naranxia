@@ -27,7 +27,7 @@ import { bastionHas, extraSim, finishResearch, priceTick } from "./economy.js";
 import { mkU, spawnPos } from "./entities.js";
 import { capField, fgTick, fgUnit, garrison, garSlot, garTarget, royalEscort, ungar } from "./formations.js";
 import { darkTick, lightingState, nightTick } from "./lighting.js";
-import { chase, collide, moveTo, walk } from "./movement.js";
+import { chase, collide, eject, moveTo, walk } from "./movement.js";
 import { CASTLES, HOMEC, killPl, LPL, playersState, setPl } from "./players.js";
 import { edgeDist, GRNG, RS, RS2, RT_TIME, rulesState, SH, T, TS, TW } from "./rules.js";
 import { selectionState } from "./selection.js";
@@ -611,6 +611,14 @@ export function update0(dt) {
       k.hq = k.hp;
       k.hs = !k.gar && sessionState.time - (k.ft == null ? -99 : k.ft) > 5 && bastionHas(k.pl | 0, "stable") ? 1 : 0;
     }
+  /* nobody stays inside the walls of a building (#245): looked at once a second, the men of the kingdoms on foot */
+  if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
+    for (const u of sessionState.units)
+      if (u.t === 0 && u.hp > 0 && !u.gar && !u.shel && !u.onF && !u.cap && !(u.dy > 0 && u.fl)) {
+        const tx = Math.floor(u.x / TS),
+          ty = Math.floor(u.y / TS);
+        if (solid(tx, ty)) eject(u, tx, ty);
+      }
   /* patrols (#170): a soldier with a patrol and no order walks to its other end; one that was drawn away (a fight, a push) goes back
      to the end he was walking to. Looked at once a second */
   if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
@@ -879,7 +887,7 @@ export function update0(dt) {
       snd("arrow", s.x, s.y);
       for (let k = 0; k < n; k++) {
         const a = Math.random() * 6.2832,
-          r = TS * (0.15 + 1.5 * Math.sqrt(Math.random())),
+          r = TS * (0.2 + 2.6 * Math.sqrt(Math.random())),
           t = fl + k * 0.035,
           x2 = k ? cx + Math.cos(a) * r : b.x,
           y2 = k ? cy + Math.sin(a) * r : b.y;
@@ -1298,7 +1306,8 @@ export function update0(dt) {
           h = 1;
           break;
         }
-      if (!h) swSplash(f.x2, f.y2, TS * 0.5, f.dmg, 3);
+      /* every tower arrow bites the crowd where it lands, a big one struck or not (#247: was 0.5 tile and 3 bodies, only on a miss) */
+      swSplash(f.x2, f.y2, TS * (h ? 0.8 : 1.1), f.dmg, h ? 5 : 8);
       if (Math.random() < 0.3) spark(f.x2, f.y2, 0.5);
     }
   sessionState.fx = sessionState.fx.filter((f) => f.t > 0);

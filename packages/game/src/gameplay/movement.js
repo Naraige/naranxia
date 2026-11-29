@@ -73,6 +73,21 @@ function pushOut(u, ox, oy) {
   }
 }
 
+/* a man inside the walls of a building (it was raised over him, he was set down there): out to the nearest free tile, the rings
+   searched in a fixed order. He could not find a way out of it and stood there for good (the King, v106: "unités bloquées à
+   l'intérieur d'un bâtiment") */
+export function eject(u, tx, ty) {
+  for (let r = 1; r <= 30; r++)
+    for (let b = -r; b <= r; b++)
+      for (let a = -r; a <= r; a++) {
+        if (Math.max(Math.abs(a), Math.abs(b)) !== r || solid(tx + a, ty + b)) continue;
+        u.x = (tx + a + 0.5) * TS;
+        u.y = (ty + b + 0.5) * TS;
+        u.o = null;
+        return;
+      }
+}
+
 function pushOut0(u, ox, oy) {
   const tx = Math.floor(u.x / TS),
     ty = Math.floor(u.y / TS);
@@ -80,7 +95,7 @@ function pushOut0(u, ox, oy) {
     if (!solid(Math.floor(ox / TS), Math.floor(oy / TS))) {
       u.x = ox;
       u.y = oy;
-    }
+    } else eject(u, tx, ty);
     return;
   }
   const R = 9;

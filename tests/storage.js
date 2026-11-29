@@ -92,6 +92,14 @@ async () => {
     for (let n = 0; n < 30 * 60; n++) update(1 / 30);
     chk("the forester plants trees (" + (SAPL.size - n0) + " in a minute)", SAPL.size - n0 >= 3);
   }
+  /* nobody stays inside a building (#245): a knight set down in the middle of the storage is out within two seconds */
+  {
+    const kn = mkU(0, "knight", st.x, st.y);
+    units.push(kn);
+    for (let n = 0; n < 60; n++) update(1 / 30);
+    chk("a man inside a building is set outside it", !occ.has(Math.floor(kn.y / TS) * TW + Math.floor(kn.x / TS)));
+    units.splice(units.indexOf(kn), 1);
+  }
   Math.random = RR;
   return JSON.stringify({ ok: true });
 };

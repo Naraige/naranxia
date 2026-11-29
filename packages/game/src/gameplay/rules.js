@@ -13,18 +13,18 @@ export const TW = 2250,
 /* the body radius r (px) is 1.6 times the old one (v101): the units are drawn 1.75 times bigger (a player of 1.8 blocks), so they stand and fight
    one body apart; the reach of a melee blow is rng + r from the middle, the speeds and the ranged ranges are in tiles per second and tiles and stay */
 export const T = {
-  cannon: { r: 14, hp: 180, spd: 62, dmg: 45, rng: 520, cdt: 5.5, col: "#4a4a50" },
+  cannon: { r: 14, hp: 180, spd: 62, dmg: 45, rng: 640, cdt: 5.5, col: "#4a4a50" },
   peasant: { r: 8, hp: 30, spd: 120, col: "#d9a65a" },
-  knight: { r: 16, hp: 130, spd: 110, dmg: 16, rng: 14, cdt: 0.8, col: "#4a7bd8" },
-  archer: { r: 10, hp: 45, spd: 100, dmg: 9, rng: 120, cdt: 1, col: "#4caf50" },
+  knight: { r: 16, hp: 130, spd: 110, dmg: 16, rng: 19, cdt: 0.8, col: "#4a7bd8" },
+  archer: { r: 10, hp: 45, spd: 100, dmg: 9, rng: 160, cdt: 1, col: "#4caf50" },
   zombie: { r: 10, hp: 55, spd: 150, dmg: 7, rng: 10, cdt: 1.1, col: "#7fae5a" },
-  bannerman: { r: 10, hp: 85, spd: 104, dmg: 5, rng: 12, cdt: 1.2, col: "#e8c040" },
-  captain: { r: 14, hp: 230, spd: 108, dmg: 22, rng: 15, cdt: 0.85, col: "#f0b830" },
+  bannerman: { r: 10, hp: 85, spd: 104, dmg: 5, rng: 16, cdt: 1.2, col: "#e8c040" },
+  captain: { r: 14, hp: 230, spd: 108, dmg: 22, rng: 20, cdt: 0.85, col: "#f0b830" },
   runner: { r: 8, hp: 34, spd: 215, dmg: 5, rng: 10, cdt: 0.8, col: "#c8785a" },
   husk: { r: 6, hp: 24, spd: 158, dmg: 3, rng: 9, cdt: 1, col: "#9ab87a" },
   brute: { r: 18, hp: 430, spd: 112, dmg: 26, rng: 15, cdt: 1.5, col: "#5f8a4a" },
-  king: { r: 18, hp: 950, spd: 100, dmg: 44, rng: 17, cdt: 0.9, col: "#3f6fd0" },
-  guard: { r: 14, hp: 340, spd: 100, dmg: 26, rng: 28, cdt: 1.1, col: "#3f6fd0" },
+  king: { r: 18, hp: 950, spd: 100, dmg: 44, rng: 23, cdt: 0.9, col: "#3f6fd0" },
+  guard: { r: 14, hp: 340, spd: 100, dmg: 26, rng: 37, cdt: 1.1, col: "#3f6fd0" },
 };
 
 export const C = {
@@ -100,7 +100,8 @@ export const TRAIN = {
   GCAP = { wall: 1, gate: 2, tower: 3 },
   /* reach of a garrison: times the archer's range (3 tiles). The buildings are block-built since v97 (a tower 8 tiles wide, the castle 20):
      the old reach (wall 7, tower 11 tiles from the middle) looked like nothing beside them (the King, #100: "x3"). Now 18 and 27 tiles: x2.5 */
-  GRNG = { wall: 6, gate: 6, tower: 9 },
+  /* x1.25 more reach for every unit and garrison (the King, v106, #247) */
+  GRNG = { wall: 7.5, gate: 7.5, tower: 11 },
   GTOP = { wall: 5, gate: 8, tower: 11 },
   /* the fortifications are laid on a grid of FCELL tiles, the scale of the block-built buildings: a wall piece is one cell (the free tiles of it),
      the tower of the build menu 2 x 2 cells (the camps raise towers of one cell), a gate 2 or 3 cells long and one cell thick with a passage
@@ -389,7 +390,7 @@ export function initializeRules() {
     envoy: { r: 5, hp: 45, spd: 120, dmg: 1, rng: 10, cdt: 2, col: "#d9d2c0" },
   });
   /* spearman: cheap line holder (barracks, from the start). Reach 36 against the knight's 14: he strikes over a front rank; SPEAR_BIG against brutes and bosses; no stone in his cost */
-  Object.assign(T, { spearman: { r: 11, hp: 85, spd: 108, dmg: 11, rng: 36, cdt: 1, col: "#5a8fd0" } });
+  Object.assign(T, { spearman: { r: 11, hp: 85, spd: 108, dmg: 11, rng: 48, cdt: 1, col: "#5a8fd0" } });
   Object.assign(C, { spearman: { g: 90, w: 30, f: 25 } });
   Object.assign(TRAIN, { spearman: 15 });
   Object.assign(C, { scout: { g: 40, f: 20 }, engineer: { g: 70, w: 40, s: 20 }, envoy: { g: 80, f: 20 } });
@@ -400,7 +401,7 @@ export function initializeRules() {
   Object.assign(SH, { keep: 2400 });
   Object.assign(BT, { keep: 30 });
   Object.assign(GCAP, { keep: 12, tower: 4 });
-  Object.assign(GRNG, { keep: 10.5 });
+  Object.assign(GRNG, { keep: 13 });
   Object.assign(GTOP, { keep: 15 });
   UPC.keep = { s: 360, w: 80 };
   /* the buildings are 12 to 24 tiles wide since the block buildings and the horde is thousands strong: they fell in a moment (the King,
