@@ -4,6 +4,15 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · après la planche: finitions (non sorti)
+
+- CI: `mp_convoy` échouait sur 88ff811: l'observateur des tests comparait `mhs` (note d'affichage d'une unité montée). Ajouté à sa liste d'exclusions avec `catArm`; pas une désynchronisation. Suite GitHub verte sur 9754fbf.
+- Catapulte de rempart: le bras est une pièce à part qui se lève au tir (`s.catArm`, frame.js). Cavaliers: lance (la pique des piquiers) à la place de l'épée.
+- L'écurie avait déjà sa propre icône (rendue depuis son modèle): la limite annoncée était fausse.
+- #35 fermée (la revanche coop existe: bouton « Rematch », test `mp_rematch`). #34 fermée, non prévue (décision du Roi: une seule grande taille).
+- Vérifié: `quality`, deux captures, `horde save det mp_convoy`.
+- Restent ouvertes: #47 coop à 4 et #36 spectateur (gros chantiers réseau: le jeu est écrit pour deux royaumes, `CS` / `CS2`), #38 #39 #40 (comptes du Roi: certificats, hébergement, boutique).
+
 ## 2026-11-28 · réponse du Roi à la planche: 1A 2A 3A 4A 5B 6D (non sorti)
 
 - Cheval bai, cerf roux, loup gris, mangonneau de bois: déjà en place (choix A).

@@ -115,6 +115,7 @@ export function buildStructMesh0(s) {
   while (g.children.length) g.remove(g.children[0]);
   let b = 0;
   s.head = null;
+  s.catArm = null;
   s.arm = null;
   s.bolt = null;
   s.tpv = null;
@@ -259,11 +260,15 @@ export function buildStructMesh0(s) {
     tc = s.sz / 2;
   if (s.type === "wall" && s.cat) {
     /* the wall catapult (#179) on the walk of the piece: it turns and recoils as the head of a ballista does (frame.js) */
-    const c = new THREE.Mesh(
-        withTheme(s.t === 0 ? ownerTheme(s) : null, () => catapultGeo()),
-        matV,
-      ),
+    const CG = withTheme(s.t === 0 ? ownerTheme(s) : null, () => catapultGeo()),
+      c = new THREE.Mesh(CG.base, matV),
+      ca = new THREE.Mesh(CG.arm, matV),
       cp = new THREE.Group();
+    ca.position.set(0, 0.5, 0.2);
+    ca.rotation.x = 0.22;
+    ca.castShadow = SHADOWS;
+    c.add(ca);
+    s.catArm = ca;
     cp.position.set(FCELL / 2, FORT_H.wall, FCELL / 2);
     c.castShadow = SHADOWS;
     cp.add(c);

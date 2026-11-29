@@ -91,6 +91,9 @@ const RS3 = {
 };
 
 /* th: the kingdom whose colours the unit wears when it is not the player's own (the co-op partner: rendering/owner-theme.js) */
+/* the lance of a rider (#132): the spear of the model's own set of tools */
+export const lanceGeo = (mdl) => (mdl.T || toolGeos()).spear || null;
+
 export function buildUnitGroup(type, t, zv, rk, th) {
   unitsState.ALB = t === 0 ? alv() : 0;
   rk = rk | 0;

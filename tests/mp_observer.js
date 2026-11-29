@@ -23,6 +23,7 @@
     "atk",
     "hurt",
     "head",
+    "catArm",
     "arm",
     "bolt",
     "tpv",

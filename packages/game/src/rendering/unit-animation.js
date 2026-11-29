@@ -18,7 +18,7 @@ import { scene, SHADOWS } from "./scene.js";
 import { gh } from "../world/terrain-queries.js";
 import { unitG } from "./terrain.js";
 import { THREE } from "./three.js";
-import { buildUnitGroup, CARRYG, uiUMW, UL } from "./unit-instances.js";
+import { buildUnitGroup, CARRYG, lanceGeo, uiUMW, UL } from "./unit-instances.js";
 
 /* units are drawn like a Minecraft player next to the blocks (v101): a block is one tile, a player 1.8 blocks (the model alone is 1.03 tiles); the title screen keeps its own framing */
 export const UNITK = 1.75;
@@ -209,6 +209,11 @@ export function mkUnit(u) {
   /* mounted (#121 the King out of combat, #132 riders): the horse is part of the group, its body and four legs; the rider is lifted
      onto its back by animUnit */
   if (u.hs) addHorse(g, u.t === 0 ? ownerTheme(u) : null);
+  /* a rider (#132) carries a lance, the spear of the spearmen, in place of the knight's sword */
+  if (u.vr === 5 && g.userData.weap) {
+    const lg = lanceGeo(mdl);
+    if (lg) g.userData.weap.geometry = lg;
+  }
   u.sv = u.sv || 0.95 + Math.random() * 0.1;
   const v = 0.93 + Math.random() * 0.12;
   mat.color.setRGB(v, v, v);

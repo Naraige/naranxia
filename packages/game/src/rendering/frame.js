@@ -411,6 +411,8 @@ export let render3D = function render3D(dt) {
       s.bolt.visible = p < 0.5;
       s.bolt.position.z = -Math.max(0, Math.min(1, (p - 0.1) / 0.4)) * 0.55;
     }
+    /* the arm of a wall catapult: thrown up to the bar, then wound back down */
+    if (s.catArm) s.catArm.rotation.x = 0.22 + Math.min(1, Math.max(0, s.rec || 0) / 0.35) * 1.5;
     if (s.head) {
       const a = s.aim || 0;
       s.head.rotation.y += angd(s.head.rotation.y, a) * Math.min(1, dt * 8);
