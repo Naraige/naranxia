@@ -1,3 +1,4 @@
+import { CUTU } from "./materials.js";
 import { sessionState } from "../gameplay/session.js";
 import { nightK } from "./lighting.js";
 import { postFog } from "./post-fog.js";
@@ -83,8 +84,13 @@ let _zenK;
 export function initializePostProcessing() {
   POST = (() => {
     const VS = "varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}";
-    const FS = `uniform sampler2D tC,tD,tFow;uniform vec4 fowP;uniform vec2 px,nf,fogR;uniform float lw,uN,uT,uSky,uInk;uniform mat4 uIPV;uniform vec3 uCam,uHor,uZen;varying vec2 vUv;
+    const FS = `uniform sampler2D tC,tD,tFow;uniform vec4 fowP;uniform vec2 px,nf,fogR;uniform float lw,uN,uT,uSky,uInk;uniform vec4 uCut;uniform mat4 uIPV;uniform vec3 uCam,uHor,uZen;varying vec2 vUv;
  float W(vec2 u){float d=texture2D(tD,u).x;return(nf.y-d*(nf.y-nf.x))/(nf.x*nf.y);}
+ /* the hole cut before the King (materials.js): 1 where the pixel shows a surface in the dithered rim of that hole. No ink is drawn
+    there nor beside it: every pixel of the rim is a jump of depth, and the rim came out as a thick black ring (v104) */
+ float CB(vec2 u){float d=texture2D(tD,u).x;vec4 p=uIPV*vec4(u*2.-1.,d*2.-1.,1.);vec3 P=p.xyz/p.w;if(P.y<=uCut.y+1.7)return 0.;
+  vec3 cb=uCut.xyz-uCam;float ct=dot(P-uCam,cb)/dot(cb,cb);if(ct<=0.||ct>=.94)return 0.;
+  float cr=length(P-(uCam+cb*ct))/(uCut.w*(.05+.95*ct));return step(.66,cr)*step(cr,1.12);}
  float hs2(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
  float vn2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(hs2(i),hs2(i+vec2(1.,0.)),f.x),mix(hs2(i+vec2(0.,1.)),hs2(i+vec2(1.,1.)),f.x),f.y);}
  void main(){vec3 c=texture2D(tC,vUv).rgb;float d0=texture2D(tD,vUv).x;
@@ -98,6 +104,7 @@ export function initializePostProcessing() {
    float jmp=max(max(abs(wl-w0),abs(wr-w0)),max(abs(wd-w0),abs(wu-w0)));
    float z=1./w0,e=max(smoothstep(.0035,.011,lap/w0),smoothstep(.02,.06,jmp/w0));
    e*=1.-smoothstep(fogR.x,mix(fogR.x,fogR.y,.7),z);
+   if(uCut.w>0.&&e>0.){e*=1.-max(CB(vUv),max(max(CB(vUv-vec2(o.x,0.)),CB(vUv+vec2(o.x,0.))),max(CB(vUv-vec2(0.,o.y)),CB(vUv+vec2(0.,o.y)))));}
    if(fowP.w>.5){vec4 fw=uIPV*vec4(vUv*2.-1.,d0*2.-1.,1.);vec2 fq=(fw.xz/fw.w)*fowP.xy;e*=smoothstep(.02,.25,texture2D(tFow,fq).r);}
    c=mix(c,c*vec3(.07,.06,.09),e*.95);}
   float L=dot(c,vec3(.299,.587,.114));c=mix(vec3(L),c,1.08);
@@ -121,6 +128,7 @@ export function initializePostProcessing() {
       uT: { value: 0 },
       uSky: { value: 1 },
       uInk: { value: 1 },
+      uCut: CUTU,
       tFow: { value: null },
       fowP: { value: new THREE.Vector4() },
       uIPV: { value: new THREE.Matrix4() },

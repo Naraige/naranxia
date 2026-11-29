@@ -1,3 +1,4 @@
+import { CUTU } from "../rendering/materials.js";
 import { MAP_LOOK } from "../ui/minimap.js";
 import { CATA_LOOK } from "../rendering/models/catapult.js";
 import { HORSE_LOOK } from "../rendering/models/horse.js";
@@ -467,6 +468,7 @@ export function installBrowserConsole() {
     mpExec: { get: () => mpExec, set: setMpExecHandler },
     mpHash: { get: () => mpHash },
     galleryState: { get: () => galleryState },
+    CUTU: { get: () => CUTU },
     MAP_LOOK: { get: () => MAP_LOOK },
     CATA_LOOK: { get: () => CATA_LOOK },
     HORSE_LOOK: { get: () => HORSE_LOOK },

@@ -345,15 +345,16 @@ function settle(M, m) {
   /* asked at the middle of the cloth (2.5 blocks long at k = 1): a banner hung from the edge of a jetty had the beam behind its crossbar
      and a block of air behind all the rest */
   const y = Math.floor(m.y - 1.25 * (m.k || 1));
-  for (let d = 0; d <= 2; d++) {
+  for (let d = 0; d <= 3; d++) {
     /* the two cells behind the middle of the cloth, d blocks in */
     const px = m.x - F[0] * (d + 0.5),
       pz = m.z - F[1] * (d + 0.5),
       a = F[0] ? at(Math.floor(px), y, Math.floor(pz - 0.4)) : at(Math.floor(px - 0.4), y, Math.floor(pz)),
       b = F[0] ? at(Math.floor(px), y, Math.floor(pz + 0.4)) : at(Math.floor(px + 0.4), y, Math.floor(pz));
     if (full(a) || full(b)) return d ? { ...m, x: m.x - F[0] * d, z: m.z - F[1] * d } : m;
-    /* something thin stands there (the bars over a gate, a window): the banner hangs in front of it, as marked */
-    if (a || b) return m;
+    /* something thin stands there (the bars over a gate, a window): the banner hangs in front of it, and is brought in to it when the
+       mark was further out (a window of a floor set back above a ledge: the cloth floated two blocks before it, v104) */
+    if (a || b) return d ? { ...m, x: m.x - F[0] * d, z: m.z - F[1] * d } : m;
   }
   return m;
 }

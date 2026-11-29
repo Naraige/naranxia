@@ -114,6 +114,66 @@ function walk(u, v, sp, step) {
   return true;
 }
 
+/* the castle is 20 tiles wide: a villager sent to the other side of it slid along the wall into a corner and walked on the spot
+   against it (the King, v104: "unit qui bloque contre le chateau"). The way is planned around the castle: when the straight line to
+   the place crosses its walls, he first goes to the corner of it that makes the shortest way (v.next keeps the place) */
+function crosses(x0, z0, x1, z1, cx, cz, h) {
+  let t0 = 0,
+    t1 = 1;
+  for (const [p, d, c] of [
+    [x0, x1 - x0, cx],
+    [z0, z1 - z0, cz],
+  ]) {
+    if (Math.abs(d) < 1e-6) {
+      if (p < c - h || p > c + h) return false;
+      continue;
+    }
+    let a = (c - h - p) / d,
+      b = (c + h - p) / d;
+    if (a > b) [a, b] = [b, a];
+    t0 = Math.max(t0, a);
+    t1 = Math.min(t1, b);
+    if (t0 > t1) return false;
+  }
+  return true;
+}
+function plan(v, x, z) {
+  v.next = null;
+  if (!v.to) return;
+  const c = v.c,
+    cx = c.x / TS,
+    cz = c.y / TS,
+    h = c.sz / 2 + 0.6;
+  if (!crosses(x, z, v.to[0], v.to[1], cx, cz, h)) return;
+  let best = null,
+    bd = 1e9;
+  for (const sx of [-1, 1])
+    for (const sz of [-1, 1]) {
+      const k = [cx + sx * (h + 2.2), cz + sz * (h + 2.2)],
+        d =
+          Math.hypot(k[0] - x, k[1] - z) +
+          Math.hypot(k[0] - v.to[0], k[1] - v.to[1]) +
+          (crosses(x, z, k[0], k[1], cx, cz, h) ? 60 : 0) +
+          (crosses(k[0], k[1], v.to[0], v.to[1], cx, cz, h) ? 25 : 0);
+      if (d < bd) {
+        bd = d;
+        best = k;
+      }
+    }
+  v.next = v.to;
+  v.to = best;
+}
+/* does he get on? Looked at every 2 seconds: less than half a tile made means he is held up */
+function held(v, x, z, step) {
+  v.pt = (v.pt || 0) + step;
+  if (v.pt < 2) return false;
+  const h = Math.hypot(x - (v.px || 0), z - (v.pz || 0)) < 0.5;
+  v.pt = 0;
+  v.px = x;
+  v.pz = z;
+  return h;
+}
+
 let wasWave = false,
   cheer = 0;
 export function civilians(dt) {
@@ -152,15 +212,26 @@ export function civilians(dt) {
     if (danger) {
       /* home, at a run; once through the door they are indoors and not drawn */
       if (v.in) continue;
-      v.to = door(v.c);
-      if (!walk(u, v, RUN, step)) {
-        v.in = true;
-        continue;
+      if (!v.home) {
+        v.home = 1;
+        v.to = door(v.c);
+        plan(v, x, z);
+        v.pt = 0;
+      }
+      if (!walk(u, v, RUN, step) || held(v, x, z, step)) {
+        if (v.next && Math.hypot(v.to[0] - x, v.to[1] - z) < 1.2) {
+          v.to = v.next;
+          v.next = null;
+        } else {
+          v.in = true;
+          continue;
+        }
       }
     } else {
       if (v.in) {
         /* out again, from the door */
         v.in = false;
+        v.home = 0;
         const p = door(v.c);
         u.x = (p[0] + REALR() * 2 - 1) * TS;
         u.y = (p[1] + REALR() * 2 - 1) * TS;
@@ -169,14 +240,39 @@ export function civilians(dt) {
         v.wait = REALR() * 2;
       }
       if (Math.abs(x - CAM.x) > VIEW || Math.abs(z - CAM.z) > VIEW) continue;
+      if (v.rest > 0 && cheer <= 0) {
+        /* indoors: not drawn (the frame loop takes the model away) */
+        v.rest -= step;
+        continue;
+      }
       if (cheer > 0) v.to = null;
       else if (!v.to) {
         v.wait -= step;
-        if (v.wait <= 0) v.to = errand(v.c);
-      } else if (!walk(u, v, v.kid ? SPEED * 1.8 : SPEED, step)) {
-        /* arrived, or no way on: stand a while, then choose again */
-        v.to = null;
-        v.wait = 1.5 + REALR() * 6;
+        if (v.wait <= 0) {
+          v.home = 0;
+          v.to = errand(v.c);
+          plan(v, x, z);
+          v.pt = 0;
+          v.px = x;
+          v.pz = z;
+        }
+      } else if (!walk(u, v, v.kid ? SPEED * 1.8 : SPEED, step) || held(v, x, z, step)) {
+        const near = Math.hypot(v.to[0] - x, v.to[1] - z) < 1.2;
+        if (near && v.next) {
+          /* round the corner of the castle: on to the place */
+          v.to = v.next;
+          v.next = null;
+        } else {
+          /* arrived: stand a while, then choose again. Held up on the way: choose again at once, never stand against a wall */
+          v.to = null;
+          v.next = null;
+          v.wait = near ? 1.5 + REALR() * 6 : 0.2;
+          /* at the door of his own castle he goes in for a moment (they stood in a row against it) */
+          if (near) {
+            const p = door(v.c);
+            if (Math.hypot(p[0] - x, p[1] - z) < 1.6) v.rest = 3 + REALR() * 6;
+          }
+        }
       }
     }
     animUnit(u, step, false, frameState.frameN + 1);

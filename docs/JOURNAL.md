@@ -4,6 +4,13 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · après la v104: trois bugs vus par le Roi (non sorti)
+
+- #223 anneau noir épais autour de la découpe devant le Roi: le bord tramé de la découpe est une suite de sauts de profondeur, que la passe d'encre noircissait. La passe d'encre reçoit `uCut` et n'encre plus un pixel du bord ni ses voisins (`CB` dans post-processing.js). Vérifié sur une capture (découpe forcée dans le château: bord tramé, plus d'anneau).
+- #224 bannière qui flotte: une marque devant une fenêtre d'étage en retrait restait à sa place (« chose mince: comme marqué »); elle est maintenant amenée contre la fenêtre, et la recherche va un bloc plus loin. Non vérifié sur le bâtiment de la capture (je ne l'ai pas identifié).
+- #225 « unit qui bloque contre le château »: non reproduit avec les paysans (3 mondes, 90 s, aucune immobilité de 6 s en portant). Cause trouvée chez les villageois (dessin seul): envoyés de l'autre côté du château ils glissaient dans un angle et marchaient sur place, et ils stationnaient devant la porte. Ils contournent maintenant par un coin, abandonnent une course bloquée au bout de 2 s et rentrent un moment quand ils arrivent à la porte. Si c'étaient de vraies unités, le bug reste.
+- Vérifié: `quality`, `smoke`, `ui`, captures.
+
 ## 2026-11-29 · v104
 
 - Feu vert du Roi (« continue termine tout et post l'update »): sortie de tout ce qui a suivi la v103, lots 1 à 6, réponse à la planche et finitions (entrées ci-dessous).
