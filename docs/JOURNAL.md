@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-30 · après la v106: 500 suggestions, lot 1 (non sorti)
+
+- Le Roi: « fais-moi 500 suggestions » → doc Claude « Naranxia - 500 suggestions » (10 thèmes de 50). Il a choisi environ 200 numéros parmi les 250 premiers (« garde les 250 restantes »): une issue chacune, #252 à #453 (correspondance numéro → issue dans `dist/sg/made.txt` le temps du lot, titre = la suggestion).
+- Fautes de frappe lues dans l'ordre de sa liste: 25 → 35, 50 (après 39) → 40, 52 (après 61) → 62, 54 → 64, 56 (après 54) → 65, 82 (après 91) → 92.
+- Déjà dans le jeu, fermées avec un mot: 2, 8 (#251), 16, 41, 46, 62, 83, 164, 169, 170, 171, 172, 234, 235.
+- Lot 1: 5 (message quand un récolteur change de métier, au plus toutes les 45 s), 10 (bonus d'appel de vague selon le temps rendu), 13 (un bâtiment non frappé depuis 20 s et hors raid se répare de 0,4 %/s), 15 (+1 nourriture par minute par maison), 18 (population orange dès 90 %), 42 (vague sans perte: +20 + 5 × vague or), 82 (charge du chevalier: premier coup double sur chaque nouvel ennemi, `u.lfoe` = uid), 146 (« Construit : n / 1 » pour les bâtiments uniques), 181 (zombies restants sur la carte pendant un raid).
+- Vérifié: det features waves save ui smoke mp8.
+
 ## 2026-11-30 · après la v106: test du gameplay et rééquilibrage (#251, non sorti)
 
 - Le Roi: « teste le jeu / le gameplay et adapte le tout ». Bot de test `tools/play/bot.js` (via tools/run.py): récolte, construit (18 bâtiments dans l'ordre), forme paysans et soldats, appelle les vagues en option, mesure chaque vague.

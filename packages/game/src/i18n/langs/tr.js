@@ -2305,4 +2305,8 @@ export const TR = {
   "Banner": "Sancak",
   "Banner up": "Sancak dikili",
   "The game": "Oyun",
+  "No more {0} within reach": "Yakında {0} kalmadı",
+  "a peasant now gathers {0}": "bir köylü artık topluyor: {0}",
+  "Flawless wave: +{0} gold": "Kayıpsız dalga: +{0} altın",
+  "Built: {0} / 1": "İnşa edildi: {0} / 1",
 };

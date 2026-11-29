@@ -2325,4 +2325,8 @@ export const NL = {
   "Banner": "Banier",
   "Banner up": "Banier staat",
   "The game": "Het spel",
+  "No more {0} within reach": "Geen {0} meer binnen bereik",
+  "a peasant now gathers {0}": "een boer verzamelt nu: {0}",
+  "Flawless wave: +{0} gold": "Golf zonder verlies: +{0} goud",
+  "Built: {0} / 1": "Gebouwd: {0} / 1",
 };

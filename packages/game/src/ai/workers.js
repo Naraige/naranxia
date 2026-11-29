@@ -25,6 +25,10 @@ import { D8, gOK } from "../world/routes.js";
 import { amt, ter } from "../world/terrain-state.js";
 import { canStep, fv, solid } from "../world/traversal.js";
 
+/* when a gatherer had to change job for want of his resource (suggestion 5): said at most every 45 s */
+const workerState = { jobMsgT: -1e9 },
+  JOBRES = { w: "wood", s: "stone", g: "gold" };
+
 /* when a building last told the local player it cannot be reached (display only: kept off the structure, which is hashed and sent to the other machine) */
 const UNMSG = new WeakMap();
 
@@ -415,6 +419,12 @@ function peasant0(u, dt) {
         }
       }
       if (bj) {
+        /* said to the player of this machine, once in a while (suggestion 5) */
+        if ((u.pl | 0) === LPL() && sessionState.time - (workerState.jobMsgT || -1e9) > 45 && u.job) {
+          workerState.jobMsgT = sessionState.time;
+          hudDisplayState.msgS = "No more " + JOBRES[u.job] + " within reach - a peasant now gathers " + JOBRES[bj];
+          hudDisplayState.msgT = 4;
+        }
         u.job = bj;
         u.tl = bi;
         u.lastT = bi;

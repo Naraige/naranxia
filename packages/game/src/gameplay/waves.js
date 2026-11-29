@@ -336,7 +336,8 @@ export let callWave = function callWave() {
     snd("err");
     return;
   }
-  const b = Math.round((10 + sessionState.waveN * 4) * Math.max(1, sessionState.waveT / 200));
+  /* the bonus follows the time given up (suggestion 10): about a sixth of a gold a second at wave 1, more later */
+  const b = Math.round(10 + sessionState.waveN * 4 + sessionState.waveT * (0.15 + 0.02 * sessionState.waveN));
   sessionState.res.g += b;
   sessionState.waveT = 0.01;
   hudDisplayState.msgS = "Wave called early: +" + b + " gold";
@@ -469,9 +470,14 @@ export function waveTick() {
       kl = Math.max(0, (sessionState.kills | 0) - (wavesState.k0 | 0)),
       lo = Math.max(0, (rulesState.GST ? rulesState.GST.lost | 0 : 0) - (wavesState.l0 | 0));
     if (rulesState.GST) (rulesState.GST.wv || (rulesState.GST.wv = [])).push(kl + kd);
-    hudDisplayState.msgS = sessionState.DRG
-      ? "Wave " + sessionState.waveN + ": " + kl + " slain by the kingdom, " + kd + " by the dragon, " + lo + " lost"
-      : "Wave " + sessionState.waveN + ": " + kl + " slain, " + lo + " lost";
+    /* a wave beaten without a man lost pays each kingdom (suggestion 42) */
+    const fl = lo === 0 && kl > 0 ? 20 + 5 * sessionState.waveN : 0;
+    if (fl) for (const Rp of playersState.RESP) if (Rp) Rp.g += fl;
+    hudDisplayState.msgS =
+      (sessionState.DRG
+        ? "Wave " + sessionState.waveN + ": " + kl + " slain by the kingdom, " + kd + " by the dragon, " + lo + " lost"
+        : "Wave " + sessionState.waveN + ": " + kl + " slain, " + lo + " lost") +
+      (fl ? " - Flawless wave: +" + fl + " gold" : "");
     hudDisplayState.msgT = 8;
   }
   if (!wavesState.waveOn) dayRaid();

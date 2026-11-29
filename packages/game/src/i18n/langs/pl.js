@@ -2312,4 +2312,8 @@ export const PL = {
   "Banner": "Sztandar",
   "Banner up": "Sztandar stoi",
   "The game": "Gra",
+  "No more {0} within reach": "Brak {0} w zasięgu",
+  "a peasant now gathers {0}": "chłop zbiera teraz: {0}",
+  "Flawless wave: +{0} gold": "Fala bez strat: +{0} złota",
+  "Built: {0} / 1": "Zbudowano: {0} / 1",
 };

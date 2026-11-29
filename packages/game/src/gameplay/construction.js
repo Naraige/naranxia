@@ -242,7 +242,7 @@ export function pathOK(tx, ty) {
   return gOK(tx, ty) && ter[i] === 0;
 }
 
-const UNIQB = { guild: "Guild", academy: "Academy", tavern: "Tavern", statue: "Statue of the King" };
+export const UNIQB = { guild: "Guild", academy: "Academy", tavern: "Tavern", statue: "Statue of the King" };
 
 export function placeErr(type, tx, ty) {
   if (UNIQB[type]) {

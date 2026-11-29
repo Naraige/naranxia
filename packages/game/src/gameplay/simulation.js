@@ -612,6 +612,15 @@ export function update0(dt) {
       k.hq = k.hp;
       k.hs = !k.gar && sessionState.time - (k.ft == null ? -99 : k.ft) > 5 && bastionHas(k.pl | 0, "stable") ? 1 : 0;
     }
+  /* once a second: a building of the kingdoms not struck for 20 s and out of a raid mends 0.4 % of its life (suggestion 13); every
+     finished house brings a sixtieth of food, one a minute (suggestion 15) */
+  if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
+    for (const s of sessionState.structs) {
+      if (s.t !== 0 || s.prog < 1 || s.hp <= 0) continue;
+      if (s.type === "house" && playersState.RESP[s.pl | 0]) playersState.RESP[s.pl | 0].f += 1 / 60;
+      if (s.hp < s.max && !wavesState.waveOn && sessionState.time - (s.hitT == null ? -1e9 : s.hitT) > 20)
+        s.hp = Math.min(s.max, s.hp + s.max * 0.004);
+    }
   /* nobody stays inside the walls of a building (#245): looked at once a second, the men of the kingdoms on foot */
   if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
     for (const u of sessionState.units)

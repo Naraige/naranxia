@@ -851,6 +851,13 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"wood":["bois","madera","Holz","legna","madeira"],
+"stone":["pierre","piedra","Stein","pietra","pedra"],
+"gold":["or","oro","Gold","oro","ouro"],
+"No more {0} within reach":["Plus de {0} à portée","No queda {0} al alcance","Kein {0} mehr in Reichweite","Niente più {0} a portata","Não há mais {0} ao alcance"],
+"a peasant now gathers {0}":["un paysan récolte maintenant : {0}","un campesino recoge ahora: {0}","ein Bauer sammelt jetzt: {0}","un contadino ora raccoglie: {0}","um camponês recolhe agora: {0}"],
+"Flawless wave: +{0} gold":["Vague sans perte : +{0} or","Oleada sin bajas: +{0} oro","Welle ohne Verluste: +{0} Gold","Ondata senza perdite: +{0} oro","Vaga sem baixas: +{0} ouro"],
+"Built: {0} / 1":["Construit : {0} / 1","Construido: {0} / 1","Gebaut: {0} / 1","Costruito: {0} / 1","Construído: {0} / 1"],
 "Credits":["Crédits","Créditos","Mitwirkende","Riconoscimenti","Créditos"],
 "Built with":["Réalisé avec","Hecho con","Gebaut mit","Realizzato con","Feito com"],
 "Thanks":["Merci","Gracias","Danke","Grazie","Obrigado"],

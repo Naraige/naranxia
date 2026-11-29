@@ -2,7 +2,7 @@ import { BCATS, BCI, HK, NAMES } from "./build-catalog.js";
 export { HK, NAMES };
 import { RHAS, ROLE } from "../ai/worker-roles.js";
 import { snd } from "../audio/sound.js";
-import { build, constructionState, FORMS } from "../gameplay/construction.js";
+import { build, constructionState, FORMS, UNIQB } from "../gameplay/construction.js";
 import {
   army,
   buy,
@@ -843,6 +843,16 @@ export function drawItem(it) {
     tip = [NAMES[it.id]].concat(
       TIPS[it.id].slice(1),
       it.id in T && it.id !== "king" && !inputState.touch ? ["Shift + click: train five"] : [],
+      /* one per kingdom: how many stand (suggestion 146) */
+      UNIQB[it.id]
+        ? [
+            "Built: " +
+              sessionState.structs.filter(
+                (s) => s.type === it.id && s.t === 0 && (!MP.on || (s.pl | 0) === playersState.CURPL),
+              ).length +
+              " / 1",
+          ]
+        : [],
       [""],
     );
   if (it.tr !== undefined)

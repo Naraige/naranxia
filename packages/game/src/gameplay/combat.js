@@ -149,7 +149,13 @@ export function hit(u, e) {
     snd("alarm");
   }
   const vr = u.t === 0 ? Math.min(3, ((u.xp || 0) / 4) | 0) : 0,
-    bs = !(e.type in T);
+    bs = !(e.type in T),
+    /* the knight's charge (suggestion 82): his first blow on each new foe strikes twice as hard */
+    fk = e.uid != null ? e.uid : -1 - (e.sid | 0),
+    ch = u.type === "knight" && u.t === 0 && u.lfoe !== fk ? 2 : 1;
+  if (u.type === "knight") u.lfoe = fk;
+  /* a building struck now does not mend itself for a while (suggestion 13, simulation.js) */
+  if (bs) e.hitT = sessionState.time;
   e.hp -=
     d.dmg *
     (u.buff || 1) *
@@ -173,7 +179,8 @@ export function hit(u, e) {
     (z && bs && e.tier === 0 && simSeason() === 1 ? 1.3 : 1) *
     (u.ram ? (e.type === "gate" || e.type === "wall" ? 5 : 0.3) : 1) *
     (u.type === "spearman" && (e.boss || e.type === "brute") ? SPEAR_BIG : 1) *
-    (e.kdr || 1);
+    (e.kdr || 1) *
+    ch;
   if (u.t === 0 && e.hp <= 0 && e.t === 1) {
     const r0 = Math.min(3, ((u.xp || 0) / 4) | 0);
     u.xp = (u.xp || 0) + 1;

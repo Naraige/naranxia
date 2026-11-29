@@ -754,7 +754,8 @@ function drawUIBody() {
     item(
       IC.bed,
       pu + "/" + pc,
-      pu >= pc ? "#ff8a7a" : "#f2e2c0",
+      /* orange from 90 % (suggestion 18), red when full */
+      pu >= pc ? "#ff8a7a" : pu >= pc * 0.9 ? "#ffb35c" : "#f2e2c0",
       [
         "Population",
         "Houses raise the limit (+6 each)",
@@ -931,6 +932,19 @@ function drawUIBody() {
         dIc(ic, x + (w - 12) / 2, y + 2.5, 12),
       ),
     );
+  /* zombies still on the island during a raid, on the map (suggestion 181) */
+  if (wavesState.waveOn && !sessionState.over) {
+    let rem = SW.n + swPending();
+    for (const u of sessionState.units) if (u.t === 1 && u.hp > 0) rem++;
+    if (rem > 0) {
+      const s = String(rem),
+        w = tw(s, 0.8) + 22;
+      canvasesState.ctx.fillStyle = "rgba(0,0,0,.6)";
+      canvasesState.ctx.fillRect(mx2 + 2, my2 + mh - 16, w, 14);
+      dIc(IC.skull, mx2 + 4, my2 + mh - 15, 12);
+      T_(s, mx2 + 19, my2 + mh - 13, "#c4ee98", 0.8);
+    }
+  }
   if (!narrow) drawUnitCard(UW, UH, settingsState.TOPH + 18, yb - 8);
   /* touch: floating camera (one-finger pan on/off) and cancel (build mode, selection) buttons, 44 css px, left edge */
   if (inputState.touch && !sessionState.showMap && !sessionState.over) {
