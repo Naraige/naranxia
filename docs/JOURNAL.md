@@ -4,6 +4,10 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · v105
+
+- Feu vert du Roi (« sors la v105 »): mode spectateur et les cinq corrections d'après la v104 (entrées ci-dessous). Notes joueurs, `announce/v105.md`, traductions dans les huit langues.
+
 ## 2026-11-29 · après la v104: mode spectateur (non sorti)
 
 - #36 un troisième joueur regarde une partie coop: bouton « Regarder » à côté de « Rejoindre » (même code de salon). `multiplayer/spectate.js`. L'hôte garde une liste de spectateurs; au bord d'un tick il capture sa partie (format de sauvegarde, capturé d'un coup, compressé ensuite) avec l'état du flux aléatoire partagé (`rngf` a maintenant `get` / `set`), l'envoie, puis relaie à chaque tick les commandes des deux joueurs avec le joueur d'origine (`st`) et son hash tous les 90 ticks (`sh`). Le spectateur charge l'instantané par `mpResApply` et rejoue les ticks; il ne donne aucun ordre (`mpPush` les jette), est vu comme joueur 0, ne met pas en pause, et redemande un instantané si son hash diffère. Les joueurs n'attendent jamais le spectateur. Après une resynchronisation des joueurs (ou une reprise de sauvegarde), chaque spectateur reçoit un nouvel instantané. Les ticks joués récemment sont gardés 20 s, car un instantané pris un instant plus tôt retombe sur eux.

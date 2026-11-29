@@ -2147,4 +2147,14 @@ export const TR = {
   "Watching: waiting for the players": "İzleyici: oyuncular bekleniyor",
   "Watching a co-op game: you cannot give orders": "Eşli bir oyunu izliyorsun: emir veremezsin",
   " is watching your game": " oyununu izliyor",
+  "Watch a friend's game, and a cleaner night.": "Bir arkadaşının oyununu izle, ve daha temiz bir gece.",
+  "Spectator mode: a third player can watch a co-op game with Watch and the room code, without giving orders.":
+    "İzleyici modu: üçüncü bir oyuncu İzle ve oda koduyla eşli bir oyunu emir vermeden izleyebilir.",
+  "Peasants put their loads down at the storage again.": "Köylüler yüklerini yeniden depoya bırakıyor.",
+  "The veil of the night is a soft, even mist and no longer rises between the buildings of the kingdom.":
+    "Gecenin peçesi yumuşak, düzgün bir sis; artık krallığın binaları arasında yükselmiyor.",
+  "Villagers walk round the castle instead of getting stuck against it.":
+    "Köylüler kaleye takılıp kalmak yerine etrafından dolaşıyor.",
+  "No more black ring around the King when a wall is cut away, and banners hang against their window.":
+    "Bir duvar kesildiğinde Kral'ın etrafında artık siyah halka yok, sancaklar penceresine asılı.",
 };

@@ -2153,4 +2153,14 @@ export const PL = {
   "Watching: waiting for the players": "Widz: czekanie na graczy",
   "Watching a co-op game: you cannot give orders": "Oglądasz grę kooperacyjną: nie możesz wydawać rozkazów",
   " is watching your game": " ogląda twoją grę",
+  "Watch a friend's game, and a cleaner night.": "Oglądaj grę przyjaciela, i czystsza noc.",
+  "Spectator mode: a third player can watch a co-op game with Watch and the room code, without giving orders.":
+    "Tryb widza: trzeci gracz może oglądać grę kooperacyjną przyciskiem Oglądaj i kodem pokoju, bez wydawania rozkazów.",
+  "Peasants put their loads down at the storage again.": "Chłopi znów odkładają ładunek w magazynie.",
+  "The veil of the night is a soft, even mist and no longer rises between the buildings of the kingdom.":
+    "Zasłona nocy to miękka, równa mgła, która nie wznosi się już między budynkami królestwa.",
+  "Villagers walk round the castle instead of getting stuck against it.":
+    "Mieszkańcy obchodzą zamek zamiast utykać przy nim.",
+  "No more black ring around the King when a wall is cut away, and banners hang against their window.":
+    "Koniec z czarnym pierścieniem wokół Króla przy wycięciu muru, a sztandary wiszą przy oknie.",
 };

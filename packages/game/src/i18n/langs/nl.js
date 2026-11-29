@@ -2166,4 +2166,14 @@ export const NL = {
   "Watching: waiting for the players": "Toeschouwer: wachten op de spelers",
   "Watching a co-op game: you cannot give orders": "Je kijkt naar een co-opspel: je kunt geen bevelen geven",
   " is watching your game": " kijkt naar je spel",
+  "Watch a friend's game, and a cleaner night.": "Kijk mee met een vriend, en een helderdere nacht.",
+  "Spectator mode: a third player can watch a co-op game with Watch and the room code, without giving orders.":
+    "Toeschouwermodus: een derde speler kan met Kijken en de kamercode een co-opspel volgen, zonder bevelen te geven.",
+  "Peasants put their loads down at the storage again.": "Boeren leggen hun vracht weer af bij het magazijn.",
+  "The veil of the night is a soft, even mist and no longer rises between the buildings of the kingdom.":
+    "De sluier van de nacht is een zachte, egale mist en stijgt niet meer op tussen de gebouwen van het koninkrijk.",
+  "Villagers walk round the castle instead of getting stuck against it.":
+    "Dorpelingen lopen om het kasteel heen in plaats van ertegen vast te lopen.",
+  "No more black ring around the King when a wall is cut away, and banners hang against their window.":
+    "Geen zwarte ring meer rond de Koning als een muur wordt weggesneden, en banieren hangen tegen hun raam.",
 };
