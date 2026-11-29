@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-29 · après la v106: passe critique 10/10 (#249, non sorti)
+
+- Le Roi: « atteins un objectif de 10/10 en avis ». Grille de notes et reste à faire dans `docs/REVIEW_AUDIT.md`.
+- Infobulles (unités, bâtiments, ressources): attendent un pointeur immobile 0,5 s après un mouvement, partent après 8 s sans mouvement (`inputState.still`, ui/notices.js); noms avec majuscule.
+- Écran Crédits sur le titre (carte Classement): fait par Naraige (clé « Made by » jamais remplacée par le nom du roi du joueur), Three.js, PeerJS, Electron, polices, merci au clan.
+- Panneau du Roi: variantes `KING_PANEL.v` (0 actuel, 1 compact, 2 compact et seulement les compétences vu du dessus), `roleHooks.kview`; `pill()` prend une infobulle en 14e argument. Planche publiée (ligne 1), le jeu garde 0.
+- Vérifié: quality, ui smoke features tools save, fitcheck 1280x720 9 langues: 0 débordement; captures crédits et panneau du Roi.
+
 ## 2026-11-29 · après la v106: cent QoL (#248, non sorti)
 
 - Le Roi: « fais-moi une centaine de QoL ». La liste des 100 est dans #248 (caméra, sélection, construction, infobulles, avis, sauvegarde, options, HUD).

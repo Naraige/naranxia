@@ -29,7 +29,24 @@ import { QUICK, quickLoad, saveGame } from "./save-menu.js";
 import { build } from "../gameplay/construction.js";
 import { selectionState } from "../gameplay/selection.js";
 
-const N = { built: new Map(), hn: 0, t: 0, popF: false, idleT: 0, w10: -1, fps: 0, fn: 0, ft: 0, res: null, resT: 0 };
+const N = {
+  mx: -1,
+  my: -1,
+  mseen: false,
+  moved: false,
+  still: 0,
+  built: new Map(),
+  hn: 0,
+  t: 0,
+  popF: false,
+  idleT: 0,
+  w10: -1,
+  fps: 0,
+  fn: 0,
+  ft: 0,
+  res: null,
+  resT: 0,
+};
 
 const say = (s, t) => {
   if (hudDisplayState.msgT > 0.3) return false;
@@ -119,7 +136,24 @@ function watch() {
 const QUIET = new Set(["wall", "path", "torch", "gate", "spike"]);
 
 /* top left, under the bar: frames per second and the clock of the computer, when the options are on */
+/* the tooltips wait for the pointer to rest half a second after it moved, and leave after eight seconds without a move,
+   so a pointer left over the castle does not keep a box on the middle of the screen (review pass, #249) */
+const capF = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+function pointerRest(dt) {
+  const m = inputState.mouse;
+  if (Math.abs(m.x - N.mx) + Math.abs(m.y - N.my) > 3) {
+    N.mx = m.x;
+    N.my = m.y;
+    if (N.mseen) N.moved = true;
+    N.mseen = true;
+    N.still = 0;
+  } else N.still += dt;
+  inputState.still = N.moved && !inputState.ptr ? N.still : -1;
+  return inputState.still > 0.45 && inputState.still < 8;
+}
+
 export function qolHud(UW, dt) {
+  const rest = pointerRest(dt);
   N.fn++;
   N.ft += dt;
   if (N.ft >= 0.5) {
@@ -174,12 +208,13 @@ export function qolHud(UW, dt) {
   const B = N.hb;
   if (
     B &&
+    rest &&
     !hudDisplayState.utip &&
     !sessionState.mode &&
     sessionState.structs.includes(B) &&
     !hudState.uiHits.some((h) => inR(inputState.mouse, h))
   ) {
-    const ln = [L(NAMES[B.type] || B.type)];
+    const ln = [capF(L(NAMES[B.type] || B.type))];
     if (B.prog < 1) ln.push(L("Under construction") + " " + Math.floor(B.prog * 100) + " %");
     else ln.push(L("Health") + ": " + Math.ceil(B.hp) + " / " + Math.ceil(B.max));
     if (B.prog >= 1 && WKT.has(B.type)) ln.push(L(wkOf(B) ? "Worked by a peasant" : "Nobody works it"));
@@ -200,6 +235,7 @@ export function qolHud(UW, dt) {
   }
   if (
     N.rs &&
+    rest &&
     !N.hb &&
     !hudDisplayState.utip &&
     !sessionState.mode &&

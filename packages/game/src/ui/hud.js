@@ -1115,7 +1115,11 @@ function drawUIBody() {
       bd = 22 * inputState.DPR;
     /* and one of yours (#248): its name, its life, its blow and its reach */
     for (const u of sessionState.units)
-      if (((u.t === 1 && visibleAt(u.x, u.y)) || (u.t === 0 && !u.shel && !u.gar)) && u.hp > 0) {
+      if (
+        ((u.t === 1 && visibleAt(u.x, u.y)) ||
+          (u.t === 0 && !u.shel && !u.gar && inputState.still > 0.45 && inputState.still < 8)) &&
+        u.hp > 0
+      ) {
         const q = scr(u.x / TS, (u.dy || 0) + 0.4, u.y / TS);
         if (!q.ok) continue;
         const dd = Math.hypot(q.x - inputState.mouse.x, q.y - inputState.mouse.y);
@@ -1129,7 +1133,7 @@ function drawUIBody() {
         own = b.t === 0,
         ln = [
           own
-            ? L(NAMES[b.type] || b.type)
+            ? (L(NAMES[b.type] || b.type) || "").replace(/^./, (c) => c.toUpperCase())
             : L(b.boss ? "Boss" : b.chief ? "Chieftain" : b.ram ? "Ram bearer" : ENAME[b.type] || "Zombie"),
           L("Health") + ": " + Math.ceil(b.hp) + " / " + Math.max(Math.ceil(b.hp), b.max || d.hp),
           L("Damage") + ": " + Math.round(b.dmg || d.dmg || 0),

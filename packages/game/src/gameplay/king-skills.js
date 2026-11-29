@@ -6,6 +6,7 @@ import { rulesState, T, TS } from "./rules.js";
 import { sessionState } from "./session.js";
 import { puff, ring, shake } from "../rendering/effects.js";
 import { BTN, BTNH, GRN, GRNH } from "../ui/drawing.js";
+import { canvasesState } from "../ui/canvases.js";
 import { hudDisplayState } from "../ui/hud-state.js";
 import { qmReg } from "../ui/quest-marker.js";
 import { pill } from "../ui/minimap.js";
@@ -153,6 +154,10 @@ export function kingTick(dt) {
     }
 }
 
+/* how much of the King's panel shows (review pass #249, a board for the King): 0 the four rows, 1 compact (skills, then his four
+   orders in one row, the level only while a talent point waits), 2 compact, and only the skills unless the King is chosen or in his view */
+export const KING_PANEL = { v: 0 };
+
 export function kingBar(UW, y) {
   const k = sessionState.started && !sessionState.over ? kingOf(playersState.CURPL | 0) : null;
   if (!k) return 0;
@@ -181,6 +186,7 @@ export function kingBar(UW, y) {
       l > 0,
     );
   });
+  if (KING_PANEL.v) return kingBarCompact(k, x0, y, w);
   /* second row: level and xp, and while a talent point is free one button per branch (next talent of the branch) */
   const lv = kxLevel(k),
     pt = kPoints(k),
@@ -267,6 +273,76 @@ export function kingBar(UW, y) {
     mc > 0,
   );
   return 87;
+}
+
+/* the compact panel: a thin XP line under the skills, the talent buttons only while a point waits, the four orders in one row */
+function kingBarCompact(k, x0, y, w) {
+  const W = w * 2 + 6,
+    lv = kxLevel(k),
+    pt = kPoints(k),
+    g = canvasesState.ctx,
+    f = lv >= KXL.length ? 1 : Math.max(0, Math.min(1, (k.kxp | 0) / KXL[lv]));
+  let yy = y + 16;
+  g.fillStyle = "rgba(0,0,0,.7)";
+  g.fillRect(x0 + 2, yy, W - 4, 4);
+  g.fillStyle = "#e9b93c";
+  g.fillRect(x0 + 2, yy, Math.round((W - 4) * f), 4);
+  g.strokeStyle = "rgba(233,185,60,.55)";
+  g.lineWidth = 1;
+  g.strokeRect(x0 + 2.5, yy + 0.5, W - 5, 3);
+  yy += 7;
+  if (pt > 0) {
+    [0, 1, 2].forEach((b) => {
+      const i = kNext(k, b),
+        nm = i < 0 ? KTAL[b][3] : KTAL[b][i % 4],
+        w3 = (W - 8) / 3;
+      pill(x0 + b * (w3 + 4), yy, w3, 15, nm, GRN, GRNH, () => kingTalent(b), null, 0.6, true, i < 0);
+    });
+    yy += 17;
+  }
+  const full = KING_PANEL.v === 1 || k.sel || roleHooks.kview();
+  if (!full) return yy - y;
+  const led = k.sq ? k.sq.filter((u) => !u.rg && u.hp > 0).length : 0,
+    up = k.kbt > sessionState.time,
+    cd = Math.ceil((k.kbc || 0) - sessionState.time),
+    w4 = (W - 9) / 4,
+    O = [
+      ["Follow", "Follow me [" + kdisp(KB.follow) + "]", () => roleHooks.rally(1), led > 0, false],
+      ["Hold", "Hold here [" + kdisp(KB.hold) + "]", () => roleHooks.rally(0), false, !led],
+      ["Recall", "Call the army home", () => roleHooks.recall(), false, false],
+      [
+        up ? "Banner up" : cd > 0 ? cd + "s" : "Banner",
+        "Plant the banner",
+        () => roleHooks.banner(),
+        up,
+        cd > 0 && !up,
+      ],
+    ];
+  /* the full name of each order in its tip */
+  O.forEach(([lab, tip, fn, on, dis], i) =>
+    pill(x0 + i * (w4 + 3), yy, w4, 15, lab, on ? GRN : BTN, on ? GRNH : BTNH, fn, null, 0.62, on, dis, false, [tip]),
+  );
+  yy += 17;
+  const d = sessionState.DRG;
+  if (d) {
+    const mc = Math.ceil(d.mc || 0);
+    pill(
+      x0,
+      yy,
+      W,
+      15,
+      d.mt > 0 ? "The dragon burns harder here" : mc > 0 ? "Mark for the dragon " + mc + "s" : "Mark for the dragon",
+      d.mt > 0 ? GRN : BTN,
+      d.mt > 0 ? GRNH : BTNH,
+      () => roleHooks.mark(k),
+      null,
+      0.68,
+      d.mt > 0,
+      mc > 0,
+    );
+    yy += 17;
+  }
+  return yy - y;
 }
 
 export let kingSkill = function kingSkill(n) {

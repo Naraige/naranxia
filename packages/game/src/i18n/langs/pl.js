@@ -2294,4 +2294,22 @@ export const PL = {
   "Take back the last building": "Cofnij ostatni budynek",
   "Ctrl + Z": "Ctrl + Z",
   "Paused": "Wstrzymano",
+  "Credits": "Twórcy",
+  "Built with": "Zbudowano z",
+  "Thanks": "Podziękowania",
+  "A last bastion against the horde, alone or with a friend.":
+    "Ostatni bastion przeciw hordzie, samemu lub z przyjacielem.",
+  "Three.js for the 3D world (MIT licence)": "Three.js do świata 3D (licencja MIT)",
+  "PeerJS for co-op between two computers (MIT licence)":
+    "PeerJS do kooperacji między dwoma komputerami (licencja MIT)",
+  "Electron for the desktop launcher (MIT licence)": "Electron do launchera na komputer (licencja MIT)",
+  "Inter and Pixelify Sans fonts (SIL Open Font Licence)": "Czcionki Inter i Pixelify Sans (licencja SIL Open Font)",
+  "To the players of the Naranxia clan, and to everyone who sent a bug report or an idea.":
+    "Graczom klanu Naranxia i wszystkim, którzy przysłali zgłoszenie błędu lub pomysł.",
+  "Follow": "Za mną",
+  "Hold": "Stój",
+  "Recall": "Odwrót",
+  "Banner": "Sztandar",
+  "Banner up": "Sztandar stoi",
+  "The game": "Gra",
 };

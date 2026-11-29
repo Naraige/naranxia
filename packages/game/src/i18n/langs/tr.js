@@ -2288,4 +2288,21 @@ export const TR = {
   "Take back the last building": "Son yapıyı geri al",
   "Ctrl + Z": "Ctrl + Z",
   "Paused": "Duraklatıldı",
+  "Credits": "Emeği geçenler",
+  "Built with": "Kullanılanlar",
+  "Thanks": "Teşekkürler",
+  "A last bastion against the horde, alone or with a friend.": "Sürüye karşı son kale, tek başına ya da bir arkadaşla.",
+  "Three.js for the 3D world (MIT licence)": "3B dünya için Three.js (MIT lisansı)",
+  "PeerJS for co-op between two computers (MIT licence)": "İki bilgisayar arası ortak oyun için PeerJS (MIT lisansı)",
+  "Electron for the desktop launcher (MIT licence)": "Masaüstü başlatıcı için Electron (MIT lisansı)",
+  "Inter and Pixelify Sans fonts (SIL Open Font Licence)":
+    "Inter ve Pixelify Sans yazı tipleri (SIL Open Font lisansı)",
+  "To the players of the Naranxia clan, and to everyone who sent a bug report or an idea.":
+    "Naranxia klanının oyuncularına ve hata raporu ya da fikir gönderen herkese.",
+  "Follow": "Takip",
+  "Hold": "Bekle",
+  "Recall": "Geri çağır",
+  "Banner": "Sancak",
+  "Banner up": "Sancak dikili",
+  "The game": "Oyun",
 };

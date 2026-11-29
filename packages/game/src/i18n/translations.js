@@ -851,6 +851,21 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Credits":["Crédits","Créditos","Mitwirkende","Riconoscimenti","Créditos"],
+"Built with":["Réalisé avec","Hecho con","Gebaut mit","Realizzato con","Feito com"],
+"Thanks":["Merci","Gracias","Danke","Grazie","Obrigado"],
+"A last bastion against the horde, alone or with a friend.":["Un dernier bastion face à la horde, seul ou avec un ami.","Un último bastión contra la horda, solo o con un amigo.","Eine letzte Bastion gegen die Horde, allein oder mit einem Freund.","Un ultimo bastione contro l'orda, da solo o con un amico.","Um último bastião contra a horda, sozinho ou com um amigo."],
+"Three.js for the 3D world (MIT licence)":["Three.js pour le monde en 3D (licence MIT)","Three.js para el mundo en 3D (licencia MIT)","Three.js für die 3D-Welt (MIT-Lizenz)","Three.js per il mondo 3D (licenza MIT)","Three.js para o mundo em 3D (licença MIT)"],
+"PeerJS for co-op between two computers (MIT licence)":["PeerJS pour la coopération entre deux ordinateurs (licence MIT)","PeerJS para el cooperativo entre dos ordenadores (licencia MIT)","PeerJS für den Koop zwischen zwei Computern (MIT-Lizenz)","PeerJS per la cooperativa tra due computer (licenza MIT)","PeerJS para o cooperativo entre dois computadores (licença MIT)"],
+"Electron for the desktop launcher (MIT licence)":["Electron pour le lanceur de bureau (licence MIT)","Electron para el lanzador de escritorio (licencia MIT)","Electron für den Desktop-Launcher (MIT-Lizenz)","Electron per il launcher desktop (licenza MIT)","Electron para o lançador de ambiente de trabalho (licença MIT)"],
+"Inter and Pixelify Sans fonts (SIL Open Font Licence)":["Polices Inter et Pixelify Sans (licence SIL Open Font)","Fuentes Inter y Pixelify Sans (licencia SIL Open Font)","Schriften Inter und Pixelify Sans (SIL-Open-Font-Lizenz)","Caratteri Inter e Pixelify Sans (licenza SIL Open Font)","Tipos de letra Inter e Pixelify Sans (licença SIL Open Font)"],
+"To the players of the Naranxia clan, and to everyone who sent a bug report or an idea.":["Aux joueurs du clan Naranxia, et à tous ceux qui ont envoyé un rapport de bug ou une idée.","A los jugadores del clan Naranxia, y a todos los que enviaron un informe de error o una idea.","An die Spieler des Clans Naranxia und an alle, die einen Fehlerbericht oder eine Idee geschickt haben.","Ai giocatori del clan Naranxia, e a tutti quelli che hanno inviato una segnalazione o un'idea.","Aos jogadores do clã Naranxia, e a todos os que enviaram um relatório de erro ou uma ideia."],
+"Follow":["Suivre","Seguir","Folgen","Segui","Seguir"],
+"Hold":["Tenir","Resistir","Halten","Tenere","Aguentar"],
+"Recall":["Rappel","Llamar","Zurück","Richiamo","Chamar"],
+"Banner":["Bannière","Estandarte","Banner","Stendardo","Estandarte"],
+"Banner up":["Bannière levée","Estandarte alzado","Banner steht","Stendardo alzato","Estandarte erguido"],
+"The game":["Le jeu","El juego","Das Spiel","Il gioco","O jogo"],
 "Cannot build here: the ground is taken or too steep":["Impossible de construire ici : terrain occupé ou trop pentu","No se puede construir aquí: el terreno está ocupado o es muy empinado","Hier kannst du nicht bauen: der Boden ist belegt oder zu steil","Impossibile costruire qui: terreno occupato o troppo ripido","Não é possível construir aqui: o terreno está ocupado ou é demasiado íngreme"],
 "No earlier view":["Aucune vue précédente","No hay vista anterior","Keine frühere Ansicht","Nessuna vista precedente","Sem vista anterior"],
 "Game speed x{0}":["Vitesse du jeu x{0}","Velocidad del juego x{0}","Spieltempo x{0}","Velocità di gioco x{0}","Velocidade do jogo x{0}"],

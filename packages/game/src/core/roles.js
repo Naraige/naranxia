@@ -41,7 +41,7 @@ import { mkU, spawnPos } from "../gameplay/entities.js";
 import { roleHooks } from "../gameplay/role-hooks.js";
 import { sessionState } from "../gameplay/session.js";
 import { royalSpawn } from "../gameplay/squads.js";
-import { kingViewFrame, kingViewToggle, kingViewZoom, kingViewMouse } from "../input/king-view.js";
+import { kingViewFrame, kingViewState, kingViewToggle, kingViewZoom, kingViewMouse } from "../input/king-view.js";
 import { dragonPanelDraw, dragonPanelKey } from "../ui/dragon-panel.js";
 import { dragonBar, dragonFrame, dragonMouse, dragonZoom } from "../rendering/dragon-rider.js";
 
@@ -59,6 +59,7 @@ export function initializeRoles() {
     return dragonFrame(dt, keys) || kingViewFrame(dt, keys);
   };
   roleHooks.zoom = (d) => dragonZoom(d) || kingViewZoom(d);
+  roleHooks.kview = () => kingViewState.on;
   roleHooks.mouse = (e, down) => {
     /* middle click: a mark on the ground for the partner (#205) */
     if (down && e.button === 1 && sessionState.started && !sessionState.over) {

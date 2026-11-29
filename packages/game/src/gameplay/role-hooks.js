@@ -7,6 +7,8 @@ export const roleHooks = {
   frame: (_dt, _keys) => false,
   /* the wheel: true when a close view took the zoom */
   zoom: (_d) => false,
+  /* the King's close view is shown (input/king-view.js) */
+  kview: () => false,
   /* a mouse button on the world: true when the dragon rider took it */
   mouse: (_e, _down) => false,
   /* is the local player the dragon rider? */

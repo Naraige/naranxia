@@ -629,7 +629,7 @@ function dwBase(x, y, w, h, big) {
 /* what the kingdom sees now, for the HUD (the enemy tooltip, #215) */
 export const visibleAt = (x, y) => fowVisAt(x, y);
 
-export function pill(x, y, w, h, label, pal, palH, fn, ic, sc, on, dis, foc) {
+export function pill(x, y, w, h, label, pal, palH, fn, ic, sc, on, dis, foc, tip) {
   uiBtn(
     x,
     y,
@@ -638,7 +638,7 @@ export function pill(x, y, w, h, label, pal, palH, fn, ic, sc, on, dis, foc) {
     pal,
     palH,
     fn,
-    null,
+    tip || null,
     (X, Y, W2, H2, hv, ds) => {
       const lk = MS.on && ds && H2 >= 14,
         iw = (ic ? h * 0.62 + 4 : 0) + (lk ? H2 * 0.5 : 0);

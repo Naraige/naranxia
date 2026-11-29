@@ -2307,4 +2307,22 @@ export const NL = {
   "Take back the last building": "Laatste gebouw terugnemen",
   "Ctrl + Z": "Ctrl + Z",
   "Paused": "Gepauzeerd",
+  "Credits": "Makers",
+  "Built with": "Gemaakt met",
+  "Thanks": "Bedankt",
+  "A last bastion against the horde, alone or with a friend.":
+    "Een laatste bolwerk tegen de horde, alleen of met een vriend.",
+  "Three.js for the 3D world (MIT licence)": "Three.js voor de 3D-wereld (MIT-licentie)",
+  "PeerJS for co-op between two computers (MIT licence)": "PeerJS voor co-op tussen twee computers (MIT-licentie)",
+  "Electron for the desktop launcher (MIT licence)": "Electron voor de desktoplauncher (MIT-licentie)",
+  "Inter and Pixelify Sans fonts (SIL Open Font Licence)":
+    "Lettertypen Inter en Pixelify Sans (SIL Open Font-licentie)",
+  "To the players of the Naranxia clan, and to everyone who sent a bug report or an idea.":
+    "Aan de spelers van de clan Naranxia, en aan iedereen die een foutmelding of idee stuurde.",
+  "Follow": "Volgen",
+  "Hold": "Houden",
+  "Recall": "Terug",
+  "Banner": "Banier",
+  "Banner up": "Banier staat",
+  "The game": "Het spel",
 };

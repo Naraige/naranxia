@@ -50,10 +50,15 @@ let TT0 = -1;
 let scrKey = "main";
 let notesOpen = false;
 let recOpen = false;
+/* the credits (review pass #249): who made the game and what it is built with */
+let credOpen = false;
 const GALZ = { zombie: "Zombie", runner: "Runner", husk: "Husk", brute: "Brute" };
 export const titleDebug = {
   rec(v) {
     recOpen = v;
+  },
+  cred(v) {
+    credOpen = v;
   },
   notes(v) {
     notesOpen = v;
@@ -138,6 +143,7 @@ function drawTitleScreen(UW, UH) {
     modeState.open ||
     notesOpen ||
     recOpen ||
+    credOpen ||
     galleryState.on;
   titleBlur(!ig && !sub);
   if (!ig && TFADE > 0.003 && !window.__cam) {
@@ -172,7 +178,9 @@ function drawTitleScreen(UW, UH) {
                     ? "not"
                     : recOpen
                       ? "rec"
-                      : "main";
+                      : credOpen
+                        ? "cred"
+                        : "main";
     if (sk !== scrKey) {
       scrKey = sk;
       NAV.sel = -1;
@@ -269,6 +277,16 @@ function drawTitleScreen(UW, UH) {
         notesOpen = false;
       },
       drawNotes,
+      0,
+    );
+    return;
+  }
+  if (credOpen) {
+    LS(
+      () => {
+        credOpen = false;
+      },
+      drawCredits,
       0,
     );
     return;
@@ -403,6 +421,12 @@ function drawLobby(UW, UH) {
     "Gallery",
     () => {
       galleryState.on = true;
+    },
+  ]);
+  items.push([
+    "Credits",
+    () => {
+      credOpen = true;
     },
   ]);
   items.unshift(["Your kingdom", openProfile]);
@@ -789,6 +813,23 @@ function drawRecords(UW, UH, fh, back) {
 }
 
 /* ================= What's new ================= */
+function drawCredits(UW, UH, fh, back) {
+  const b = kitScreen(UW, UH, { key: "cred", title: "Credits", close: back, fh, maxW: 460 }),
+    l = listBegin("cred", b.x, b.y, b.w, b.h);
+  l.section("The game");
+  l.para("Naranxia " + GVER, "#e9b93c", 0.9);
+  l.para("Made by Naraige (King Naraige).", "#ead8ba", 0.92);
+  l.para("A last bastion against the horde, alone or with a friend.", "#c4a37a", 0.85);
+  l.section("Built with");
+  l.para("Three.js for the 3D world (MIT licence)", "#ead8ba", 0.85, 1);
+  l.para("PeerJS for co-op between two computers (MIT licence)", "#ead8ba", 0.85, 1);
+  l.para("Electron for the desktop launcher (MIT licence)", "#ead8ba", 0.85, 1);
+  l.para("Inter and Pixelify Sans fonts (SIL Open Font Licence)", "#ead8ba", 0.85, 1);
+  l.section("Thanks");
+  l.para("To the players of the Naranxia clan, and to everyone who sent a bug report or an idea.", "#ead8ba", 0.85);
+  listEnd();
+}
+
 function drawNotes(UW, UH, fh, back) {
   const b = kitScreen(UW, UH, { key: "not", title: "Update", close: back, fh, maxW: 500 }),
     l = listBegin("not", b.x, b.y, b.w, b.h);
