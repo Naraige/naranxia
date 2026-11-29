@@ -2176,4 +2176,15 @@ export const NL = {
     "Dorpelingen lopen om het kasteel heen in plaats van ertegen vast te lopen.",
   "No more black ring around the King when a wall is cut away, and banners hang against their window.":
     "Geen zwarte ring meer rond de Koning als een muur wordt weggesneden, en banieren hangen tegen hun raam.",
+  "Tougher buildings, and a few things set right.": "Sterkere gebouwen, en een paar dingen rechtgezet.",
+  "Buildings have three times the life, walls and towers twice, the castle half as much again.":
+    "Gebouwen hebben drie keer zoveel leven, muren en torens twee keer, het kasteel anderhalf keer.",
+  "Turn a building with R while you place it; its door faces the castle until you do.":
+    "Draai een gebouw met R terwijl je het plaatst; tot dan kijkt de deur naar het kasteel.",
+  "The castle door faces the bridge by default, and the roads follow a building or a castle that turns.":
+    "De kasteelpoort kijkt standaard naar de brug, en de wegen volgen een gebouw of kasteel dat draait.",
+  "The forester plants trees again.": "De houtvester plant weer bomen.",
+  "The veil of the night is an even mist, the view through walls before the King is softer, and he plants his sword at rest.":
+    "De sluier van de nacht is een egale mist, het zicht door muren voor de Koning is zachter, en in rust plant hij zijn zwaard.",
+  "The population limit is shown again in the top bar.": "De bevolkingsgrens staat weer in de bovenbalk.",
 };

@@ -1,7 +1,8 @@
-Watch a friend's game, and a cleaner night.
+Tougher buildings, and a few things set right.
 
-- Spectator mode: a third player can watch a co-op game with Watch and the room code, without giving orders.
-- Peasants put their loads down at the storage again.
-- The veil of the night is a soft, even mist and no longer rises between the buildings of the kingdom.
-- Villagers walk round the castle instead of getting stuck against it.
-- No more black ring around the King when a wall is cut away, and banners hang against their window.
+- Buildings have three times the life, walls and towers twice, the castle half as much again.
+- Turn a building with R while you place it; its door faces the castle until you do.
+- The castle door faces the bridge by default, and the roads follow a building or a castle that turns.
+- The forester plants trees again.
+- The veil of the night is an even mist, the view through walls before the King is softer, and he plants his sword at rest.
+- The population limit is shown again in the top bar.

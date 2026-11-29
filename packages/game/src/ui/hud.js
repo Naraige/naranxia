@@ -618,12 +618,14 @@ function drawUIBody() {
       (16 + tw(sessionState.units.filter((u) => u.t === 1).length + SW.n) + 10) +
       (16 + tw(sessionState.kills) + 10),
     compact = x + need > rx - 4;
+  /* a short row (the King's bar takes the middle of the top): the items stand closer */
+  const gap = compact ? 6 : 10;
   const item = (ic, s, col, tip) => {
-    let n = 16 + tw(s) + 10;
+    let n = 16 + tw(s) + gap;
     if (typeof s === "number" && compact && Math.abs(s) >= 1e4) {
       tip = tip.concat([String(s)]);
       s = shortN(s);
-      n = 16 + tw(s) + 10;
+      n = 16 + tw(s) + gap;
     }
     if (x + n > rx - 4) return;
     dIc(ic, x, ry + 2, 13);
@@ -643,15 +645,23 @@ function drawUIBody() {
     const hf =
       Math.max(0, sessionState.CS.hp + (sessionState.CS2 ? sessionState.CS2.hp : 0)) /
       (sessionState.CS.max + (sessionState.CS2 ? sessionState.CS2.max : 0));
-    if (x + 86 < rx - 4) {
+    /* the population comes before the castle's hearts: with the King's bar on top the row is short, and the population went out of it
+       (the King, v105: "on ne voit plus la limite de population"). The hearts take the small bar when they would push it out */
+    const popW = 16 + tw(pop0) + gap;
+    if (x + 86 + popW < rx - 4) {
       hearts(x, ry + 4.5, hf, 10);
       hudState.uiHits.push({ ...U(x, ry, 80, 17), tip: ["Castle health", "Do not let it fall"] });
       x += 86;
-    } else if (x + 60 < rx - 4) {
+    } else if (x + 62 + popW < rx - 4) {
       dIc(IC.heart, x, ry + 2, 13);
       bar(x + 16, ry + 4.5, 38, hf, "#ff6a6a", "#c01f2f");
       hudState.uiHits.push({ ...U(x, ry, 56, 17), tip: ["Castle health", "Do not let it fall"] });
       x += 62;
+    } else if (x + 38 + popW < rx - 4) {
+      dIc(IC.heart, x, ry + 2, 13);
+      bar(x + 16, ry + 4.5, 18, hf, "#ff6a6a", "#c01f2f");
+      hudState.uiHits.push({ ...U(x, ry, 36, 17), tip: ["Castle health", "Do not let it fall"] });
+      x += 38;
     }
   }
   {

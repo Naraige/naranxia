@@ -4,7 +4,17 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
-## 2026-11-29 · après la v105 (non sorti)
+## 2026-11-29 · v106
+
+- Feu vert du Roi (« fait tout et push la nouvelle maj »). En plus des entrées ci-dessous:
+- #236 la population disparaissait de la barre du haut (la barre du Roi au centre la raccourcit, les cœurs passaient avant): la population passe avant, les cœurs prennent la petite barre (ou une plus petite encore), les éléments se resserrent quand la rangée est courte. Capture 1280 x 720.
+- #237 tourner avant de placer: R pendant le placement ajoute des quarts de tour à la porte tournée vers le château (`buildRot`, envoyé avec la commande, remis à 0 pour un nouveau bâtiment); l'aperçu suit.
+- #238 vie des bâtiments x3, fortifications et engins x2, château et donjon x1,5 (`SH`, fin de `initializeRules`).
+- `quests` cassé depuis #228 (cd71971, CI rouge non vue avant): le château de l'essai coop prenait la rotation du monde précédent (porte loin des arbres). L'essai fixe `CROT = 0`. Conséquence de jeu réelle: une porte tournée vers le pont peut être loin de la forêt, les bûcherons font le tour du château.
+- Suite locale complète (`npm test` hors coop longue) verte; `det` inchangé par la vie des bâtiments.
+- Non traités: #234 grille flottante et les deux captures sans texte (tour de pierre aux escaliers, bannière sur le toit du château): question au Roi.
+
+## 2026-11-29 · après la v105
 
 - #233 voile: les colonnes (cônes) sont remplacées par des bouffées de brume rondes, larges, toujours tournées vers la caméra, qui se fondent (texture en dégradé radial, additif, très pâle). Captures: une brume violette uniforme, plus aucune arête.
 - #235 le forestier ne plantait rien: son rayon de plantation (7 tiles) était compté depuis le milieu d'une cabane qui fait 16 tiles depuis les bâtiments en blocs, donc entièrement sous ses murs. Rayon compté depuis les murs; distance entre deux forestiers corrigée de même. `storage` vérifie qu'il plante (7 jeunes arbres en 90 s dans l'essai).

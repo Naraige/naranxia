@@ -403,6 +403,18 @@ export function initializeRules() {
   Object.assign(GRNG, { keep: 10.5 });
   Object.assign(GTOP, { keep: 15 });
   UPC.keep = { s: 360, w: 80 };
+  /* the buildings are 12 to 24 tiles wide since the block buildings and the horde is thousands strong: they fell in a moment (the King,
+     v105: "les bâtiments sont beaucoup trop faibles pour la taille et le nombre de zombies"). Three times the life for the buildings,
+     twice for the fortifications and the siege engines, half as much again for the castle and the keep (#238) */
+  for (const k in SH)
+    SH[k] = Math.round(
+      SH[k] *
+        (k === "castle" || k === "keep"
+          ? 1.5
+          : k === "wall" || k === "tower" || k === "gate" || k === "ballista" || k === "trebuchet" || k === "torch"
+            ? 2
+            : 3),
+    );
 }
 
 /* rival kingdoms (rebel camps) founded per world: the King removed them (v101, #51); UI hides what needs a camp */

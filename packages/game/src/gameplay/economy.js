@@ -2,7 +2,7 @@ import { throneK } from "./king-round.js";
 import { snd } from "../audio/sound.js";
 import { REALR } from "../core/random.js";
 import { ach } from "./achievements.js";
-import { build } from "./construction.js";
+import { build, constructionState } from "./construction.js";
 import { HOMEC, LPL, playersState, setTier } from "./players.js";
 import {
   C,
@@ -548,6 +548,8 @@ export function buy(k) {
     train(k);
   } else {
     sessionState.units.forEach((u) => (u.sel = false));
+    /* a new building starts with its door to the castle; R turns it while it is being placed (#237) */
+    if (sessionState.mode !== k && ROTT.has(k)) constructionState.buildRot = 0;
     sessionState.mode = sessionState.mode === k ? null : k;
   }
 }

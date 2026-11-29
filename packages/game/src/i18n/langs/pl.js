@@ -2163,4 +2163,15 @@ export const PL = {
     "Mieszkańcy obchodzą zamek zamiast utykać przy nim.",
   "No more black ring around the King when a wall is cut away, and banners hang against their window.":
     "Koniec z czarnym pierścieniem wokół Króla przy wycięciu muru, a sztandary wiszą przy oknie.",
+  "Tougher buildings, and a few things set right.": "Wytrzymalsze budynki i kilka poprawek.",
+  "Buildings have three times the life, walls and towers twice, the castle half as much again.":
+    "Budynki mają trzy razy więcej życia, mury i wieże dwa razy, zamek półtora raza.",
+  "Turn a building with R while you place it; its door faces the castle until you do.":
+    "Obracaj budynek klawiszem R podczas stawiania; do tego czasu drzwi patrzą na zamek.",
+  "The castle door faces the bridge by default, and the roads follow a building or a castle that turns.":
+    "Brama zamku domyślnie patrzy na most, a drogi podążają za obracanym budynkiem lub zamkiem.",
+  "The forester plants trees again.": "Leśniczy znów sadzi drzewa.",
+  "The veil of the night is an even mist, the view through walls before the King is softer, and he plants his sword at rest.":
+    "Zasłona nocy to równa mgła, widok przez mury przed Królem jest łagodniejszy, a w spoczynku wbija miecz w ziemię.",
+  "The population limit is shown again in the top bar.": "Limit populacji znów widać na górnym pasku.",
 };

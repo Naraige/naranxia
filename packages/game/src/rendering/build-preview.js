@@ -250,7 +250,7 @@ export function ghostMake(G, type, tx, ty, ax, good, alpha, tiles) {
           ? HOMEC().rot | 0
           : 0
         : ROTT.has(type)
-          ? faceRot(tx, ty, sz, LPL())
+          ? (faceRot(tx, ty, sz, LPL()) + (constructionState.buildRot & 3)) & 3
           : 0,
     tl = (GHO && GHO.tiles) || tiles || tilesFor(type, tx, ty, sz, ax, gl),
     key = type + "|" + tx + "," + ty + "|" + (ax | 0) + "|" + tier + "|" + gl + "|" + rot + "|" + sz + "|" + tl.length;

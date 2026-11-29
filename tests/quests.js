@@ -298,6 +298,8 @@ async () => {
       randomSite();
       CX = pickPos.tx;
       CY = pickPos.ty;
+      /* the door of the castle as before (#228 turns it to the bridge: here the woodcutter's way must not depend on the earlier world) */
+      CROT = 0;
       reset();
       inGame = true;
       started = false;

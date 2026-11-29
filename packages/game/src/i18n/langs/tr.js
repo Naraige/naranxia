@@ -2157,4 +2157,15 @@ export const TR = {
     "Köylüler kaleye takılıp kalmak yerine etrafından dolaşıyor.",
   "No more black ring around the King when a wall is cut away, and banners hang against their window.":
     "Bir duvar kesildiğinde Kral'ın etrafında artık siyah halka yok, sancaklar penceresine asılı.",
+  "Tougher buildings, and a few things set right.": "Daha sağlam binalar ve birkaç düzeltme.",
+  "Buildings have three times the life, walls and towers twice, the castle half as much again.":
+    "Binaların canı üç kat, sur ve kulelerin iki kat, kalenin bir buçuk kat.",
+  "Turn a building with R while you place it; its door faces the castle until you do.":
+    "Bir binayı yerleştirirken R ile döndür; döndürene kadar kapısı kaleye bakar.",
+  "The castle door faces the bridge by default, and the roads follow a building or a castle that turns.":
+    "Kale kapısı varsayılan olarak köprüye bakar; yollar dönen bir binayı veya kaleyi izler.",
+  "The forester plants trees again.": "Ormancı yeniden ağaç dikiyor.",
+  "The veil of the night is an even mist, the view through walls before the King is softer, and he plants his sword at rest.":
+    "Gecenin peçesi düzgün bir sis, Kral'ın önündeki duvarların arkası daha yumuşak görünüyor, dinlenirken kılıcını yere saplıyor.",
+  "The population limit is shown again in the top bar.": "Nüfus sınırı üst çubukta yeniden görünüyor.",
 };

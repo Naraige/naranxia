@@ -1,7 +1,7 @@
 import { roleHooks } from "./role-hooks.js";
 import { bridgeFort } from "../world/island.js";
 import { rnd } from "../core/math.js";
-import { doorTiles, faceRot, tilesFor } from "./construction.js";
+import { constructionState, doorTiles, faceRot, tilesFor } from "./construction.js";
 import { playersState, stoneOn } from "./players.js";
 import { BT, C, FCELL, ROTT, SH, T, TS, TW } from "./rules.js";
 import { sessionState } from "./session.js";
@@ -25,7 +25,11 @@ export function mk(t, type, tx, ty, sz, done, ax, gl, tiles0) {
       tiles,
       ax: ax || 0,
       gl,
-      rot: t === 0 && type !== "castle" && ROTT.has(type) ? faceRot(tx, ty, sz, playersState.CURPL) : 0,
+      /* the door to the castle, turned by the quarter turns the player gave it while placing it (R, #237; sent with the command) */
+      rot:
+        t === 0 && type !== "castle" && ROTT.has(type)
+          ? (faceRot(tx, ty, sz, playersState.CURPL) + (constructionState.buildRot & 3)) & 3
+          : 0,
       rad: g ? 20 * gl * FCELL : sz * 20,
       x: g ? (tx + ((ax ? 1 : gl) * FCELL) / 2) * TS : (tx + sz / 2) * TS,
       y: g ? (ty + ((ax ? gl : 1) * FCELL) / 2) * TS : (ty + sz / 2) * TS,
