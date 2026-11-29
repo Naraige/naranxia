@@ -21,8 +21,8 @@ const cases = [
   {
     id: "dropped-command",
     file: "multiplayer/commands.js",
-    from: "export const mpPush = (c) => MP.out.push(c);",
-    to: "export const mpPush = (c) => 0;",
+    from: "  MP.out.push(c);\n};",
+    to: "  void c;\n};",
     test: "command_contract",
   },
   {

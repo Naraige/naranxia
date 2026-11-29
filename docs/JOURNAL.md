@@ -7,6 +7,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 ## 2026-11-29 · v105
 
 - Feu vert du Roi (« sors la v105 »): mode spectateur et les cinq corrections d'après la v104 (entrées ci-dessous). Notes joueurs, `announce/v105.md`, traductions dans les huit langues.
+- Premier essai de publication échoué sur `browser_faults`: l'injection de faute « dropped-command » cherchait l'ancien texte de `mpPush` (une ligne). Mise à jour pour le nouveau corps; `browser_faults` et `command_contract` passent; publication relancée.
 
 ## 2026-11-29 · après la v104: mode spectateur (non sorti)
 
