@@ -13,7 +13,7 @@ import { aliveC, LPL, playersState, plHas, setPl } from "./players.js";
 import { roleHooks } from "./role-hooks.js";
 import { pickLanes } from "./reset.js";
 import { rulesState, TH, TS, TW } from "./rules.js";
-import { D_, sessionState } from "./session.js";
+import { D_, sessionState, simSeason } from "./session.js";
 import { SW, swarmState, swPending, swQueue, swRunTo } from "./swarm.js";
 import { MP } from "../multiplayer/session.js";
 import { pref } from "../core/prefs.js";
@@ -366,6 +366,27 @@ function wave0() {
     add("bomber", nbm, 3);
     add("acid", nac, 3);
     add("miner", nmi, 2);
+    /* the special dead (suggestions 167, 171, 172, 173): shield bearers from wave 6, shamans from wave 9, giants carrying runners from wave 12,
+       and in winter a share of the dead come frozen (zx on the unit, saved; ai/zombie-kinds.js) */
+    {
+      const w = sessionState.waveN,
+        sp = (zx, type, n, hpK) => {
+          for (let i = 0; i < n && zcount() < 720; i++) {
+            const x = (p[0] + rnd(-3, 3)) * TS,
+              y = (p[1] + rnd(-3, 3)) * TS;
+            if (solidAt(x, y)) continue;
+            const zu = mkU(1, type, x, y, null, L);
+            zu.hp *= hpK * (1 + 0.05 * w);
+            zu.zx = zx;
+            zu.ph = an.ph;
+            sessionState.units.push(zu);
+          }
+        };
+      if (w >= 6) sp("shield", "zombie", Math.min(6, 1 + Math.floor((w - 6) / 4)), 3);
+      if (w >= 9) sp("shaman", "zombie", Math.min(3, 1 + Math.floor((w - 9) / 6)), 1.5);
+      if (w >= 12) sp("carrier", "brute", Math.min(3, 1 + Math.floor((w - 12) / 8)), 1.4);
+      if (simSeason() === 3) sp("frost", "zombie", Math.min(14, 2 + Math.floor(w / 2)), 1.2);
+    }
     let tbb = null,
       tci = 0;
     if (BASES.length) {

@@ -105,7 +105,7 @@ function bestiaryTick() {
   const n0 = s.size;
   if (SW.n) s.add("husk");
   for (const u of sessionState.units)
-    if (u.t === 1 && u.hp > 0) s.add(u.boss ? "boss" : u.chief ? "chief" : u.ram ? "ram" : u.type);
+    if (u.t === 1 && u.hp > 0) s.add(u.boss ? "boss" : u.chief ? "chief" : u.ram ? "ram" : u.zx ? "x_" + u.zx : u.type);
   if (s.size !== n0)
     try {
       localStorage.setItem("dk_bst", JSON.stringify([...s]));

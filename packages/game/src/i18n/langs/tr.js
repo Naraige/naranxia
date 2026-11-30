@@ -2524,4 +2524,18 @@ export const TR = {
   "Lights the road around it at night": "Geceleri çevresindeki yolu aydınlatır",
   "A low green border": "Alçak yeşil bir sınır",
   "Flowers in a little frame": "Küçük bir çerçevede çiçekler",
+  "Shield bearer": "Kalkan taşıyıcı",
+  "Shaman": "Şaman",
+  "Giant carrier": "Taşıyıcı dev",
+  "Frozen dead": "Donmuş ölü",
+  "Its shield halves arrows on the dead around it (from wave 6)":
+    "Kalkanı etrafındaki ölülere gelen okları yarıya indirir (6. dalgadan)",
+  "Weak to: knights and spearmen": "Zayıf: şövalyeler ve mızrakçılar",
+  "Raises the dead around it (from wave 9)": "Etrafındaki ölüleri kaldırır (9. dalgadan)",
+  "Weak to: archers who strike it first": "Zayıf: onu önce vuran okçular",
+  "Four runners jump off its back when it falls (from wave 12)":
+    "Düştüğünde sırtından dört koşucu atlar (12. dalgadan)",
+  "Weak to: the cannon, with spearmen behind": "Zayıf: top, arkasında mızrakçılarla",
+  "Comes in winter, its blows slow your men": "Kışın gelir, darbeleri adamlarını yavaşlatır",
+  "Weak to: fire and the cannon": "Zayıf: ateş ve top",
 };

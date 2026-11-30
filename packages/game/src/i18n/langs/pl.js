@@ -2529,4 +2529,18 @@ export const PL = {
   "Lights the road around it at night": "Oświetla nocą drogę wokół",
   "A low green border": "Niski zielony szpaler",
   "Flowers in a little frame": "Kwiaty w małej ramce",
+  "Shield bearer": "Tarczownik",
+  "Shaman": "Szaman",
+  "Giant carrier": "Olbrzym-nosiciel",
+  "Frozen dead": "Zamarznięty umarły",
+  "Its shield halves arrows on the dead around it (from wave 6)":
+    "Jego tarcza zmniejsza o połowę strzały w umarłych wokół (od fali 6)",
+  "Weak to: knights and spearmen": "Słaby na: rycerzy i włóczników",
+  "Raises the dead around it (from wave 9)": "Wskrzesza umarłych wokół (od fali 9)",
+  "Weak to: archers who strike it first": "Słaby na: łuczników, którzy trafią go pierwszego",
+  "Four runners jump off its back when it falls (from wave 12)":
+    "Czterech biegaczy zeskakuje z jego pleców, gdy pada (od fali 12)",
+  "Weak to: the cannon, with spearmen behind": "Słaby na: armatę, z włócznikami za nią",
+  "Comes in winter, its blows slow your men": "Przychodzi zimą, jego ciosy spowalniają twoich ludzi",
+  "Weak to: fire and the cannon": "Słaby na: ogień i armatę",
 };

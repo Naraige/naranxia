@@ -90,6 +90,7 @@ import { FF } from "./typography.js";
 import { rollWorld } from "../world/terrain.js";
 import { LAND, terrainState } from "../world/terrain-state.js";
 
+const ZXN = { shield: "Shield bearer", shaman: "Shaman", carrier: "Giant carrier", frost: "Frozen dead" };
 const ENAME = { zombie: "Zombie", runner: "Runner", husk: "Husk", brute: "Brute" };
 export const hudState = {
   uiHits: [],
@@ -1174,7 +1175,9 @@ function drawUIBody() {
         ln = [
           own
             ? (L(NAMES[b.type] || b.type) || "").replace(/^./, (c) => c.toUpperCase())
-            : L(b.boss ? "Boss" : b.chief ? "Chieftain" : b.ram ? "Ram bearer" : ENAME[b.type] || "Zombie"),
+            : L(
+                b.boss ? "Boss" : b.chief ? "Chieftain" : b.ram ? "Ram bearer" : ZXN[b.zx] || ENAME[b.type] || "Zombie",
+              ),
           L("Health") + ": " + Math.ceil(b.hp) + " / " + Math.max(Math.ceil(b.hp), b.max || d.hp),
           L("Damage") + ": " + Math.round(b.dmg || d.dmg || 0),
         ];

@@ -42,6 +42,9 @@ export function moveTo(u, x, y, dt) {
         (u.cb === 2 ? 1.1 : 1) *
         /* the King runs while Shift is held in the King view (#445) */
         (u.spT > sessionState.time ? 1.35 : 1) *
+        (u.frT > sessionState.time
+          ? 0.6
+          : 1) /* chilled by the frozen dead or the winter boss (suggestions 172, 173) */ *
         (u.t === 1 && drawUp() && islandBridge(tx, ty) === 1 ? 0.03 : 1) *
         dt,
     ) / d;

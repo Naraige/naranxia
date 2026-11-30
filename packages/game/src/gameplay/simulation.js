@@ -1326,6 +1326,13 @@ export function update0(dt) {
             bossLoot(u.x, u.y);
             hudDisplayState.slowT = Math.max(hudDisplayState.slowT || 0, 1.2);
           }
+          /* the giant carrying the dead (suggestion 171) lets four runners off its back as it falls */
+          if (u.zx === "carrier")
+            for (let i = 0; i < 4; i++) {
+              const r = mkU(1, "runner", u.x + rnd(-30, 30), u.y + rnd(-30, 30), null, u.lane);
+              r.ph = u.ph;
+              sessionState.units.push(r);
+            }
           kingKillXp(u);
           sessionState.kills++;
           gstKill(u);

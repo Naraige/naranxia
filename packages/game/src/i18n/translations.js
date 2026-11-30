@@ -851,6 +851,18 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Shield bearer":["Porte-bouclier","Portaescudos","Schildträger","Portatore di scudo","Porta-escudo"],
+"Shaman":["Chaman","Chamán","Schamane","Sciamano","Xamã"],
+"Giant carrier":["Géant porteur","Gigante portador","Riesenträger","Gigante portatore","Gigante carregador"],
+"Frozen dead":["Mort gelé","Muerto helado","Gefrorener Toter","Morto gelato","Morto gelado"],
+"Its shield halves arrows on the dead around it (from wave 6)":["Son bouclier réduit de moitié les flèches sur les morts autour de lui (dès la vague 6)","Su escudo reduce a la mitad las flechas sobre los muertos a su alrededor (desde la oleada 6)","Sein Schild halbiert Pfeile auf die Toten um ihn herum (ab Welle 6)","Il suo scudo dimezza le frecce sui morti intorno (dall'ondata 6)","O escudo reduz para metade as flechas nos mortos à volta (a partir da vaga 6)"],
+"Weak to: knights and spearmen":["Faible contre : chevaliers et lanciers","Débil contra: caballeros y lanceros","Schwach gegen: Ritter und Speerträger","Debole contro: cavalieri e lancieri","Fraco contra: cavaleiros e lanceiros"],
+"Raises the dead around it (from wave 9)":["Relève les morts autour de lui (dès la vague 9)","Levanta a los muertos a su alrededor (desde la oleada 9)","Erweckt die Toten um sich herum (ab Welle 9)","Risveglia i morti intorno (dall'ondata 9)","Levanta os mortos à volta (a partir da vaga 9)"],
+"Weak to: archers who strike it first":["Faible contre : des archers qui le visent en premier","Débil contra: arqueros que le apunten primero","Schwach gegen: Bogenschützen, die ihn zuerst treffen","Debole contro: arcieri che lo colpiscono per primi","Fraco contra: arqueiros que o atinjam primeiro"],
+"Four runners jump off its back when it falls (from wave 12)":["Quatre coureurs sautent de son dos quand il tombe (dès la vague 12)","Cuatro corredores saltan de su espalda cuando cae (desde la oleada 12)","Vier Läufer springen von seinem Rücken, wenn er fällt (ab Welle 12)","Quattro corridori saltano dalla sua schiena quando cade (dall'ondata 12)","Quatro corredores saltam das costas quando cai (a partir da vaga 12)"],
+"Weak to: the cannon, with spearmen behind":["Faible contre : le canon, avec des lanciers derrière","Débil contra: el cañón, con lanceros detrás","Schwach gegen: die Kanone, mit Speerträgern dahinter","Debole contro: il cannone, con lancieri dietro","Fraco contra: o canhão, com lanceiros atrás"],
+"Comes in winter, its blows slow your men":["Vient en hiver, ses coups ralentissent vos hommes","Llega en invierno, sus golpes ralentizan a tus hombres","Kommt im Winter, seine Schläge verlangsamen deine Männer","Arriva in inverno, i suoi colpi rallentano i tuoi uomini","Vem no inverno, os golpes abrandam os seus homens"],
+"Weak to: fire and the cannon":["Faible contre : le feu et le canon","Débil contra: el fuego y el cañón","Schwach gegen: Feuer und die Kanone","Debole contro: il fuoco e il cannone","Fraco contra: o fogo e o canhão"],
 "Fountain":["Fontaine","Fuente","Springbrunnen","Fontana","Fonte"],
 "Bench":["Banc","Banco","Bank","Panchina","Banco"],
 "Street lamp":["Réverbère","Farola","Straßenlaterne","Lampione","Candeeiro"],

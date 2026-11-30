@@ -64,6 +64,7 @@ export const zKeyOf = (u) => {
   if (!n || u.t !== 1) return null;
   if (u.boss && (uv2("boss") || mut2("boss"))) return { v: (u.bn | 0) % 6, hint: "boss" };
   const h = (u.uid * 2654435761) >>> 0;
+  if (u.zx) return { v: h % n, hint: "x_" + u.zx };
   return u.zk && u.zk !== "zombie" ? { v: h % 6, hint: u.zk } : { v: h % n, hint: null };
 };
 

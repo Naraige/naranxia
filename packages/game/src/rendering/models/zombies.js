@@ -1,6 +1,6 @@
 import { addBox, geometryState, rgb } from "../geometry.js";
 import { lighten } from "../kingdom-banner.js";
-import { VX } from "./unit-parts.js";
+import { vb, VX } from "./unit-parts.js";
 import { PXON } from "./units.js";
 import { pxZombie } from "./zombie-skins.js";
 import { mut2 } from "./mutant-style.js";
@@ -959,12 +959,41 @@ export function zBuild(S, E) {
 }
 
 /* unit models (Minecraft-style groups; 1 px = .46 vb) */
+/* what the special dead carry (suggestions 167, 171, 172): a shield of planks with an iron boss, the shaman's staff with a skull and his
+   hood, the giant's basket with a runner in it, shards of ice on the frozen dead. In the units' voxel measure (head from y 11) */
+const ZACC = {
+  shield: (G) => {
+    vb(G, -2.9, 3.5, 1.6, 0.5, 6, 5, "#6b4a2a");
+    vb(G, -3.05, 3.4, 1.6, 0.3, 0.4, 5.2, "#9aa0a8");
+    vb(G, -3.05, 9.3, 1.6, 0.3, 0.4, 5.2, "#9aa0a8");
+    vb(G, -3.25, 6, 1.6, 0.3, 1, 1, "#c8ccd2");
+  },
+  shaman: (G) => {
+    vb(G, 3.2, 0.5, 1.4, 0.5, 15, 0.5, "#5a3a22");
+    vb(G, 3.2, 15.5, 1.4, 1.3, 1.3, 1.3, "#e8e0c8");
+    vb(G, 0, 15.2, 0, 4.4, 0.5, 4.4, "#5a3a8a");
+    vb(G, 0, 11.2, -2.2, 4.6, 4.2, 0.4, "#5a3a8a");
+  },
+  carrier: (G) => {
+    vb(G, 0, 7, -2.9, 5, 5, 2.4, "#8a6a3a");
+    vb(G, 0, 11.6, -2.9, 2, 2, 2, "#7f9a6a");
+  },
+  frost: (G) => {
+    vb(G, 1.4, 15.6, 0.5, 0.8, 1.6, 0.8, "#e6f8ff");
+    vb(G, -1.2, 15.6, -0.6, 0.7, 1.2, 0.7, "#bfe6ff");
+    vb(G, 2.4, 10.6, 0, 1.2, 0.8, 1.6, "#dff4ff");
+    vb(G, -2.4, 10.6, 0, 1.2, 0.8, 1.6, "#dff4ff");
+  },
+};
 export function zombieKit(type, ZV, P) {
+  const acc = ZV && ZV.hint && ZV.hint.startsWith("x_") ? ZACC[ZV.hint.slice(2)] : null;
+  if (acc) ZV = { v: ZV.v, hint: null };
   if (PXON && !window.__ZOLD) {
     const mk = ZV && ZV.hint === "boss" ? "boss" : type;
     /* the first boss (bn 0) is the Knight of Darkness */
     if (mut2(mk)) pxMutant(mk === "boss" && !(ZV.v | 0) ? "darkknight" : mk, type, ZV, P);
     else pxZombie(type, ZV, P);
+    if (acc) acc(P.G);
     return;
   }
   const { G, HG, LA, LG, AG } = P,

@@ -867,6 +867,20 @@ const BESTI = [
   ["ram", "Ram bearer", "Aims at gates and walls", "Weak to: knights before it reaches the gate"],
   ["chief", "Chieftain", "Leads the horde and makes it bolder", "Weak to: the King and his charge"],
   ["boss", "Boss", "Every tenth wave, with its own blows", "Weak to: spearmen, the cannon, the King's charge"],
+  [
+    "x_shield",
+    "Shield bearer",
+    "Its shield halves arrows on the dead around it (from wave 6)",
+    "Weak to: knights and spearmen",
+  ],
+  ["x_shaman", "Shaman", "Raises the dead around it (from wave 9)", "Weak to: archers who strike it first"],
+  [
+    "x_carrier",
+    "Giant carrier",
+    "Four runners jump off its back when it falls (from wave 12)",
+    "Weak to: the cannon, with spearmen behind",
+  ],
+  ["x_frost", "Frozen dead", "Comes in winter, its blows slow your men", "Weak to: fire and the cannon"],
 ];
 function drawBestiary(UW, UH, fh, back) {
   const b = kitScreen(UW, UH, { key: "best", title: "Bestiary", close: back, fh, maxW: 460 }),

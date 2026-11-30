@@ -8,7 +8,7 @@ import { ach } from "../gameplay/achievements.js";
 import { mkU } from "../gameplay/entities.js";
 import { setLightShade } from "../gameplay/light-state.js";
 import { edgeDist, T, TS } from "../gameplay/rules.js";
-import { sessionState } from "../gameplay/session.js";
+import { sessionState, simSeason } from "../gameplay/session.js";
 import { spawnAnchor } from "../gameplay/waves.js";
 import { TC } from "../i18n/language.js";
 import { puff, ring, shake } from "../rendering/effects.js";
@@ -218,9 +218,61 @@ function colossus(u) {
   sessionState.bannerS = "THE COLOSSUS RAGES";
   sessionState.bannerS2 = ph === 2 ? "One third of its life is left" : "Two thirds of its life are left";
 }
+/* the special dead (suggestions 167, 171): a shaman raises two dead every 6 s (twelve at most); the others act in gameplay/combat.js
+   (shield bearer, frost) and gameplay/simulation.js (the giant's runners) */
+export function zxAI(u, dt) {
+  if (u.zx !== "shaman") return;
+  if ((u.rT = (u.rT == null ? 4 : u.rT) - dt) > 0 || (u.rn | 0) >= 12) return;
+  u.rT = 6;
+  for (let i = 0; i < 2 && zcount() < 720; i++) {
+    const x = u.x + rnd(-50, 50),
+      y = u.y + rnd(-50, 50);
+    if (solidAt(x, y)) continue;
+    const z = mkU(1, "zombie", x, y, null, u.lane);
+    z.ph = u.ph;
+    sessionState.units.push(z);
+    u.rn = (u.rn | 0) + 1;
+  }
+  puff(u.x, u.y, "#9a6bff", 10, 60, { T: 0.8, z: 1, vz: 2, g: -0.5, s: 0.12 });
+  snd("groan", u.x, u.y);
+}
+/* the boss of each season (suggestion 173): every 9 s a power of the season round him: spring roots that hold the men (slowed),
+   summer fire that burns them, autumn four runners called, winter a frost that slows everyone within 7 tiles */
+function seasonPower(u, dt) {
+  if ((u.sbT = (u.sbT == null ? 6 : u.sbT) - dt) > 0) return;
+  u.sbT = 9;
+  const s = simSeason(),
+    R = TS * (s === 3 ? 7 : 5);
+  if (s === 2) {
+    for (let i = 0; i < 4 && zcount() < 720; i++) {
+      const x = u.x + rnd(-70, 70),
+        y = u.y + rnd(-70, 70);
+      if (solidAt(x, y)) continue;
+      const z = mkU(1, "runner", x, y, null, u.lane);
+      z.ph = u.ph;
+      sessionState.units.push(z);
+    }
+    ring(u.x, u.y, "#d08a3a", 24, 260);
+    return;
+  }
+  for (const m of sessionState.units)
+    if (m.t === 0 && m.hp > 0 && dist(m.x, m.y, u.x, u.y) < R) {
+      if (s === 1) m.hp -= 14;
+      else m.frT = sessionState.time + (s === 3 ? 3 : 2.5);
+    }
+  ring(u.x, u.y, ["#5fc04a", "#ff6a20", "#d08a3a", "#a8e0ff"][s], R / 1.4, 320);
+  puff(u.x, u.y, ["#5fc04a", "#ff6a20", "#d08a3a", "#e8f6ff"][s], 18, R * 0.8, {
+    T: 0.9,
+    z: 0.6,
+    vz: 1.5,
+    g: 0.5,
+    s: 0.14,
+  });
+}
 export function bossAI(u, dt) {
   if (u.col) colossus(u);
   bossPower(u, dt);
+  if (!u.col) seasonPower(u, dt);
   u.bt = (u.bt || 3) - dt;
   if (u.bt > 0) return;
   const [b] = target(u, TS * 3, 0);

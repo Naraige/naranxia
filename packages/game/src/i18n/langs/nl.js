@@ -2547,4 +2547,18 @@ export const NL = {
   "Lights the road around it at night": "Verlicht 's nachts de weg eromheen",
   "A low green border": "Een lage groene rand",
   "Flowers in a little frame": "Bloemen in een kleine rand",
+  "Shield bearer": "Schilddrager",
+  "Shaman": "Sjamaan",
+  "Giant carrier": "Reuzendrager",
+  "Frozen dead": "Bevroren dode",
+  "Its shield halves arrows on the dead around it (from wave 6)":
+    "Zijn schild halveert pijlen op de doden om hem heen (vanaf golf 6)",
+  "Weak to: knights and spearmen": "Zwak tegen: ridders en speerdragers",
+  "Raises the dead around it (from wave 9)": "Wekt de doden om zich heen (vanaf golf 9)",
+  "Weak to: archers who strike it first": "Zwak tegen: boogschutters die hem eerst raken",
+  "Four runners jump off its back when it falls (from wave 12)":
+    "Vier lopers springen van zijn rug als hij valt (vanaf golf 12)",
+  "Weak to: the cannon, with spearmen behind": "Zwak tegen: het kanon, met speerdragers erachter",
+  "Comes in winter, its blows slow your men": "Komt in de winter, zijn slagen vertragen je mannen",
+  "Weak to: fire and the cannon": "Zwak tegen: vuur en het kanon",
 };

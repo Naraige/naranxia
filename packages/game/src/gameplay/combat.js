@@ -102,6 +102,17 @@ function target0(u, range, tt) {
   return [b, bd];
 }
 
+/* the shield bearers alive this tick (rebuilt once a tick) */
+const SHL = { t: -1, L: [] };
+function shielded(e) {
+  if (SHL.t !== sessionState.time) {
+    SHL.t = sessionState.time;
+    SHL.L.length = 0;
+    for (const m of sessionState.units) if (m.zx === "shield" && m.hp > 0) SHL.L.push(m);
+  }
+  for (const m of SHL.L) if (m !== e && (m.x - e.x) ** 2 + (m.y - e.y) ** 2 < (TS * 3) ** 2) return true;
+  return false;
+}
 export function hit(u, e) {
   /* no one strikes his own side: the two players of a co-op game are one side (t 0), so neither can hurt the other's men or buildings.
      Every area effect (cannon, trebuchet, traps, oil, king skills) already picks zombies only */
@@ -188,7 +199,11 @@ export function hit(u, e) {
     (u.type === "spearman" && (e.boss || e.type === "brute") ? SPEAR_BIG : 1) *
     (e.kdr || 1) *
     (e.pryT > sessionState.time ? 0.15 : 1) *
+    /* a shield bearer (suggestion 167) covers the dead within 3 tiles of him from arrows and bolts: half the damage */
+    (!z && (u.type === "archer" || u.gar) && e.t === 1 && shielded(e) ? 0.5 : 1) *
     ch;
+  /* the frozen dead (suggestion 172) chill whom they strike: slowed 2.5 s (movement.js) */
+  if (z && u.zx === "frost" && e.t === 0) e.frT = sessionState.time + 2.5;
   /* a parried blow (suggestion 240): the attacker reels */
   if (e.pryT > sessionState.time && z) {
     u.cd = (u.cd || 0) + 0.8;
