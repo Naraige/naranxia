@@ -2549,4 +2549,11 @@ export const PL = {
   "A fire arrow sets it alight: it burns them for 6 s": "Ognista strzała ją zapala: pali je przez 6 s",
   "Holds a zombie still for 2 s": "Unieruchamia zombie na 2 s",
   "Six catches before it tears": "Sześć schwytań, zanim się rozedrze",
+  "Reinforced stone": "Wzmocniony kamień",
+  "Reinforce": "Wzmocnij",
+  "60% more life for this wall, gate or tower": "60% więcej życia dla tego muru, bramy lub wieży",
+  "Wall 45 stone 10 gold, gate 100 stone 25 gold, tower 200 stone 40 gold":
+    "Mur 45 kamienia 10 złota, brama 100 kamienia 25 złota, wieża 200 kamienia 40 złota",
+  "Needs Bastion walls": "Wymaga Murów bastionowych",
+  "Reinforced stone needs Bastion walls (Academy)": "Wzmocniony kamień wymaga Murów bastionowych (Akademia)",
 };

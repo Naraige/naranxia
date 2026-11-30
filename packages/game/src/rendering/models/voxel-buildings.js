@@ -80,7 +80,7 @@ export const VOXB = {
    in the middle of a wall, for the icons) and on its place (the mix of its stones), a tower on its size and on whether an engine stands on it
    (op), a gate on its length. Returns the cache key of the piece and how to build it ({ M: model, o / oz: offset of its first block }) */
 export function fortOf(s, look, op) {
-  const t = s.tier === 0 ? 0 : 1;
+  const t = s.tier === 0 ? 0 : s.rf && s.type === "wall" ? 2 : 1;
   switch (s.type) {
     case "wall": {
       const lk = typeof look === "string" ? look : WALL_RUN,

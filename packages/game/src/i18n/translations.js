@@ -851,6 +851,12 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Reinforced stone":["Pierre renforcée","Piedra reforzada","Verstärkter Stein","Pietra rinforzata","Pedra reforçada"],
+"Reinforce":["Renforcer","Reforzar","Verstärken","Rinforza","Reforçar"],
+"60% more life for this wall, gate or tower":["60 % de vie en plus pour ce mur, cette porte ou cette tour","60 % más de vida para este muro, puerta o torre","60 % mehr Leben für diese Mauer, dieses Tor oder diesen Turm","60 % di vita in più per questo muro, porta o torre","Mais 60 % de vida para esta muralha, porta ou torre"],
+"Wall 45 stone 10 gold, gate 100 stone 25 gold, tower 200 stone 40 gold":["Mur 45 pierre 10 or, porte 100 pierre 25 or, tour 200 pierre 40 or","Muro 45 piedra 10 oro, puerta 100 piedra 25 oro, torre 200 piedra 40 oro","Mauer 45 Stein 10 Gold, Tor 100 Stein 25 Gold, Turm 200 Stein 40 Gold","Muro 45 pietra 10 oro, porta 100 pietra 25 oro, torre 200 pietra 40 oro","Muralha 45 pedra 10 ouro, porta 100 pedra 25 ouro, torre 200 pedra 40 ouro"],
+"Needs Bastion walls":["Demande Murs bastionnés","Requiere Muros de bastión","Braucht Bastionsmauern","Richiede Mura bastionate","Requer Muralhas abaluartadas"],
+"Reinforced stone needs Bastion walls (Academy)":["La pierre renforcée demande Murs bastionnés (Académie)","La piedra reforzada requiere Muros de bastión (Academia)","Verstärkter Stein braucht Bastionsmauern (Akademie)","La pietra rinforzata richiede Mura bastionate (Accademia)","A pedra reforçada requer Muralhas abaluartadas (Academia)"],
 "Tar pool":["Mare de goudron","Charco de brea","Teerpfütze","Pozza di catrame","Poça de alcatrão"],
 "Net trap":["Piège à filet","Trampa de red","Netzfalle","Trappola a rete","Armadilha de rede"],
 "Zombies wade through it at half speed":["Les zombies y pataugent à demi-vitesse","Los zombis la cruzan a media velocidad","Zombies waten nur halb so schnell hindurch","Gli zombi la attraversano a metà velocità","Os zombies atravessam-na a meia velocidade"],

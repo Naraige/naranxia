@@ -2544,4 +2544,11 @@ export const TR = {
   "A fire arrow sets it alight: it burns them for 6 s": "Ateşli bir ok onu tutuşturur: 6 sn boyunca onları yakar",
   "Holds a zombie still for 2 s": "Bir zombiyi 2 sn tutar",
   "Six catches before it tears": "Yırtılmadan önce altı yakalama",
+  "Reinforced stone": "Güçlendirilmiş taş",
+  "Reinforce": "Güçlendir",
+  "60% more life for this wall, gate or tower": "Bu duvar, kapı ya da kule için %60 daha fazla can",
+  "Wall 45 stone 10 gold, gate 100 stone 25 gold, tower 200 stone 40 gold":
+    "Duvar 45 taş 10 altın, kapı 100 taş 25 altın, kule 200 taş 40 altın",
+  "Needs Bastion walls": "Burç surları gerekir",
+  "Reinforced stone needs Bastion walls (Academy)": "Güçlendirilmiş taş Burç surları gerektirir (Akademi)",
 };

@@ -607,6 +607,11 @@ export function buy(k) {
     }
     return;
   }
+  if (k === "reinforce") {
+    const s = selectionState.selB;
+    if (s) build("reinforce", s.tx, s.ty);
+    return;
+  }
   if (k === "ammo") {
     const s = selectionState.selB;
     if (s && s.cat) build("ammo", s.tx, s.ty);

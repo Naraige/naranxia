@@ -50,6 +50,7 @@ export const NAMES = {
     merc: "Mercenaries",
     move: "Move",
     ammo: "Ammunition",
+    reinforce: "Reinforce",
     harvest: "Crop rotation",
     fletch: "Fletching",
     fire: "Fire arrows",

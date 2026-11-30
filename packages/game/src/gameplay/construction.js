@@ -21,6 +21,7 @@ import {
   GTOP,
   ROTT,
   RS,
+  RS2,
   SH,
   skillHooks,
   TH,
@@ -211,6 +212,7 @@ function replaceWalls(L) {
   if (L.length) sessionState.fdDirty = true;
 }
 
+export const RFC = { wall: { s: 45, g: 10 }, gate: { s: 100, g: 25 }, tower: { s: 200, g: 40 } };
 /* the King's rampart (suggestion 210): up to three finished wall pieces across his way, two cells ahead of him, standing 20 s. They cost
    nothing and give nothing back (empty cost); simulation.js takes them down when their time is up */
 export function rampart(k) {
@@ -347,6 +349,35 @@ export function valid(tx, ty) {
 export let build = function build(type, tx, ty) {
   if (type === "spike") {
     placeSpike(tx, ty);
+    return;
+  }
+  /* reinforced stone (suggestion 134): a stone wall, gate or tower with Bastion walls studied, 60 % more life */
+  if (type === "reinforce") {
+    const o =
+      sessionState.structs.find((q) => q.tx === tx && q.ty === ty && q.t === 0 && RFC[q.type]) || occ.get(ty * TW + tx);
+    if (!o || o.t !== 0 || o.tier !== 1 || o.rf || o.prog < 1 || !RFC[o.type]) return;
+    const me = (o.pl | 0) === LPL();
+    if (!RS2.done.bastion) {
+      if (me) {
+        hudDisplayState.msgS = "Reinforced stone needs Bastion walls (Academy)";
+        hudDisplayState.msgT = 3;
+        snd("err");
+      }
+      return;
+    }
+    if (!ok(RFC[o.type])) {
+      if (me) lackSay(RFC[o.type]);
+      return;
+    }
+    pay(RFC[o.type]);
+    const r = o.hp / o.max;
+    o.rf = 1;
+    o.max = Math.round(SH[o.type] * 1.6);
+    o.hp = Math.round(o.max * r);
+    buildStructMesh(o);
+    refreshNear(o);
+    puff(o.x, o.y, "#9aa0a8", 12, 80);
+    snd("build", o.x, o.y);
     return;
   }
   if (type === "tar" || type === "net") {

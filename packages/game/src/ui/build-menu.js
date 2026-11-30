@@ -128,6 +128,12 @@ const TIPS = {
   mail: ["Chain mail", "Research (70 s): your side takes", "another 15% less damage", "Needs Plate armor"],
   tools: ["Better tools", "Research (30 s): peasants gather", "33% faster"],
   logi: ["Logistics", "Research (35 s): peasants carry", "50% more in each load"],
+  reinforce: [
+    "Reinforced stone",
+    "60% more life for this wall, gate or tower",
+    "Wall 45 stone 10 gold, gate 100 stone 25 gold, tower 200 stone 40 gold",
+    "Needs Bastion walls",
+  ],
   ammo: ["Ammunition", "Stones, or fire pots: 2 wood a shot, a quarter less damage, a wider blast and the dead burn"],
   move: ["Move", "Take it down and place it again elsewhere", "All it cost comes back; it is built anew"],
   merc: ["Mercenaries", "Three knights fight for you until the next wave is beaten", "Once per wave"],
@@ -309,6 +315,11 @@ function ctxGroups() {
           ROTT.has(selectionState.selB.type) ? ["rotate"] : [],
           ["wall", "gate", "tower", "path", "bridge"].includes(selectionState.selB.type) ? [] : ["move"],
           selectionState.selB.cat ? ["ammo"] : [],
+          selectionState.selB.tier === 1 &&
+            !selectionState.selB.rf &&
+            ["wall", "gate", "tower"].includes(selectionState.selB.type)
+            ? ["reinforce"]
+            : [],
         ),
       ],
     ];
@@ -621,6 +632,9 @@ export function menuItems() {
       ks = ks.filter(
         (k) =>
           k === "stoneup" ||
+          k === "reinforce" ||
+          k === "ammo" ||
+          k === "move" ||
           k === "rally" ||
           k === "rallyc" ||
           k === "rotate" ||

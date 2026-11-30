@@ -2567,4 +2567,11 @@ export const NL = {
   "A fire arrow sets it alight: it burns them for 6 s": "Een vuurpijl steekt hem aan: hij verbrandt ze 6 s lang",
   "Holds a zombie still for 2 s": "Houdt een zombie 2 s vast",
   "Six catches before it tears": "Zes vangsten voordat het scheurt",
+  "Reinforced stone": "Versterkte steen",
+  "Reinforce": "Versterken",
+  "60% more life for this wall, gate or tower": "60% meer leven voor deze muur, poort of toren",
+  "Wall 45 stone 10 gold, gate 100 stone 25 gold, tower 200 stone 40 gold":
+    "Muur 45 steen 10 goud, poort 100 steen 25 goud, toren 200 steen 40 goud",
+  "Needs Bastion walls": "Vereist Bastionmuren",
+  "Reinforced stone needs Bastion walls (Academy)": "Versterkte steen vereist Bastionmuren (Academie)",
 };

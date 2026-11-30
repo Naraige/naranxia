@@ -17,6 +17,20 @@ const BX = "iron_bars[east=true,west=true]",
 const mats = (t) => {
   const P = palette(t),
     T = P.t;
+  /* reinforced stone (suggestion 134, s.rf): dressed andesite, dark slate bands and caps */
+  if (t === 2)
+    return {
+      P,
+      T,
+      W: "polished_andesite",
+      base: "stone_bricks",
+      cap: "slate",
+      mer: "polished_andesite",
+      band: "slate",
+      walk: "flagstone",
+      st: "stone_brick_stairs",
+      quoin: "stone_bricks",
+    };
   return {
     P,
     T,
