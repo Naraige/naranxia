@@ -860,6 +860,16 @@ function* mcIconsSteps() {
   yield;
   IC2.bakery = B(st("bakery", 0, 0));
   yield;
+  IC2.fountain = B(st("fountain", 0, 0));
+  yield;
+  IC2.bench = B(st("bench", 0, 0));
+  yield;
+  IC2.lamppost = B(st("lamppost", 0, 0));
+  yield;
+  IC2.hedge = B(st("hedge", 0, 0));
+  yield;
+  IC2.flowerbed = B(st("flowerbed", 0, 0));
+  yield;
   IC2.forge = B(st("forge", 0, 0));
   yield;
   IC2.embassy = B(st("embassy", 0, 0));

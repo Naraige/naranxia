@@ -774,7 +774,7 @@ export function mine(t) {
 
 /* looks put on the board of the review pass (#250): 0 the old one, 1 the new one; the King chose 4B 5B (new mine and sawmill), then 1A 2A for
    the well and the bakery (look 0) */
-export const BUILD_LOOK = { statue: 0, mine: 1, sawmill: 1, well: 0, bakery: 0 };
+export const BUILD_LOOK = { statue: 0, mine: 1, sawmill: 1, well: 0, bakery: 0, fountain: 0, decor: 0 };
 
 /* the statue of the King (#139): a stone figure on a stepped plinth, a crown of gold, his sword raised */
 export function statue(t) {
@@ -1122,5 +1122,76 @@ export function bakery(t) {
   vb.box(8, 0, 3, 9, 2, 6, "bricks").set(9, 1, 4, "fire").set(9, 1, 5, "fire");
   chimney(vb, P, 8, 4, 3, 8, { block: "bricks" });
   vb.set(9, 0, 8, "sacks").set(9, 0, 9, "sacks").set(8, 0, 9, "barrel").set(0, 0, 9, "hay_block");
+  return vb.model();
+}
+
+/* the fountain of the kingdom square (suggestion 151). Look 0: a square basin of stone with a pillar pouring from a little upper bowl;
+   look 1: a low round basin with a column of the kingdom's colours, flowers and benches at its sides */
+export function fountain(t) {
+  const P = palette(t, "slate"),
+    vb = model(6, 6, 6);
+  if (BUILD_LOOK.fountain === 1) {
+    vb.box(0, 0, 1, 5, 0, 4, "stone_bricks").box(1, 0, 0, 4, 0, 5, "stone_bricks");
+    vb.box(1, 0, 1, 4, 0, 4, "water");
+    vb.box(2, 0, 2, 3, 2, 3, "polished_andesite")
+      .box(2, 3, 2, 3, 3, 3, "kingdom_tile")
+      .box(2, 4, 2, 3, 4, 3, "water_low");
+    flowers(vb, 0, 0, "red");
+    flowers(vb, 5, 5, "yellow");
+    flowers(vb, 5, 0, "white");
+    flowers(vb, 0, 5, "pink");
+    return vb.model();
+  }
+  vb.box(0, 0, 0, 5, 0, 5, P.base).box(0, 1, 0, 5, 1, 5, "stone_bricks").box(1, 1, 1, 4, 1, 4, "water");
+  vb.box(2, 1, 2, 3, 3, 3, "stone_bricks").box(2, 4, 2, 3, 4, 3, "water");
+  vb.set(2, 5, 2, "stone_brick_slab[type=bottom]").set(3, 5, 3, "stone_brick_slab[type=bottom]");
+  return vb.model();
+}
+
+/* small decorations (suggestion 152), four tiles each: a bench, a street lamp (it lights the road at night, gameplay/lighting.js),
+   a hedge, a bed of flowers. Look 0 in wood and green, look 1 in stone and iron */
+export function bench(t) {
+  void t;
+  const vb = model(4, 3, 4);
+  if (BUILD_LOOK.decor === 1) {
+    vb.box(1, 0, 2, 2, 0, 2, "stone_brick_slab[type=top]")
+      .set(0, 0, 2, "stone_brick_wall")
+      .set(3, 0, 2, "stone_brick_wall");
+    vb.set(0, 0, 3, "pot_red").set(3, 0, 0, "pot_yellow");
+    return vb.model();
+  }
+  vb.set(1, 0, 2, "bench[facing=north]").set(2, 0, 2, "bench[facing=north]");
+  shrub(vb, 0, 3);
+  flowers(vb, 3, 3, "yellow");
+  return vb.model();
+}
+export function lamppost(t) {
+  void t;
+  const vb = model(4, 6, 4);
+  if (BUILD_LOOK.decor === 1) {
+    vb.set(1, 0, 1, "stone_bricks").box(1, 1, 1, 1, 3, 1, "iron_bars").set(1, 4, 1, "lantern");
+    vb.set(2, 4, 1, "chain");
+    return vb.model();
+  }
+  vb.box(1, 0, 1, 1, 3, 1, "spruce_fence").set(1, 4, 1, "lantern").set(2, 3, 1, "spruce_fence");
+  return vb.model();
+}
+export function hedge(t) {
+  void t;
+  const vb = model(4, 2, 4);
+  const sh = BUILD_LOOK.decor === 1 ? "shrub_white" : "shrub";
+  for (let x = 0; x < 4; x++) vb.add(x, 0, 1, sh).add(x, 0, 2, sh);
+  if (BUILD_LOOK.decor === 1) vb.set(0, 0, 0, "pot_blue").set(3, 0, 3, "pot_blue");
+  return vb.model();
+}
+export function flowerbed(t) {
+  void t;
+  const vb = model(4, 2, 4),
+    st = BUILD_LOOK.decor === 1;
+  for (let x = 0; x < 4; x++)
+    for (let z = 0; z < 4; z++)
+      if (x === 0 || z === 0 || x === 3 || z === 3)
+        vb.set(x, 0, z, st ? "stone_brick_slab[type=bottom]" : "spruce_slab[type=bottom]");
+  bed(vb, 1, 1, 2, 2, ["flower_red", "flower_yellow", "flower_white", "flower_pink"]);
   return vb.model();
 }

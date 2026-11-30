@@ -2519,4 +2519,14 @@ export const PL = {
   "Bakes the grain into bread: every farm brings 20% more food":
     "Wypieka chleb z ziarna: każda farma daje 20% więcej żywności",
   "Two bakeries at most count": "Liczą się najwyżej dwie piekarnie",
+  "Fountain": "Fontanna",
+  "Bench": "Ławka",
+  "Street lamp": "Latarnia",
+  "Hedge": "Żywopłot",
+  "Flower bed": "Rabata",
+  "The heart of the kingdom square": "Serce placu królestwa",
+  "A seat for the square": "Miejsce do siedzenia na placu",
+  "Lights the road around it at night": "Oświetla nocą drogę wokół",
+  "A low green border": "Niski zielony szpaler",
+  "Flowers in a little frame": "Kwiaty w małej ramce",
 };

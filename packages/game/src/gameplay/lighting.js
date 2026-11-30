@@ -61,6 +61,8 @@ const LIGHTR = {
   embassy: 4,
   warroom: 5,
   sappers: 4,
+  lamppost: 6,
+  fountain: 3,
 };
 
 export function lightSources() {

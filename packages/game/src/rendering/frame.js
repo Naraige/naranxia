@@ -332,6 +332,11 @@ export let render3D = function render3D(dt) {
             mill: 2.4,
             well: 1.6,
             bakery: 2.4,
+            fountain: 1.2,
+            bench: 1.2,
+            lamppost: 1.2,
+            hedge: 1.2,
+            flowerbed: 1.2,
             forge: 3.0,
             embassy: 2.8,
             warroom: 2.9,
@@ -577,41 +582,44 @@ export let render3D = function render3D(dt) {
                                       sessionState.mode === "mill" ||
                                       sessionState.mode === "well" ||
                                       sessionState.mode === "bakery" ||
+                                      DECOT.has(sessionState.mode) ||
                                       sessionState.mode === "bakery"
                                     ? 2.0
-                                    : sessionState.mode === "well"
+                                    : sessionState.mode === "well" || sessionState.mode === "fountain"
                                       ? 1.4
-                                      : sessionState.mode === "forge"
-                                        ? 2.4
-                                        : sessionState.mode === "embassy"
-                                          ? 2.3
-                                          : sessionState.mode === "warroom"
-                                            ? 2.4
-                                            : sessionState.mode === "sappers"
-                                              ? 2.2
-                                              : sessionState.mode === "torch"
-                                                ? 1.3
-                                                : sessionState.mode === "rally" || sessionState.mode === "rallyc"
-                                                  ? 0.1
-                                                  : sessionState.mode === "ramp"
-                                                    ? 0.12
-                                                    : sessionState.mode === "barracks"
-                                                      ? 1.9
-                                                      : sessionState.mode === "tower"
-                                                        ? 3
-                                                        : sessionState.mode === "path"
-                                                          ? 0.06
-                                                          : sessionState.mode === "stairs"
-                                                            ? 0.5
-                                                            : sessionState.mode === "gate"
-                                                              ? 2.2
-                                                              : sessionState.mode === "ballista" ||
-                                                                  sessionState.mode === "trebuchet"
-                                                                ? 3.6
-                                                                : sessionState.mode === "raise" ||
-                                                                    sessionState.mode === "dig"
-                                                                  ? 1
-                                                                  : 1.7;
+                                      : DECOT.has(sessionState.mode)
+                                        ? 1
+                                        : sessionState.mode === "forge"
+                                          ? 2.4
+                                          : sessionState.mode === "embassy"
+                                            ? 2.3
+                                            : sessionState.mode === "warroom"
+                                              ? 2.4
+                                              : sessionState.mode === "sappers"
+                                                ? 2.2
+                                                : sessionState.mode === "torch"
+                                                  ? 1.3
+                                                  : sessionState.mode === "rally" || sessionState.mode === "rallyc"
+                                                    ? 0.1
+                                                    : sessionState.mode === "ramp"
+                                                      ? 0.12
+                                                      : sessionState.mode === "barracks"
+                                                        ? 1.9
+                                                        : sessionState.mode === "tower"
+                                                          ? 3
+                                                          : sessionState.mode === "path"
+                                                            ? 0.06
+                                                            : sessionState.mode === "stairs"
+                                                              ? 0.5
+                                                              : sessionState.mode === "gate"
+                                                                ? 2.2
+                                                                : sessionState.mode === "ballista" ||
+                                                                    sessionState.mode === "trebuchet"
+                                                                  ? 3.6
+                                                                  : sessionState.mode === "raise" ||
+                                                                      sessionState.mode === "dig"
+                                                                    ? 1
+                                                                    : 1.7;
         const h0 = HT[ty * TW + tx];
         let gx = 1.02,
           gz = 1.02,
@@ -646,6 +654,7 @@ export let render3D = function render3D(dt) {
           sessionState.mode === "mill" ||
           sessionState.mode === "well" ||
           sessionState.mode === "bakery" ||
+          DECOT.has(sessionState.mode) ||
           sessionState.mode === "forge" ||
           sessionState.mode === "embassy" ||
           sessionState.mode === "warroom" ||
@@ -683,6 +692,7 @@ export let render3D = function render3D(dt) {
           sessionState.mode === "mill" ||
           sessionState.mode === "well" ||
           sessionState.mode === "bakery" ||
+          DECOT.has(sessionState.mode) ||
           sessionState.mode === "forge" ||
           sessionState.mode === "embassy" ||
           sessionState.mode === "warroom" ||
@@ -812,6 +822,8 @@ function roofOf(s) {
 }
 
 /* the reach of the buildings that act around them, in tiles (suggestion 108) */
+/* the fountain and the small decorations */
+const DECOT = new Set(["fountain", "bench", "lamppost", "hedge", "flowerbed"]);
 const WAREA = { forester: 7, mill: 16, sawmill: 16, statue: 12, sanctuary: 7, bell: 8, well: 8 };
 
 export function setRender3DHandler(handler) {

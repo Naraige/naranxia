@@ -91,6 +91,11 @@ export const TRAIN = {
     mill: 12,
     well: 6,
     bakery: 10,
+    fountain: 6,
+    bench: 4,
+    lamppost: 4,
+    hedge: 4,
+    flowerbed: 4,
     embassy: 20,
     warroom: 20,
     sappers: 16,
@@ -278,6 +283,11 @@ export const ROTT = new Set([
     "mill",
     "well",
     "bakery",
+    "fountain",
+    "bench",
+    "lamppost",
+    "hedge",
+    "flowerbed",
     "forge",
     "embassy",
     "warroom",
@@ -384,6 +394,16 @@ export function initializeRules() {
   Object.assign(C, { well: { s: 40, w: 20 }, bakery: { w: 70, s: 40 } });
   Object.assign(BT, { well: 16, bakery: 24 });
   Object.assign(SH, { well: 180, bakery: 240 });
+  /* suggestions 151, 152, 154: the fountain and the small decorations (the street lamp lights the road) */
+  Object.assign(C, {
+    fountain: { s: 60 },
+    bench: { w: 8 },
+    lamppost: { w: 6, s: 4 },
+    hedge: { w: 4 },
+    flowerbed: { w: 4 },
+  });
+  Object.assign(BT, { fountain: 14, bench: 4, lamppost: 4, hedge: 3, flowerbed: 3 });
+  Object.assign(SH, { fountain: 160, bench: 40, lamppost: 40, hedge: 30, flowerbed: 30 });
   /* #182 sawmill, #178 lighthouse, #176 mage tower */
   Object.assign(C, { sawmill: { w: 60, s: 30 }, lighthouse: { s: 140, w: 40 }, magetower: { s: 160, g: 120 } });
   Object.assign(BT, { sawmill: 24, lighthouse: 34, magetower: 36 });

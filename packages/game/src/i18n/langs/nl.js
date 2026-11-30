@@ -2537,4 +2537,14 @@ export const NL = {
   "Bakes the grain into bread: every farm brings 20% more food":
     "Bakt brood van het graan: elke boerderij brengt 20% meer voedsel",
   "Two bakeries at most count": "Hoogstens twee bakkerijen tellen",
+  "Fountain": "Fontein",
+  "Bench": "Bank",
+  "Street lamp": "Straatlantaarn",
+  "Hedge": "Haag",
+  "Flower bed": "Bloembed",
+  "The heart of the kingdom square": "Het hart van het koningsplein",
+  "A seat for the square": "Een zitplaats voor het plein",
+  "Lights the road around it at night": "Verlicht 's nachts de weg eromheen",
+  "A low green border": "Een lage groene rand",
+  "Flowers in a little frame": "Bloemen in een kleine rand",
 };

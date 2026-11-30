@@ -631,6 +631,11 @@ export let build = function build(type, tx, ty) {
     type === "mill" ||
     type === "well" ||
     type === "bakery" ||
+    type === "fountain" ||
+    type === "bench" ||
+    type === "lamppost" ||
+    type === "hedge" ||
+    type === "flowerbed" ||
     type === "forge" ||
     type === "embassy" ||
     type === "warroom" ||

@@ -851,6 +851,16 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Fountain":["Fontaine","Fuente","Springbrunnen","Fontana","Fonte"],
+"Bench":["Banc","Banco","Bank","Panchina","Banco"],
+"Street lamp":["Réverbère","Farola","Straßenlaterne","Lampione","Candeeiro"],
+"Hedge":["Haie","Seto","Hecke","Siepe","Sebe"],
+"Flower bed":["Parterre de fleurs","Macizo de flores","Blumenbeet","Aiuola","Canteiro de flores"],
+"The heart of the kingdom square":["Le cœur de la place du royaume","El corazón de la plaza del reino","Das Herz des Königsplatzes","Il cuore della piazza del regno","O coração da praça do reino"],
+"A seat for the square":["Un siège pour la place","Un asiento para la plaza","Ein Sitz für den Platz","Un posto a sedere per la piazza","Um assento para a praça"],
+"Lights the road around it at night":["Éclaire la route autour de lui la nuit","Ilumina el camino a su alrededor de noche","Beleuchtet nachts den Weg um sich herum","Illumina la strada intorno di notte","Ilumina o caminho à volta à noite"],
+"A low green border":["Une bordure verte basse","Un borde verde bajo","Eine niedrige grüne Einfassung","Un basso bordo verde","Uma bordadura verde baixa"],
+"Flowers in a little frame":["Des fleurs dans un petit cadre","Flores en un pequeño marco","Blumen in einem kleinen Rahmen","Fiori in una piccola cornice","Flores numa pequena moldura"],
 "Well":["Puits","Pozo","Brunnen","Pozzo","Poço"],
 "Bakery":["Boulangerie","Panadería","Bäckerei","Panetteria","Padaria"],
 "Farms within 8 tiles bring 10% more food":["Les fermes à moins de 8 cases donnent 10 % de nourriture en plus","Las granjas a menos de 8 casillas dan un 10 % más de comida","Höfe im Umkreis von 8 Feldern bringen 10 % mehr Nahrung","Le fattorie entro 8 caselle danno il 10 % di cibo in più","As quintas a menos de 8 casas dão mais 10 % de comida"],

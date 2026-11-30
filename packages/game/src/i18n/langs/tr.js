@@ -2514,4 +2514,14 @@ export const TR = {
   "Bakes the grain into bread: every farm brings 20% more food":
     "Tahılı ekmeğe çevirir: her çiftlik %20 daha fazla yiyecek getirir",
   "Two bakeries at most count": "En fazla iki fırın sayılır",
+  "Fountain": "Çeşme",
+  "Bench": "Bank",
+  "Street lamp": "Sokak lambası",
+  "Hedge": "Çit",
+  "Flower bed": "Çiçek tarhı",
+  "The heart of the kingdom square": "Krallık meydanının kalbi",
+  "A seat for the square": "Meydan için bir oturak",
+  "Lights the road around it at night": "Geceleri çevresindeki yolu aydınlatır",
+  "A low green border": "Alçak yeşil bir sınır",
+  "Flowers in a little frame": "Küçük bir çerçevede çiçekler",
 };

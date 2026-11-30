@@ -4,12 +4,13 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
-## 2026-11-30 · après la v106: suggestions, lots 18 à 21 (non sorti)
+## 2026-11-30 · après la v106: suggestions, lots 18 à 22 (non sorti)
 
 - Lot 18: voix du Roi en option (« Le Roi parle à voix haute »: la synthèse vocale du navigateur lit les bulles, dans la langue du jeu, jamais sous automatisation); les zombies sans cible marchent vers un combat des hommes du royaume à moins de 12 cases (`u.fgT` posé par combat.js, liste refaite à chaque tick dans ai/zombies.js); compétence « Rempart » (6e bouton, touche ', 75 s): trois pans de mur finis devant le Roi pendant 20 s, sans coût ni remboursement (`s.tmpT`; le constructeur passe par `skillHooks` de rules.js pour éviter un cycle); parade en vue du Roi (clic droit bref: 0,5 s de garde, coup reçu ×0,15, l'agresseur recule de 0,8 s, `k.pryT`); bouton « Déplacer » sur un bâtiment fini (démoli avec tout rendu, puis le même à replacer).
 - Lot 19: demandes après chaque vague gagnée (forgeron, meunier, prêtre, capitaine: n d'une ressource gardée en réserve au début de la vague suivante, payée dans une autre; `c.req` sur le château, tirée avec le hasard de la simulation); l'histoire du dernier bastion: chaque chapitre de quêtes fini, le Roi en dit la suite dans sa bulle (`QSTORY`).
 - Lot 20: munitions des catapultes de mur (bouton « Munitions » sur le mur qui en porte une, passe par la commande de construction « ammo »: pierres, ou pots de feu à 2 bois le tir, dégâts ×0,74, souffle +15 %, les zombies touchés brûlent; `s.amo`).
 - Lot 21: deux bâtiments nouveaux (catégorie économie): le puits (fermes à 8 cases +10 % de nourriture, anneau de zone à la pose) et la boulangerie (+20 % pour chaque ferme, deux au plus); deux looks chacun sur la planche, le Roi a choisi « 1A 2A » (`BUILD_LOOK.well = 0`, `BUILD_LOOK.bakery = 0`).
+- Lot 22: fontaine et petites décorations dans la catégorie Ville (banc, réverbère qui éclaire la route la nuit dans `LIGHTR`, haie, parterre); deux looks sur la planche (`BUILD_LOOK.fountain`, `BUILD_LOOK.decor`, A par défaut), en attente du choix du Roi.
 - Corrigé en route: le rempart ne tombait jamais (la réparation d'entretien le relevait); touche par défaut du rempart en conflit avec le zoom (« - » remplacé par « ' »); la clé « Moving » réécrite par erreur, remise.
 - Vérifié: det features waves ui save kingxp smoke mp8 mpk mp_resync; script: rempart posé puis retiré après 20 s, parade active; capture de la rangée de 6 compétences.
 
