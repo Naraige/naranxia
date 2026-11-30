@@ -2607,4 +2607,20 @@ export const NL = {
   "Charge": "Aanval",
   "Iron": "IJzer",
   "Arms": "Wapens",
+  "The great update: war dogs, crows of the dead, new walls and a hundred ideas from your suggestions.":
+    "De grote update: oorlogshonden, kraaien van de doden, nieuwe muren en honderd ideeën uit jullie suggesties.",
+  "War dogs at the barracks, mercenaries at the tavern, squires, militia, and a King with new skills, talents, gear and heirs.":
+    "Oorlogshonden in de kazerne, huurlingen in de taverne, schildknapen, militie en een koning met nieuwe vaardigheden, talenten, uitrusting en erfgenamen.",
+  "New dead: shield bearers, shamans, carriers, frost dead and crows that fly over the walls; bosses drop loot.":
+    "Nieuwe doden: schilddragers, sjamanen, dragers, vorstdoden en kraaien die over de muren vliegen; bazen laten buit achter.",
+  "Double gates, corner towers, wall stairs, reinforced stone, the rampart, tar and net traps.":
+    "Dubbele poorten, hoektorens, muurtrappen, versterkte steen, het bolwerk, teer- en netvallen.",
+  "Wells, bakeries, fountains, decorations, a whole district in one click, and towns that come alive.":
+    "Putten, bakkerijen, fonteinen, decoraties, een hele wijk in één klik en steden die tot leven komen.",
+  "A statistics screen, a bestiary, a daily challenge, starting cards, new achievements and banners to collect.":
+    "Een statistiekenscherm, een bestiarium, een dagelijkse uitdaging, startkaarten, nieuwe prestaties en banieren om te verzamelen.",
+  "Attack-move, retreat, patrols with several stops, troop sorting and a compact King panel.":
+    "Aanvalsbeweging, terugtrekken, patrouilles met meerdere stops, troepen sorteren en een compact koningspaneel.",
+  "The King can always be summoned again, a save keeps the wave in progress, and texts fit their buttons.":
+    "De koning kan altijd opnieuw worden opgeroepen, een opslag bewaart de lopende golf en teksten passen in hun knoppen.",
 };

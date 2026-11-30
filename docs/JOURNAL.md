@@ -4,7 +4,12 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
-## 2026-11-30 · après la v106: suggestions, lots 18 à 31 (non sorti)
+## 2026-11-30 · v107
+- Sortie demandée par le Roi (« sors la v107 »): tout le travail « après la v106 » (lots 1 à 34 des suggestions, passe critique, partie longue, correctifs #454 #455) part en v107.
+- Notes (game/NOTES.md, 8 lignes traduites en 9 langues) et annonce announce/v107.md (Add / Change / Fix).
+- Vérifié avant sortie: tests GitHub verts, fitcheck 9 langues sans débordement, partie longue sans erreur.
+
+## 2026-11-30 · après la v106: suggestions, lots 18 à 31 (sorti en v107)
 
 - Lot 18: voix du Roi en option (« Le Roi parle à voix haute »: la synthèse vocale du navigateur lit les bulles, dans la langue du jeu, jamais sous automatisation); les zombies sans cible marchent vers un combat des hommes du royaume à moins de 12 cases (`u.fgT` posé par combat.js, liste refaite à chaque tick dans ai/zombies.js); compétence « Rempart » (6e bouton, touche ', 75 s): trois pans de mur finis devant le Roi pendant 20 s, sans coût ni remboursement (`s.tmpT`; le constructeur passe par `skillHooks` de rules.js pour éviter un cycle); parade en vue du Roi (clic droit bref: 0,5 s de garde, coup reçu ×0,15, l'agresseur recule de 0,8 s, `k.pryT`); bouton « Déplacer » sur un bâtiment fini (démoli avec tout rendu, puis le même à replacer).
 - Lot 19: demandes après chaque vague gagnée (forgeron, meunier, prêtre, capitaine: n d'une ressource gardée en réserve au début de la vague suivante, payée dans une autre; `c.req` sur le château, tirée avec le hasard de la simulation); l'histoire du dernier bastion: chaque chapitre de quêtes fini, le Roi en dit la suite dans sa bulle (`QSTORY`).
@@ -37,7 +42,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Corrigé: après un chargement, un paysan perdait le meilleur pas atteint de son chemin (le champ est reconstruit, l'objet change): la remise à zéro suit maintenant le contenu du champ (`pfV`, signature dans movement.js) et non l'objet; l'aller-retour de sauvegarde est exact sur 40 ticks à la vague 2. À la vague 8 une différence de champ reste après le chargement (le champ reconstruit diffère de celui en mémoire); sans effet en co-op (les deux machines chargent la même image), noté comme limite.
 - Vérifié: det save waves ui mp8 mp_resync mpk kingview, qualité.
 - « Corrige tous les bugs »: aucun bug ouvert sur GitHub; ceux trouvés en partie longue: le Roi tombé ne pouvait pas être rappelé tant que la population était pleine (#455, le Roi passe maintenant outre la limite). Vérifié en plus: vagues 12, 16, 20 et 25 forcées (jusqu'à 30 000 morts, porte-boucliers, chamans, porteurs, givrés, 6 corbeaux) sans erreur de simulation ni de dessin; même partie deux fois à la vague 10 avec corbeaux et morts spéciaux = mêmes hashes; mercenaires de la taverne; fitcheck 9 langues: aucun débordement. Pas un bug: les vagues à 900 s du bot (le château protégé ne tombe pas, la sécurité de vague les termine); la différence de champ après chargement à la vague 8 (un champ en mémoire peut être plus ancien que le terrain, le rechargé est neuf; sans effet en co-op).
-## 2026-11-30 · après la v106: suggestions, lots 13 à 17 (non sorti)
+## 2026-11-30 · après la v106: suggestions, lots 13 à 17 (sorti en v107)
 
 - Lot 13: mercenaires à la taverne (bouton « Mercenaires », 120 or, 3 chevaliers jusqu'à la fin de la vague suivante, une fois par vague; passe par la commande « tr », sortent de la taverne à la seconde suivante via `s.mq`, partent avec `mercLeave`); la taverne a son panneau (`TRB`); lignée des rois dans « Statistiques » (`profKing`, `KXL` déplacé dans rules.js avec `kxLv`); caméra qui glisse vers le boss puis revient (solo, vue du dessus, option « bcam »); trois cartes de bonus au début d'une partie solo (quatre avec du prestige), visibles 2 min, jamais sous automatisation.
 - Lot 14: un son à chaque quart d'un chantier; équipement du Roi gagné sur les boss (`k.gear`: lame +15 %, maille -15 %, couronne +20 % d'xp, dans son infobulle); écuyers: 2 min dans la suite du Roi = +10 % pour toujours (`u.squ`); coups enchaînés du Roi (le 3e frappe plus large et ×1,6, `k.cmb`).
@@ -47,7 +52,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Déjà là, fermées: 290 (l'ingénieur répare vite), 368 (démolir rend déjà 100 %), 317 (les archers tirent déjà par-dessus les murs).
 - Vérifié: det features waves ui save smoke kingxp market mp8 mpk; captures des cartes de départ.
 
-## 2026-11-30 · après la v106: suggestions, lots 8 à 12 (non sorti)
+## 2026-11-30 · après la v106: suggestions, lots 8 à 12 (sorti en v107)
 
 - Lot 8 (monde et règles): le forestier replante d'abord à 6 cases des arbres que ses bûcherons abattent; bâtiments de pierre (améliorés) et château: -40 % d'acide; les zombies mordent un mur, une porte ou une tour un tiers moins souvent (`FORTT` dans swarm.js) et le bois avant la pierre; -30 % de vitesse dans l'eau (`HT < WLV`, le pont est de la terre); moral: 5 min sans bâtiment perdu (hors murs) = paysans 10 % plus vite (`c.lossT` sur le château, `morale()` dans players.js); hiver: +15 % de dégâts contre les zombies; difficulté douce en option solo (`adp`: vague suivante ×0,85 après de lourdes pertes, `CS.adp`); le Roi court avec Maj dans sa vue (`sp` dans la commande « kd », `u.spT`, ×1,35); panneau des troupes trié (type, nombre, blessés d'abord, `dk_tps`).
 - Lot 9 (Roi): quatrième branche de talents, l'Intendant (bits 12 à 15: Marchand prix -10/+10 %, Stratège 4 vagues dans l'aperçu, Trésorier +25 or par vague, Intendant formation -20 %), niveaux 6 et 7 (360, 500 xp); oublier les talents pour 40 or par talent (clic sur la ligne du niveau, commande « kr »); le Contremaître accélère aussi les chantiers à 12 cases (`siteK`). `plHas(pl, bit)` dans players.js.
@@ -58,7 +63,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Déjà là, fermées: 369 (fumée et flammes des bâtiments abîmés), 395 (le portail grandit, #78).
 - Vérifié: det (re-épinglé) features waves ui save smoke kingxp market mp8 mpk mp_resync; capture 1280x720 de la bulle du Roi.
 
-## 2026-11-30 · après la v106: suggestions, lots 5 à 7 (non sorti)
+## 2026-11-30 · après la v106: suggestions, lots 5 à 7 (sorti en v107)
 
 - Lot 5 (vagues et combat): son de lune de sang et secousse à l'arrivée du boss; feu éteint 3 fois plus vite sous la pluie; boss tué: coffre 200 + 10 × vague or et ralenti 1,2 s; infobulle de vague: les deux suivantes; flèches rouges vers les zombies hors de l'écran pendant un raid (réglage « osm »); bestiaire à l'écran titre (espèces rencontrées, localStorage `dk_bst`).
 - Lot 6 (construction): anneau de zone de travail pendant la pose (`WAREA` dans rendering/frame.js); Alt+clic sur un bâtiment à soi = pipette; mines qui s'épuisent (moitié après 400 charges, quart après 800, `so.mn`); bâtisseurs: défenses d'abord, puis dans l'ordre de pose.
@@ -66,7 +71,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Déjà là, fermées: 319 (le carreau de baliste perce déjà une ligne), 301 (posture défensive), 304 (fusionnée avec la caserne qui soigne), 310 (garnison).
 - Vérifié: voir le commit (det features waves ui smoke save mp8 mpk).
 
-## 2026-11-30 · après la v106: suggestions, lots 2 à 4 (non sorti)
+## 2026-11-30 · après la v106: suggestions, lots 2 à 4 (sorti en v107)
 
 - Le Roi: « continue et ne t'arrête pas tant que tous les lots sont faits ».
 - Déjà dans le jeu, fermées: crossbowman, field healer, heavy shield, mage of light, riders, acid spitters, miners, rams, bombers, wolf pack, eclipse, drawbridge, portcullis, heir, prestige, plate/mail, iron/steel/fletch/fire, ranks (#287 à #390 environ), et 261, 264, 266, 274, 275, 286, 309, 313, 314, 324, 325, 362, 365, 373, 428.
@@ -75,7 +80,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Lot 4 (Roi): deux compétences de plus, Soin royal (un tiers de vie, 55 s, touche [) et Bannière de fer (-30 % de dégâts 10 s, 60 s, touche ]), quatre boutons sur la première ligne du panneau; XP du Roi partagée par les hommes qu'il mène.
 - Tests ajustés: smoke (11 tuiles de départ), det re-épinglé. Vérifié: det features waves save market storage quests ui smoke kingxp mp8 mpk.
 
-## 2026-11-30 · après la v106: 500 suggestions, lot 1 (non sorti)
+## 2026-11-30 · après la v106: 500 suggestions, lot 1 (sorti en v107)
 
 - Le Roi: « fais-moi 500 suggestions » → doc Claude « Naranxia - 500 suggestions » (10 thèmes de 50). Il a choisi environ 200 numéros parmi les 250 premiers (« garde les 250 restantes »): une issue chacune, #252 à #453 (correspondance numéro → issue dans `dist/sg/made.txt` le temps du lot, titre = la suggestion).
 - Fautes de frappe lues dans l'ordre de sa liste: 25 → 35, 50 (après 39) → 40, 52 (après 61) → 62, 54 → 64, 56 (après 54) → 65, 82 (après 91) → 92.
@@ -118,7 +123,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Test ui: 4 contrôles de plus (ressources manquantes, Fin, bouton Précédent, ajout à un groupe). Traductions: 122 clés (FR ES DE IT PT) + NL PL TR.
 - Vérifié: quality, ui smoke det save quests features storage tools mp8 mp_build; captures 1280x720 (HUD avec FPS/heure, réglages EN et DE).
 
-## 2026-11-29 · après la v106: unités coincées, guilde, portée (non sorti)
+## 2026-11-29 · après la v106: unités coincées, guilde, portée (sorti en v107)
 
 - #245 unités coincées dans un bâtiment: `eject()` (movement.js) pose l'unité au centre de la tuile libre la plus proche (anneaux jusqu'à 30); appelé par `pushOut0` quand l'ancienne et la nouvelle position sont pleines, et une fois par seconde pour toute unité du joueur debout sur une tuile pleine (simulation.js). Test `storage`: un homme posé au milieu d'un bâtiment en ressort. `horde`: le paysan du test des cerfs est posé sur un emplacement libre (`freeSite`).
 - #246 gens de guilde: au repos, toutes les 6 s ils flânent vers un endroit libre à 1 à 3 tuiles des murs de la guilde (endroit tiré de l'uid et du temps de jeu, déterministe); retour à la guilde au-delà de 5 tuiles.
@@ -126,9 +131,9 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Vérifié: horde storage waves features quests smoke, det re-épinglé, save mp8 mpk.
 - Classement: local à chaque navigateur; un classement mondial demande un service en ligne (question posée au Roi).
 
-## 2026-11-29 · après la v106: la tour de mage (non sorti)
+## 2026-11-29 · après la v106: la tour de mage (sorti en v107)
 
-## 2026-11-29 · après la v106: lot du soir (non sorti)
+## 2026-11-29 · après la v106: lot du soir (sorti en v107)
 
 - #239 bannières des tours en bois: l'étage de la grande tour en bois est encadré un bloc plus loin que la pierre (mesuré: mur à 2 blocs du milieu entre y 7 et 9, poutre à 3 en y 6), la bannière pendait un bloc devant; elle pend contre le mur, sous la couronne, un peu plus courte (k 1,2). Les fenêtres du milieu de chaque face sont remplacées par deux fenêtres de part et d'autre de la bannière. `bannerAudit()` (structures.js) vérifie les 22 bannières des bâtiments en blocs: toutes touchent leur mur.
 - #241 routes: deux tuiles de large, la largeur des portes (château 9-10, bâtiments et tours: les deux tuiles du milieu), et alignées dessus (elles faisaient trois de large, décalées d'une).
@@ -167,7 +172,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Feu vert du Roi (« sors la v105 »): mode spectateur et les cinq corrections d'après la v104 (entrées ci-dessous). Notes joueurs, `announce/v105.md`, traductions dans les huit langues.
 - Premier essai de publication échoué sur `browser_faults`: l'injection de faute « dropped-command » cherchait l'ancien texte de `mpPush` (une ligne). Mise à jour pour le nouveau corps; `browser_faults` et `command_contract` passent; publication relancée.
 
-## 2026-11-29 · après la v104: mode spectateur (non sorti)
+## 2026-11-29 · après la v104: mode spectateur (sorti en v107)
 
 - #36 un troisième joueur regarde une partie coop: bouton « Regarder » à côté de « Rejoindre » (même code de salon). `multiplayer/spectate.js`. L'hôte garde une liste de spectateurs; au bord d'un tick il capture sa partie (format de sauvegarde, capturé d'un coup, compressé ensuite) avec l'état du flux aléatoire partagé (`rngf` a maintenant `get` / `set`), l'envoie, puis relaie à chaque tick les commandes des deux joueurs avec le joueur d'origine (`st`) et son hash tous les 90 ticks (`sh`). Le spectateur charge l'instantané par `mpResApply` et rejoue les ticks; il ne donne aucun ordre (`mpPush` les jette), est vu comme joueur 0, ne met pas en pause, et redemande un instantané si son hash diffère. Les joueurs n'attendent jamais le spectateur. Après une resynchronisation des joueurs (ou une reprise de sauvegarde), chaque spectateur reçoit un nouvel instantané. Les ticks joués récemment sont gardés 20 s, car un instantané pris un instant plus tôt retombe sur eux.
 - Hooks `MP.spec*` (connection.js et lockstep.js ne peuvent pas importer le module sans cycle).
@@ -175,14 +180,14 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Non fait: pas de choix du joueur regardé (toujours le premier château), plusieurs spectateurs non essayés en vrai réseau, rien d'essayé sur PeerJS réel (le test passe les messages à la main).
 - #47 coop à 4: non commencé (le jeu entier est écrit pour deux royaumes).
 
-## 2026-11-29 · après la v104: entrepôt et voile (non sorti)
+## 2026-11-29 · après la v104: entrepôt et voile (sorti en v107)
 
 - Le Roi confirme: les « unités bloquées » de #225 étaient les villageois (corrigé ci-dessous).
 - #226 les paysans ne déposaient rien à l'entrepôt: `atDepot` demandait 76 px du milieu d'un bâtiment de 16 tiles (TS = 40). Le dépôt se fait maintenant à côté du bâtiment, quelle que soit sa taille. Nouveau test `storage` (3 vérifications). Probablement cassé depuis les bâtiments en blocs.
 - #227 voile: depuis la correction des couleurs d'instance (v104) les colonnes 3D du voile, jusque-là invisibles, brûlaient en rose vif. Colonnes larges, rondes, très pâles (elles s'additionnent en profondeur), aucune là où des lumières se trouvent de trois côtés ou de part et d'autre (entre les bâtiments). Le lavis du sol (fog.js) n'a plus de stries: violet doux presque immobile, liseré faible. Règle: les bâtiments ordinaires éclairent 5 tiles plus loin, deux bâtiments jusqu'à 20 tiles l'un de l'autre partagent leur lumière (le voile ne s'installe plus dans les trous du royaume). C'est un changement de simulation.
 - Vérifié: `quality`, captures de nuit avant/après, `storage horde runner det save ui mp8`.
 
-## 2026-11-29 · après la v104: trois bugs vus par le Roi (non sorti)
+## 2026-11-29 · après la v104: trois bugs vus par le Roi (sorti en v107)
 
 - #223 anneau noir épais autour de la découpe devant le Roi: le bord tramé de la découpe est une suite de sauts de profondeur, que la passe d'encre noircissait. La passe d'encre reçoit `uCut` et n'encre plus un pixel du bord ni ses voisins (`CB` dans post-processing.js). Vérifié sur une capture (découpe forcée dans le château: bord tramé, plus d'anneau).
 - #224 bannière qui flotte: une marque devant une fenêtre d'étage en retrait restait à sa place (« chose mince: comme marqué »); elle est maintenant amenée contre la fenêtre, et la recherche va un bloc plus loin. Non vérifié sur le bâtiment de la capture (je ne l'ai pas identifié).
@@ -195,7 +200,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Notes joueurs, `announce/v104.md` (sans emoji), traductions des huit lignes dans les huit langues.
 - Non fait et dit au Roi: #47 coop à 4 et #36 spectateur (chantiers réseau à part), #38 #39 #40 (ses comptes).
 
-## 2026-11-29 · après la planche: finitions (non sorti)
+## 2026-11-29 · après la planche: finitions (sorti en v107)
 
 - CI: `mp_convoy` échouait sur 88ff811: l'observateur des tests comparait `mhs` (note d'affichage d'une unité montée). Ajouté à sa liste d'exclusions avec `catArm`; pas une désynchronisation. Suite GitHub verte sur 9754fbf.
 - Catapulte de rempart: le bras est une pièce à part qui se lève au tir (`s.catArm`, frame.js). Cavaliers: lance (la pique des piquiers) à la place de l'épée.
@@ -204,14 +209,14 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Vérifié: `quality`, deux captures, `horde save det mp_convoy`.
 - Restent ouvertes: #47 coop à 4 et #36 spectateur (gros chantiers réseau: le jeu est écrit pour deux royaumes, `CS` / `CS2`), #38 #39 #40 (comptes du Roi: certificats, hébergement, boutique).
 
-## 2026-11-28 · réponse du Roi à la planche: 1A 2A 3A 4A 5B 6D (non sorti)
+## 2026-11-28 · réponse du Roi à la planche: 1A 2A 3A 4A 5B 6D (sorti en v107)
 
 - Cheval bai, cerf roux, loup gris, mangonneau de bois: déjà en place (choix A).
 - Carte du monde: B, couleurs gardées sous le papier (`MAP_LOOK.v = 2`).
 - Tenue du Roi: D, l'ivoire. Compris comme la tenue portée par défaut: ivoire et royale ouvertes dès le début, dorée vague 10, obsidienne vague 20. À corriger s'il voulait autre chose.
 - Vérifié: `quality`, `ui`, `smoke`. Toutes les idées du lot sont fermées; restent les anciennes #34 à #47.
 
-## 2026-11-28 · après la v103, lot 6 (non sorti): écurie, monture, cavaliers, animaux sauvages, catapulte de rempart, tenues du Roi, carte dessinée + planche
+## 2026-11-28 · après la v103, lot 6 (sorti en v107): écurie, monture, cavaliers, animaux sauvages, catapulte de rempart, tenues du Roi, carte dessinée + planche
 
 - Bug de la v103 trouvé et corrigé: les animaux de ferme, bateaux de pêche, fanions des spécialistes, cubes du voile et traces étaient dessinés en NOIR (couleurs d'instance dimensionnées sur `count` = 0: `setColorAt` doit passer avant `count = 0`). Quatre fichiers.
 - #121 #132 écurie (nouveau bâtiment, 120 bois 80 or): le Roi monte à cheval quand il n'a pas combattu depuis 5 s (vitesse x2, `hs` sur l'unité, pied à terre au premier coup donné ou reçu); un chevalier devient cavalier pour 60 or (spécialiste 5: vitesse x1,9, dégâts x3 sur les éclaireurs). Le cheval (`models/horse.js`) fait partie du groupe de l'unité, donc instancié comme elle; trois apparences.
@@ -223,13 +228,13 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Vérifié: `quality`, `textaudit`, `langcheck`, `horde` (37), captures de chaque modèle; suite locale `det mp8 mpk save ui smoke features quests dragon waves` (voir le commit). `det` inchangé.
 - Non fait: pas d'icône propre pour l'écurie (celle du port), pas d'animation du bras de la catapulte, cavaliers sans arme propre (épée du chevalier), équilibrage des loups non joué.
 
-## 2026-11-28 · après la v103, lot 5 (non sorti): galerie
+## 2026-11-28 · après la v103, lot 5 (sorti en v107): galerie
 
 - #221 galerie: entrée « Galerie » sur la carte de l'écran-titre; 40 modèles (9 unités, 4 ennemis, 27 bâtiments) un par un, qui tournent tout seuls dans la scène du titre, boutons Précédent / Retour / Suivant. Unités par `buildUnitGroup`, bâtiments par `sGeo` avec une structure factice (injecté par `core/roles.js`). Pas de rotation à la souris, pas les fortifications, ni le dragon, ni les variantes de zombies.
 - Vérifié: `quality`, les 40 modèles se construisent sans erreur, deux captures (Roi, château), `ui`, `smoke`.
 - Restent ouverts: seulement les idées à modèles (#121 monture du Roi, #132 cavaliers, #122 tenues du Roi, #179 catapulte de rempart, #208 animaux sauvages, #209 carte dessinée): à présenter sur planche.
 
-## 2026-11-28 · après la v103, lot 4 (non sorti): succès à deux, minicarte tournante, reprise d'une partie coop
+## 2026-11-28 · après la v103, lot 4 (sorti en v107): succès à deux, minicarte tournante, reprise d'une partie coop
 
 - #207 cinq succès réservés à la coop (`duo()` = deux royaumes ou Roi + Dragon): 5 et 10 vagues à deux, convoi livré au partenaire, course d'anneaux gagnée, Colosse abattu à deux. Les deux joueurs les reçoivent.
 - #210 en vue rapprochée du Roi la minicarte est ronde et tourne avec la caméra, ce qu'il regarde en haut (`mmRot`, tour appliqué au fond en cache et aux marques). Le sens est déduit du calcul de `panCam`, pas vérifié en jeu; le clic sur la carte tournée n'est pas corrigé (la caméra suit le Roi dans cette vue).
@@ -238,7 +243,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Vérifié: `quality`, `textaudit`, `langcheck`, `mp_resume`, `mp_dragon`, `mpk`, une capture de la minicarte.
 - Restent: #221 galerie (il faut des modèles posés avec leur équipement hors de la scène de jeu: lot à part), et les modèles à choisir (#121 #132 #122 #179 #208 #209).
 
-## 2026-11-28 · après la v103, lot 3 (non sorti): patrouilles, traces, courses d'anneaux
+## 2026-11-28 · après la v103, lot 3 (sorti en v107): patrouilles, traces, courses d'anneaux
 
 - #170 patrouilles: Alt + clic droit avec des soldats: ils marchent entre leur place et le point visé jusqu'à un autre ordre (`pat` sur l'unité, entretenu une fois par seconde par la simulation; l'ordre `o` porte `pa`). Ligne pointillée verte quand ils sont sélectionnés. Deux bouts seulement, pas de circuit à plusieurs points.
 - #153 traces (`rendering/tracks.js`, dessin seul): pas dans la neige en hiver pour tous, herbe foulée par la horde le reste de l'année; 700 marques, 45 s.
@@ -246,7 +251,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Vérifié: `quality`, `textaudit`, `langcheck`, `det mp8 ui smoke` (avant les anneaux), `horde` (31), `dragon` (49), trois captures.
 - Restent: #221 galerie, #206 #207 #210, et les modèles à choisir (#121 #132 #122 #179 #208 #209).
 
-## 2026-11-28 · après la v103, lot 2 (non sorti): spécialistes, écailles, épée légendaire, infobulle ennemie, chantiers
+## 2026-11-28 · après la v103, lot 2 (sorti en v107): spécialistes, écailles, épée légendaire, infobulle ennemie, chantiers
 
 - #165 #166 #167 #172 spécialistes: variantes de l'archer, du chevalier et du porte-bannière (arbalétrier, pavois lourd, mage de lumière, soigneur), fanion de couleur, pas de nouveau modèle. Commande `sv`.
 - #201 écailles: chaque boss tombé donne une écaille (comptée dans la progression du dragon, `PR.sc`); deux apparences à débloquer, Obsidienne (1) et Aube (3). La grille des apparences du panneau a une ligne de plus, le reste est descendu de 22 px.
@@ -413,7 +418,7 @@ Le Roi a demandé 50 suggestions et en a choisi 37. Une issue par idée (étique
 - Lot F, son et tenues: #150 musique de combat, #151 voix du Roi, #122 tenues du Roi.
 - Toujours en attente de son feu vert: sortir en v103 les onze idées de l'entrée suivante.
 
-## 2026-11-28 · après la v102: onze des treize idées choisies par le Roi (non sorti)
+## 2026-11-28 · après la v102: onze des treize idées choisies par le Roi (sorti en v107)
 
 Le Roi a demandé « more than 10 suggestions », en a choisi 13 sur 14 (tout sauf l'esquive). Faites ici: 11. Restent #81 (le dragon transporte) et #82 (ennemi volant), plus lourdes (réseau du dragon): à faire dans une conversation neuve.
 

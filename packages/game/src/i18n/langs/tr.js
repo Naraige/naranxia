@@ -2583,4 +2583,20 @@ export const TR = {
   "Charge": "Hücum",
   "Iron": "Demir",
   "Arms": "Silah",
+  "The great update: war dogs, crows of the dead, new walls and a hundred ideas from your suggestions.":
+    "Büyük güncelleme: savaş köpekleri, ölülerin kargaları, yeni surlar ve önerilerinizden yüz fikir.",
+  "War dogs at the barracks, mercenaries at the tavern, squires, militia, and a King with new skills, talents, gear and heirs.":
+    "Kışlada savaş köpekleri, meyhanede paralı askerler, silahtarlar, milis ve yeni yetenekleri, becerileri, teçhizatı ve varisleri olan bir Kral.",
+  "New dead: shield bearers, shamans, carriers, frost dead and crows that fly over the walls; bosses drop loot.":
+    "Yeni ölüler: kalkan taşıyıcılar, şamanlar, taşıyıcılar, ayaz ölüleri ve surların üzerinden uçan kargalar; patronlar ganimet bırakır.",
+  "Double gates, corner towers, wall stairs, reinforced stone, the rampart, tar and net traps.":
+    "Çift kapılar, köşe kuleleri, sur merdivenleri, güçlendirilmiş taş, siper, katran ve ağ tuzakları.",
+  "Wells, bakeries, fountains, decorations, a whole district in one click, and towns that come alive.":
+    "Kuyular, fırınlar, çeşmeler, süslemeler, tek tıkla koca bir mahalle ve canlanan kasabalar.",
+  "A statistics screen, a bestiary, a daily challenge, starting cards, new achievements and banners to collect.":
+    "Bir istatistik ekranı, bir canavar kitabı, günlük meydan okuma, başlangıç kartları, yeni başarımlar ve toplanacak sancaklar.",
+  "Attack-move, retreat, patrols with several stops, troop sorting and a compact King panel.":
+    "Saldırarak ilerleme, geri çekilme, çok duraklı devriyeler, birlik sıralama ve kompakt bir Kral paneli.",
+  "The King can always be summoned again, a save keeps the wave in progress, and texts fit their buttons.":
+    "Kral her zaman yeniden çağrılabilir, kayıt süren dalgayı korur ve metinler düğmelerine sığar.",
 };

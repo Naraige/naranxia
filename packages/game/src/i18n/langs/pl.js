@@ -2588,4 +2588,20 @@ export const PL = {
   "Charge": "Szarża",
   "Iron": "Żelazo",
   "Arms": "Broń",
+  "The great update: war dogs, crows of the dead, new walls and a hundred ideas from your suggestions.":
+    "Wielka aktualizacja: psy bojowe, kruki umarłych, nowe mury i sto pomysłów z waszych sugestii.",
+  "War dogs at the barracks, mercenaries at the tavern, squires, militia, and a King with new skills, talents, gear and heirs.":
+    "Psy bojowe w koszarach, najemnicy w karczmie, giermkowie, milicja i król z nowymi umiejętnościami, talentami, wyposażeniem i dziedzicami.",
+  "New dead: shield bearers, shamans, carriers, frost dead and crows that fly over the walls; bosses drop loot.":
+    "Nowi umarli: tarczownicy, szamani, tragarze, mroźni umarli i kruki przelatujące nad murami; bossowie zostawiają łupy.",
+  "Double gates, corner towers, wall stairs, reinforced stone, the rampart, tar and net traps.":
+    "Podwójne bramy, wieże narożne, schody na murach, wzmocniony kamień, szaniec, pułapki ze smołą i sieciami.",
+  "Wells, bakeries, fountains, decorations, a whole district in one click, and towns that come alive.":
+    "Studnie, piekarnie, fontanny, dekoracje, cała dzielnica jednym kliknięciem i ożywające miasta.",
+  "A statistics screen, a bestiary, a daily challenge, starting cards, new achievements and banners to collect.":
+    "Ekran statystyk, bestiariusz, codzienne wyzwanie, karty startowe, nowe osiągnięcia i sztandary do zebrania.",
+  "Attack-move, retreat, patrols with several stops, troop sorting and a compact King panel.":
+    "Ruch z atakiem, odwrót, patrole z kilkoma postojami, sortowanie wojsk i zwarty panel króla.",
+  "The King can always be summoned again, a save keeps the wave in progress, and texts fit their buttons.":
+    "Króla zawsze można wezwać ponownie, zapis zachowuje trwającą falę, a teksty mieszczą się w przyciskach.",
 };
