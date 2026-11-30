@@ -454,7 +454,8 @@ export let build = function build(type, tx, ty) {
   if (type === "tower" || type === "gate") {
     const P = fortPlan(type, tx, ty);
     if (!P.ok) {
-      cantHere(tx, ty);
+      /* over the player's own walls the usual silence (a click on what already stands) would hide why: say it (long playtest) */
+      cantHere(tx, ty, true);
       return;
     }
     const rep = P.walls.length;
@@ -764,10 +765,10 @@ export let build = function build(type, tx, ty) {
 };
 
 /* a fortification that does not fit says so to its player (#248), unless one of his own already stands on that spot */
-function cantHere(tx, ty) {
+function cantHere(tx, ty, say) {
   if (MP.on && playersState.CURPL !== LPL()) return;
   const o = occ.get(ty * TW + tx);
-  if (o && o.t === 0 && (o.type === "wall" || o.type === "tower" || o.type === "gate")) return;
+  if (!say && o && o.t === 0 && (o.type === "wall" || o.type === "tower" || o.type === "gate")) return;
   hudDisplayState.msgS = "Cannot build here: the ground is taken or too steep";
   hudDisplayState.msgT = 2;
   snd("err");

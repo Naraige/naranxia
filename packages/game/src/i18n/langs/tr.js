@@ -2579,4 +2579,8 @@ export const TR = {
   "Full": "Tam",
   "Compact": "Kompakt",
   "Skills only": "Yalnızca yetenekler",
+  "Cry": "Nara",
+  "Charge": "Hücum",
+  "Iron": "Demir",
+  "Arms": "Silah",
 };

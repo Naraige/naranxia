@@ -633,7 +633,7 @@ export function svFix(D) {
   }
   return D;
 }
-/* Not saved: pfS (the path field a peasant last walked, an object rebuilt on demand; movement.js stepF takes the new one after a load).
+/* Not saved: pfS (the path field a peasant walked, kept by older builds; movement.js stepF now keeps its content signature pfV).
    Saved since v94, because the simulation reads them and a loaded game must go on exactly like the game that was saved:
    _tc (the target a unit or tower keeps for up to 2 ticks, combat.js target(); only for what is alive, a dead target keeps none)
    and zf / zft (the walking field around a rebel base, kept 30 s, zombie-lanes.js baseZF). Older saves lack them: rebuilt as before. */

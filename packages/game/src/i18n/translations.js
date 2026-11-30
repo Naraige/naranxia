@@ -851,6 +851,10 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Cry":["Cri","Grito","Ruf","Grido","Grito"],
+"Charge":["Charge","Carga","Sturm","Carica","Carga"],
+"Iron":["Fer","Hierro","Eisen","Ferro","Ferro"],
+"Arms":["Armes","Armas","Waffen","Armi","Armas"],
 "King's panel":["Panneau du Roi","Panel del Rey","Königsleiste","Pannello del Re","Painel do Rei"],
 "Full":["Complet","Completo","Vollständig","Completo","Completo"],
 "Compact":["Compact","Compacto","Kompakt","Compatto","Compacto"],

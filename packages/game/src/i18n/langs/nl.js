@@ -2603,4 +2603,8 @@ export const NL = {
   "Full": "Volledig",
   "Compact": "Compact",
   "Skills only": "Alleen vaardigheden",
+  "Cry": "Kreet",
+  "Charge": "Aanval",
+  "Iron": "IJzer",
+  "Arms": "Wapens",
 };

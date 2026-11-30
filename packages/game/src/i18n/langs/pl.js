@@ -2584,4 +2584,8 @@ export const PL = {
   "Full": "Pełny",
   "Compact": "Kompaktowy",
   "Skills only": "Tylko umiejętności",
+  "Cry": "Okrzyk",
+  "Charge": "Szarża",
+  "Iron": "Żelazo",
+  "Arms": "Broń",
 };

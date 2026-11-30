@@ -346,13 +346,15 @@ export function kingBar(UW, y) {
     x6 = Math.round(UW / 2 - W6 / 2),
     w4s = (W6 - 15) / 6;
   [
-    ["cry", "War cry", "<"],
-    ["charge", "Royal charge", ">"],
-    ["heal", "Heal", "["],
-    ["iron", "Iron banner", "]"],
-    ["arms", "To arms", "`"],
-    ["rmp", "Rampart", "'"],
-  ].forEach(([n, lab, def], i) => {
+    ["cry", "War cry", "<", "Cry"],
+    ["charge", "Royal charge", ">", "Charge"],
+    ["heal", "Heal", "[", "Heal"],
+    ["iron", "Iron banner", "]", "Iron"],
+    ["arms", "To arms", "`", "Arms"],
+    ["rmp", "Rampart", "'", "Rampart"],
+  ].forEach(([n, lab0, def, short], i) => {
+    /* narrow buttons (a big interface scale) take the one-word names; the full name is in the tip */
+    const lab = w4s < 44 ? short : lab0;
     const l = kskLeft(k, n),
       ky = kdisp(KB[n] || def),
       act = (n === "cry" ? k.wcT : n === "charge" ? k.chT : 0) > sessionState.time;

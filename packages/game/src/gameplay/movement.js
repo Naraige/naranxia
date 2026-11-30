@@ -159,22 +159,39 @@ export function losClear(x0, y0, x1, y1) {
   }
 }
 
+/* what a path field is, by its content (its window and a sample of its values), cached on it: the same field rebuilt (after a load, or
+   when nothing it reads has changed) has the same signature, so the best value a peasant reached (pfB) is kept the same way whether the
+   game was saved and loaded or not; a field that really changed resets it */
+function fieldSig(S) {
+  if (S._sig !== undefined) return S._sig;
+  let h = 0;
+  if (S.list) for (const q of S.list) h = (Math.imul(h, 31) + fieldSig(q)) | 0;
+  else {
+    h = (Math.imul(S.x0 | 0, 73856093) ^ Math.imul(S.y0 | 0, 19349663) ^ Math.imul(S.w | 0, 83492791) ^ (S.h | 0)) | 0;
+    const F = S.F,
+      n = F ? F.length : 0;
+    for (let k = 0; k < 32 && n; k++) h = (Math.imul(h, 31) + F[Math.floor((k * (n - 1)) / 31)]) | 0;
+  }
+  return (S._sig = h);
+}
 export function stepF(u, S, fx_, fy_, dt) {
   u.wlk = sessionState.time;
   if (u.t === 0 && S && u.type === "peasant") {
     const v = fv(S, Math.floor(u.x / TS), Math.floor(u.y / TS)),
       dg = dist(u.x, u.y, fx_, fy_),
       gk = Math.round(fx_) * 65536 + Math.round(fy_);
+    const sg = fieldSig(S);
     if (gk !== u.pfG) {
       u.pfG = gk;
-      u.pfS = S;
+      u.pfV = sg;
       u.pfB = v;
       u.pfD = dg;
       u.pfT = sessionState.time;
     } else {
-      if (u.pfS === undefined) u.pfS = S;
-      /* just loaded: the field object is not saved, the best value reached (pfB) is, and it stays */ if (S !== u.pfS) {
-        u.pfS = S;
+      /* a save made before the signature kept none: take the field as it is */
+      if (u.pfV === undefined) u.pfV = sg;
+      if (sg !== u.pfV) {
+        u.pfV = sg;
         u.pfB = v;
       } else if (v < u.pfB) {
         u.pfB = v;
