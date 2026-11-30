@@ -1,6 +1,6 @@
 import { pxArms, pxBox, pxRot, pxScene, shadeHex } from "./pixel-geometry.js";
 import { kingOutfitMap, pxEngineer, pxEnvoy, pxKing, pxScout } from "./royal-skins.js";
-import { pxHead2, pxMap, pxPaint, pxRankK, pxSkin, pxSkinArms } from "./soldier-skins.js";
+import { pxHead2, pxMap, pxPaint, pxRankK, pxSkin, pxSkinArms, rankNow } from "./soldier-skins.js";
 import { pxSpriteF } from "./weapons.js";
 import { zombiesState } from "./zombies.js";
 import { thp } from "../../ui/kingdom-theme.js";
@@ -1272,6 +1272,22 @@ export function px2King(P, AL) {
   const m = mp({ R: "#a62832", X: "#6c111b", ...kingOutfitMap() }, thp());
   pxKing(P, AL);
   pxScene(() => fauld(P, m, m.G, m.U, m.T, m.R, m.X, m.g));
+  /* the gear won on the bosses shows on him (suggestion 236, k.gear passed as the rank of the model): 1 the giant's blade, a gold and red
+     plate on the chest; 2 the boss mail, a skirt of dark rings under the fauld; 4 the crown of the horde, purple stones on the crown */
+  const gear = rankNow();
+  if (gear)
+    pxScene(() => {
+      if (gear & 1) pxBox(P.G, -1.3, 15.5, -3.1, 2.6, 6, 0.6, (f, u, v) => (v === 0 || v === 5 ? "#e9b93c" : "#a62832"));
+      if (gear & 2) pxBox(P.G, -4.5, 7.4, -2.7, 9, 2.4, 5.4, (f, u, v) => ((u + v) % 2 ? "#3a3d44" : "#5a5f69"));
+      if (gear & 4)
+        for (const [x, z] of [
+          [-3.6, -3.6],
+          [2.6, -3.6],
+          [-3.6, 2.6],
+          [2.6, 2.6],
+        ])
+          pxBox(P.G, x, 32.2, z, 1, 1, 1, () => "#8a3ad0");
+    });
   pxArms(P, (T) =>
     pxBox(
       T,

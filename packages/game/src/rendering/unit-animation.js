@@ -61,7 +61,11 @@ export function cannonG() {
 
 /* visual only: gold sleeve stripes (0..3) from the promotion rank, soldiers of the player team */
 const rkOf = (u) =>
-  u.t === 0 && (u.type === "knight" || u.type === "archer") ? Math.min(3, ((u.xp || 0) / 4) | 0) : 0;
+  u.t === 0 && (u.type === "knight" || u.type === "archer")
+    ? Math.min(3, ((u.xp || 0) / 4) | 0)
+    : u.type === "king" && u.t === 0
+      ? (u.gear | 0) & 7 /* the King's gear shows on his model (suggestion 236) */
+      : 0;
 const RSW_SINK = 0.04,
   RSW_K = 0.7,
   RSW_Z = 0.17;

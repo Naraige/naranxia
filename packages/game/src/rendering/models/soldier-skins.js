@@ -138,6 +138,9 @@ export const pxMap = (o, tm) => {
   return m;
 };
 
+/* the rank of the model being built (or the King's gear bits, rendering/unit-animation.js) */
+export const rankNow = () => unitsState.RKB | 0;
+
 /* ---- rank galons (King's board choice, rank row A): rank 0..3 = 0..3 gold bands on both sleeves (row numbers count from the top of the arm piece, c = gold colour letter) ---- */
 export function pxRankK(K, part, rows, faces, c) {
   const rk = unitsState.RKB | 0;
