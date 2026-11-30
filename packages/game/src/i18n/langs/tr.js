@@ -2471,4 +2471,5 @@ export const TR = {
     "Etrafındaki boştaki köylüler bir dakikalığına mızrak kuşanır",
   "Call to arms! {0} peasants take up spears for a minute": "Silah başına! {0} köylü bir dakikalığına mızrak kuşanır",
   "No idle peasant near the King": "Kralın yanında boşta köylü yok",
+  "Something moves in the fog": "Siste bir şey kıpırdıyor",
 };

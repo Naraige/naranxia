@@ -1189,6 +1189,8 @@ function drawUIBody() {
         ln.push(L(b.role ? JOBN[b.role] || "Builder" : JOBN[b.job] || (b.o ? "Walking" : "Idle")));
         if (b.carry && JOBR[b.cj]) ln.push(L("Carrying " + JOBR[b.cj]));
       }
+      /* out of sight, in the fog, an enemy is only a shape (suggestion 189) */
+      if (!own && b.t === 1 && !visibleAt(b.x, b.y)) ln.splice(0, ln.length, L("Something moves in the fog"));
       hudDisplayState.utip = true;
       const w = Math.max(...ln.map((s) => tw(s, 0.9))) + 14,
         h = ln.length * 11 + 8,

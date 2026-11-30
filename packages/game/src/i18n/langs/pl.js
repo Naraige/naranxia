@@ -2476,4 +2476,5 @@ export const PL = {
   "Idle peasants around him take up spears for a minute": "Wolni chłopi wokół niego chwytają włócznie na minutę",
   "Call to arms! {0} peasants take up spears for a minute": "Do broni! {0} chłopów chwyta włócznie na minutę",
   "No idle peasant near the King": "Brak wolnego chłopa przy królu",
+  "Something moves in the fog": "Coś porusza się we mgle",
 };

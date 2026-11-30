@@ -4,12 +4,13 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
-## 2026-11-30 · après la v106: suggestions, lots 13 à 16 (non sorti)
+## 2026-11-30 · après la v106: suggestions, lots 13 à 17 (non sorti)
 
 - Lot 13: mercenaires à la taverne (bouton « Mercenaires », 120 or, 3 chevaliers jusqu'à la fin de la vague suivante, une fois par vague; passe par la commande « tr », sortent de la taverne à la seconde suivante via `s.mq`, partent avec `mercLeave`); la taverne a son panneau (`TRB`); lignée des rois dans « Statistiques » (`profKing`, `KXL` déplacé dans rules.js avec `kxLv`); caméra qui glisse vers le boss puis revient (solo, vue du dessus, option « bcam »); trois cartes de bonus au début d'une partie solo (quatre avec du prestige), visibles 2 min, jamais sous automatisation.
 - Lot 14: un son à chaque quart d'un chantier; équipement du Roi gagné sur les boss (`k.gear`: lame +15 %, maille -15 %, couronne +20 % d'xp, dans son infobulle); écuyers: 2 min dans la suite du Roi = +10 % pour toujours (`u.squ`); coups enchaînés du Roi (le 3e frappe plus large et ×1,6, `k.cmb`).
 - Lot 15: défi du jour en option solo (`dly`: règle tirée de la date à la création de la partie, copiée sur le château: royaume riche, morts rapides, murs de fer, grandes hordes).
 - Lot 16: compétence du Roi « Appel aux armes » (5e bouton, touche `, 90 s): jusqu'à 12 paysans libres ou récolteurs à 10 cases deviennent lanciers à 60 % de vie pendant 60 s (`u.milT`), puis reprennent le travail; le modèle d'une unité se refait quand son type change (`u.mty`).
+- Lot 17: dans le salon co-op, chaque royaume a son badge (ses deux couleurs sur la pastille); infobulle d'un ennemi hors de vue: « Quelque chose bouge dans le brouillard ».
 - Déjà là, fermées: 290 (l'ingénieur répare vite), 368 (démolir rend déjà 100 %), 317 (les archers tirent déjà par-dessus les murs).
 - Vérifié: det features waves ui save smoke kingxp market mp8 mpk; captures des cartes de départ.
 

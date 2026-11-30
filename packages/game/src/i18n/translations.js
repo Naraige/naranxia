@@ -851,6 +851,7 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Something moves in the fog":["Quelque chose bouge dans le brouillard","Algo se mueve en la niebla","Etwas bewegt sich im Nebel","Qualcosa si muove nella nebbia","Algo se move no nevoeiro"],
 "Call to arms":["Appel aux armes","Llamada a las armas","Zu den Waffen","Chiamata alle armi","Chamada às armas"],
 "To arms":["Aux armes","A las armas","Zu den Waffen!","All'armi","Às armas"],
 "King: call to arms":["Roi : appel aux armes","Rey: llamada a las armas","König: zu den Waffen","Re: chiamata alle armi","Rei: chamada às armas"],

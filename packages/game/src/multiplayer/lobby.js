@@ -257,6 +257,16 @@ export function lobbyRender() {
   row("mpP2", g ? guestN : "Waiting for player 2...", g, MP.host ? rdyThem() : rdyMe(), g ? rowText(!MP.host) : "");
   tint("mpP1", MP.host ? mineC : theirC);
   tint("mpP2", MP.host ? theirC : mineC);
+  /* the badge of each kingdom (suggestion 251): its two colours on the dot before the name */
+  const badge = (id, th) => {
+    const d = $m(id).children[0];
+    if (!d) return;
+    d.style.background = th ? "linear-gradient(135deg," + PAL[th.c | 0][1] + " 50%," + PAL[th.c2 | 0][1] + " 50%)" : "";
+    d.style.width = d.style.height = th ? "12px" : "";
+    d.style.borderRadius = th ? "3px" : "";
+  };
+  badge(MP.host ? "mpP1" : "mpP2", THEME);
+  badge(MP.host ? "mpP2" : "mpP1", MP.conn ? partnerTheme() : null);
   $m("mpSite").textContent = MP.mine ? "Change my castle site" : "Choose my castle site";
   $m("mpSite").disabled = !MP.conn;
   $m("mpSite").style.display = MP.role === 1 ? "none" : "inline-block";
