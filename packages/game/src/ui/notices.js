@@ -260,6 +260,21 @@ function startCards(UW) {
 }
 
 let voiced = 0;
+/* words of t on lines no wider than mw (scale .85 of the pixel font) */
+function wrapSay(t, mw) {
+  const out = [];
+  let cur = "";
+  for (const wd of String(t).split(" ")) {
+    const nx = cur ? cur + " " + wd : wd;
+    if (cur && tw(nx, 0.85) > mw) {
+      out.push(cur);
+      cur = wd;
+    } else cur = nx;
+  }
+  if (cur) out.push(cur);
+  return out.length ? out : [""];
+}
+
 export function qolHud(UW, dt) {
   const rest = pointerRest(dt);
   N.fn++;
@@ -455,9 +470,12 @@ export function qolHud(UW, dt) {
       const S = hudDisplayState.UIS,
         sx = q.x / S,
         sy = q.y / S,
-        w = Math.ceil(tw(L(hudDisplayState.ksay), 0.85)) + 14,
+        /* a long saying (the story of the bastion) wraps on lines no wider than the screen allows (review pass, #249) */
+        lines = wrapSay(L(hudDisplayState.ksay), Math.min(UW - 18, 280)),
+        w = Math.ceil(Math.max(...lines.map((t) => tw(t, 0.85)))) + 14,
+        bh = 6 + lines.length * 10,
         bx = Math.round(Math.max(2, Math.min(UW - w - 2, sx - w / 2))),
-        by = Math.round(sy - 26),
+        by = Math.round(sy - 10 - bh),
         g = canvasesState.ctx,
         a = Math.min(1, hudDisplayState.ksT * 2);
       g.save();
@@ -466,17 +484,17 @@ export function qolHud(UW, dt) {
       g.strokeStyle = "rgba(60,40,20,.6)";
       g.lineWidth = 1;
       g.beginPath();
-      if (g.roundRect) g.roundRect(bx, by, w, 16, 5);
-      else g.rect(bx, by, w, 16);
+      if (g.roundRect) g.roundRect(bx, by, w, bh, 5);
+      else g.rect(bx, by, w, bh);
       g.fill();
       g.stroke();
       g.beginPath();
-      g.moveTo(sx - 4, by + 16);
-      g.lineTo(sx + 4, by + 16);
-      g.lineTo(sx, by + 22);
+      g.moveTo(sx - 4, by + bh);
+      g.lineTo(sx + 4, by + bh);
+      g.lineTo(sx, by + bh + 6);
       g.closePath();
       g.fill();
-      T_(hudDisplayState.ksay, bx + 7, by + 3, "#3a2a18", 0.85);
+      lines.forEach((t, i) => T_(t, bx + 7, by + 3 + i * 10, "#3a2a18", 0.85));
       g.restore();
     }
   }
