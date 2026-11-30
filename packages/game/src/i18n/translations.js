@@ -851,6 +851,7 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Crows of the dead fly over the walls: archers bring them down":["Les corbeaux des morts survolent les murs : les archers les abattent","Los cuervos de los muertos vuelan sobre los muros: los arqueros los derriban","Die Krähen der Toten fliegen über die Mauern: Bogenschützen holen sie herunter","I corvi dei morti volano sopra le mura: gli arcieri li abbattono","Os corvos dos mortos voam sobre as muralhas: os arqueiros abatem-nos"],
 "War dogs":["Chiens de guerre","Perros de guerra","Kriegshunde","Cani da guerra","Cães de guerra"],
 "A pack of three fast biters":["Une meute de trois mordeurs rapides","Una jauría de tres mordedores rápidos","Ein Rudel aus drei schnellen Beißern","Un branco di tre morditori veloci","Uma matilha de três mordedores rápidos"],
 "Cheap, fragile, they run the stragglers down":["Bon marché, fragiles, ils rattrapent les traînards","Baratos y frágiles, cazan a los rezagados","Billig, zerbrechlich, sie hetzen die Nachzügler","Economici, fragili, inseguono i ritardatari","Baratos, frágeis, apanham os retardatários"],

@@ -2563,4 +2563,6 @@ export const TR = {
   "Cheap, fragile, they run the stragglers down": "Ucuz, kırılgan, geride kalanları yakalarlar",
   "Pack hunter": "Sürü avcısı",
   "Three noses, twelve legs, and no fear of the dark.": "Üç burun, on iki bacak ve karanlıktan hiç korku yok.",
+  "Crows of the dead fly over the walls: archers bring them down":
+    "Ölülerin kargaları surların üzerinden uçuyor: okçular onları düşürür",
 };

@@ -2586,4 +2586,6 @@ export const NL = {
   "Cheap, fragile, they run the stragglers down": "Goedkoop, kwetsbaar, ze jagen de achterblijvers op",
   "Pack hunter": "Roedeljager",
   "Three noses, twelve legs, and no fear of the dark.": "Drie neuzen, twaalf poten en geen angst voor het donker.",
+  "Crows of the dead fly over the walls: archers bring them down":
+    "De kraaien van de doden vliegen over de muren: boogschutters halen ze neer",
 };

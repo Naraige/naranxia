@@ -5,6 +5,8 @@ import { TH, TS, TW } from "./rules.js";
 import { sessionState } from "./session.js";
 import { puff } from "../rendering/effects.js";
 import { solid } from "../world/traversal.js";
+import { SW } from "./swarm.js";
+import { hudDisplayState } from "../ui/hud-state.js";
 
 /* ================= WILD ANIMALS (#208) =================
    Not units: a short list in the simulation (`sessionState.WLD`, saved), each [kind, x, y, hp, tx, ty, flee].
@@ -13,6 +15,9 @@ import { solid } from "../world/traversal.js";
      wolves (kind 1): while the night is deep a pack gathers (2, one more every five waves, 8 at most) and goes for the peasants, then for
        anyone; a wolf bites what stands within 1.2 tiles (12 a second) but never steps into the light, and soldiers kill it (8 food).
        At dawn the pack is gone.
+     crows of the dead (kind 2, suggestion 158): from wave 8, while the horde is out, they rise from its ranks (2, one more every four
+       waves, 8 at most) and fly straight over walls and rocks to the peasants, then to anyone; a crow pecks what it reaches (6 a second).
+       Archers within 7 tiles and soldiers within 1.5 bring them down; they fly off when the horde is gone.
    They walk in straight lines and stop at what is solid. The random draws are those of the simulation; decisions twice a second,
    steps every tick. The drawing is rendering/wildlife.js. */
 const DEER = 6,
@@ -56,10 +61,10 @@ export function wildTick(dt) {
       dy = e[TY] - e[Y],
       d = Math.hypot(dx, dy);
     if (d < 2) continue;
-    const st = Math.min(d, (e[K] ? 135 : e[FL] ? 150 : 45) * dt),
+    const st = Math.min(d, (e[K] === 2 ? 125 : e[K] ? 135 : e[FL] ? 150 : 45) * dt),
       nx = e[X] + (dx / d) * st,
       ny = e[Y] + (dy / d) * st;
-    if (solid(Math.floor(nx / TS), Math.floor(ny / TS)) || (e[K] && litAt(nx, ny))) {
+    if (e[K] !== 2 && (solid(Math.floor(nx / TS), Math.floor(ny / TS)) || (e[K] === 1 && litAt(nx, ny)))) {
       e[TX] = e[X];
       e[TY] = e[Y];
       continue;
@@ -82,11 +87,24 @@ export function wildTick(dt) {
         if (p) W.push([1, p[0], p[1], 40, p[0], p[1], 0]);
       }
     }
+    /* the crows rise from the horde */
+    if (SW.n > 0 && (sessionState.waveN | 0) >= 8 && sec % 5 === 0) {
+      const max = Math.min(8, 2 + ((((sessionState.waveN | 0) - 8) / 4) | 0)),
+        n = W.filter((e) => e[K] === 2).length;
+      if (n < max) {
+        const j = Math.floor(rnd(0, SW.n)) % SW.n;
+        W.push([2, SW.x[j], SW.y[j], 14 + (sessionState.waveN | 0) * 0.5, SW.x[j], SW.y[j], 0]);
+        if (!n) {
+          hudDisplayState.msgS = "Crows of the dead fly over the walls: archers bring them down";
+          hudDisplayState.msgT = 4;
+        }
+      }
+    }
   }
   const U = sessionState.units;
   for (let i = W.length - 1; i >= 0; i--) {
     const e = W[i];
-    if (e[K] === 1 && !night) {
+    if ((e[K] === 1 && !night) || (e[K] === 2 && !SW.n)) {
       W.splice(i, 1);
       continue;
     }
@@ -109,7 +127,7 @@ export function wildTick(dt) {
         pea = u;
       }
       if (soldier(u)) {
-        const r = u.type === "archer" ? TS * 7 : TS * 2.2;
+        const r = u.type === "archer" ? TS * 7 : e[K] === 2 ? TS * 1.5 : TS * 2.2;
         if (d2 < r * r && hit < 3) {
           hit++;
           by = by || u;
@@ -120,6 +138,11 @@ export function wildTick(dt) {
     }
     if (hit) {
       e[HP] -= e[K] ? hit * 7 : 1;
+      if (e[HP] <= 0 && e[K] === 2) {
+        puff(e[X], e[Y], "#1c1c22", 8, 50, { z: 2.6 });
+        W.splice(i, 1);
+        continue;
+      }
       if (e[HP] <= 0) {
         const R = playersState.RESP[by.pl | 0] || playersState.RESP[0];
         R.f = (R.f || 0) + (e[K] ? 8 : 20);
@@ -148,7 +171,7 @@ export function wildTick(dt) {
         e[TX] = v.x;
         e[TY] = v.y;
         if ((v.x - e[X]) * (v.x - e[X]) + (v.y - e[Y]) * (v.y - e[Y]) < TS * 1.2 * (TS * 1.2)) {
-          v.hp -= 6;
+          v.hp -= e[K] === 2 ? 3 : 6;
           v.hurt = 0.25;
         }
       }

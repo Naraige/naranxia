@@ -86,6 +86,22 @@ function wolf(v, sw) {
     for (const f of [0.36, -0.36]) box(f + (f > 0 === s > 0 ? sw : -sw) * 0.2, 0, s * 0.13, 0.12, 0.44, 0.12, d);
   }
 }
+/* a crow of the dead (suggestion 158): black, a grey beak, red eyes; fl is the flap (-1..1), the outer feathers rise and fall */
+function crow(fl) {
+  const k = 0.7,
+    bb = (f, y, sd, lf, h, ws, cc) => box(f * k, y * k, sd * k, lf * k, h * k, ws * k, cc);
+  const c = "#17171c",
+    d = "#2a2a33";
+  bb(0, 0, 0, 0.62, 0.22, 0.24, c);
+  bb(0.36, 0.06, 0, 0.22, 0.22, 0.22, c);
+  bb(0.54, 0.1, 0, 0.16, 0.07, 0.08, "#8a8a80");
+  bb(-0.4, 0.04, 0, 0.26, 0.05, 0.22, d);
+  for (const s of [-1, 1]) {
+    bb(0.42, 0.14, s * 0.1, 0.05, 0.05, 0.03, "#e03030");
+    bb(0.02, 0.14 + fl * 0.06, s * 0.3, 0.32, 0.04, 0.36, d);
+    bb(-0.02, 0.14 + fl * 0.2, s * 0.62, 0.26, 0.04, 0.3, c);
+  }
+}
 /* one animal at a place of the world (tiles), for the game and for the review boards */
 export function drawWild(kind, look, x, z, yaw, sw, y) {
   BX = x;
@@ -93,7 +109,8 @@ export function drawWild(kind, look, x, z, yaw, sw, y) {
   BY = y == null ? gh(x, z) : y;
   BS = Math.sin(yaw);
   BC = Math.cos(yaw);
-  (kind ? wolf : deer)(look, sw);
+  if (kind === 2) crow(sw);
+  else (kind ? wolf : deer)(look, sw);
 }
 
 export function wildlife() {
@@ -112,6 +129,11 @@ export function wildlife() {
       l = LAST.get(e),
       yaw = mv ? Math.atan2(e[4] - e[1], e[5] - e[2]) : l || 0;
     LAST.set(e, yaw);
+    if (e[0] === 2) {
+      const fl = Math.sin(T * 13 + x * 3);
+      drawWild(2, 0, x, z, yaw, fl, gh(x, z) + (mv ? 2.6 : 1.2) + fl * 0.08);
+      continue;
+    }
     drawWild(
       e[0],
       e[0] ? WILD_LOOK.wolf : WILD_LOOK.deer,

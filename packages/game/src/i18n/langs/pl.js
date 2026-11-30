@@ -2568,4 +2568,6 @@ export const PL = {
   "Cheap, fragile, they run the stragglers down": "Tanie, kruche, dopadają maruderów",
   "Pack hunter": "Łowca w sforze",
   "Three noses, twelve legs, and no fear of the dark.": "Trzy nosy, dwanaście łap i zero strachu przed ciemnością.",
+  "Crows of the dead fly over the walls: archers bring them down":
+    "Kruki umarłych przelatują nad murami: łucznicy je strącają",
 };
