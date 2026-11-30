@@ -58,15 +58,15 @@ const cases = [
   {
     id: "ui-demolition",
     file: "gameplay/traps.js",
-    from: "    return true;\n  }\n  SPK.delete(i);",
-    to: "    return true;\n  }\n  SPK.has(i);",
+    from: "    return true;\n  }\n  const kc = TRAPC[SPKK.get(i) === 2 ? 2 : SPKK.has(i) ? 1 : 0];\n  SPK.delete(i);",
+    to: "    return true;\n  }\n  const kc = TRAPC[SPKK.get(i) === 2 ? 2 : SPKK.has(i) ? 1 : 0];\n  SPK.has(i);",
     test: "trap_controls",
   },
   {
     id: "trap-mesh-invalidation",
     file: "gameplay/traps.js",
-    from: "SPO.delete(i);\n  objectivesState.SPKV++;",
-    to: "SPO.delete(i);",
+    from: "SPO.delete(i);\n  SPKK.delete(i);\n  objectivesState.SPKV++;",
+    to: "SPO.delete(i);\n  SPKK.delete(i);",
     test: "trap_controls",
   },
   {

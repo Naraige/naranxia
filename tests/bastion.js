@@ -86,6 +86,8 @@ async () => {
     o.x = B.sappers.x + TS * 2;
     o.y = B.sappers.y;
     o.hp = o.hp * 0.5;
+    /* struck just now: the slow mending of a building left alone (suggestion 13) waits 20 s and does not pass for the sappers' work */
+    o.hitT = time;
     const h0 = o.hp;
     for (let i = 0; i < 40; i++) update(0.05);
     chk("sappersRepair", o.hp > h0 && o.hp <= o.max);

@@ -283,7 +283,7 @@ async () => {
     none();
     LS.removeItem("dk_keys");
     loadKB();
-    /* migration of saved keys (once, marker dk_keyv 3): only the keys still on the old default move */
+    /* migration of saved keys (once, marker dk_keyv 3, then 4): only the keys still on the old default move */
     {
       const OLD = Object.assign({}, KB, {
         torch: "'",
@@ -320,7 +320,7 @@ async () => {
         S.torch,
         S.up,
       ].join();
-      chk("migrateDefaults", O.mig1 === "f6,f7,f9,f3,KeyW,KeyA,KeyZ,KeyQ,é,3,f6,KeyW");
+      chk("migrateDefaults", O.mig1 === "f6,f7,f9,f3,KeyW,KeyA,KeyZ,KeyQ,é,4,f6,KeyW");
       /* a key the player chose stays; a new key already given to something else is not taken */
       mig({ torch: "ù", wave: "f7", up: "z", rotL: "w", left: "q", army: "a" }, "2");
       O.mig2 = [KB.torch, KB.rally, KB.wave, KB.up, KB.rotL, KB.left, KB.army, KB.down, KB.forester].join();
@@ -331,7 +331,10 @@ async () => {
       );
       /* from before v93 (no marker): the spearman moves too */
       mig({ spearman: "\\" }, null);
-      chk("migrateFromOld", KB.spearman === "f4" && KB.torch === "f6" && LS.getItem("dk_keyv") === "3");
+      chk("migrateFromOld", KB.spearman === "f4" && KB.torch === "f6" && LS.getItem("dk_keyv") === "4");
+      /* marker 4 (v107): the rampart leaves ' (the 4 key on AZERTY) for ! */
+      mig({ rmp: "'" }, "3");
+      chk("migrateRampart", KB.rmp === "!" && LS.getItem("dk_keyv") === "4");
       /* already migrated: a player who puts the torch back on the apostrophe keeps it */
       mig({}, "3");
       chk("migrateOnce", KB.torch === "'" && KB.up === "w" && tap("w", "KeyW") === "up");

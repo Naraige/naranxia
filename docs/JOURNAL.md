@@ -8,6 +8,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Sortie demandée par le Roi (« sors la v107 »): tout le travail « après la v106 » (lots 1 à 34 des suggestions, passe critique, partie longue, correctifs #454 #455) part en v107.
 - Notes (game/NOTES.md, 8 lignes traduites en 9 langues) et annonce announce/v107.md (Add / Change / Fix).
 - Vérifié avant sortie: tests GitHub verts, fitcheck 9 langues sans débordement, partie longue sans erreur.
+- Première publication refusée par la suite complète (tests de sortie): la touche du rempart ' est la touche 4 en AZERTY (prise par le porte-étendard) → « ! » (migration des touches enregistrées, marqueur dk_keyv 4); deux fautes injectées de browser_faults visaient du code changé par les pièges (motifs mis à jour) et le test des sapeurs comptait la réparation lente d'un bâtiment laissé tranquille (o.hitT). Suite complète verte en local, publication relancée.
 
 ## 2026-11-30 · après la v106: suggestions, lots 18 à 31 (sorti en v107)
 

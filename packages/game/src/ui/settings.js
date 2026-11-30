@@ -58,7 +58,7 @@ const KDEF = {
   heal: "[",
   iron: "]",
   arms: "`",
-  rmp: "'",
+  rmp: "!",
   follow: "f1",
   hold: "f2",
   cannon: "/",
@@ -368,6 +368,14 @@ export function loadKB() {
         }
       if (ch && localStorage.getItem("dk_keys")) localStorage.setItem("dk_keys", JSON.stringify(KB));
       localStorage.setItem("dk_keyv", "3");
+    }
+    /* v107 (marker 4): the rampart went from ' (the 4 key on AZERTY, taken by the bannerman) to ! */
+    if (localStorage.getItem("dk_keyv") === "3") {
+      if (KB.rmp === "'" && !Object.keys(KB).some((a) => KB[a] === "!")) {
+        KB.rmp = "!";
+        if (localStorage.getItem("dk_keys")) localStorage.setItem("dk_keys", JSON.stringify(KB));
+      }
+      localStorage.setItem("dk_keyv", "4");
     }
   } catch {
     /* Key migration is best-effort when storage is unavailable; the current key map remains active. */
