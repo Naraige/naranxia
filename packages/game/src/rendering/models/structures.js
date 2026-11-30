@@ -1,3 +1,5 @@
+import { BUILD_LOOK } from "./builds/homes.js";
+import { playersState } from "../../gameplay/players.js";
 import {
   embassyGeo,
   forgeGeo,
@@ -323,9 +325,21 @@ const turned = (s) => ((ROTT.has(s.type) && !s.hm ? s.rot | 0 : 0) & 1) === 1;
 
 /* what hangs on a block building without being made of blocks (the marks of its model: cloth banners), kept by the same key as its geometry */
 const MARKS = {};
+/* the storage shows its stock (the King's 5B, suggestion 142): its yard has piles by how much its kingdom holds, 0 to 3 */
+export const stockLvl = (s) => {
+  const R = playersState.RESP[s.pl | 0];
+  if (!R) return 0;
+  const n = (R.w || 0) + (R.s || 0) + (R.f || 0);
+  return n < 150 ? 0 : n < 400 ? 1 : n < 900 ? 2 : 3;
+};
 const voxKey = (s) => {
   const B = VOXB[s.type],
-    v = B.variants ? ((((s.tx | 0) * 7 + (s.ty | 0) * 13) % B.variants) + B.variants) % B.variants : 0;
+    v =
+      s.type === "storage" && BUILD_LOOK.storage === 1
+        ? stockLvl(s)
+        : B.variants
+          ? ((((s.tx | 0) * 7 + (s.ty | 0) * 13) % B.variants) + B.variants) % B.variants
+          : 0;
   return [B, v, "vx" + s.type + (s.tier === 0 ? "w" : "s") + v];
 };
 /* a banner marked for a wall hangs ON a wall (#104): when the blocks behind its crossbar are air (the wall stands back behind posts or

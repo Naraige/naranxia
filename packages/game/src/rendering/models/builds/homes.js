@@ -398,7 +398,7 @@ export function farm(t) {
 }
 
 /* the storehouse: a long warehouse, a loading gable with a hoist over its great door, a dock stacked with goods, a lean-to full of barrels */
-export function storage(t) {
+export function storage(t, lv = 3) {
   const P = palette(t, "slate"),
     vb = model(16, 22, 16),
     T = P.t,
@@ -536,13 +536,18 @@ export function storage(t) {
   logPile(vb, 11, 12, 4, "x", "spruce_log");
   vb.add(1, 0, 11, "barrel").add(2, 0, 11, "barrel").add(1, 1, 11, "barrel").add(3, 0, 11, "crate");
   vb.add(13, 0, 14, "crate").add(14, 0, 14, "crate").add(13, 1, 14, "sacks").add(15, 0, 13, "barrel");
-  /* look 1 (suggestion 142): the yard full, as a storage with a big stock: stacks of logs and stone, sacks heaped high */
+  /* look 1, the King's 5B (suggestion 142): the yard fills with the stock of the kingdom, level 0 to 3 (rendering/models/structures.js) */
   if (BUILD_LOOK.storage === 1) {
-    logPile(vb, 11, 10, 4, "x", "spruce_log");
-    vb.box(0, 0, 14, 2, 1, 15, "stone_bricks").set(0, 2, 15, "stone_bricks").set(1, 2, 14, "smooth_stone");
-    vb.add(4, 0, 15, "sacks").add(5, 0, 15, "sacks").add(6, 0, 15, "sacks").add(5, 1, 15, "sacks");
-    vb.add(8, 0, 15, "heap_stone").add(9, 0, 15, "heap_stone").add(10, 0, 15, "heap_coal");
-    goods(vb, 13, 11, 15, 12, 0, ["crate", "barrel", "crate"]);
+    if (lv >= 1) vb.add(4, 0, 15, "sacks").add(5, 0, 15, "sacks").add(8, 0, 15, "heap_stone");
+    if (lv >= 2) {
+      logPile(vb, 11, 10, 4, "x", "spruce_log");
+      vb.add(6, 0, 15, "sacks").add(9, 0, 15, "heap_stone").add(10, 0, 15, "heap_coal");
+    }
+    if (lv >= 3) {
+      vb.box(0, 0, 14, 2, 1, 15, "stone_bricks").set(0, 2, 15, "stone_bricks").set(1, 2, 14, "smooth_stone");
+      vb.add(5, 1, 15, "sacks");
+      goods(vb, 13, 11, 15, 12, 0, ["crate", "barrel", "crate"]);
+    }
   }
   return vb.model();
 }
@@ -794,7 +799,8 @@ export function mine(t) {
 }
 
 /* looks put on the board of the review pass (#250): 0 the old one, 1 the new one; the King chose 4B 5B (new mine and sawmill), then 1A 2A for
-   the well and the bakery (look 0), 1B 2B for the fountain and the decorations (look 1) */
+   the well and the bakery (look 0), 1B 2B for the fountain and the decorations (look 1), 1A 2B 3A 4A 5B for the academy, the tavern (lit,
+   look 1), the statue, the mine and the storage (its yard fills with the stock, look 1) */
 export const BUILD_LOOK = {
   statue: 0,
   mine: 1,
@@ -803,8 +809,8 @@ export const BUILD_LOOK = {
   bakery: 0,
   fountain: 1,
   decor: 1,
-  tavern: 0,
-  storage: 0,
+  tavern: 1,
+  storage: 1,
   academy: 0,
   pose: 0,
 };

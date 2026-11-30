@@ -1,4 +1,5 @@
 import { FCELL, lampWall, ROTT, TS, TW } from "../gameplay/rules.js";
+import { BUILD_LOOK } from "./models/builds/homes.js";
 import { sessionState } from "../gameplay/session.js";
 import { home } from "./camera.js";
 import { addBox, newG, rgb, toGeo } from "./geometry.js";
@@ -25,6 +26,7 @@ import {
   trebBase,
   trebCW,
   wallLookOf,
+  stockLvl,
 } from "./models/structures.js";
 import { UM } from "./models/unit-parts.js";
 import { buildRoutes } from "./routes.js";
@@ -498,4 +500,18 @@ export function initializeStructures() {
   new THREE.MeshBasicMaterial();
   _rcS = new THREE.Raycaster();
   _v2S = new THREE.Vector2();
+}
+
+/* the storages redrawn when the stock of their kingdom changes level (the King's 5B), looked at twice a second */
+const STKL = new WeakMap();
+let stkT = 0;
+export function stockYards(dt) {
+  if ((stkT -= dt) > 0 || BUILD_LOOK.storage !== 1) return;
+  stkT = 0.5;
+  for (const s of sessionState.structs)
+    if (s.type === "storage" && s.o3 && s.prog >= 1) {
+      const l = stockLvl(s);
+      if (STKL.has(s) && STKL.get(s) !== l) buildStructMesh(s);
+      STKL.set(s, l);
+    }
 }
