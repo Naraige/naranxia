@@ -353,6 +353,19 @@ export let build = function build(type, tx, ty) {
     if (!sessionState.over) doUpgrade(tx, ty);
     return;
   }
+  /* the ammunition of a wall catapult (suggestion 109): stones, or fire pots (2 wood a shot, a quarter less damage, the dead burn) */
+  if (type === "ammo") {
+    const s = selectionState.selB;
+    if (s && s.cat && s.t === 0 && (s.pl | 0) === (playersState.CURPL | 0)) {
+      s.amo = s.amo ? 0 : 1;
+      if ((s.pl | 0) === LPL()) {
+        hudDisplayState.msgS = s.amo ? "Catapult: fire pots (2 wood a shot)" : "Catapult: stones";
+        hudDisplayState.msgT = 2.5;
+        snd("click");
+      }
+    }
+    return;
+  }
   if (sessionState.over) return;
   if (!ok(C[type])) {
     lackSay(C[type]);

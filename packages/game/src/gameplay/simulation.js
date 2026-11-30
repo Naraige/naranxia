@@ -1103,6 +1103,9 @@ export function update0(dt) {
       s.rec = 0.5;
       s.wcd = 4.5;
       snd("trebl", s.x, s.y);
+      const Rw = playersState.RESP[s.pl | 0],
+        fire = s.amo && Rw && Rw.w >= 2;
+      if (fire) Rw.w -= 2;
       sessionState.fx.push({
         k: "rock",
         x1: s.x,
@@ -1114,7 +1117,8 @@ export function update0(dt) {
         a: true,
         h0: (s.bh || 0) + 6,
         r: 60,
-        dmg: 38,
+        dmg: fire ? 28 : 38,
+        fire: fire ? 1 : 0,
         done: 0,
       });
     }
@@ -1444,9 +1448,16 @@ export function update0(dt) {
       for (const e of sessionState.units)
         if (e.t === 1 && e.hp > 0) {
           const dd = dist(e.x, e.y, f.x2, f.y2);
-          if (dd < f.r) e.hp -= f.dmg * (1 - (dd / f.r) * 0.5);
+          if (dd < f.r) {
+            e.hp -= f.dmg * (1 - (dd / f.r) * 0.5);
+            if (f.fire) {
+              e.burn = Math.max(e.burn || 0, 4);
+              e.burnD = Math.max(e.burnD || 0, 8);
+            }
+          }
         }
-      swSplash(f.x2, f.y2, f.r, f.dmg * 0.75, 600);
+      if (f.fire) puff(f.x2, f.y2, "#ff7a20", 16, 70, { T: 1.2, z: 0.3, vz: 2.5, g: -1, s: 0.14 });
+      swSplash(f.x2, f.y2, f.r * (f.fire ? 1.15 : 1), f.dmg * 0.75, 600);
     }
   for (const f of sessionState.fx)
     if (f.k === "acid" && f.t <= 0 && !f.done) {

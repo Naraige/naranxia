@@ -2526,4 +2526,9 @@ export const NL = {
     "Een kroon is een belofte: niemand blijft buiten de muren.",
   "Out there are others who still stand. We are not the last.":
     "Daarbuiten staan er nog anderen. Wij zijn niet de laatsten.",
+  "Ammunition": "Munitie",
+  "Stones, or fire pots: 2 wood a shot, a quarter less damage, a wider blast and the dead burn":
+    "Stenen, of vuurpotten: 2 hout per schot, een kwart minder schade, een bredere explosie en de doden branden",
+  "Catapult: fire pots (2 wood a shot)": "Katapult: vuurpotten (2 hout per schot)",
+  "Catapult: stones": "Katapult: stenen",
 };

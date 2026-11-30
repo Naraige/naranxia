@@ -851,6 +851,10 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Ammunition":["Munitions","Munición","Munition","Munizioni","Munições"],
+"Stones, or fire pots: 2 wood a shot, a quarter less damage, a wider blast and the dead burn":["Pierres, ou pots de feu : 2 bois par tir, un quart de dégâts en moins, une explosion plus large et les morts brûlent","Piedras, u ollas de fuego: 2 de madera por disparo, un cuarto menos de daño, una explosión más amplia y los muertos arden","Steine oder Feuertöpfe: 2 Holz pro Schuss, ein Viertel weniger Schaden, eine breitere Explosion und die Toten brennen","Pietre, o vasi di fuoco: 2 legno a colpo, un quarto di danni in meno, un'esplosione più ampia e i morti bruciano","Pedras, ou potes de fogo: 2 de madeira por tiro, menos um quarto de dano, uma explosão mais larga e os mortos ardem"],
+"Catapult: fire pots (2 wood a shot)":["Catapulte : pots de feu (2 bois par tir)","Catapulta: ollas de fuego (2 de madera por disparo)","Katapult: Feuertöpfe (2 Holz pro Schuss)","Catapulta: vasi di fuoco (2 legno a colpo)","Catapulta: potes de fogo (2 de madeira por tiro)"],
+"Catapult: stones":["Catapulte : pierres","Catapulta: piedras","Katapult: Steine","Catapulta: pietre","Catapulta: pedras"],
 "Request":["Demande","Petición","Bitte","Richiesta","Pedido"],
 "The smith asks for {0} stone":["Le forgeron demande {0} pierre","El herrero pide {0} de piedra","Der Schmied bittet um {0} Stein","Il fabbro chiede {0} pietra","O ferreiro pede {0} de pedra"],
 "The miller asks for {0} wood":["Le meunier demande {0} bois","El molinero pide {0} de madera","Der Müller bittet um {0} Holz","Il mugnaio chiede {0} legno","O moleiro pede {0} de madeira"],

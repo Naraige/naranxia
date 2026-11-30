@@ -2508,4 +2508,9 @@ export const PL = {
   "Coin and craft. A kingdom, not a camp.": "Moneta i rzemiosło. Królestwo, nie obóz.",
   "A crown is a promise: no one is left outside the walls.": "Korona to obietnica: nikt nie zostaje za murami.",
   "Out there are others who still stand. We are not the last.": "Tam daleko inni wciąż stoją. Nie jesteśmy ostatni.",
+  "Ammunition": "Amunicja",
+  "Stones, or fire pots: 2 wood a shot, a quarter less damage, a wider blast and the dead burn":
+    "Kamienie albo garnki z ogniem: 2 drewna na strzał, o ćwierć mniej obrażeń, szerszy wybuch i umarli płoną",
+  "Catapult: fire pots (2 wood a shot)": "Katapulta: garnki z ogniem (2 drewna na strzał)",
+  "Catapult: stones": "Katapulta: kamienie",
 };

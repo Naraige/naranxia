@@ -2503,4 +2503,9 @@ export const TR = {
   "A crown is a promise: no one is left outside the walls.": "Taç bir sözdür: kimse surların dışında kalmaz.",
   "Out there are others who still stand. We are not the last.":
     "Dışarıda hâlâ ayakta duran başkaları var. Son biz değiliz.",
+  "Ammunition": "Mühimmat",
+  "Stones, or fire pots: 2 wood a shot, a quarter less damage, a wider blast and the dead burn":
+    "Taşlar ya da ateş çömlekleri: atış başına 2 odun, dörtte bir daha az hasar, daha geniş patlama ve ölüler yanar",
+  "Catapult: fire pots (2 wood a shot)": "Mancınık: ateş çömlekleri (atış başına 2 odun)",
+  "Catapult: stones": "Mancınık: taşlar",
 };

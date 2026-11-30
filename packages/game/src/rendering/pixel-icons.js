@@ -925,6 +925,7 @@ function* mcIconsSteps() {
   /* Logistics (suggestion 20) shows the storage */
   if (!IC.logi) IC.logi = IC.storage || IC.tools;
   if (!IC.merc) IC.merc = IC.knight || IC.army;
+  if (!IC.ammo) IC.ammo = IC.fire || IC.trebuchet || IC.tower;
   if (!IC.move) IC.move = IC.rotate || IC.demolish;
 }
 function mcIcons() {

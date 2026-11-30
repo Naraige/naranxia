@@ -607,6 +607,11 @@ export function buy(k) {
     }
     return;
   }
+  if (k === "ammo") {
+    const s = selectionState.selB;
+    if (s && s.cat) build("ammo", s.tx, s.ty);
+    return;
+  }
   if (k === "repair") {
     const s = selectionState.selB && sessionState.structs.includes(selectionState.selB) ? selectionState.selB : HOMEC();
     if (s) repairB(s.sid);
