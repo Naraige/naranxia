@@ -52,6 +52,8 @@ export const GBM = new Set([
   "mine",
   "tavern",
   "mill",
+  "well",
+  "bakery",
   "forge",
   "embassy",
   "warroom",

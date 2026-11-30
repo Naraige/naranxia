@@ -153,6 +153,8 @@ const VSN = {
   mine: 6,
   tavern: 6,
   mill: 6,
+  well: 6,
+  bakery: 6,
   forge: 8,
   embassy: 8,
   warroom: 8,

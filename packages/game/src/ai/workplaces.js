@@ -110,6 +110,27 @@ export function farmOff(u) {
 /* the seasons count (#189): the fields give double in summer and nothing in winter */
 const SEASF = [1, 2, 1, 0];
 /* a finished mill of the same kingdom within 16 tiles of the farm (#135) */
+/* the well (suggestion 136): a farm within r tiles of one of its kingdom's wells brings a tenth more; the bakery (137): a fifth more for
+   each bakery of the kingdom, two at most */
+function nearT(f, type, r) {
+  for (const s of sessionState.structs)
+    if (
+      s.type === type &&
+      s.t === 0 &&
+      s.prog >= 1 &&
+      s.hp > 0 &&
+      (s.pl | 0) === (f.pl | 0) &&
+      dist(s.x, s.y, f.x, f.y) < TS * r
+    )
+      return true;
+  return false;
+}
+function bakeK(pl) {
+  let n = 0;
+  for (const s of sessionState.structs)
+    if (s.type === "bakery" && s.t === 0 && s.prog >= 1 && s.hp > 0 && (s.pl | 0) === pl) n++;
+  return 1 + 0.2 * Math.min(2, n);
+}
 function millNear(f) {
   for (const s of sessionState.structs)
     if (
@@ -168,7 +189,13 @@ export function farmer(u, dt) {
   s.fw = (s.fw || 0) + dt;
   if (s.fw >= FARMT) {
     s.fw -= FARMT;
-    playersState.RESP[u.pl | 0].f += FARMY * (RS2.done.harvest ? 1.5 : 1) * (millNear(s) ? 2 : 1) * SEASF[simSeason()];
+    playersState.RESP[u.pl | 0].f +=
+      FARMY *
+      (RS2.done.harvest ? 1.5 : 1) *
+      (millNear(s) ? 2 : 1) *
+      SEASF[simSeason()] *
+      (nearT(s, "well", 8) ? 1.1 : 1) *
+      bakeK(s.pl | 0);
     puff(s.x, s.y, "#f2d060", 5, 36, { T: 0.8, z: 0.4, vz: 1.6, g: -0.6, s: 0.07 });
   }
 }

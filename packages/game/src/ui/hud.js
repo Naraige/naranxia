@@ -1443,6 +1443,8 @@ export function drawBars() {
             mine: 2.6,
             tavern: 2.6,
             mill: 2.6,
+            well: 2,
+            bakery: 2.6,
             forge: 3.2,
             embassy: 3.0,
             warroom: 3.1,

@@ -142,6 +142,8 @@ export const selH = (s) =>
     mine: 2.2,
     tavern: 2.2,
     mill: 2.2,
+    well: 1.6,
+    bakery: 2.2,
     forge: 2.8,
     embassy: 2.6,
     warroom: 2.7,

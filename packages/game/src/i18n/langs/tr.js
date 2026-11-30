@@ -2508,4 +2508,10 @@ export const TR = {
     "Taşlar ya da ateş çömlekleri: atış başına 2 odun, dörtte bir daha az hasar, daha geniş patlama ve ölüler yanar",
   "Catapult: fire pots (2 wood a shot)": "Mancınık: ateş çömlekleri (atış başına 2 odun)",
   "Catapult: stones": "Mancınık: taşlar",
+  "Well": "Kuyu",
+  "Bakery": "Fırın",
+  "Farms within 8 tiles bring 10% more food": "8 kare içindeki çiftlikler %10 daha fazla yiyecek getirir",
+  "Bakes the grain into bread: every farm brings 20% more food":
+    "Tahılı ekmeğe çevirir: her çiftlik %20 daha fazla yiyecek getirir",
+  "Two bakeries at most count": "En fazla iki fırın sayılır",
 };

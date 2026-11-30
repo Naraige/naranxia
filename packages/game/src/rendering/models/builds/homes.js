@@ -772,8 +772,9 @@ export function mine(t) {
   return vb.model();
 }
 
-/* looks put on the board of the review pass (#250): 0 the old one, 1 the new one; the King chose 4B 5B (new mine and sawmill) */
-export const BUILD_LOOK = { statue: 0, mine: 1, sawmill: 1 };
+/* looks put on the board of the review pass (#250): 0 the old one, 1 the new one; the King chose 4B 5B (new mine and sawmill), then 1A 2A for
+   the well and the bakery (look 0) */
+export const BUILD_LOOK = { statue: 0, mine: 1, sawmill: 1, well: 0, bakery: 0 };
 
 /* the statue of the King (#139): a stone figure on a stepped plinth, a crown of gold, his sword raised */
 export function statue(t) {
@@ -1065,5 +1066,61 @@ export function orchard(t) {
   vb.add(2, 0, 17, "bench[facing=south]").add(4, 0, 17, "crate").add(5, 0, 17, "sacks");
   bed(vb, 1, 16, 7, 18, [null, "grass_tuft", null, "flower_white", null, null, "flower_yellow"]);
   bed(vb, 12, 15, 18, 16, [null, "grass_tuft", null, null, "flower_pink"]);
+  return vb.model();
+}
+
+/* the well (suggestion 136): its farms within 8 tiles bring a tenth more food. Look 0: a stone ring under a little roof in the
+   kingdom's colours, posts, the winch and its chain, a bucket; look 1: a wide open well of dressed stone with a crank, a trough of
+   water beside it and flowers */
+export function wellB(t) {
+  const P = palette(t, "slate"),
+    vb = model(6, 7, 6);
+  if (BUILD_LOOK.well === 1) {
+    vb.box(1, 0, 1, 4, 0, 4, "stone_bricks").box(2, 0, 2, 3, 0, 3, "water");
+    vb.box(1, 1, 1, 1, 3, 1, "stone_brick_wall").box(4, 1, 4, 4, 3, 4, "stone_brick_wall");
+    vb.box(1, 4, 1, 4, 4, 1, P.bx).box(4, 4, 2, 4, 4, 4, P.bz);
+    vb.set(2, 3, 1, "chain").set(5, 0, 1, "grindstone");
+    vb.box(0, 0, 5, 2, 0, 5, "water_low").set(3, 0, 5, "barrel");
+    flowers(vb, 5, 3, "red");
+    flowers(vb, 5, 4, "yellow");
+    flowers(vb, 0, 3, "blue");
+    return vb.model();
+  }
+  vb.box(1, 0, 1, 4, 0, 4, "path");
+  well(vb, P, 2, 2, 0);
+  vb.set(4, 0, 4, "pot_blue").set(4, 0, 1, "barrel").set(0, 0, 4, "sacks");
+  return vb.model();
+}
+
+/* the bakery (suggestion 137): it bakes the grain of the kingdom's farms into bread, a fifth more food from every farm (two at most).
+   Look 0: a stone house with a big brick oven against its side and a tall chimney; look 1: a timber house with a round oven of bricks
+   in the yard and a stall of bread */
+export function bakery(t) {
+  const P = palette(t, "red"),
+    vb = model(10, 10, 10);
+  if (BUILD_LOOK.bakery === 1) {
+    const hut = rect(1, 1, 6, 8);
+    plinth(vb, P, hut);
+    plankWalls(vb, P, hut, 1, 4, { ps: { south: [3], north: [3], east: [4], west: [4] } });
+    gabled(vb, P, hut, 4, {});
+    doorway(vb, P, "south", 8, 3, 1, { frame: true, step: false });
+    windows(vb, P, "east", 6, [3, 6], 2, 1, {});
+    /* the round oven in the yard */
+    vb.box(7, 0, 1, 9, 1, 3, "bricks").box(8, 2, 1, 8, 2, 3, "bricks").set(8, 1, 3, "fire").set(8, 3, 1, "bricks");
+    /* the stall of bread */
+    vb.set(7, 0, 7, "table").set(8, 0, 7, "table").set(7, 1, 7, "basket_yellow").set(8, 1, 7, "basket_yellow");
+    vb.set(9, 0, 8, "hay_block").set(9, 0, 9, "sacks").set(8, 0, 9, "sacks");
+    return vb.model();
+  }
+  const hut = rect(1, 1, 7, 8);
+  plinth(vb, P, hut);
+  stoneWalls(vb, P, hut, 1, 4, {});
+  gabled(vb, P, hut, 4, { alongX: true });
+  doorway(vb, P, "south", 8, 4, 1, { frame: true, step: false });
+  windows(vb, P, "south", 8, [2, 6], 2, 1, {});
+  /* the oven against the east wall, its fire showing, the chimney above the roof */
+  vb.box(8, 0, 3, 9, 2, 6, "bricks").set(9, 1, 4, "fire").set(9, 1, 5, "fire");
+  chimney(vb, P, 8, 4, 3, 8, { block: "bricks" });
+  vb.set(9, 0, 8, "sacks").set(9, 0, 9, "sacks").set(8, 0, 9, "barrel").set(0, 0, 9, "hay_block");
   return vb.model();
 }

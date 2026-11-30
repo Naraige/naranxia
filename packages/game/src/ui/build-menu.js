@@ -97,6 +97,8 @@ const TIPS = {
   beacon: ["Watch beacon", "2x2 tower with a living flame: a wide", "light at night, and a far view"],
   orchard: ["Orchard", "2x2 apple grove: a trickle of food", "without a peasant"],
   mill: ["Mill", "Doubles the harvest of the farms nearby", "One mill serves the farms within 16 tiles"],
+  well: ["Well", "Farms within 8 tiles bring 10% more food"],
+  bakery: ["Bakery", "Bakes the grain into bread: every farm brings 20% more food", "Two bakeries at most count"],
   tavern: ["Tavern", "Good cheer: peasants work a fifth faster", "One per kingdom"],
   mine: ["Mine", "Stone from the rock, without a peasant", "Must stand by rock or a cliff"],
   statue: ["Statue of the King", "Soldiers within 12 tiles take less damage", "One per kingdom"],

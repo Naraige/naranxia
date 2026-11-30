@@ -851,6 +851,11 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Well":["Puits","Pozo","Brunnen","Pozzo","Poço"],
+"Bakery":["Boulangerie","Panadería","Bäckerei","Panetteria","Padaria"],
+"Farms within 8 tiles bring 10% more food":["Les fermes à moins de 8 cases donnent 10 % de nourriture en plus","Las granjas a menos de 8 casillas dan un 10 % más de comida","Höfe im Umkreis von 8 Feldern bringen 10 % mehr Nahrung","Le fattorie entro 8 caselle danno il 10 % di cibo in più","As quintas a menos de 8 casas dão mais 10 % de comida"],
+"Bakes the grain into bread: every farm brings 20% more food":["Fait du pain avec le grain : chaque ferme donne 20 % de nourriture en plus","Hace pan con el grano: cada granja da un 20 % más de comida","Backt Brot aus dem Korn: jeder Hof bringt 20 % mehr Nahrung","Fa il pane con il grano: ogni fattoria dà il 20 % di cibo in più","Faz pão com o grão: cada quinta dá mais 20 % de comida"],
+"Two bakeries at most count":["Deux boulangeries au plus comptent","Cuentan dos panaderías como máximo","Höchstens zwei Bäckereien zählen","Contano al massimo due panetterie","Contam no máximo duas padarias"],
 "Ammunition":["Munitions","Munición","Munition","Munizioni","Munições"],
 "Stones, or fire pots: 2 wood a shot, a quarter less damage, a wider blast and the dead burn":["Pierres, ou pots de feu : 2 bois par tir, un quart de dégâts en moins, une explosion plus large et les morts brûlent","Piedras, u ollas de fuego: 2 de madera por disparo, un cuarto menos de daño, una explosión más amplia y los muertos arden","Steine oder Feuertöpfe: 2 Holz pro Schuss, ein Viertel weniger Schaden, eine breitere Explosion und die Toten brennen","Pietre, o vasi di fuoco: 2 legno a colpo, un quarto di danni in meno, un'esplosione più ampia e i morti bruciano","Pedras, ou potes de fogo: 2 de madeira por tiro, menos um quarto de dano, uma explosão mais larga e os mortos ardem"],
 "Catapult: fire pots (2 wood a shot)":["Catapulte : pots de feu (2 bois par tir)","Catapulta: ollas de fuego (2 de madera por disparo)","Katapult: Feuertöpfe (2 Holz pro Schuss)","Catapulta: vasi di fuoco (2 legno a colpo)","Catapulta: potes de fogo (2 de madeira por tiro)"],

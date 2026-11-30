@@ -2531,4 +2531,10 @@ export const NL = {
     "Stenen, of vuurpotten: 2 hout per schot, een kwart minder schade, een bredere explosie en de doden branden",
   "Catapult: fire pots (2 wood a shot)": "Katapult: vuurpotten (2 hout per schot)",
   "Catapult: stones": "Katapult: stenen",
+  "Well": "Put",
+  "Bakery": "Bakkerij",
+  "Farms within 8 tiles bring 10% more food": "Boerderijen binnen 8 vakken brengen 10% meer voedsel",
+  "Bakes the grain into bread: every farm brings 20% more food":
+    "Bakt brood van het graan: elke boerderij brengt 20% meer voedsel",
+  "Two bakeries at most count": "Hoogstens twee bakkerijen tellen",
 };

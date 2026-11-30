@@ -2513,4 +2513,10 @@ export const PL = {
     "Kamienie albo garnki z ogniem: 2 drewna na strzał, o ćwierć mniej obrażeń, szerszy wybuch i umarli płoną",
   "Catapult: fire pots (2 wood a shot)": "Katapulta: garnki z ogniem (2 drewna na strzał)",
   "Catapult: stones": "Katapulta: kamienie",
+  "Well": "Studnia",
+  "Bakery": "Piekarnia",
+  "Farms within 8 tiles bring 10% more food": "Farmy w promieniu 8 pól dają 10% więcej żywności",
+  "Bakes the grain into bread: every farm brings 20% more food":
+    "Wypieka chleb z ziarna: każda farma daje 20% więcej żywności",
+  "Two bakeries at most count": "Liczą się najwyżej dwie piekarnie",
 };
