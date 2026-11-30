@@ -1,3 +1,4 @@
+import { BUILD_LOOK } from "./homes.js";
 import {
   banner,
   bed,
@@ -436,6 +437,13 @@ export function academy(t) {
   smallTree(vb, 16, 14, 0, 3, "birch_leaves", "birch_log");
   bed(vb, 2, 17, 4, 18, ["flower_blue", null, "flower_white", "grass_tuft", null]);
   bed(vb, 13, 17, 16, 17, ["flower_white", null, "flower_blue"]);
+  /* look 1 (suggestion 148): a brass telescope on a tripod at the edge of the tower top, aimed at the sky */
+  if (BUILD_LOOK.academy === 1)
+    vb.set(19, 17, 6, "spruce_fence")
+      .set(19, 18, 6, "copper_block")
+      .set(19, 18, 5, "copper_block")
+      .set(19, 19, 4, "copper_block")
+      .set(19, 20, 3, "cut_copper");
   return vb.model();
 }
 

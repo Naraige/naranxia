@@ -536,6 +536,14 @@ export function storage(t) {
   logPile(vb, 11, 12, 4, "x", "spruce_log");
   vb.add(1, 0, 11, "barrel").add(2, 0, 11, "barrel").add(1, 1, 11, "barrel").add(3, 0, 11, "crate");
   vb.add(13, 0, 14, "crate").add(14, 0, 14, "crate").add(13, 1, 14, "sacks").add(15, 0, 13, "barrel");
+  /* look 1 (suggestion 142): the yard full, as a storage with a big stock: stacks of logs and stone, sacks heaped high */
+  if (BUILD_LOOK.storage === 1) {
+    logPile(vb, 11, 10, 4, "x", "spruce_log");
+    vb.box(0, 0, 14, 2, 1, 15, "stone_bricks").set(0, 2, 15, "stone_bricks").set(1, 2, 14, "smooth_stone");
+    vb.add(4, 0, 15, "sacks").add(5, 0, 15, "sacks").add(6, 0, 15, "sacks").add(5, 1, 15, "sacks");
+    vb.add(8, 0, 15, "heap_stone").add(9, 0, 15, "heap_stone").add(10, 0, 15, "heap_coal");
+    goods(vb, 13, 11, 15, 12, 0, ["crate", "barrel", "crate"]);
+  }
   return vb.model();
 }
 
@@ -750,11 +758,24 @@ export function tavern(t) {
       .set(x + 1, 0, 9, "stool")
       .set(x, 0, 10, "stool");
   vb.set(11, 0, 2, "barrel").set(11, 0, 3, "barrel").set(11, 1, 2, "barrel").set(5, 0, 10, "barrel");
+  /* look 1 (suggestion 146): the sign over the door, lanterns on posts round the terrace, a brazier lit for the evening */
+  if (BUILD_LOOK.tavern === 1) {
+    vb.set(6, 4, 7, "hanging_sign[facing=south]");
+    for (const [x, z] of [
+      [0, 8],
+      [10, 8],
+      [0, 11],
+      [10, 11],
+    ])
+      vb.box(x, 0, z, x, 1, z, P.fence).set(x, 2, z, "lantern");
+    vb.set(5, 0, 9, "brazier");
+  }
   return vb.model();
 }
 
 /* the mine (#137): a timbered mouth in a block of rock, the spoil beside it, a cart of ore */
 export function mine(t) {
+  if (BUILD_LOOK.mine === 2) return mine2(t);
   if (BUILD_LOOK.mine === 1) return mine1(t);
   const P = palette(t, "slate"),
     vb = model(12, 10, 12);
@@ -774,7 +795,19 @@ export function mine(t) {
 
 /* looks put on the board of the review pass (#250): 0 the old one, 1 the new one; the King chose 4B 5B (new mine and sawmill), then 1A 2A for
    the well and the bakery (look 0), 1B 2B for the fountain and the decorations (look 1) */
-export const BUILD_LOOK = { statue: 0, mine: 1, sawmill: 1, well: 0, bakery: 0, fountain: 1, decor: 1 };
+export const BUILD_LOOK = {
+  statue: 0,
+  mine: 1,
+  sawmill: 1,
+  well: 0,
+  bakery: 0,
+  fountain: 1,
+  decor: 1,
+  tavern: 0,
+  storage: 0,
+  academy: 0,
+  pose: 0,
+};
 
 /* the statue of the King (#139): a stone figure on a stepped plinth, a crown of gold, his sword raised */
 export function statue(t) {
@@ -787,9 +820,19 @@ export function statue(t) {
     .box(3, 2, 3, 4, 2, 4, "polished_andesite");
   vb.box(3, 3, 3, 4, 4, 4, "stone").box(3, 5, 3, 4, 6, 4, "polished_andesite").box(3, 7, 3, 4, 7, 4, "stone");
   vb.box(3, 8, 3, 4, 8, 4, "gold_block");
-  /* the arms: one at his side, one lifting the sword */
-  vb.set(2, 6, 3, "stone").set(2, 5, 3, "stone").set(5, 6, 4, "stone").set(5, 7, 4, "stone");
-  vb.box(5, 8, 4, 5, 10, 4, "iron_bars[east=true,west=true]");
+  /* the arms: one at his side, one lifting the sword; with the pose of his main talent (suggestion 250, BUILD_LOOK.pose) the builder
+     holds a hammer across, the scholar an open book in both hands */
+  const pose = BUILD_LOOK.pose | 0;
+  if (pose === 2) {
+    vb.set(2, 6, 4, "stone").set(5, 6, 4, "stone").set(2, 6, 5, "stone").set(5, 6, 5, "stone");
+    vb.set(3, 6, 5, "kingdom_tile").set(4, 6, 5, "calcite");
+  } else if (pose === 1) {
+    vb.set(2, 6, 3, "stone").set(2, 5, 3, "stone").set(5, 6, 4, "stone").set(5, 6, 5, "stone");
+    vb.box(5, 5, 6, 5, 7, 6, "spruce_log").box(4, 8, 6, 6, 8, 6, "polished_andesite");
+  } else {
+    vb.set(2, 6, 3, "stone").set(2, 5, 3, "stone").set(5, 6, 4, "stone").set(5, 7, 4, "stone");
+    vb.box(5, 8, 4, 5, 10, 4, "iron_bars[east=true,west=true]");
+  }
   for (const [x, z] of [
     [1, 1],
     [6, 1],
@@ -837,6 +880,27 @@ function statue1(t) {
     [7, 7],
   ])
     vb.set(x, 1, z, "lantern");
+  return vb.model();
+}
+
+/* the quarry, look 2 (suggestion 141): a pit cut in steps into the rock, a crane of timber over it, blocks waiting on a sledge */
+function mine2(t) {
+  const P = palette(t, "slate"),
+    vb = model(12, 8, 12);
+  vb.box(0, 0, 0, 11, 3, 11, "stone");
+  vb.box(2, 3, 2, 9, 3, 9, 0).box(3, 2, 3, 8, 2, 8, 0).box(4, 1, 4, 7, 1, 7, 0).box(5, 0, 5, 6, 0, 6, "gravel");
+  vb.box(2, 3, 9, 9, 3, 9, "andesite").box(3, 2, 8, 8, 2, 8, "andesite");
+  /* the crane */
+  vb.box(10, 4, 1, 10, 7, 1, P.post)
+    .box(6, 7, 1, 10, 7, 1, P.bx)
+    .box(6, 5, 1, 6, 6, 1, "chain")
+    .set(6, 4, 1, "stone_bricks");
+  /* blocks on a sledge, a heap of stone on the rim */
+  vb.box(1, 4, 9, 2, 4, 10, P.plank)
+    .set(1, 5, 9, "stone_bricks")
+    .set(2, 5, 10, "stone_bricks")
+    .set(1, 5, 10, "smooth_stone");
+  vb.set(9, 4, 10, "lantern").set(3, 4, 1, "heap_stone").set(4, 4, 1, "heap_stone");
   return vb.model();
 }
 
