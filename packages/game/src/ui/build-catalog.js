@@ -19,6 +19,7 @@ export const NAMES = {
     archer: "Archer",
     bannerman: "Bannerman",
     scout: "Scout",
+    dog: "War dogs",
     engineer: "Engineer",
     envoy: "Envoy",
     captain: "Captain",

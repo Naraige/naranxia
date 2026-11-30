@@ -2581,4 +2581,9 @@ export const NL = {
   "Each one is paid and built as usual": "Elk wordt zoals gewoonlijk betaald en gebouwd",
   "District: place the house, a farm and a storage come with it":
     "Wijk: plaats het huis, een boerderij en een opslag komen mee",
+  "War dogs": "Oorlogshonden",
+  "A pack of three fast biters": "Een roedel van drie snelle bijters",
+  "Cheap, fragile, they run the stragglers down": "Goedkoop, kwetsbaar, ze jagen de achterblijvers op",
+  "Pack hunter": "Roedeljager",
+  "Three noses, twelve legs, and no fear of the dark.": "Drie neuzen, twaalf poten en geen angst voor het donker.",
 };

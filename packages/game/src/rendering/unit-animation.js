@@ -11,6 +11,7 @@ import { bxc, newG, toGeo } from "./geometry.js";
 import { shdPose } from "./models/heraldry.js";
 import { GEO } from "./models/structures.js";
 import { HORSE, horseGeo } from "./models/horse.js";
+import { DOG, dogGeo } from "./models/dog.js";
 import { zKeyOf } from "./models/swarm.js";
 import { pxCannon } from "./models/unit-accessories.js";
 import { gearSig } from "./models/gear-style.js";
@@ -90,6 +91,29 @@ function addHorse(g, th, look) {
     }
   g.userData.horse = legs;
 }
+function addDog(g, th) {
+  const D = withTheme(th, () => dogGeo()),
+    mat = g.userData.mat,
+    ring = g.userData.ring;
+  for (const o of g.children) if (o !== ring) o.visible = false;
+  const db = new THREE.Group(),
+    bm = new THREE.Mesh(D.body, mat),
+    legs = [];
+  bm.castShadow = SHADOWS;
+  db.add(bm);
+  for (const z of DOG.lz)
+    for (const x of DOG.legs) {
+      const l = new THREE.Mesh(D.leg, mat);
+      l.castShadow = SHADOWS;
+      l.position.set(x * 0.05, DOG.hip * 0.05, z * 0.05);
+      db.add(l);
+      legs.push(l);
+    }
+  db.scale.setScalar(HS * 0.75);
+  g.add(db);
+  g.userData.dog = legs;
+  g.userData.dogB = db;
+}
 function seat(d) {
   const up = HORSE.back * 0.05 * HS - d.mdl.hip + 0.03;
   d.body.position.y += up;
@@ -113,7 +137,7 @@ export function riderPreview(type, look) {
 const FACET = new Set(["spearman", "archer", "guard", "bannerman"]);
 export function mkUnit(u) {
   const g = buildUnitGroup(
-      u.type === "cannon" ? "gunner" : u.type,
+      u.type === "cannon" ? "gunner" : u.type === "dog" ? "scout" : u.type,
       u.t === 2 ? 20 + (u.ci || 0) : u.t,
       zKeyOf(u) ||
         (u.type === "peasant" && u.t !== 1
@@ -146,6 +170,8 @@ export function mkUnit(u) {
     g.add(c2);
     g.userData.c2 = c2;
   }
+  /* a war dog: the man of the model is hidden (only his ring stays), a dog stands in his place (models/dog.js) */
+  if (u.type === "dog") addDog(g, u.t === 0 ? ownerTheme(u) : null);
   if (u.type === "bannerman") {
     const au = new THREE.Mesh(
       GEO.auB || (GEO.auB = new THREE.RingGeometry(HEAL_R / TS / 1.35 / UNITK - 0.12, HEAL_R / TS / 1.35 / UNITK, 64)),
@@ -726,6 +752,13 @@ export function animUnit(u, dt, anyDmg, frame) {
         g: -0.1,
       });
     e2.head.rotation.y = Math.sin(T * 0.5) * 0.3;
+  }
+  /* the dog trots on two diagonals and lunges when it bites */
+  if (d.dog) {
+    const gait = wl ? Math.sin(u.ap * 1.6) * 0.75 : 0;
+    d.dog.forEach((l, i) => (l.rotation.x = i === 0 || i === 3 ? gait : -gait));
+    d.dogB.position.z = atk >= 0 ? Math.sin(Math.min(1, atk * 2.5) * Math.PI) * 0.12 : 0;
+    d.dogB.rotation.x = atk >= 0 ? Math.sin(Math.min(1, atk * 2.5) * Math.PI) * 0.15 : 0;
   }
   /* in the saddle: the rider sits ten voxels up, his legs astride and forward; the horse walks on two diagonals */
   if (d.horse) {

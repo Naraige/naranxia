@@ -313,6 +313,8 @@ export const FOOD0 = 150,
   RALLYC = [null, null],
   RANKN = ["", "Veteran", "Elite", "Champion"];
 export const LH = new WeakMap();
+/* war dogs trained together by one order of the barracks */
+export const DOGPACK = 3;
 /* damage multiplier of a spearman against big targets (brute, wave boss) */
 export const SPEAR_BIG = 1.6;
 
@@ -436,6 +438,11 @@ export function initializeRules() {
   Object.assign(TRAIN, { spearman: 15 });
   Object.assign(C, { scout: { g: 40, f: 20 }, engineer: { g: 70, w: 40, s: 20 }, envoy: { g: 80, f: 20 } });
   Object.assign(TRAIN, { scout: 10, engineer: 14, envoy: 12 });
+  /* war dogs (suggestion 57): trained at the barracks in packs of three (one queue item, DOGPACK units, DOGPACK of population);
+     fast, fragile biters, cheap in gold, no wood or stone */
+  Object.assign(T, { dog: { r: 6, hp: 42, spd: 165, dmg: 7, rng: 12, cdt: 0.7, col: "#a07a50" } });
+  Object.assign(C, { dog: { g: 75, f: 45 } });
+  Object.assign(TRAIN, { dog: 14 });
 
   Object.assign(C, { movec: { g: 100, w: 150 }, rotate: {} });
   Object.assign(SZ, { keep: FSZ.keep });

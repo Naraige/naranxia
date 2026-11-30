@@ -29,7 +29,7 @@ import { capField, fgTick, fgUnit, garrison, garSlot, garTarget, royalEscort, un
 import { darkTick, lightingState, nightTick } from "./lighting.js";
 import { chase, collide, eject, moveTo, walk } from "./movement.js";
 import { CASTLES, HOMEC, killPl, LPL, morale, PCAS, playersState, setPl } from "./players.js";
-import { edgeDist, GRNG, RS, RS2, RT_TIME, rulesState, SH, T, TS, TW } from "./rules.js";
+import { DOGPACK, edgeDist, GRNG, RS, RS2, RT_TIME, rulesState, SH, T, TS, TW } from "./rules.js";
 import { selectionState } from "./selection.js";
 import { sessionState, simWeather } from "./session.js";
 import { bossFell, giftGold } from "../ai/wave-boss.js";
@@ -115,34 +115,37 @@ export function update0(dt) {
       if (q.left <= 0) {
         sessionState.queue.splice(i, 1);
         i--;
-        const p = spawnPos(q.b);
-        setPl(q.b.pl | 0);
-        const nu = mkU(0, q.type, p.x, p.y);
-        sessionState.units.push(nu);
-        if (nu.type === "king" || nu.type === "guard") royalSpawn(nu, q.b);
-        {
-          const RC = q.b.type === "castle" ? q.b.rally : null;
-          if (RC && nu.type === "peasant") {
-            const rtx = Math.floor(RC.x / TS),
-              rty = Math.floor(RC.y / TS),
-              rj = { 2: "w", 3: "s", 4: "g" }[ter[rty * TW + rtx]];
-            if (rj && exposed(rtx, rty) && reach(rtx, rty)) {
-              nu.job = rj;
-              nu.tl = rty * TW + rtx;
-            } else nu.o = { x: RC.x + rnd(-25, 25), y: RC.y + rnd(-25, 25), g: mkG(rtx, rty, p.x / TS, p.y / TS) };
+        /* a pack of war dogs comes out together */
+        for (let k = q.type === "dog" ? DOGPACK : 1; k > 0; k--) {
+          const p = spawnPos(q.b);
+          setPl(q.b.pl | 0);
+          const nu = mkU(0, q.type, p.x + (k - 1) * 9, p.y);
+          sessionState.units.push(nu);
+          if (nu.type === "king" || nu.type === "guard") royalSpawn(nu, q.b);
+          {
+            const RC = q.b.type === "castle" ? q.b.rally : null;
+            if (RC && nu.type === "peasant") {
+              const rtx = Math.floor(RC.x / TS),
+                rty = Math.floor(RC.y / TS),
+                rj = { 2: "w", 3: "s", 4: "g" }[ter[rty * TW + rtx]];
+              if (rj && exposed(rtx, rty) && reach(rtx, rty)) {
+                nu.job = rj;
+                nu.tl = rty * TW + rtx;
+              } else nu.o = { x: RC.x + rnd(-25, 25), y: RC.y + rnd(-25, 25), g: mkG(rtx, rty, p.x / TS, p.y / TS) };
+            }
           }
-        }
-        {
-          const R = q.b.type === "barracks" ? q.b.rally : null;
-          if (R && nu.type !== "peasant") {
-            nu.o = {
-              x: R.x + rnd(-25, 25),
-              y: R.y + rnd(-25, 25),
-              g: mkG(Math.floor(R.x / TS), Math.floor(R.y / TS), p.x / TS, p.y / TS),
-            };
+          {
+            const R = q.b.type === "barracks" ? q.b.rally : null;
+            if (R && nu.type !== "peasant") {
+              nu.o = {
+                x: R.x + rnd(-25, 25),
+                y: R.y + rnd(-25, 25),
+                g: mkG(Math.floor(R.x / TS), Math.floor(R.y / TS), p.x / TS, p.y / TS),
+              };
+            }
           }
+          setPl(LPL());
         }
-        setPl(LPL());
         snd("spawn");
       }
     }

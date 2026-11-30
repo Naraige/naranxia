@@ -123,6 +123,7 @@ export const VRN = {
   king: 14,
   guard: 11,
   scout: 26,
+  dog: 14,
   engineer: 10,
   envoy: 14,
 };

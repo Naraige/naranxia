@@ -17,6 +17,7 @@ import { ornLine } from "./title-frame.js";
 const ROLE = {
   knight: "Front line",
   spearman: "Line holder",
+  dog: "Pack hunter",
   archer: "Ranged",
   peasant: "Worker",
   bannerman: "Support",
@@ -40,6 +41,7 @@ const ROLE = {
 const FLAV = {
   knight: "He holds the wall so the others do not have to.",
   spearman: "A long spear and good neighbours: the big ones stop here.",
+  dog: "Three noses, twelve legs, and no fear of the dark.",
   archer: "Patient eyes and a steady hand: the horde never reaches the wall twice.",
   peasant: "Without his axe and his plough the bastion would starve before dawn.",
   bannerman: "Where his banner stands, the line remembers it is not alone.",

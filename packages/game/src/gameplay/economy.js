@@ -27,6 +27,7 @@ import {
   TS,
   TW,
   UPC,
+  DOGPACK,
 } from "./rules.js";
 import { curB, selectionState } from "./selection.js";
 import { qNote } from "./quests.js";
@@ -232,6 +233,8 @@ export function hasAcademy(p) {
 
 /* the King takes two places (suggestion 48, was 3) */
 export const popOf = (t) => (t === "cannon" ? 2 : t === "king" ? 2 : t === "guard" ? 0 : 1);
+/* the population a queued order will take: a pack of war dogs is DOGPACK of them */
+const popQ = (t) => (t === "dog" ? DOGPACK : popOf(t));
 
 /* the king of player p (one at most) and what the castle offers: the king, or a guard to refill his escort */
 export const royalOf = (p) => {
@@ -253,7 +256,7 @@ export function popUsed(p) {
   p |= 0;
   let n = 0;
   for (const u of sessionState.units) if (u.t === 0 && u.hp > 0 && (u.pl | 0) === p) n += popOf(u.type);
-  for (const q of sessionState.queue) if ((q.b.pl | 0) === p) n += popOf(q.type);
+  for (const q of sessionState.queue) if ((q.b.pl | 0) === p) n += popQ(q.type);
   return n;
 }
 
@@ -277,7 +280,7 @@ export let train = function train(type) {
     snd("err");
     return;
   }
-  if (!sessionState.over && popUsed(playersState.CURPL) + popOf(type) > popCap(playersState.CURPL)) {
+  if (!sessionState.over && popUsed(playersState.CURPL) + popQ(type) > popCap(playersState.CURPL)) {
     hudDisplayState.msgS = "Population limit: build houses";
     hudDisplayState.msgT = 3;
     snd("err");

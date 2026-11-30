@@ -28,6 +28,7 @@ export const PLUN = {
   cannon: "Cannons",
   guard: "Royal guards",
   scout: "Scouts",
+  dog: "War dogs",
   engineer: "Engineers",
   envoy: "Envoys",
 };
@@ -74,6 +75,7 @@ const TROOPO = [
     "bannerman",
     "captain",
     "scout",
+    "dog",
     "engineer",
     "envoy",
     "cannon",

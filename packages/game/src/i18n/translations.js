@@ -851,6 +851,11 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"War dogs":["Chiens de guerre","Perros de guerra","Kriegshunde","Cani da guerra","Cães de guerra"],
+"A pack of three fast biters":["Une meute de trois mordeurs rapides","Una jauría de tres mordedores rápidos","Ein Rudel aus drei schnellen Beißern","Un branco di tre morditori veloci","Uma matilha de três mordedores rápidos"],
+"Cheap, fragile, they run the stragglers down":["Bon marché, fragiles, ils rattrapent les traînards","Baratos y frágiles, cazan a los rezagados","Billig, zerbrechlich, sie hetzen die Nachzügler","Economici, fragili, inseguono i ritardatari","Baratos, frágeis, apanham os retardatários"],
+"Pack hunter":["Chasseur en meute","Cazador en jauría","Rudeljäger","Cacciatore in branco","Caçador em matilha"],
+"Three noses, twelve legs, and no fear of the dark.":["Trois truffes, douze pattes, et aucune peur du noir.","Tres hocicos, doce patas y ningún miedo a la oscuridad.","Drei Nasen, zwölf Beine und keine Angst vor der Dunkelheit.","Tre nasi, dodici zampe e nessuna paura del buio.","Três focinhos, doze patas e nenhum medo do escuro."],
 "District":["Quartier","Barrio","Viertel","Quartiere","Bairro"],
 "A house, a farm and a storage in one placement":["Une maison, une ferme et un entrepôt en une seule pose","Una casa, una granja y un almacén de una vez","Ein Haus, ein Hof und ein Lager in einem Zug","Una casa, una fattoria e un magazzino in un colpo","Uma casa, uma quinta e um armazém de uma só vez"],
 "Each one is paid and built as usual":["Chacun est payé et construit comme d'habitude","Cada uno se paga y se construye como siempre","Jedes wird wie üblich bezahlt und gebaut","Ognuno si paga e si costruisce come al solito","Cada um é pago e construído como de costume"],

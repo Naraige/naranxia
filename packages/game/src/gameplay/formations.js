@@ -208,6 +208,7 @@ const FPRI = {
   cannon: 3,
   peasant: 4,
   scout: 1,
+  dog: 0,
   engineer: 4,
   envoy: 4,
 };

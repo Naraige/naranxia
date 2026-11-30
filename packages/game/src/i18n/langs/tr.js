@@ -2558,4 +2558,9 @@ export const TR = {
   "Each one is paid and built as usual": "Her biri her zamanki gibi ödenir ve inşa edilir",
   "District: place the house, a farm and a storage come with it":
     "Mahalle: evi yerleştir, bir çiftlik ve bir depo onunla gelir",
+  "War dogs": "Savaş köpekleri",
+  "A pack of three fast biters": "Üç hızlı ısırıcıdan oluşan bir sürü",
+  "Cheap, fragile, they run the stragglers down": "Ucuz, kırılgan, geride kalanları yakalarlar",
+  "Pack hunter": "Sürü avcısı",
+  "Three noses, twelve legs, and no fear of the dark.": "Üç burun, on iki bacak ve karanlıktan hiç korku yok.",
 };

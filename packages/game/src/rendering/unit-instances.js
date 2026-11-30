@@ -86,6 +86,7 @@ const RS3 = {
   acid: 0.32,
   miner: 0.34,
   scout: 0.3,
+  dog: 0.34,
   engineer: 0.3,
   envoy: 0.3,
 };

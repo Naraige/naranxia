@@ -89,6 +89,8 @@ function icoObj(k) {
       return icoUnit("captain");
     case "scout":
       return icoUnit("scout");
+    case "dog":
+      return icoUnit("dog");
     case "engineer":
       return icoUnit("engineer");
     case "envoy":
@@ -385,6 +387,7 @@ export function* icons3DSteps() {
       "bannerman",
       "captain",
       "scout",
+      "dog",
       "engineer",
       "envoy",
       "skull",

@@ -2563,4 +2563,9 @@ export const PL = {
   "Each one is paid and built as usual": "Każdy opłacany i budowany jak zwykle",
   "District: place the house, a farm and a storage come with it":
     "Dzielnica: postaw dom, farma i magazyn przyjdą z nim",
+  "War dogs": "Psy bojowe",
+  "A pack of three fast biters": "Sfora trzech szybkich, gryzących psów",
+  "Cheap, fragile, they run the stragglers down": "Tanie, kruche, dopadają maruderów",
+  "Pack hunter": "Łowca w sforze",
+  "Three noses, twelve legs, and no fear of the dark.": "Trzy nosy, dwanaście łap i zero strachu przed ciemnością.",
 };

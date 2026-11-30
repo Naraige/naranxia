@@ -88,6 +88,7 @@ const TIPS = {
     "peasants build, repair and reshape the land",
   ],
   scout: ["Scout", "Fast and fragile, sees very far", "Trained at the barracks"],
+  dog: ["War dogs", "A pack of three fast biters", "Cheap, fragile, they run the stragglers down"],
   engineer: ["Engineer", "Repairs nearby buildings fast", "Trained at the castle"],
   envoy: ["Envoy", "Send to a rebel camp: tribute of gold and food, once per camp", "Needs an embassy"],
   observatory: ["Observatory", "2x2 tower with a telescope: you see", "far over the land around it"],
@@ -368,7 +369,10 @@ function ctxGroups() {
     ];
   if (t === "barracks")
     return [
-      ["Train", ["knight", "spearman", "archer", "bannerman", "captain", "scout"].concat(RS.done ? ["cannon"] : [])],
+      [
+        "Train",
+        ["knight", "spearman", "archer", "bannerman", "captain", "scout", "dog"].concat(RS.done ? ["cannon"] : []),
+      ],
       ["Command", upI(curB()).concat(["army", "idle", "rally", "repair", "demolish", "rotate", "form", "mode"])],
     ];
   return [
