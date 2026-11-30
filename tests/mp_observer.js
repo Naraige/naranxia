@@ -18,6 +18,7 @@
     "mhs",
     "mrk",
     "mt",
+    "mty",
     "sr",
     "sv",
     "atk",

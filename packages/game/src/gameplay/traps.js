@@ -226,6 +226,8 @@ export function spkSync() {
       new THREE.MeshLambertMaterial({ color: 0xffffff }),
       300,
     );
+    SPKM.name = "trapSpikes";
+    SPKP.name = "trapPits";
     for (const m of [SPKM, SPKP]) {
       m.frustumCulled = false;
       m.count = 0;

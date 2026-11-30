@@ -58,7 +58,7 @@ async () => {
   __test.check("placed trap health", SPK.get(i), 120);
   __test.check("duplicate preview rejected", preview(), false);
   const spikeMeshes = scene.children.filter(
-    (o) => o.isInstancedMesh && [0xaab0ba, 0x2e2218].includes(o.material.color?.getHex()),
+    (o) => o.isInstancedMesh && (o.name === "trapSpikes" || o.name === "trapPits"),
   );
   __test.check(
     "trap geometry is submitted",

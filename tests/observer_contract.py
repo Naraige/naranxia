@@ -23,7 +23,7 @@ with sync_playwright() as p:
             checkChange('observer detects fractional health','units',()=>unit.hp-=0.000001,()=>unit.hp=hp);
             const walk=unit.walk;
             checkChange('movement state remains authoritative','units',()=>unit.walk=0.123456,()=>unit.walk=walk);
-            for(const key of ['dy','ap','fa','gwr','kwr','lph','mal','mhs','mrk','mt','sr','sv','atk','hurt'])unit[key]=123.456;
+            for(const key of ['dy','ap','fa','gwr','kwr','lph','mal','mhs','mrk','mt','mty','sr','sv','atk','hurt'])unit[key]=123.456;
             __test.check('camera-dependent animation is excluded',snapshot().units,initial.units);
             checkChange('observer detects trap map corruption','traps',()=>SPK.set(123,77),()=>SPK.delete(123));
             const done=RS2.done.iron;

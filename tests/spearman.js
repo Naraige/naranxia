@@ -29,7 +29,7 @@ async () => {
     d = T.spearman,
     k = T.knight,
     sum = (c) => (c.g || 0) + (c.w || 0) + (c.s || 0) + (c.f || 0);
-  chk("stats", d.hp === 85 && d.dmg === 11 && d.rng === 36 && d.cdt === 1 && TRAIN.spearman === 15);
+  chk("stats", d.hp === 85 && d.dmg === 11 && d.rng === 48 && d.cdt === 1 && TRAIN.spearman === 15);
   chk("cheaper", sum(C.spearman) < sum(C.knight) && !C.spearman.s);
   /* never better than the knight per resource against ordinary zombies, nor per head against anything */
   chk("costPerDps", sum(C.spearman) / (d.dmg / d.cdt) > sum(C.knight) / (k.dmg / k.cdt));

@@ -70,6 +70,8 @@ async () => {
     for (let i = 0; i < pre; i++) update(0.05);
     q.hp = q.max * 0.5;
     time = 1000;
+    /* struck just now: the slow mending of a building left alone (suggestion 13) waits 20 s, only the era regeneration counts */
+    q.hitT = 1000;
     for (let i = 0; i < 41; i++) update(0.05);
     return Math.round(((q.hp - q.max * 0.5) / q.max) * 1000);
   };

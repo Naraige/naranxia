@@ -139,7 +139,7 @@ async () => {
   }
   chk("slowRecovery", PRICE.s > PRICE.w && PRICE.w > 0.5 && FAT.w < 8);
   for (let i = 0; i < 400; i++) priceTick(5);
-  chk("fullRecovery", Math.abs(PRICE.w - 1) < 0.01 && FAT.w === 0);
+  chk("fullRecovery", Math.abs(PRICE.w - PBASE.w) < 0.01 && FAT.w === 0);
   /* envoy tribute: degressive per camp and capped in all */
   const bs = BASES.filter((b) => b.alive);
   if (!bs.length) {
