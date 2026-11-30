@@ -773,8 +773,8 @@ export function mine(t) {
 }
 
 /* looks put on the board of the review pass (#250): 0 the old one, 1 the new one; the King chose 4B 5B (new mine and sawmill), then 1A 2A for
-   the well and the bakery (look 0) */
-export const BUILD_LOOK = { statue: 0, mine: 1, sawmill: 1, well: 0, bakery: 0, fountain: 0, decor: 0 };
+   the well and the bakery (look 0), 1B 2B for the fountain and the decorations (look 1) */
+export const BUILD_LOOK = { statue: 0, mine: 1, sawmill: 1, well: 0, bakery: 0, fountain: 1, decor: 1 };
 
 /* the statue of the King (#139): a stone figure on a stepped plinth, a crown of gold, his sword raised */
 export function statue(t) {
