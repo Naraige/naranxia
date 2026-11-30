@@ -454,7 +454,13 @@ export function initializeDesktopInput() {
           /* Alt: the soldiers walk between where they stand and there until another order (#170) */
           if (inputState.ptr.alt && !(ps && ps.t === 0)) {
             w2.pa = 1;
-            hudDisplayState.msgS = "Patrol: they walk between here and there until another order";
+            /* Alt + Shift: one more stop on their patrol (suggestion 69) */
+            if (inputState.ptr.shift && sel().some((u) => u.pat)) {
+              w2.pp = 1;
+              hudDisplayState.msgS = "Patrol: one more stop on their round";
+            } else
+              hudDisplayState.msgS =
+                "Patrol: they walk between here and there until another order - Alt+Shift adds stops";
             hudDisplayState.msgT = 3;
           } else if (inputState.ptr.ctrl && !(ps && ps.t === 0)) {
             /* Ctrl + right-click: attack-move (suggestion 63) */

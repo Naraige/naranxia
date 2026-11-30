@@ -16,7 +16,15 @@ import {
 import { roleHooks } from "../gameplay/role-hooks.js";
 import { formationsState, order, setOrderHandler, setSetStanceHandler, setStance } from "../gameplay/formations.js";
 import { evCur, resolveEvent0, setEvChooseHandler } from "../gameplay/events.js";
-import { kingOf, kingSkill0, kingTalent0, setKingSkillHandler, setKingTalentHandler } from "../gameplay/king-skills.js";
+import {
+  kingOf,
+  kingReset0,
+  kingSkill0,
+  kingTalent0,
+  setKingResetHandler,
+  setKingSkillHandler,
+  setKingTalentHandler,
+} from "../gameplay/king-skills.js";
 import { CASTLES, LPL, playersState, setPl, setTier } from "../gameplay/players.js";
 import { mkG } from "../world/pathfinding.js";
 import { RN2, RS, RS2 } from "../gameplay/rules.js";
@@ -132,6 +140,11 @@ export const ROLEK = new Set(["rb+", "rb-", "rr+", "rr-", "rt+", "rt-"]),
 function orderP(w) {
   const S = sel().slice(),
     from = S.map((u) => [u.x | 0, u.y | 0]);
+  /* one more stop on a patrol (suggestion 69, Alt+Shift): the men already patrolling add the point to their round and keep walking */
+  if (w.pa && w.pp && S.some((u) => u.pat)) {
+    for (const u of S) if (u.pat && u.pat.length < 17) u.pat.splice(u.pat.length - 1, 0, w.x | 0, w.y | 0);
+    return;
+  }
   for (const u of S) {
     u.pat = null;
     u.am = 0;
@@ -161,6 +174,7 @@ function withSel(S, fn) {
 export function kingDrive0(w) {
   const k = kingOf(playersState.CURPL | 0);
   if (!k) return;
+  k.spT = w.sp ? sessionState.time + 0.5 : 0;
   formationsState.quiet = 1;
   try {
     withSel(new Set([k.uid]), () => _N.order({ x: w.x, y: w.y }));
@@ -292,7 +306,7 @@ export const kingStrike = function (w) {
   return kingStrike0(c);
 };
 export const kingDrive = function (w) {
-  const c = { k: "kd", x: Math.round(w.x), y: Math.round(w.y) };
+  const c = { k: "kd", x: Math.round(w.x), y: Math.round(w.y), sp: w.sp ? 1 : 0 };
   if (gated()) {
     mpPush(c);
     return;
@@ -327,7 +341,7 @@ export let mpExec = function mpExec(c, mine) {
         formationsState.FORCEF = c.fa == null ? null : c.fa;
         try {
           withSel(new Set(c.i), () => {
-            if (sel().length) orderP({ x: c.x, y: c.y, pa: c.pa, am: c.am });
+            if (sel().length) orderP({ x: c.x, y: c.y, pa: c.pa, pp: c.pp, am: c.am });
           });
         } finally {
           formationsState.FORCEF = null;
@@ -409,6 +423,9 @@ export let mpExec = function mpExec(c, mine) {
         break;
       case "kt":
         kingTalent0(c.b);
+        break;
+      case "kr":
+        kingReset0();
         break;
       case "kd":
         kingDrive0(c);
@@ -537,6 +554,7 @@ export function initializeCommands() {
         f: constructionState.formType,
         fa: formationsState.FORCEF,
         pa: w.pa ? 1 : 0,
+        pp: w.pp ? 1 : 0,
         am: w.am ? 1 : 0,
       });
       return;
@@ -627,6 +645,14 @@ export function initializeCommands() {
       return;
     }
     return kingTalent0(b);
+  });
+
+  setKingResetHandler(function () {
+    if (gated()) {
+      mpPush({ k: "kr" });
+      return;
+    }
+    return kingReset0();
   });
 
   setSetStanceHandler(function (st) {

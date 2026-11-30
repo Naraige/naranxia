@@ -160,14 +160,14 @@ async () => {
     same = JSON.stringify(a) === JSON.stringify(b);
   // Captured from the v95 polish lots (lot A: route reach 112 tiles, contour spread of crowded hordes, terrain-aware lane routes #30, spawn patch that widens with the wave size, weighted unit separation with body block), identical on two runs: v94 release branch (main formatting merge, far wave spawn, horde pile-up fix, 10 Hz swarm, lane-field target fix, spike removal) plus route bending.
   const expected = [
-    "-1265932006:21747:6:0:1070:0.7691:sh0:nl0.17:f150:sp3:ro11:wk3:T-1522692107:z134:pu0:fg1:fp0",
-    "-164999899:25997:6:0:1090:0.7814:sh6:nl0.61:f150:sp3:ro11:wk1:T-1522692107:z134:pu0:fg0:fp14",
-    "-207612710:25997:6:0:1090:0.7900:sh8:nl0.81:f150:sp3:ro11:wk0:T-1522692107:z134:pu0:fg0:fp14",
-    "-363889254:25997:6:0:1090:0.7947:sh8:nl0.95:f150:sp3:ro11:wk0:T-1522692107:z134:pu0:fg0:fp14",
-    "-15108234:25997:6:0:1090:0.7972:sh8:nl1.00:f150:sp3:ro11:wk0:T-1522692107:z134:pu0:fg0:fp14",
-    "-560960935:25997:6:0:1090:0.7981:sh8:nl1.00:f150:sp0:ro11:wk0:T616630131:z134:pu0:fg0:fp14",
-    "-1697636567:25829:180:0:1118:0.7981:sh8:nl1.00:f150:sp0:ro11:wk0:T616630131:z128:pu0:fg0:fp14",
-    "1268308964:25250:773:0:1554:0.7981:sh8:nl1.00:f300:sp0:ro11:wk0:T616630131:z114:pu0:fg0:fp14",
+    "-317258495:21747:6:0:1070:0.7691:sh0:nl0.22:f150:sp3:ro11:wk3:T-1522692107:z134:pu0:fg1:fp0",
+    "175011050:25997:6:0:1090:0.7814:sh7:nl0.66:f150:sp3:ro11:wk1:T-1522692107:z134:pu0:fg0:fp14",
+    "-1862966491:25997:6:0:1090:0.7900:sh7:nl0.84:f150:sp3:ro11:wk1:T-1522692107:z134:pu0:fg0:fp14",
+    "1023233189:25997:6:0:1090:0.7947:sh7:nl0.96:f150:sp3:ro11:wk1:T-1522692107:z134:pu0:fg0:fp14",
+    "1679950649:25997:6:0:1090:0.7972:sh7:nl1.00:f150:sp3:ro11:wk1:T-1522692107:z134:pu0:fg0:fp14",
+    "661177874:25989:14:0:1090:0.7981:sh7:nl1.00:f150:sp0:ro11:wk1:T1743227831:z134:pu0:fg0:fp14",
+    "-580726557:25820:189:0:1238:0.7981:sh7:nl1.00:f200:sp0:ro11:wk1:T1743227831:z128:pu0:fg0:fp14",
+    "-992290010:25256:759:0:1530:0.7981:sh7:nl1.00:f300:sp0:ro11:wk1:T1743227831:z122:pu0:fg0:fp14",
   ];
   const reference = JSON.stringify(a) === JSON.stringify(expected);
   __test.check("repeated simulation fingerprints", a, b);

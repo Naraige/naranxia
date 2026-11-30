@@ -251,7 +251,8 @@ export function acidTick(dt) {
     if (s.acid > 0) {
       s.acid -= dt;
       if (s.hp > 0) {
-        s.hp -= s.acidD * dt * (RS2.done.bastion ? 0.72 : 1);
+        /* stone (upgraded) buildings and the castle take 40 % less from acid and fire (#271) */
+        s.hp -= s.acidD * dt * (RS2.done.bastion ? 0.72 : 1) * (s.tier >= 1 || s.type === "castle" ? 0.6 : 1);
         if (REALR() < dt * 3)
           puff(s.x + (REALR() - 0.5) * TS, s.y + (REALR() - 0.5) * TS, "#9ad030", 1, 14, {
             T: 0.9,

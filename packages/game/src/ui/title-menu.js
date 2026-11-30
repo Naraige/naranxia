@@ -5,6 +5,7 @@ import { inputState } from "../input/state.js";
 import { GNOTES } from "../core/version.js";
 import { notesLines } from "../core/notes.js";
 import { GVER } from "../core/version.js";
+import { ACHD, ACHH, ACHL, profGet } from "../gameplay/achievements.js";
 import { quitGame, startGame } from "../gameplay/lifecycle.js";
 import { sessionState } from "../gameplay/session.js";
 import { drawFlag, drawLang, L, LANG, LANGS, languageState, T_, TC, tw } from "../i18n/language.js";
@@ -53,7 +54,8 @@ let recOpen = false;
 /* the credits (review pass #249): who made the game and what it is built with */
 let credOpen = false;
 /* the bestiary (suggestions 192, 193) */
-let bestOpen = false;
+let bestOpen = false,
+  statOpen = false;
 const GALZ = { zombie: "Zombie", runner: "Runner", husk: "Husk", brute: "Brute" };
 export const titleDebug = {
   rec(v) {
@@ -147,6 +149,7 @@ function drawTitleScreen(UW, UH) {
     recOpen ||
     credOpen ||
     bestOpen ||
+    statOpen ||
     galleryState.on;
   titleBlur(!ig && !sub);
   if (!ig && TFADE > 0.003 && !window.__cam) {
@@ -185,7 +188,9 @@ function drawTitleScreen(UW, UH) {
                         ? "cred"
                         : bestOpen
                           ? "best"
-                          : "main";
+                          : statOpen
+                            ? "pst"
+                            : "main";
     if (sk !== scrKey) {
       scrKey = sk;
       NAV.sel = -1;
@@ -292,6 +297,16 @@ function drawTitleScreen(UW, UH) {
         bestOpen = false;
       },
       drawBestiary,
+      0,
+    );
+    return;
+  }
+  if (statOpen) {
+    LS(
+      () => {
+        statOpen = false;
+      },
+      drawPStats,
       0,
     );
     return;
@@ -442,6 +457,12 @@ function drawLobby(UW, UH) {
     "Bestiary",
     () => {
       bestOpen = true;
+    },
+  ]);
+  items.push([
+    "Statistics",
+    () => {
+      statOpen = true;
     },
   ]);
   items.push([
@@ -863,6 +884,37 @@ function drawBestiary(UW, UH, fh, back) {
       l.para(w, "#9fe39f", 0.8);
     } else l.para("Not met yet", "#7c7f8a", 0.82);
   }
+  listEnd();
+}
+
+/* the profile (suggestions 248, 225, 241): totals of every game on this machine, the advancements by difficulty, the fallen veterans */
+const ACHLN = ["", "Easy", "Medium", "Hard", "Very hard"];
+function drawPStats(UW, UH, fh, back) {
+  const b = kitScreen(UW, UH, { key: "pst", title: "Statistics", close: back, fh, maxW: 480 }),
+    l = listBegin("pst", b.x, b.y, b.w, b.h),
+    o = profGet(),
+    got = new Set(o.a);
+  l.section("Totals");
+  l.para("Games played: " + o.g, "#ead8ba", 0.88, 1);
+  l.para("Waves beaten: " + o.w, "#ead8ba", 0.88, 1);
+  l.para("Zombies slain: " + o.k, "#ead8ba", 0.88, 1);
+  l.para("Best wave: " + o.bw, "#ead8ba", 0.88, 1);
+  l.para("Time played: " + Math.floor(o.t / 3600) + " h " + (Math.floor(o.t / 60) % 60) + " min", "#ead8ba", 0.88, 1);
+  const all = Object.keys(ACHD);
+  l.section("Advancements " + all.filter((k) => got.has(k)).length + " / " + all.length);
+  for (let lv = 1; lv <= 4; lv++) {
+    l.para(ACHLN[lv], "#e9b93c", 0.86);
+    for (const k of all)
+      if ((ACHL[k] || 2) === lv) {
+        const h = got.has(k);
+        if (!h && ACHH.has(k)) l.para("??? - Hidden", "#7c7f8a", 0.8, 1);
+        else l.para(ACHD[k][0] + " - " + ACHD[k][1], h ? "#9fe39f" : "#8f96a6", 0.8, 1);
+      }
+  }
+  l.section("The fallen");
+  if (!o.f.length) l.para("No veteran has fallen yet", "#7c7f8a", 0.82);
+  for (const [n, t, x, w] of o.f)
+    l.para(n + " - " + (NAMES[t] || t) + " - " + x + " kills - Wave " + w, "#ead8ba", 0.8, 1);
   listEnd();
 }
 

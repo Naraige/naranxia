@@ -5,6 +5,7 @@ import { snd } from "../audio/sound.js";
 import { HEAL_R } from "../gameplay/construction.js";
 import { T, TS } from "../gameplay/rules.js";
 import { sessionState } from "../gameplay/session.js";
+import { hudDisplayState } from "../ui/hud-state.js";
 import { puff } from "./effects.js";
 import { bxc, newG, toGeo } from "./geometry.js";
 import { shdPose } from "./models/heraldry.js";
@@ -263,6 +264,18 @@ export const sat = (t) => Math.max(0, Math.min(1, t));
 export const easeO = (t) => 1 - (1 - t) * (1 - t);
 const CHOPC = { t: "#9d7a50", w: "#8b5a2b", s: "#cfd6e2", g: "#ffd23c", f: "#8a6a3a", p: "#6a5a3a" };
 
+/* the Kings walking this frame, for the salute */
+const KBY = { f: -1, K: [] };
+function kingBy(u, frame) {
+  if (KBY.f !== frame) {
+    KBY.f = frame;
+    KBY.K.length = 0;
+    for (const k of sessionState.units) if (k.type === "king" && k.t === 0 && k.hp > 0 && k.walk > 0) KBY.K.push(k);
+  }
+  for (const k of KBY.K)
+    if ((k.pl | 0) === (u.pl | 0) && Math.abs(k.x - u.x) < TS * 3 && Math.abs(k.y - u.y) < TS * 3) return true;
+  return false;
+}
 export function animUnit(u, dt, anyDmg, frame) {
   let g = u.m;
   if (
@@ -548,10 +561,18 @@ export function animUnit(u, dt, anyDmg, frame) {
     g.scale.set(-s0 * (1 + q * 0.6), s0 * (1 - q), s0 * (1 + q * 0.6));
     d.sqz = sq_ > 0;
   }
+  /* after a beaten wave the men at rest raise their arm and hop (suggestion 108); they salute their King as he walks by (109) */
+  let hop = 0;
+  if (u.t === 0 && !wl && atk < 0 && !u.gar && ty !== "cannon" && ty !== "king" && ty !== "peasant" && !rmotion()) {
+    if (hudDisplayState.cheerT > 0) {
+      ar = -2.9 + Math.sin(T * 9) * 0.15;
+      hop = Math.max(0, Math.sin(T * 7)) * 0.22;
+    } else if (kingBy(u, frame)) ar = -2.45;
+  }
   /* apply pose */
   g.position.set(
     u.x / TS + Math.sin(u.fa) * (lunge - rc_ * 0.05),
-    u.dy,
+    u.dy + hop,
     u.y / TS + Math.cos(u.fa) * (lunge - rc_ * 0.05),
   );
   g.rotation.y = u.fa;

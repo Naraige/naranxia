@@ -79,6 +79,21 @@ export const dpt = (h) => {
     : { x: (dx > 0 ? h.tx + z + 0.5 : h.tx - 0.5) * TS, y: (h.ty + z / 2) * TS };
 };
 
+/* does a kingdom's King know this talent (bit i of kt, gameplay/king-skills.js); read by the economy and the waves */
+export const plHas = (pl, i) => {
+  for (const u of sessionState.units || [])
+    if (u.t === 0 && u.type === "king" && u.hp > 0 && !u.kdead && (u.pl | 0) === (pl | 0))
+      return (((u.kt | 0) >> i) & 1) === 1;
+  return false;
+};
+/* the castle of a kingdom (0 the host's, 1 the partner's) */
+export const PCAS = (pl) => (pl === 1 && sessionState.CS2 ? sessionState.CS2 : sessionState.CS);
+/* morale (#270): no building of the kingdom lost for five minutes, its peasants work a tenth faster. The time of the last loss is on the
+   castle (saved whole) */
+export const morale = (pl) => {
+  const c = PCAS(pl | 0);
+  return !!c && sessionState.time - (c.lossT || 0) > 300;
+};
 export const LC = (l) => (l >= 3 && sessionState.CS2 ? sessionState.CS2 : sessionState.CS);
 
 export const fdist = (x, y) => {

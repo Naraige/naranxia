@@ -27,3 +27,14 @@ export function throneK() {
           return ((k.kt | 0) >> 10) & 1 ? 1.6 : 1.33;
   return 1;
 }
+
+/* the Foreman (talent 9) also hurries the building sites within 12 tiles of him, a third faster (suggestion 168) */
+export function siteK(s) {
+  for (const k of sessionState.units)
+    if (k.t === 0 && k.type === "king" && k.hp > 0 && !k.kdead && (k.pl | 0) === (s.pl | 0) && ((k.kt | 0) >> 9) & 1) {
+      const dx = k.x - s.x,
+        dy = k.y - s.y;
+      if (dx * dx + dy * dy < 12 * TS * (12 * TS)) return 1.3;
+    }
+  return 1;
+}

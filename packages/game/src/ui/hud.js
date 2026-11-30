@@ -8,19 +8,19 @@ import { backgroundLoopState } from "../core/background-loop.js";
 import { UIDT } from "../core/frame-loop.js";
 import { diagnosticsState, MSGL } from "../debug/diagnostics.js";
 import { drawDev } from "../debug/tools.js";
-import { ACHD, TOASTS } from "../gameplay/achievements.js";
+import { ACHD, VETN, TOASTS } from "../gameplay/achievements.js";
 import { popCap, popUsed } from "../gameplay/economy.js";
 import { kingBar } from "../gameplay/king-skills.js";
 import { eventBar } from "./event-bar.js";
 import { openMenu, playAgain } from "../gameplay/lifecycle.js";
-import { aliveC, LPL, playersState } from "../gameplay/players.js";
+import { aliveC, LPL, playersState, plHas } from "../gameplay/players.js";
 import { GCAP, rulesState, T, TH, TS, TW } from "../gameplay/rules.js";
 import { curB, sel, selectionState } from "../gameplay/selection.js";
 import { sessionState } from "../gameplay/session.js";
 import { simulationState } from "../gameplay/simulation.js";
 import { gstBest, statisticsState } from "../gameplay/statistics.js";
 import { SW, swPending } from "../gameplay/swarm.js";
-import { callWave, wavesState } from "../gameplay/waves.js";
+import { bountyText, callWave, wavesState } from "../gameplay/waves.js";
 import { L, T_, TC, TTL, TTS, tw, twH } from "../i18n/language.js";
 import { camZoom } from "../input/desktop.js";
 import { inputState, keys, QCYC } from "../input/state.js";
@@ -169,31 +169,7 @@ export function selPeas() {
 }
 
 /* the peasants on one kind of work (w wood, s stone, g gold, f food), from a click on its stock (#248) */
-const VETN = [
-    "Aldric",
-    "Bran",
-    "Cedric",
-    "Doran",
-    "Edwin",
-    "Fendrel",
-    "Garrick",
-    "Hugo",
-    "Ivo",
-    "Jory",
-    "Kael",
-    "Leofric",
-    "Merek",
-    "Nyle",
-    "Osric",
-    "Perrin",
-    "Roderic",
-    "Sigur",
-    "Tobin",
-    "Ulric",
-    "Wace",
-    "Yorick",
-  ],
-  JOBN = {
+const JOBN = {
     w: "Woodcutter",
     s: "Stone miner",
     g: "Gold miner",
@@ -656,11 +632,18 @@ function drawUIBody() {
         WPV.kinds,
         WPV.ev.length ? ["Event:"].concat(WPV.ev, WPV.boss ? [WPV.boss] : []) : [],
         /* the two waves after it, in a line each (suggestion 151) */
-        [1, 2].map((d) => {
+        /* the Strategist King (talent 13) sees two more */
+        (plHas(LPL(), 13) ? [1, 2, 3, 4] : [1, 2]).map((d) => {
           const P = wavePreview(WPV.n + d),
             nw = P.kinds.filter((k) => !WPV.kinds.includes(k));
           return "Wave " + P.n + " - " + (P.ev.length ? P.ev.join(" - ") : nw.length ? nw.join(" - ") : "Same horde");
         }),
+        /* the bounty of this wave (suggestion 228) */
+        (() => {
+          const c = aliveC().find((q) => (q.pl | 0) === LPL()),
+            b = c && c.bty;
+          return b && b[5] ? ["Bounty", bountyText(b), "Reward: " + b[4] + " gold"] : [];
+        })(),
         ["Click: to the portals one after another"],
       ),
       /* a click goes to the portals of the hordes, one after another (#248) */
@@ -1331,20 +1314,22 @@ export function drawBars() {
       cx.stroke();
     }
   }
-  /* the patrol of a selected soldier (#170): a dashed line between its two ends */
+  /* the patrol of a selected soldier (#170): a dashed line through its stops, closed when there are more than two (suggestion 69) */
   for (const u of sessionState.units)
     if (u.sel && u.pat && u.t === 0) {
-      const a = scr(u.pat[0] / TS, (u.dy || 0) + 0.1, u.pat[1] / TS),
-        b = scr(u.pat[2] / TS, (u.dy || 0) + 0.1, u.pat[3] / TS);
-      if (!a.ok || !b.ok) continue;
+      const n = (u.pat.length - 1) >> 1,
+        Q = [];
+      for (let i = 0; i < n; i++) Q.push(scr(u.pat[i * 2] / TS, (u.dy || 0) + 0.1, u.pat[i * 2 + 1] / TS));
+      if (Q.some((q) => !q.ok)) continue;
       const cx = canvasesState.ctx;
       drew = 1;
       cx.strokeStyle = "rgba(123,224,138,.8)";
       cx.lineWidth = Math.max(1, k);
       cx.setLineDash([4 * k, 4 * k]);
       cx.beginPath();
-      cx.moveTo(a.x, a.y);
-      cx.lineTo(b.x, b.y);
+      cx.moveTo(Q[0].x, Q[0].y);
+      for (let i = 1; i < n; i++) cx.lineTo(Q[i].x, Q[i].y);
+      if (n > 2) cx.closePath();
       cx.stroke();
       cx.setLineDash([]);
     }

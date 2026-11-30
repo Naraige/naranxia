@@ -3,7 +3,7 @@ import { snd } from "../audio/sound.js";
 import { REALR } from "../core/random.js";
 import { ach } from "./achievements.js";
 import { build, constructionState } from "./construction.js";
-import { HOMEC, LPL, playersState, setTier } from "./players.js";
+import { HOMEC, LPL, playersState, plHas, setTier } from "./players.js";
 import {
   C,
   CSTONE,
@@ -64,8 +64,10 @@ export const PBASE = { w: 0.8, s: 1.3, f: 0.8 },
 /* barter: 50 of one resource for another straight at the price ratio (90 %), better than selling then buying back (64 %); both prices move */
 export const barterGet = (a, b) => Math.max(1, Math.floor(((50 * PRICE[a]) / PRICE[b]) * 0.9));
 
-export const tradeGain = (k) => Math.max(1, Math.round(50 * PRICE[k] * 0.8)),
-  tradeCost = (k) => Math.max(1, Math.round(50 * PRICE[k] * 1.25));
+/* the Merchant King (talent 12): a tenth more when selling, a tenth less when buying */
+const merch = () => plHas(playersState.CURPL | 0, 12);
+export const tradeGain = (k) => Math.max(1, Math.round(50 * PRICE[k] * 0.8 * (merch() ? 1.1 : 1))),
+  tradeCost = (k) => Math.max(1, Math.round(50 * PRICE[k] * 1.25 * (merch() ? 0.9 : 1)));
 
 export function syncTradeC() {
   C.sellw = { w: 50 };
@@ -283,7 +285,11 @@ export let train = function train(type) {
     return;
   }
   pay(C[type]);
-  const tt = TRAIN[type] * (b.type === "castle" ? 1 : 0.65) * (RS2.done.drill ? 0.75 : 1);
+  const tt =
+    TRAIN[type] *
+    (b.type === "castle" ? 1 : 0.65) *
+    (RS2.done.drill ? 0.75 : 1) *
+    (plHas(playersState.CURPL | 0, 15) ? 0.8 : 1); /* the Quartermaster King (talent 15) */
   sessionState.queue.push({ type, left: tt, tot: tt, b });
 };
 
@@ -674,6 +680,7 @@ export function lootTick() {
       if (o.k === "c") {
         hudDisplayState.msgS = "Chest opened: +" + o.n + " " + { g: "Gold", w: "Wood", s: "Stone" }[o.r];
         hudDisplayState.msgT = 3;
+        ach("chest");
       }
     }
   }

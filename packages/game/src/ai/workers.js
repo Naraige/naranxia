@@ -6,7 +6,7 @@ import { tfo } from "../gameplay/construction.js";
 import { ALERTS, bastionHas } from "../gameplay/economy.js";
 import { lightingState, litAt } from "../gameplay/lighting.js";
 import { stepF, walk } from "../gameplay/movement.js";
-import { BAD, dpt, homeOf, LPL, playersState } from "../gameplay/players.js";
+import { BAD, dpt, homeOf, LPL, morale, playersState } from "../gameplay/players.js";
 import { CLM, nearest, nearestLocal, rclaimed } from "../gameplay/resources.js";
 import { kingRound } from "../gameplay/king-round.js";
 import { edgeDist, CODE, loadOf, RS2, TS, TW, WORK } from "../gameplay/rules.js";
@@ -453,7 +453,11 @@ function peasant0(u, dt) {
     /* a master (#188): after 100 loads a peasant works a third faster for the rest of his life */
     if (
       u.work >
-      WORK * (RS2.done.tools ? 0.75 : 1) * (bastionHas(u.pl | 0, "tavern") ? 0.83 : 1) * ((u.hv | 0) >= 100 ? 0.67 : 1)
+      WORK *
+        (RS2.done.tools ? 0.75 : 1) *
+        (bastionHas(u.pl | 0, "tavern") ? 0.83 : 1) *
+        ((u.hv | 0) >= 100 ? 0.67 : 1) *
+        (morale(u.pl | 0) ? 0.91 : 1)
     ) {
       snd(u.job === "w" ? "chop" : "mine", u.x, u.y);
       u.work = 0;

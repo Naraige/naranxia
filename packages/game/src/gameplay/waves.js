@@ -5,19 +5,20 @@ import { bossSpawn, giftSpawn } from "../ai/wave-boss.js";
 import { laneSpawnIdx, zcount } from "../ai/zombie-lanes.js";
 import { snd } from "../audio/sound.js";
 import { hyp, rnd } from "../core/math.js";
-import { ach } from "./achievements.js";
+import { ach, profWave } from "./achievements.js";
 import { duo } from "./achievements.js";
 import { mkU } from "./entities.js";
 import { kingWaveXp } from "./king-skills.js";
-import { aliveC, playersState, setPl } from "./players.js";
+import { aliveC, LPL, playersState, plHas, setPl } from "./players.js";
 import { roleHooks } from "./role-hooks.js";
 import { pickLanes } from "./reset.js";
 import { rulesState, TH, TS, TW } from "./rules.js";
 import { D_, sessionState } from "./session.js";
 import { SW, swarmState, swPending, swQueue, swRunTo } from "./swarm.js";
 import { MP } from "../multiplayer/session.js";
+import { pref } from "../core/prefs.js";
 import { puff, ring } from "../rendering/effects.js";
-import { hudDisplayState } from "../ui/hud-state.js";
+import { cheer, hudDisplayState, kingSay } from "../ui/hud-state.js";
 import { mmss } from "../ui/minimap.js";
 import { saveGame } from "../ui/save-menu.js";
 import { ensureAround } from "../world/terrain.js";
@@ -36,11 +37,65 @@ export const wavesState = {
   WAVEZ: 0,
 };
 
-let wmsg = "";
+let wmsg = "",
+  wmsg2 = "";
+
+/* ---- bounties (suggestion 228): from wave 2 each kingdom gets one task for the wave, drawn with the seeded random numbers, and is
+   paid in gold when the wave is beaten with the task done. Kept on the castle (saved whole): [kind, target, kills at the start, time at
+   the start, gold]. Kinds: 0 slay n zombies, 1 lose no building, 2 keep the castle above 90 %, 3 beat the wave within 3 minutes ---- */
+export const BOUNTY = [
+  "Slay {0} zombies this wave",
+  "Lose no building this wave",
+  "Keep the castle above 90 % of its life",
+  "Beat the wave within 3 minutes",
+];
+export const bountyText = (b) => (b[0] === 0 ? BOUNTY[0].replace("{0}", b[1]) : BOUNTY[b[0]]);
+function bountyStart() {
+  if (sessionState.waveN < 2 || sessionState.peace) return;
+  for (const c of aliveC()) {
+    const k = Math.min(3, Math.floor(rnd(0, 4)));
+    c.bty = [
+      k,
+      k === 0 ? 40 + 15 * sessionState.waveN : 0,
+      sessionState.kills | 0,
+      sessionState.time,
+      40 + 8 * sessionState.waveN,
+      1,
+    ];
+  }
+}
+/* checked while the wave runs (kind 2 fails for good under 90 %) and when it is beaten; returns the gold paid to the local kingdom */
+function bountyEnd() {
+  let mine = 0;
+  for (const c of aliveC()) {
+    const b = c.bty;
+    if (!b || !b[5]) continue;
+    b[5] = 0;
+    const ok =
+      b[0] === 0
+        ? (sessionState.kills | 0) - b[2] >= b[1]
+        : b[0] === 1
+          ? !((c.lossT || 0) > b[3])
+          : b[0] === 2
+            ? !b[6] && c.hp >= c.max * 0.9
+            : sessionState.time - b[3] <= 180;
+    if (!ok) continue;
+    const R = playersState.RESP[c.pl | 0];
+    if (R) R.g += b[4];
+    if ((c.pl | 0) === LPL()) mine = b[4];
+  }
+  return mine;
+}
+export function bountyTick() {
+  for (const c of aliveC()) if (c.bty && c.bty[5] && c.bty[0] === 2 && c.hp < c.max * 0.9) c.bty[6] = 1;
+}
 
 export function wave() {
   const L0 = sessionState.nextL.slice();
   wave0();
+  kingSay(
+    sessionState.waveN % 5 === 3 && sessionState.waveN >= 8 ? "The moon is red... stand together!" : "To the walls!",
+  );
   if (!MP.on && sessionState.waveN > 1) setTimeout(() => saveGame("Autosave", true), 400);
   /* the first blood moon comes at wave 8 (playtest #251: at wave 3 it more than doubled the horde, 1500 then 2900 then 6500 bodies,
      and the King found wave 3 nearly impossible); then every five waves as before */
@@ -192,6 +247,9 @@ function wave0() {
     ach("w10");
     if (duo()) ach("duo10");
   }
+  bountyStart();
+  if (sessionState.waveN === 21) ach("w20");
+  if (sessionState.waveN === 31) ach("w30");
   const df = D_();
   for (const L of sessionState.nextL) {
     const an = spawnAnchor(L),
@@ -208,7 +266,9 @@ function wave0() {
       em =
         (EARLY[sessionState.waveN - 1] || 1) *
         (1 + 0.15 * ((sessionState.CS && sessionState.CS.pr) | 0)) *
-        (respite() ? 0.6 : 1),
+        (respite() ? 0.6 : 1) *
+        /* gentle difficulty (#403, solo option): the wave after a heavy loss is 15 % lighter */
+        (sessionState.CS && sessionState.CS.adp === sessionState.waveN ? 0.85 : 1),
       nh = Math.min(260, Math.round((16 + sessionState.waveN * 10) * df.zm * zf * em)),
       nz = Math.round(sessionState.waveN * 2.2 * df.zm * zf * em),
       nr = sessionState.waveN >= 3 ? Math.round(sessionState.waveN * 0.8 * df.zm * zf) : 0,
@@ -320,6 +380,12 @@ function wave0() {
   if (wmsg) {
     hudDisplayState.msgS = wmsg;
     hudDisplayState.msgT = 5;
+  } else {
+    const lc = aliveC().find((c) => (c.pl | 0) === LPL());
+    if (lc && lc.bty && lc.bty[5]) {
+      hudDisplayState.msgS = "Bounty - " + bountyText(lc.bty) + " - Reward: " + lc.bty[4] + " gold";
+      hudDisplayState.msgT = 6;
+    }
   }
   if (zn) {
     hudDisplayState.msgS = zn[0] + ": " + zn[1];
@@ -462,8 +528,14 @@ export function waveTick() {
       setPl(pl);
       roleHooks.startKing(c);
       setPl(p0);
+      if (c.kx0 > 0)
+        for (const u of sessionState.units)
+          if (u.type === "king" && u.t === 0 && u.hp > 0 && (u.pl | 0) === pl) {
+            u.kxp = Math.floor(c.kx0 / 2);
+            c.kx0 = 0;
+          }
       ach("heir");
-      hudDisplayState.msgS = "An heir takes the crown";
+      hudDisplayState.msgS = "An heir takes the crown - He learnt half of what his father knew";
       hudDisplayState.msgT = 6;
     }
     /* the treasury pays (#187): 3 % of the gold of each kingdom when a wave is beaten, 60 at most */
@@ -480,14 +552,32 @@ export function waveTick() {
     if (rulesState.GST) (rulesState.GST.wv || (rulesState.GST.wv = [])).push(kl + kd);
     /* a wave beaten without a man lost pays each kingdom (suggestion 42) */
     const fl = lo === 0 && kl > 0 ? 20 + 5 * sessionState.waveN : 0;
-    if (fl) for (const Rp of playersState.RESP) if (Rp) Rp.g += fl;
+    if (fl) {
+      for (const Rp of playersState.RESP) if (Rp) Rp.g += fl;
+      ach("flaw");
+    }
+    profWave();
+    kingSay(fl ? "Not one man lost. Well fought!" : "Well fought! Rest while you can.");
+    cheer();
     if (respite()) for (const Rp of playersState.RESP) if (Rp) Rp.g += 40;
+    /* the Treasurer King (talent 14): 25 gold for each wave beaten */
+    playersState.RESP.forEach((Rp, pl) => {
+      if (Rp && plHas(pl, 14)) Rp.g += 25;
+    });
+    if (!MP.on && sessionState.CS && pref("adp", false) && lo >= 8 + sessionState.waveN) {
+      sessionState.CS.adp = sessionState.waveN + 1;
+      wmsg2 = "Heavy losses: the next wave will be lighter";
+    }
     lootChest();
+    const bp = bountyEnd();
     hudDisplayState.msgS =
       (sessionState.DRG
         ? "Wave " + sessionState.waveN + ": " + kl + " slain by the kingdom, " + kd + " by the dragon, " + lo + " lost"
         : "Wave " + sessionState.waveN + ": " + kl + " slain, " + lo + " lost") +
-      (fl ? " - Flawless wave: +" + fl + " gold" : "");
+      (fl ? " - Flawless wave: +" + fl + " gold" : "") +
+      (wmsg2 ? " - " + wmsg2 : "") +
+      (bp ? " - Bounty done: +" + bp + " gold" : "");
+    wmsg2 = "";
     hudDisplayState.msgT = 8;
   }
   if (!wavesState.waveOn) dayRaid();

@@ -7,7 +7,7 @@ import { RHAS, ROLE, workerRolesState } from "../ai/worker-roles.js";
 import { PRES, SAPL, workplacesState } from "../ai/workplaces.js";
 import { PUD, SCRT } from "../ai/zombies.js";
 import { diagnosticsState } from "../debug/diagnostics.js";
-import { ACH, TOASTS } from "./achievements.js";
+import { ACH, profBase, TOASTS } from "./achievements.js";
 import { castleRotAt, tfo } from "./construction.js";
 import { ALERTS, LASTALERT, economyState, FAT, PBASE, PRICE, syncTradeC } from "./economy.js";
 import { mk, spawn } from "./entities.js";
@@ -171,6 +171,7 @@ export function reset() {
   sessionState.time = 0;
   sessionState.waveT = sessionState.waveI = D_().first;
   sessionState.kills = 0;
+  profBase();
   gstReset();
   objReset();
   qReset();

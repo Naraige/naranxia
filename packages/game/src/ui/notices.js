@@ -296,22 +296,57 @@ export function qolHud(UW, dt) {
         const k = Math.min((W / 2 - 14) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 30) / Math.abs(Math.sin(a) || 1e-6)),
           ex = cx + Math.cos(a) * k,
           ey = cy + Math.sin(a) * k,
-          g = canvasesState.ctx,
-          S = hudDisplayState.UIS;
+          g = canvasesState.ctx;
+        /* the HUD context is already scaled to UI units */
         g.save();
-        g.translate(ex * S, ey * S);
+        g.translate(ex, ey);
         g.rotate(a);
         g.fillStyle = "rgba(255,60,50,.85)";
         g.beginPath();
-        g.moveTo(9 * S, 0);
-        g.lineTo(-5 * S, -6 * S);
-        g.lineTo(-5 * S, 6 * S);
+        g.moveTo(9, 0);
+        g.lineTo(-5, -6);
+        g.lineTo(-5, 6);
         g.closePath();
         g.fill();
         g.restore();
       };
     for (const u of sessionState.units) if (u.t === 1 && u.hp > 0) mark(u.x, u.y);
     for (let i = 0; i < SW.n; i += 40) mark(SW.x[i], SW.y[i]);
+  }
+  if (hudDisplayState.cheerT > 0) hudDisplayState.cheerT -= dt;
+  /* the King speaks (suggestion 237): a bubble over his head */
+  if (hudDisplayState.ksT > 0 && hudDisplayState.ksay) {
+    hudDisplayState.ksT -= dt;
+    const k = sessionState.units.find((u) => u.type === "king" && u.t === 0 && u.hp > 0 && (u.pl | 0) === LPL()),
+      q = k && scr(k.x / TS, (k.dy || 0) + 2.8, k.y / TS);
+    if (q && q.ok) {
+      const S = hudDisplayState.UIS,
+        sx = q.x / S,
+        sy = q.y / S,
+        w = Math.ceil(tw(L(hudDisplayState.ksay), 0.85)) + 14,
+        bx = Math.round(Math.max(2, Math.min(UW - w - 2, sx - w / 2))),
+        by = Math.round(sy - 26),
+        g = canvasesState.ctx,
+        a = Math.min(1, hudDisplayState.ksT * 2);
+      g.save();
+      g.globalAlpha = a;
+      g.fillStyle = "rgba(250,244,228,.94)";
+      g.strokeStyle = "rgba(60,40,20,.6)";
+      g.lineWidth = 1;
+      g.beginPath();
+      if (g.roundRect) g.roundRect(bx, by, w, 16, 5);
+      else g.rect(bx, by, w, 16);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(sx - 4, by + 16);
+      g.lineTo(sx + 4, by + 16);
+      g.lineTo(sx, by + 22);
+      g.closePath();
+      g.fill();
+      T_(hudDisplayState.ksay, bx + 7, by + 3, "#3a2a18", 0.85);
+      g.restore();
+    }
   }
   /* the control groups as small buttons under the top bar (suggestion 77): a click recalls the group, like Shift + its digit */
   {

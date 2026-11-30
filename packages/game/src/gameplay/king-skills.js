@@ -1,3 +1,4 @@
+import { ach } from "./achievements.js";
 import { roleHooks } from "./role-hooks.js";
 import { snd } from "../audio/sound.js";
 import { dist } from "../core/math.js";
@@ -7,7 +8,7 @@ import { sessionState } from "./session.js";
 import { puff, ring, shake } from "../rendering/effects.js";
 import { BTN, BTNH, GRN, GRNH } from "../ui/drawing.js";
 import { canvasesState } from "../ui/canvases.js";
-import { hudDisplayState } from "../ui/hud-state.js";
+import { hudDisplayState, kingSay } from "../ui/hud-state.js";
 import { qmReg } from "../ui/quest-marker.js";
 import { pill } from "../ui/minimap.js";
 import { KB, kdisp } from "../ui/settings.js";
@@ -30,14 +31,18 @@ const KSK = {
    every wave survived (+3), a boss slain (+12, wherever he stands). Levels 1 to 5 at KXL xp; each level above 1 gives one talent point.
    Talents are a bitmask kt on the King, two branches of 4 learned in order (a point buys the next one of the branch). Absent fields = level 1, no talent.
    The choice is a lockstep command ('kt' in mpExec, kingTalent wrapper). Nothing here uses random numbers. */
-export const KXL = [0, 25, 70, 140, 240];
+export const KXL = [0, 25, 70, 140, 240, 360, 500];
 export const KTAL = [
   ["Long cry +4s", "Wide cry +5", "Fierce cry +15%", "Warlord: cd -11s"],
   ["Heavy charge", "Royal plate -20%", "Long charge +2s", "Boss breaker"],
   /* the builder (#156), bits 8..11: his blow mends 100 (king-strike.js), peasants near him work 40 % faster (king-round.js), the throne
      speeds research by 60 %, he mends twice as fast at home (simulation.js). The King has no more levels: he chooses among twelve */
   ["Mason", "Foreman", "Scholar King", "Hearth of the realm"],
+  /* the steward (suggestions 167, 170, 171), bits 12..15: market prices 10 % better (economy.js), two more waves in the preview (hud.js),
+     25 gold for each wave beaten (waves.js), soldiers trained 20 % faster (economy.js). Levels 6 and 7 bring two more points */
+  ["Merchant", "Strategist", "Treasurer", "Quartermaster"],
 ];
+
 export const kxLevel = (k) => {
   const x = k.kxp | 0;
   let l = 1;
@@ -47,7 +52,7 @@ export const kxLevel = (k) => {
 export const kHas = (k, i) => (((k.kt | 0) >> i) & 1) === 1;
 const kCount = (k) => {
   let n = 0;
-  for (let i = 0; i < 12; i++) if (kHas(k, i)) n++;
+  for (let i = 0; i < 16; i++) if (kHas(k, i)) n++;
   return n;
 };
 export const kPoints = (k) => Math.max(0, kxLevel(k) - 1 - kCount(k));
@@ -75,6 +80,7 @@ export function kingXp(k, a) {
     snd("horn", k.x, k.y);
     if ((k.pl | 0) === LPL()) {
       hudDisplayState.msgS = "King level " + l1 + "!";
+      kingSay("I grow stronger!");
       hudDisplayState.msgT = 3;
     }
   }
@@ -99,15 +105,47 @@ export function kingWaveXp() {
 }
 export function kingTalent0(b) {
   const k = kingOf(playersState.CURPL | 0);
-  if (!k || (b !== 0 && b !== 1 && b !== 2) || kPoints(k) < 1) return;
+  if (!k || !(b >= 0 && b <= 3) || b !== (b | 0) || kPoints(k) < 1) return;
   const i = kNext(k, b);
   if (i < 0) return;
   k.kt = k.kt | 0 | (1 << i);
   kNote(k);
+  if (kCount(k) >= 4 && (k.pl | 0) === LPL()) ach("wise");
   ring(k.x, k.y, "#9ad8ff", 22, 240);
   snd("click", k.x, k.y);
   hudDisplayState.msgS = "Talent: " + KTAL[b][i % 4];
   hudDisplayState.msgT = 2.5;
+}
+
+/* the talents unlearnt for 40 gold a talent (suggestion 165): the points come back. A lockstep command ('kr') */
+export const resetCost = (k) => 40 * kCount(k);
+export function kingReset0() {
+  const k = kingOf(playersState.CURPL | 0),
+    R = playersState.RESP[playersState.CURPL | 0];
+  if (!k || !R || !kCount(k)) return;
+  const c = resetCost(k);
+  if (R.g < c) {
+    if ((k.pl | 0) === LPL()) {
+      hudDisplayState.msgS = "You need " + c + " gold to forget the talents";
+      hudDisplayState.msgT = 2.5;
+      snd("err");
+    }
+    return;
+  }
+  R.g -= c;
+  k.kt = 0;
+  ring(k.x, k.y, "#9ad8ff", 22, 240);
+  if ((k.pl | 0) === LPL()) {
+    hudDisplayState.msgS = "Talents forgotten: choose again";
+    hudDisplayState.msgT = 2.5;
+    snd("click", k.x, k.y);
+  }
+}
+export let kingReset = function kingReset() {
+  kingReset0();
+};
+export function setKingResetHandler(handler) {
+  kingReset = handler;
 }
 
 export function kingOf(p) {
@@ -189,6 +227,13 @@ export function kingTick(dt) {
    orders in one row, the level only while a talent point waits), 2 compact, and only the skills unless the King is chosen or in his view */
 export const KING_PANEL = { v: 0 };
 
+const TTIP = {
+  Merchant: "Market prices 10 % better",
+  Strategist: "The wave preview shows two more waves",
+  Treasurer: "25 gold for each wave beaten",
+  Quartermaster: "Soldiers trained 20 % faster",
+};
+
 const SKTIP = {
   cry: "Soldiers around the King hit harder for a while",
   charge: "The King rushes and strikes the zombies around him",
@@ -237,15 +282,45 @@ export function kingBar(UW, y) {
     y2 = y + 17,
     lab = lv >= KXL.length ? "King Lv " + lv + "  MAX" : "King Lv " + lv + "  XP " + (k.kxp | 0) + "/" + KXL[lv];
   if (pt > 0)
-    [0, 1, 2].forEach((b) => {
+    [0, 1, 2, 3].forEach((b) => {
       const i = kNext(k, b),
         nm = i < 0 ? KTAL[b][3] : KTAL[b][i % 4],
-        w3 = (w * 2 + 6 - 8) / 3;
-      pill(x0 + b * (w3 + 4), y2, w3, 15, nm, GRN, GRNH, () => kingTalent(b), null, 0.6, true, i < 0);
+        w3 = (w * 2 + 6 - 12) / 4;
+      pill(
+        x0 + b * (w3 + 4),
+        y2,
+        w3,
+        15,
+        nm,
+        GRN,
+        GRNH,
+        () => kingTalent(b),
+        null,
+        0.6,
+        true,
+        i < 0,
+        false,
+        TTIP[nm] ? [nm, TTIP[nm]] : [nm],
+      );
     });
   else {
     const n = kCount(k);
-    pill(x0, y2, w * 2 + 6, 15, n ? lab + "  Talents " + n : lab, BTN, BTNH, () => {}, null, 0.68, false, false);
+    pill(
+      x0,
+      y2,
+      w * 2 + 6,
+      15,
+      n ? lab + "  Talents " + n : lab,
+      BTN,
+      BTNH,
+      () => n && kingReset(),
+      null,
+      0.68,
+      false,
+      false,
+      false,
+      n ? ["Click: forget the talents for " + resetCost(k) + " gold"] : null,
+    );
   }
   /* third row (#116): his orders to the soldiers around him */
   const led = k.sq ? k.sq.filter((u) => !u.rg && u.hp > 0).length : 0,
@@ -336,11 +411,26 @@ function kingBarCompact(k, x0, y, w) {
   g.strokeRect(x0 + 2.5, yy + 0.5, W - 5, 3);
   yy += 7;
   if (pt > 0) {
-    [0, 1, 2].forEach((b) => {
+    [0, 1, 2, 3].forEach((b) => {
       const i = kNext(k, b),
         nm = i < 0 ? KTAL[b][3] : KTAL[b][i % 4],
-        w3 = (W - 8) / 3;
-      pill(x0 + b * (w3 + 4), yy, w3, 15, nm, GRN, GRNH, () => kingTalent(b), null, 0.6, true, i < 0);
+        w3 = (W - 12) / 4;
+      pill(
+        x0 + b * (w3 + 4),
+        yy,
+        w3,
+        15,
+        nm,
+        GRN,
+        GRNH,
+        () => kingTalent(b),
+        null,
+        0.6,
+        true,
+        i < 0,
+        false,
+        TTIP[nm] ? [nm, TTIP[nm]] : [nm],
+      );
     });
     yy += 17;
   }

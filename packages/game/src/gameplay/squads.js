@@ -181,7 +181,12 @@ export function kingFell(u) {
   if (u.kdead) return;
   u.kdead = 1;
   /* his castle remembers that its King fell: an heir comes when the wave is beaten (#162, gameplay/waves.js) */
-  for (const c of [sessionState.CS, sessionState.CS2]) if (c && (c.pl | 0) === (u.pl | 0)) c.kf = 1;
+  for (const c of [sessionState.CS, sessionState.CS2])
+    if (c && (c.pl | 0) === (u.pl | 0)) {
+      c.kf = 1;
+      /* the heir is taught by his father (suggestion 242): half of the old King's experience, kept on the castle */
+      c.kx0 = u.kxp | 0;
+    }
   if (u.sq) {
     u.sq.forEach((f) => {
       f.cap = null;

@@ -13,7 +13,7 @@ import { spawnAnchor } from "../gameplay/waves.js";
 import { TC } from "../i18n/language.js";
 import { puff, ring, shake } from "../rendering/effects.js";
 import { canvasesState } from "../ui/canvases.js";
-import { hudDisplayState } from "../ui/hud-state.js";
+import { hudDisplayState, kingSay } from "../ui/hud-state.js";
 
 /* ================= WAVE BOSS (#7) =================
    Every 10th wave (10, 20, 30...) one giant brute joins the horde on the first route. It is a normal brute (flag `boss`, scale 1.6, much more
@@ -60,6 +60,7 @@ export function bossSpawn(L0) {
     an = spawnAnchor(L),
     zu = mkU(1, "brute", an.p[0] * TS, an.p[1] * TS, null, L);
   zu.boss = 1;
+  kingSay("A giant comes! Hold the line!");
   zu.bn = (sessionState.waveN / 10 - 1) % BOSSN.length;
   zu.sv = 1.6;
   zu.hp *= 3.5 + sessionState.waveN * 0.25;

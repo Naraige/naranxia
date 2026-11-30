@@ -67,7 +67,7 @@ async () => {
   /* levels: 25 -> level 2 and one point */
   kingXp(kg, 9);
   chk("level2", kxLevel(kg) === 2 && kPoints(kg) === 1 && kg.kxp === 25);
-  kingTalent0(3); /* three branches since the builder (#156): 3 is the first that does not exist */
+  kingTalent0(4); /* four branches since the steward (suggestions 165-171): 4 is the first that does not exist */
   chk("badBranch", !kg.kt && kPoints(kg) === 1);
   kingTalent0(0);
   chk("branchOrder", kHas(kg, 0) && !kHas(kg, 2) && kPoints(kg) === 0);
@@ -77,7 +77,7 @@ async () => {
   chk("level3", kxLevel(kg) === 3 && kPoints(kg) === 1);
   kingTalent0(1);
   chk("combatBranch", kHas(kg, 4) && kg.kt === 17);
-  kingXp(kg, 500);
+  kingXp(kg, 170);
   chk("level5cap", kxLevel(kg) === 5 && kPoints(kg) === 2 && GST.kl === 5);
   /* war cry: talent 0 lasts 12 s */
   const kn = mkU(0, "knight", kx + TS, ky, null, -1);

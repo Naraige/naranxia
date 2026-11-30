@@ -104,7 +104,9 @@ function reticle(k) {
 
 export function kingViewToggle() {
   kingViewState.want = !kingViewState.want;
-  hudDisplayState.msgS = kingViewState.want ? "King view: the camera keys walk the King" : "View from above";
+  hudDisplayState.msgS = kingViewState.want
+    ? "King view: the camera keys walk the King - Shift to run"
+    : "View from above";
   hudDisplayState.msgT = 2.5;
 }
 
@@ -182,12 +184,14 @@ export function kingViewFrame(dt, keys) {
       dx = (fx * cs + fz * sn) / l,
       dy = (-fx * sn + fz * cs) / l;
     s.sendT -= dt;
-    if (s.sendT <= 0 || Math.abs(dx - s.dx) + Math.abs(dy - s.dy) > 0.3) {
+    const sp = !!keys.shift;
+    if (s.sendT <= 0 || Math.abs(dx - s.dx) + Math.abs(dy - s.dy) > 0.3 || sp !== !!s.sp) {
       s.sendT = 0.2;
       s.dx = dx;
       s.dy = dy;
+      s.sp = sp;
       s.moving = true;
-      kingDrive({ x: k.x + dx * TS * 3.5, y: k.y + dy * TS * 3.5 });
+      kingDrive({ x: k.x + dx * TS * 3.5, y: k.y + dy * TS * 3.5, sp });
     }
   } else stop();
   return true;

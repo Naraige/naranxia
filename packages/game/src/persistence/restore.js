@@ -1,3 +1,4 @@
+import { profBase } from "../gameplay/achievements.js";
 import { rebuildOwn } from "../ai/kingdoms.js";
 import { LFLD, LFQS, LFQT } from "../ai/zombie-lanes.js";
 import { LPL, setPl } from "../gameplay/players.js";
@@ -69,6 +70,7 @@ export async function svApply(txt) {
   sessionState.camSave = null;
   build3D();
   svMini();
+  profBase();
   try {
     icoPart("tier");
     icoPart("units");

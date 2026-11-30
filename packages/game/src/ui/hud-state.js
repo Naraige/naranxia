@@ -36,3 +36,15 @@ export function topBox(x, y, w, h) {
   const t = hudDisplayState.tbox;
   if (t.length < 12) t.push([x, y, w, h]);
 }
+
+/* the King speaks (suggestion 237): a line in a bubble over the head of the local King for a few seconds (ui/notices.js draws it).
+   Called from the simulation at the turns of the game, for the local kingdom only; visual, never read back */
+export function kingSay(s, t = 3.5) {
+  hudDisplayState.ksay = s;
+  hudDisplayState.ksT = t;
+}
+
+/* the men cheer for a few seconds after a beaten wave (suggestion 108, rendering/unit-animation.js); visual only */
+export function cheer(t = 3) {
+  hudDisplayState.cheerT = t;
+}

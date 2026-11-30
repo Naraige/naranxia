@@ -242,6 +242,26 @@ function plantPick(u, s) {
       if (BAD.get(i) > sessionState.time) continue;
       if (plantOK(i)) C.push(i);
     }
+  /* the King's suggestion #279: spots within 6 tiles of a tree his woodcutters are felling come first, so the grove regrows where it is cut */
+  const W = [];
+  for (const v of sessionState.units)
+    if (v.job === "w" && v.tl >= 0 && v.hp > 0 && (v.pl | 0) === (s.pl | 0)) W.push(v.tl % TW, (v.tl / TW) | 0);
+  if (W.length) {
+    const nr = (i) => {
+      const x = i % TW,
+        y = (i / TW) | 0;
+      for (let k = 0; k < W.length; k += 2) if (Math.abs(W[k] - x) <= 6 && Math.abs(W[k + 1] - y) <= 6) return true;
+      return false;
+    };
+    const N = C.filter(nr);
+    if (N.length) {
+      const r = pickWalk(N, ux, uy);
+      if (r >= 0) return r;
+    }
+  }
+  return pickWalk(C, ux, uy);
+}
+function pickWalk(C, ux, uy) {
   /* a random spot among the free ones, the first he can walk to */
   for (let n = C.length; n > 0; n--) {
     const k = Math.floor(Math.random() * n),

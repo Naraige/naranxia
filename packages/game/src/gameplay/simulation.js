@@ -1,4 +1,4 @@
-import { throneK } from "./king-round.js";
+import { siteK, throneK } from "./king-round.js";
 import { updateCamps } from "../ai/camps.js";
 import { updateRuins } from "./ruins.js";
 import {
@@ -20,7 +20,7 @@ import { zombieLanesState } from "../ai/zombie-lanes.js";
 import { acidSplash, acidTick, fireTick, zDeathFx, zomb } from "../ai/zombies.js";
 import { snd } from "../audio/sound.js";
 import { dist, rnd } from "../core/math.js";
-import { ach, achB } from "./achievements.js";
+import { ach, achB, profFallen } from "./achievements.js";
 import { cannonHit, castleFire, exposed, hit, reach } from "./combat.js";
 import { constructionState, HEAL_R, HEAL_RATE, mergeTowers } from "./construction.js";
 import { bastionHas, bossLoot, extraSim, finishResearch, lootTick, priceTick } from "./economy.js";
@@ -28,7 +28,7 @@ import { mkU, spawnPos } from "./entities.js";
 import { capField, fgTick, fgUnit, garrison, garSlot, garTarget, royalEscort, ungar } from "./formations.js";
 import { darkTick, lightingState, nightTick } from "./lighting.js";
 import { chase, collide, eject, moveTo, walk } from "./movement.js";
-import { CASTLES, HOMEC, killPl, LPL, playersState, setPl } from "./players.js";
+import { CASTLES, HOMEC, killPl, LPL, morale, PCAS, playersState, setPl } from "./players.js";
 import { edgeDist, GRNG, RS, RS2, RT_TIME, rulesState, SH, T, TS, TW } from "./rules.js";
 import { selectionState } from "./selection.js";
 import { sessionState, simWeather } from "./session.js";
@@ -40,7 +40,7 @@ import { kingFell, leaveSquad, royalSpawn, slotPos } from "./squads.js";
 import { gstKill, saveBest } from "./statistics.js";
 import { SW, swDense, swLine, SWP, swSplash, swUpdate, targetZ } from "./swarm.js";
 import { demolish } from "./terraforming.js";
-import { wave, wavesState, waveTick } from "./waves.js";
+import { bountyTick, wave, wavesState, waveTick } from "./waves.js";
 import { MP } from "../multiplayer/session.js";
 import { effectsState, ember, puff, ring, shake, smoke, spark, vflash } from "../rendering/effects.js";
 import { fowUpdate, VRN, vsnOf } from "../rendering/fog.js";
@@ -252,7 +252,7 @@ export function update0(dt) {
           }
         }
       }
-      const dp = (dt * w * 1.4) / s.bt;
+      const dp = ((dt * w * 1.4) / s.bt) * (w > 0 ? siteK(s) : 1);
       const pg0 = s.prog;
       s.prog = Math.min(1, s.prog + dp);
       if (w > 0 && s.prog < 1 && (simulationState.SIMTK + (s.tx | 0) * 7 + (s.ty | 0)) % 11 === 0)
@@ -618,6 +618,8 @@ export function update0(dt) {
       k.hq = k.hp;
       k.hs = !k.gar && sessionState.time - (k.ft == null ? -99 : k.ft) > 5 && bastionHas(k.pl | 0, "stable") ? 1 : 0;
     }
+  /* the losses that do not break the morale: walls, paths, traps */
+  const NOMOR = { wall: 1, gate: 1, tower: 1, path: 1, trap: 1, spikes: 1 };
   /* once a second: a building of the kingdoms not struck for 20 s and out of a raid mends 0.4 % of its life (suggestion 13); every
      finished house brings a sixtieth of food, one a minute (suggestion 15) */
   if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
@@ -640,7 +642,16 @@ export function update0(dt) {
       if (s.hp < s.max && !wavesState.waveOn && sessionState.time - (s.hitT == null ? -1e9 : s.hitT) > 20)
         s.hp = Math.min(s.max, s.hp + s.max * 0.004);
     }
-  if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt)) lootTick();
+  if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt)) {
+    lootTick();
+    bountyTick();
+    /* morale comes back after five minutes without a loss (#270) */
+    const c = PCAS(LPL());
+    if (c && Math.floor(sessionState.time - (c.lossT || 0)) === 300) {
+      hudDisplayState.msgS = "High morale: no building lost for 5 minutes - peasants work 10 % faster";
+      hudDisplayState.msgT = 4;
+    }
+  }
   /* the badly wounded (under a quarter of their life), idle and out of reach of any foe, walk back to the nearest barracks of their
      kingdom to be tended (suggestion 66); the men on Halt keep their place. Once a second */
   if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
@@ -707,10 +718,13 @@ export function update0(dt) {
           continue;
         }
         if (u.o) continue;
-        const P = u.pat;
-        if (dist(u.x, u.y, P[P[4] * 2], P[P[4] * 2 + 1]) < TS * 2.5) P[4] = 1 - P[4];
-        const ex = P[P[4] * 2],
-          ey = P[P[4] * 2 + 1];
+        /* the stops, then the one he walks to; with more than two stops he goes round them in order (suggestion 69) */
+        const P = u.pat,
+          L = P.length - 1,
+          n = L >> 1;
+        if (dist(u.x, u.y, P[P[L] * 2], P[P[L] * 2 + 1]) < TS * 2.5) P[L] = (P[L] + 1) % n;
+        const ex = P[P[L] * 2],
+          ey = P[P[L] * 2 + 1];
         u.o = { x: ex, y: ey, g: mkG(Math.floor(ex / TS), Math.floor(ey / TS), u.x / TS, u.y / TS) };
       }
   /* the legendary sword (#163), a quest in three steps kept on the King (`lq`): 1 a boss has fallen (its shard), 2 a royal forge stands in
@@ -1251,7 +1265,10 @@ export function update0(dt) {
           puff(u.x, u.y, "#efefef", 8, 30, { T: 0.8, z: 0.35, vz: 1.4, g: -0.7, s: 0.12 });
         if (u.type === "brute") shake(0.25);
         snd("die", u.x, u.y);
-        if (u.t === 0) rulesState.GST.lost++;
+        if (u.t === 0) {
+          rulesState.GST.lost++;
+          profFallen(u);
+        }
         if (u.t === 1) {
           if (u.boss) {
             bossFell(u);
@@ -1265,6 +1282,8 @@ export function update0(dt) {
           if (sessionState.kills === 1) ach("k1");
           if (sessionState.kills === 100) ach("k100");
           if (sessionState.kills === 500) ach("k500");
+          if (sessionState.kills === 2000) ach("k2000");
+          if (u.boss) ach("boss");
           const gg = u.boss
             ? 400
             : u.type === "brute"
@@ -1311,6 +1330,16 @@ export function update0(dt) {
   castleFire(dt);
   for (const s of sessionState.structs)
     if (s.hp <= 0) {
+      if (s.t === 0 && s.prog >= 1 && s.type !== "castle" && !NOMOR[s.type]) {
+        const c = PCAS(s.pl | 0);
+        if (c) {
+          if (morale(s.pl | 0) && (s.pl | 0) === LPL()) {
+            hudDisplayState.msgS = "Morale lost: a building has fallen";
+            hudDisplayState.msgT = 3;
+          }
+          c.lossT = sessionState.time;
+        }
+      }
       if (!s.noCrumble) {
         puff(s.x, s.y, "#9a9a9f", 22, 130, { T: 0.9, z: 0.5, vz: 3, g: 6, s: 0.18 });
         for (let k = 0; k < 6; k++) ember(s.x, s.y);

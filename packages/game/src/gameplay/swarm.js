@@ -13,7 +13,7 @@ import { NAMES } from "../ui/build-catalog.js";
 import { hudDisplayState } from "../ui/hud-state.js";
 import { D4, D8, FD, gOK } from "../world/routes.js";
 import { ensureRect, genChunk } from "../world/terrain.js";
-import { CH, genF, HT, NCX, occ, ter, terrainState } from "../world/terrain-state.js";
+import { CH, genF, HT, NCX, occ, ter, terrainState, WLV } from "../world/terrain-state.js";
 import { blk, canStepZ, fv, solidAt } from "../world/traversal.js";
 
 export const swarmState = {
@@ -296,6 +296,8 @@ function SWFAR(x, y) {
   return ex * ex + ey * ey >= SWFARD * SWFARD;
 }
 
+/* walls hold the horde (#273): a zombie clawing at a fortification bites a third less often */
+const FORTT = { wall: 1.35, gate: 1.35, tower: 1.35 };
 /* a disc where the horde walks slower (the dragon's roar, gameplay/dragon.js sets it every tick; radius 0 = none) */
 let SWSLX = 0,
   SWSLY = 0,
@@ -575,14 +577,15 @@ function swStep() {
         const s = occ.get(ti + D9N[e][1] * TW + D9N[e][0]);
         if (s && s.t === 0 && s.hp > 0) {
           bs = s;
-          break;
+          /* wood first (#404): a stone building is bitten only when no wooden one stands next to it */
+          if (!(s.tier >= 1)) break;
         }
       }
       if (bs) {
         sST[i] = 7;
         sTA[i] = Math.atan2(bs.x - x, bs.y - y);
         if (sCD[i] <= 0) {
-          sCD[i] = 0.9 + (o & 7) * 0.06;
+          sCD[i] = (0.9 + (o & 7) * 0.06) * (FORTT[bs.type] || 1);
           bs.swh = (bs.swh || 0) + 1;
           hitS.add(bs);
         }
@@ -765,6 +768,7 @@ function swStep() {
       if (sx * sx + sy * sy < SWSLR2) sp *= SWSLF;
     }
     if (COLD) sp *= 0.85; /* frozen in winter (#193): a little slower */
+    if (HT[ti] < WLV) sp *= 0.7; /* wading through a river or the shallows (#276) */
     if (DRAW && islandBridge(Math.floor(x / TS), Math.floor(y / TS)) === 1)
       sp *= 0.03; /* the drawbridge is up (#133) */
     let nx = x + vx * sp,
@@ -797,7 +801,7 @@ function swStep() {
           sST[i] = 7;
           sTA[i] = Math.atan2(s.x - x, s.y - y);
           if (sCD[i] <= 0) {
-            sCD[i] = 0.9 + (o & 7) * 0.06;
+            sCD[i] = (0.9 + (o & 7) * 0.06) * (FORTT[s.type] || 1);
             s.swh = (s.swh || 0) + 1;
             hitS.add(s);
           }
@@ -954,6 +958,7 @@ function swCompact() {
     if (k0 < 1) ach("k1");
     if (k0 < 100 && sessionState.kills >= 100) ach("k100");
     if (k0 < 500 && sessionState.kills >= 500) ach("k500");
+    if (k0 < 2000 && sessionState.kills >= 2000) ach("k2000");
     snd("die", SW.x[0] || 0, SW.y[0] || 0);
   }
   for (let p = 0; p < 2; p++)

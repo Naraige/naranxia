@@ -178,6 +178,8 @@ export function hit(u, e) {
     (e.t === 0 && e.ibT > sessionState.time ? 0.7 : 1) *
     (z && bs ? 1.6 : 1) *
     (z && bs && e.tier === 0 && simSeason() === 1 ? 1.3 : 1) *
+    /* frozen in winter (#414): the dead are brittle and shatter, a sixth more from every blow */
+    (!z && e.t === 1 && !bs && simSeason() === 3 ? 1.15 : 1) *
     (u.ram ? (e.type === "gate" || e.type === "wall" ? 5 : 0.3) : 1) *
     (u.type === "spearman" && (e.boss || e.type === "brute") ? SPEAR_BIG : 1) *
     (e.kdr || 1) *

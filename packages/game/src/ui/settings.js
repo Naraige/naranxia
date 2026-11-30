@@ -629,6 +629,7 @@ export function drawSettings(UW, UH, fh, back) {
       }
     });
     prow(l, "Peaceful: no waves (next solo game)", "pz", false);
+    prow(l, "Gentle difficulty after heavy losses (solo)", "adp", false);
     prow(l, "Pause when away", "ap", true);
     prow(l, "Autosave", "as", true);
     {

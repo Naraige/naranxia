@@ -40,6 +40,8 @@ export function moveTo(u, x, y, dt) {
         /* snow slows everyone a little (suggestion 38) */
         (simSeason() === 3 ? 0.92 : 1) *
         (u.cb === 2 ? 1.1 : 1) *
+        /* the King runs while Shift is held in the King view (#445) */
+        (u.spT > sessionState.time ? 1.35 : 1) *
         (u.t === 1 && drawUp() && islandBridge(tx, ty) === 1 ? 0.03 : 1) *
         dt,
     ) / d;

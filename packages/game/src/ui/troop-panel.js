@@ -82,6 +82,15 @@ const TROOPO = [
   ],
   TRIC2 = { king: "crown", guard: "sword" };
 
+const SORTN = ["By type", "By number", "Wounded first"];
+function troopSort() {
+  try {
+    return (+localStorage.getItem("dk_tps") || 0) % 3;
+  } catch {
+    return 0;
+  }
+}
+
 /* a second click on the same row within half a second takes the camera there (#248) */
 const TRC = { k: "", t: 0 };
 function selectUnits(L) {
@@ -121,7 +130,23 @@ export function drawTroops(UW, _UH) {
     if (!m.has(k)) m.set(k, []);
     m.get(k).push(u);
   }
-  const types = [...byT.keys()].sort((a, b) => ((TROOPO.indexOf(a) + 99) % 99) - ((TROOPO.indexOf(b) + 99) % 99)),
+  /* sort (#312): by type, by how many, or the most wounded first; the choice is kept */
+  const so = troopSort(),
+    cnt = (t) => [...byT.get(t).values()].reduce((a, l) => a + l.length, 0),
+    hpf = (t) => {
+      let h = 0,
+        n = 0;
+      for (const l of byT.get(t).values())
+        for (const u of l) {
+          h += u.hp / (u.max || u.hp || 1);
+          n++;
+        }
+      return n ? h / n : 1;
+    },
+    tord = (a, b) => ((TROOPO.indexOf(a) + 99) % 99) - ((TROOPO.indexOf(b) + 99) % 99);
+  const types = [...byT.keys()].sort(
+      so === 1 ? (a, b) => cnt(b) - cnt(a) || tord(a, b) : so === 2 ? (a, b) => hpf(a) - hpf(b) || tord(a, b) : tord,
+    ),
     WM = Math.min(300, UW - 20),
     x = 8,
     y0 = settingsState.TOPH + 40,
@@ -148,7 +173,13 @@ export function drawTroops(UW, _UH) {
     y += rowH[r] + gap;
   }
   if (!types.length) y += 12;
-  const W = Math.max(types.length ? ncol * (cw + gap) - gap : 0, Math.ceil(tw(ttl, 0.82)) + 34, types.length ? 0 : 70);
+  const sl = L(SORTN[so]),
+    sw = Math.ceil(tw(sl, 0.66)) + 10;
+  const W = Math.max(
+    types.length ? ncol * (cw + gap) - gap : 0,
+    Math.ceil(tw(ttl, 0.82)) + 40 + sw,
+    types.length ? 0 : 70,
+  );
   frame(x - 3, y0 - 3, W + 6, y - y0 + (types.length ? 1 : 4), PAN, 5);
   hudState.uiRects.push(U(x - 3, y0 - 3, W + 6, y - y0 + 4));
   TN(ttl, x + 4, y0 + 2, "#f2d48a", 0.9);
@@ -164,6 +195,24 @@ export function drawTroops(UW, _UH) {
     },
     ["Close [F2]"],
     (bx, by) => dIc(IC.close, bx + 2, by + 0.5, 12),
+  );
+  uiBtn(
+    x + W - 21 - sw,
+    y0,
+    sw,
+    13,
+    BTNX,
+    BTNH,
+    () => {
+      try {
+        localStorage.setItem("dk_tps", String((so + 1) % 3));
+      } catch {
+        /* kept for this frame only */
+      }
+      snd("click");
+    },
+    ["Sort the troops"],
+    (bx, by) => T_(sl, bx + 5, by + 2, "#d6dbe4", 0.66),
   );
   if (!types.length) T_("No troops", x + 6, y0 + 18, "#b59773", 0.75);
   for (const c of cards) {
