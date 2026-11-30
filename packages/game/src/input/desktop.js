@@ -12,8 +12,8 @@ import { formationsState, order, setStance } from "../gameplay/formations.js";
 import { kingSkill } from "../gameplay/king-skills.js";
 import { roleHooks } from "../gameplay/role-hooks.js";
 import { openMenu, startGame } from "../gameplay/lifecycle.js";
-import { HOMEC, playersState } from "../gameplay/players.js";
-import { ROTT, TH, TS, TW, UPC } from "../gameplay/rules.js";
+import { HOMEC, playersState, setTier } from "../gameplay/players.js";
+import { C, ROTT, RS, T, TH, TS, TW, UPC } from "../gameplay/rules.js";
 import { sel, selectionState, TRB } from "../gameplay/selection.js";
 import { sessionState } from "../gameplay/session.js";
 import { callWave } from "../gameplay/waves.js";
@@ -456,6 +456,11 @@ export function initializeDesktopInput() {
             w2.pa = 1;
             hudDisplayState.msgS = "Patrol: they walk between here and there until another order";
             hudDisplayState.msgT = 3;
+          } else if (inputState.ptr.ctrl && !(ps && ps.t === 0)) {
+            /* Ctrl + right-click: attack-move (suggestion 63) */
+            w2.am = 1;
+            hudDisplayState.msgS = "Attack-move: they fight whatever they meet on the way";
+            hudDisplayState.msgT = 3;
           }
           order(w2);
           puff(w2.x, w2.y, w2.pa ? "#7be08a" : "#ffe14a", 8, 40);
@@ -514,8 +519,14 @@ export function initializeDesktopInput() {
         } else {
           const ps = pickStruct(p),
             o = ps || occ.get(Math.floor(w.y / TS) * TW + Math.floor(w.x / TS));
-          /* a building still being built can be chosen too, to cancel it (#242) */
-          if (
+          /* Alt + click on a building of yours: place another of the same kind (suggestion 102) */
+          if (inputState.ptr.alt && o && o.t === 0 && o.type !== "castle" && C[o.type] && !(o.type in T)) {
+            sessionState.mode = null;
+            buy(o.type);
+            if (o.tier !== undefined && RS.done) setTier(!!o.tier);
+            hudDisplayState.msgS = "Placing - " + (NAMES[o.type] || o.type);
+            hudDisplayState.msgT = 2;
+          } else if (
             o &&
             o.t === 0 &&
             (!MP.on || (o.pl | 0) === playersState.CURPL) &&

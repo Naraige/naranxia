@@ -21,6 +21,9 @@ import { hudState, inR, U } from "./hud.js";
 import { NAMES } from "./build-catalog.js";
 import { wkOf, WKT } from "../ai/workplaces.js";
 import { qpref } from "../input/qol.js";
+import { scr } from "../rendering/camera.js";
+import { SW } from "../gameplay/swarm.js";
+import { canvasesState } from "./canvases.js";
 import { cgList } from "../input/control-groups.js";
 import { MP } from "../multiplayer/session.js";
 import { hudDisplayState } from "./hud-state.js";
@@ -85,8 +88,30 @@ function titleTick() {
   if (document.title !== t) document.title = t;
 }
 
+/* the kinds of the horde met in a game, kept in this browser for the bestiary of the title menu (suggestions 192, 193) */
+function bestiaryTick() {
+  if (!wavesState.waveOn) return;
+  let s;
+  try {
+    s = new Set(JSON.parse(localStorage.getItem("dk_bst") || "[]"));
+  } catch {
+    return;
+  }
+  const n0 = s.size;
+  if (SW.n) s.add("husk");
+  for (const u of sessionState.units)
+    if (u.t === 1 && u.hp > 0) s.add(u.boss ? "boss" : u.chief ? "chief" : u.ram ? "ram" : u.type);
+  if (s.size !== n0)
+    try {
+      localStorage.setItem("dk_bst", JSON.stringify([...s]));
+    } catch {
+      /* the bestiary stays as it was */
+    }
+}
+
 function watch() {
   titleTick();
+  bestiaryTick();
   if (!sessionState.started || sessionState.over || !sessionState.inGame || sessionState.paused) return;
   const on = qpref("rmd", true);
   /* the population is full: said once each time it fills */
@@ -249,6 +274,44 @@ export function qolHud(UW, dt) {
       ty = Math.max(26, Math.round(inputState.mouse.y / hudDisplayState.UIS) - h - 6);
     frame(tx, ty, w, h, TIPP, UIT.rad.small);
     ln.forEach((s, i) => T_(s, tx + 7, ty + 5 + i * 11, i ? "#aaaaaa" : "#cfe8a0", 0.9));
+  }
+  /* zombies out of sight during a raid: red marks on the edge of the screen, towards where they are (suggestion 182); one per
+     sixteenth of the circle, the swarm sampled */
+  if (wavesState.waveOn && !sessionState.over && qpref("osm", true)) {
+    const W = canvasesState.ctx.canvas.width / hudDisplayState.UIS,
+      H = canvasesState.ctx.canvas.height / hudDisplayState.UIS,
+      cx = W / 2,
+      cy = H / 2,
+      seen = new Uint8Array(16),
+      mark = (x, y) => {
+        const q = scr(x / TS, 0.3, y / TS);
+        if (!q.ok) return;
+        const sx = q.x / hudDisplayState.UIS,
+          sy = q.y / hudDisplayState.UIS;
+        if (sx >= 0 && sy >= 0 && sx <= W && sy <= H) return;
+        const a = Math.atan2(sy - cy, sx - cx),
+          b = (((a / (Math.PI * 2)) * 16 + 16.5) | 0) % 16;
+        if (seen[b]) return;
+        seen[b] = 1;
+        const k = Math.min((W / 2 - 14) / Math.abs(Math.cos(a) || 1e-6), (H / 2 - 30) / Math.abs(Math.sin(a) || 1e-6)),
+          ex = cx + Math.cos(a) * k,
+          ey = cy + Math.sin(a) * k,
+          g = canvasesState.ctx,
+          S = hudDisplayState.UIS;
+        g.save();
+        g.translate(ex * S, ey * S);
+        g.rotate(a);
+        g.fillStyle = "rgba(255,60,50,.85)";
+        g.beginPath();
+        g.moveTo(9 * S, 0);
+        g.lineTo(-5 * S, -6 * S);
+        g.lineTo(-5 * S, 6 * S);
+        g.closePath();
+        g.fill();
+        g.restore();
+      };
+    for (const u of sessionState.units) if (u.t === 1 && u.hp > 0) mark(u.x, u.y);
+    for (let i = 0; i < SW.n; i += 40) mark(SW.x[i], SW.y[i]);
   }
   /* the control groups as small buttons under the top bar (suggestion 77): a click recalls the group, like Shift + its digit */
   {

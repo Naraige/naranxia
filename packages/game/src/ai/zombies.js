@@ -10,7 +10,7 @@ import { ALERTS, economyState } from "../gameplay/economy.js";
 import { chase, losClear, moveTo, stepF } from "../gameplay/movement.js";
 import { LC, nearC } from "../gameplay/players.js";
 import { edgeDist, RS2, T, TH, TS, TW } from "../gameplay/rules.js";
-import { sessionState } from "../gameplay/session.js";
+import { sessionState, simWeather } from "../gameplay/session.js";
 import { swSplash } from "../gameplay/swarm.js";
 import { puff, ring, shake, vflash } from "../rendering/effects.js";
 import { gh } from "../world/terrain-queries.js";
@@ -224,7 +224,8 @@ export function acidSplash(x, y, big) {
 export function fireTick(dt) {
   for (const e of sessionState.units)
     if (e.burn > 0) {
-      e.burn -= dt;
+      /* rain puts the fires out three times as fast (suggestion 199) */
+      e.burn -= dt * (simWeather() === 1 ? 3 : 1);
       if (e.hp > 0) {
         e.hp -= e.burnD * dt;
         e.hurt = 0.12;

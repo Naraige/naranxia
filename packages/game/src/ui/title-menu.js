@@ -52,6 +52,8 @@ let notesOpen = false;
 let recOpen = false;
 /* the credits (review pass #249): who made the game and what it is built with */
 let credOpen = false;
+/* the bestiary (suggestions 192, 193) */
+let bestOpen = false;
 const GALZ = { zombie: "Zombie", runner: "Runner", husk: "Husk", brute: "Brute" };
 export const titleDebug = {
   rec(v) {
@@ -144,6 +146,7 @@ function drawTitleScreen(UW, UH) {
     notesOpen ||
     recOpen ||
     credOpen ||
+    bestOpen ||
     galleryState.on;
   titleBlur(!ig && !sub);
   if (!ig && TFADE > 0.003 && !window.__cam) {
@@ -180,7 +183,9 @@ function drawTitleScreen(UW, UH) {
                       ? "rec"
                       : credOpen
                         ? "cred"
-                        : "main";
+                        : bestOpen
+                          ? "best"
+                          : "main";
     if (sk !== scrKey) {
       scrKey = sk;
       NAV.sel = -1;
@@ -277,6 +282,16 @@ function drawTitleScreen(UW, UH) {
         notesOpen = false;
       },
       drawNotes,
+      0,
+    );
+    return;
+  }
+  if (bestOpen) {
+    LS(
+      () => {
+        bestOpen = false;
+      },
+      drawBestiary,
       0,
     );
     return;
@@ -421,6 +436,12 @@ function drawLobby(UW, UH) {
     "Gallery",
     () => {
       galleryState.on = true;
+    },
+  ]);
+  items.push([
+    "Bestiary",
+    () => {
+      bestOpen = true;
     },
   ]);
   items.push([
@@ -813,6 +834,38 @@ function drawRecords(UW, UH, fh, back) {
 }
 
 /* ================= What's new ================= */
+const BESTI = [
+  ["zombie", "Zombie", "Slow and many. Any soldier deals with it", "Weak to: everything"],
+  ["husk", "Husk", "The swarm: hundreds of them, they flow round walls", "Weak to: towers and splash damage"],
+  ["runner", "Runner", "Fast, goes for peasants and gaps", "Weak to: archers and spearmen"],
+  ["brute", "Brute", "Big and tough, breaks walls", "Weak to: spearmen and the cannon"],
+  ["bomber", "Bomber", "Blows up at walls or when it dies (from wave 5)", "Weak to: archers, kill it far from walls"],
+  ["acid", "Acid spitter", "Its acid keeps burning men and walls (from wave 10)", "Weak to: spread troops, archers"],
+  ["miner", "Miner", "Digs through cliffs, rock and woods (from wave 15)", "Weak to: towers watching the cliffs"],
+  ["ram", "Ram bearer", "Aims at gates and walls", "Weak to: knights before it reaches the gate"],
+  ["chief", "Chieftain", "Leads the horde and makes it bolder", "Weak to: the King and his charge"],
+  ["boss", "Boss", "Every tenth wave, with its own blows", "Weak to: spearmen, the cannon, the King's charge"],
+];
+function drawBestiary(UW, UH, fh, back) {
+  const b = kitScreen(UW, UH, { key: "best", title: "Bestiary", close: back, fh, maxW: 460 }),
+    l = listBegin("best", b.x, b.y, b.w, b.h);
+  let met;
+  try {
+    met = new Set(JSON.parse(localStorage.getItem("dk_bst") || "[]"));
+  } catch {
+    met = new Set();
+  }
+  l.para(met.size + " / " + BESTI.length, "#c4a37a", 0.85);
+  for (const [k, n, d, w] of BESTI) {
+    l.section(met.has(k) ? n : "???");
+    if (met.has(k)) {
+      l.para(d, "#ead8ba", 0.85);
+      l.para(w, "#9fe39f", 0.8);
+    } else l.para("Not met yet", "#7c7f8a", 0.82);
+  }
+  listEnd();
+}
+
 function drawCredits(UW, UH, fh, back) {
   const b = kitScreen(UW, UH, { key: "cred", title: "Credits", close: back, fh, maxW: 460 }),
     l = listBegin("cred", b.x, b.y, b.w, b.h);

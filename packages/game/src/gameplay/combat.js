@@ -15,7 +15,7 @@ import { NAMES } from "../ui/build-catalog.js";
 import { hudDisplayState } from "../ui/hud-state.js";
 import { D4 } from "../world/routes.js";
 import { LAND, terrainState } from "../world/terrain-state.js";
-import { fv, solid } from "../world/traversal.js";
+import { fv, solid, solidAt } from "../world/traversal.js";
 
 export function target(u, range, tt) {
   const C = u._tc;
@@ -272,7 +272,18 @@ export function cannonHit(f) {
   for (const z of sessionState.units)
     if (z.t === 1 && z.hp > 0) {
       const dd = dist(z.x, z.y, X, Y);
-      if (dd < R) z.hp -= dm * (1 - (dd / R) * 0.5);
+      if (dd < R) {
+        z.hp -= dm * (1 - (dd / R) * 0.5);
+        /* the blast throws them back half a tile (suggestion 85), never into a wall */
+        if (!z.boss && dd > 1) {
+          const nx = z.x + ((z.x - X) / dd) * TS * 0.5,
+            ny = z.y + ((z.y - Y) / dd) * TS * 0.5;
+          if (!solidAt(nx, ny)) {
+            z.x = nx;
+            z.y = ny;
+          }
+        }
+      }
     }
   snd("crumble", X, Y);
   puff(X, Y, "#8a7058", 12, 90, { T: 0.8, z: 0.3, vz: 3.6, g: 9, s: 0.13 });

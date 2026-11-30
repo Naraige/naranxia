@@ -769,6 +769,13 @@ export let render3D = function render3D(dt) {
           rangeRing.scale.set(rr / 7.5, 1, rr / 7.5);
           rangeRing.position.set(cx2, h0 + 0.15, cz2);
           rangeRing.visible = true;
+        } else if (WAREA[sessionState.mode]) {
+          /* where it works, while it is placed (suggestion 108): the forester's planting ground, the farms a mill or a sawmill serves,
+             the soldiers a statue, a bell or a sanctuary covers; counted from its middle */
+          const rr = WAREA[sessionState.mode] + (sessionState.mode === "forester" ? (FSZ.forester || 8) / 2 : 0);
+          rangeRing.scale.set(rr / 7.5, 1, rr / 7.5);
+          rangeRing.position.set(cx2, h0 + 0.15, cz2);
+          rangeRing.visible = true;
         }
       }
     }
@@ -792,6 +799,9 @@ function roofOf(s) {
   }
   return h;
 }
+
+/* the reach of the buildings that act around them, in tiles (suggestion 108) */
+const WAREA = { forester: 7, mill: 16, sawmill: 16, statue: 12, sanctuary: 7, bell: 8 };
 
 export function setRender3DHandler(handler) {
   render3D = handler;

@@ -339,7 +339,11 @@ function peasant0(u, dt) {
             : s.prog < 1 || s.dem || (u.rk && s.hp < s.max && !(s.noRep > sessionState.time)))
         ) {
           if (lightingState.LITL.length && s.prog >= 1 && !s.dem && !litAt(s.x, s.y)) continue;
-          const dd = dist(u.x, u.y, s.x, s.y);
+          /* builders take the defences first and the sites in the order they were laid (suggestions 103, 104) */
+          const dd =
+            dist(u.x, u.y, s.x, s.y) *
+              (s.prog < 1 && (s.type === "wall" || s.type === "tower" || s.type === "gate") ? 0.5 : 1) +
+            (s.prog < 1 ? (s.sid | 0) * 4 : 0);
           if (dd < bd) {
             bd = dd;
             b = s;

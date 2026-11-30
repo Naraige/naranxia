@@ -678,3 +678,8 @@ export function lootTick() {
     }
   }
 }
+
+/* the chest a boss leaves where it fell (suggestion 166) */
+export function bossLoot(x, y) {
+  LOOTL().push({ x, y, k: "c", n: 200 + 10 * sessionState.waveN, r: "g", t: sessionState.time });
+}

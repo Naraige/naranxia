@@ -655,6 +655,12 @@ function drawUIBody() {
       tip: ["Next wave", "Zombies come along the red lines", "Wave " + WPV.n + " brings:"].concat(
         WPV.kinds,
         WPV.ev.length ? ["Event:"].concat(WPV.ev, WPV.boss ? [WPV.boss] : []) : [],
+        /* the two waves after it, in a line each (suggestion 151) */
+        [1, 2].map((d) => {
+          const P = wavePreview(WPV.n + d),
+            nw = P.kinds.filter((k) => !WPV.kinds.includes(k));
+          return "Wave " + P.n + " - " + (P.ev.length ? P.ev.join(" - ") : nw.length ? nw.join(" - ") : "Same horde");
+        }),
         ["Click: to the portals one after another"],
       ),
       /* a click goes to the portals of the hordes, one after another (#248) */

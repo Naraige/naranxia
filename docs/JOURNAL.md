@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-30 · après la v106: suggestions, lots 5 à 7 (non sorti)
+
+- Lot 5 (vagues et combat): son de lune de sang et secousse à l'arrivée du boss; feu éteint 3 fois plus vite sous la pluie; boss tué: coffre 200 + 10 × vague or et ralenti 1,2 s; infobulle de vague: les deux suivantes; flèches rouges vers les zombies hors de l'écran pendant un raid (réglage « osm »); bestiaire à l'écran titre (espèces rencontrées, localStorage `dk_bst`).
+- Lot 6 (construction): anneau de zone de travail pendant la pose (`WAREA` dans rendering/frame.js); Alt+clic sur un bâtiment à soi = pipette; mines qui s'épuisent (moitié après 400 charges, quart après 800, `so.mn`); bâtisseurs: défenses d'abord, puis dans l'ordre de pose.
+- Lot 7 (ordres): attaque en marche Ctrl+clic droit (`am` dans la commande « o », `u.am`); blessés à moins d'un tiers de vie qui rentrent à la caserne la plus proche, caserne qui soigne 3 %/s à 4 cases; boulet de canon qui repousse d'une demi-case.
+- Déjà là, fermées: 319 (le carreau de baliste perce déjà une ligne), 301 (posture défensive), 304 (fusionnée avec la caserne qui soigne), 310 (garnison).
+- Vérifié: voir le commit (det features waves ui smoke save mp8 mpk).
+
 ## 2026-11-30 · après la v106: suggestions, lots 2 à 4 (non sorti)
 
 - Le Roi: « continue et ne t'arrête pas tant que tous les lots sont faits ».

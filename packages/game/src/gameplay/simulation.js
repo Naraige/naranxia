@@ -23,7 +23,7 @@ import { dist, rnd } from "../core/math.js";
 import { ach, achB } from "./achievements.js";
 import { cannonHit, castleFire, exposed, hit, reach } from "./combat.js";
 import { constructionState, HEAL_R, HEAL_RATE, mergeTowers } from "./construction.js";
-import { bastionHas, extraSim, finishResearch, lootTick, priceTick } from "./economy.js";
+import { bastionHas, bossLoot, extraSim, finishResearch, lootTick, priceTick } from "./economy.js";
 import { mkU, spawnPos } from "./entities.js";
 import { capField, fgTick, fgUnit, garrison, garSlot, garTarget, royalEscort, ungar } from "./formations.js";
 import { darkTick, lightingState, nightTick } from "./lighting.js";
@@ -624,10 +624,71 @@ export function update0(dt) {
     for (const s of sessionState.structs) {
       if (s.t !== 0 || s.prog < 1 || s.hp <= 0) continue;
       if (s.type === "house" && playersState.RESP[s.pl | 0]) playersState.RESP[s.pl | 0].f += 1 / 60;
+      /* a barracks tends the wounded beside it: 3 % of their life a second (suggestion 67) */
+      if (s.type === "barracks")
+        for (const a of sessionState.units)
+          if (
+            a.t === 0 &&
+            a.hp > 0 &&
+            a.type !== "peasant" &&
+            (a.pl | 0) === (s.pl | 0) &&
+            edgeDist(s, a.x, a.y) < TS * 4
+          ) {
+            const mh = a.max || T[a.type].hp;
+            if (a.hp < mh) a.hp = Math.min(mh, a.hp + mh * 0.03);
+          }
       if (s.hp < s.max && !wavesState.waveOn && sessionState.time - (s.hitT == null ? -1e9 : s.hitT) > 20)
         s.hp = Math.min(s.max, s.hp + s.max * 0.004);
     }
   if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt)) lootTick();
+  /* the badly wounded (under a quarter of their life), idle and out of reach of any foe, walk back to the nearest barracks of their
+     kingdom to be tended (suggestion 66); the men on Halt keep their place. Once a second */
+  if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
+    for (const u of sessionState.units) {
+      if (
+        u.t !== 0 ||
+        u.hp <= 0 ||
+        u.type === "peasant" ||
+        u.type === "king" ||
+        u.o ||
+        u.gar ||
+        u.shel ||
+        u.stn === "hold"
+      )
+        continue;
+      const mh = u.max || T[u.type].hp;
+      if (u.hp >= mh * 0.25 || targetZ(u, TS * 5)[0]) continue;
+      let b = null,
+        bd = 1e9;
+      for (const s of sessionState.structs)
+        if (s.t === 0 && s.type === "barracks" && s.prog >= 1 && (s.pl | 0) === (u.pl | 0)) {
+          const dd = dist(u.x, u.y, s.x, s.y);
+          if (dd < bd) {
+            bd = dd;
+            b = s;
+          }
+        }
+      if (b && edgeDist(b, u.x, u.y) > TS * 3) {
+        u.o = { x: b.x, y: b.y, g: mkG(b.tx, b.ty, b.sz, b.sz) };
+        u.ret = false;
+      }
+    }
+  /* attack-move (suggestion 63), four times a second: a soldier on the march who sees a foe within his reach and three tiles drops
+     the march and fights (his stance does the rest) */
+  if (Math.floor(sessionState.time * 4) !== Math.floor((sessionState.time - dt) * 4))
+    for (const u of sessionState.units)
+      if (u.am && u.t === 0 && u.hp > 0) {
+        if (!u.o) {
+          u.am = 0;
+          continue;
+        }
+        const [z] = targetZ(u, T[u.type].rng + TS * 3);
+        if (z) {
+          u.o = null;
+          u.am = 0;
+          u.stn = "agg";
+        }
+      }
   /* nobody stays inside the walls of a building (#245): looked at once a second, the men of the kingdoms on foot */
   if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
     for (const u of sessionState.units)
@@ -814,7 +875,13 @@ export function update0(dt) {
         so.fw = (so.fw || 0) + dt;
         if (so.fw >= 6) {
           so.fw -= 6;
-          playersState.RESP[so.pl | 0].s += 2;
+          /* the vein runs thin (suggestion 123): after 400 loads (800 stone) a mine gives half, after 800 a quarter; pull it down and dig anew */
+          so.mn = (so.mn || 0) + 1;
+          playersState.RESP[so.pl | 0].s += so.mn > 400 ? (so.mn > 800 ? 0.5 : 1) : 2;
+          if ((so.mn === 401 || so.mn === 801) && (so.pl | 0) === LPL()) {
+            hudDisplayState.msgS = "A mine's vein runs thin - build a new one elsewhere";
+            hudDisplayState.msgT = 4;
+          }
           puff(so.x, so.y, "#b8b8b0", 3, 30, { T: 0.8, z: 0.4, vz: 1.4, g: -0.6, s: 0.06 });
         }
       } else if (so.type === "statue") {
@@ -1186,7 +1253,12 @@ export function update0(dt) {
         snd("die", u.x, u.y);
         if (u.t === 0) rulesState.GST.lost++;
         if (u.t === 1) {
-          if (u.boss) bossFell(u);
+          if (u.boss) {
+            bossFell(u);
+            /* the boss leaves a chest of gold where it fell, and its fall is seen slowly (suggestions 166, 197) */
+            bossLoot(u.x, u.y);
+            hudDisplayState.slowT = Math.max(hudDisplayState.slowT || 0, 1.2);
+          }
           kingKillXp(u);
           sessionState.kills++;
           gstKill(u);

@@ -132,8 +132,13 @@ export const ROLEK = new Set(["rb+", "rb-", "rr+", "rr-", "rt+", "rt-"]),
 function orderP(w) {
   const S = sel().slice(),
     from = S.map((u) => [u.x | 0, u.y | 0]);
-  for (const u of S) u.pat = null;
+  for (const u of S) {
+    u.pat = null;
+    u.am = 0;
+  }
   const r = _N.order(w);
+  /* attack-move (suggestion 63): the soldiers stop to fight whatever they meet on the way (simulation.js) */
+  if (w.am) for (const u of S) if (u.o && u.t === 0 && u.type !== "peasant") u.am = 1;
   if (w.pa)
     S.forEach((u, i) => {
       if (u.o && u.t === 0 && u.type !== "peasant" && u.type !== "king" && u.type !== "cannon")
@@ -322,7 +327,7 @@ export let mpExec = function mpExec(c, mine) {
         formationsState.FORCEF = c.fa == null ? null : c.fa;
         try {
           withSel(new Set(c.i), () => {
-            if (sel().length) orderP({ x: c.x, y: c.y, pa: c.pa });
+            if (sel().length) orderP({ x: c.x, y: c.y, pa: c.pa, am: c.am });
           });
         } finally {
           formationsState.FORCEF = null;
@@ -532,6 +537,7 @@ export function initializeCommands() {
         f: constructionState.formType,
         fa: formationsState.FORCEF,
         pa: w.pa ? 1 : 0,
+        am: w.am ? 1 : 0,
       });
       return;
     }

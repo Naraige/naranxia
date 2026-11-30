@@ -76,6 +76,9 @@ export function bossSpawn(L0) {
   sessionState.bannerS2 = zu.col
     ? "The Colossus - the last of the old world walks to your walls"
     : BOSSN[zu.bn] + " - " + BOSSL[zu.bn];
+  /* its own cry, heard from anywhere (suggestions 165, 183) */
+  snd("bloodmoon");
+  shake(0.3);
 }
 
 export function bossStomp(u) {
