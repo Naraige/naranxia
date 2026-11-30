@@ -109,12 +109,18 @@ export function riderPreview(type, look) {
   return g;
 }
 
+/* the soldiers whose faces vary (suggestion 106) */
+const FACET = new Set(["spearman", "archer", "guard", "bannerman"]);
 export function mkUnit(u) {
   const g = buildUnitGroup(
       u.type === "cannon" ? "gunner" : u.type,
       u.t === 2 ? 20 + (u.ci || 0) : u.t,
       zKeyOf(u) ||
-        (u.type === "peasant" && u.t !== 1 ? { v: (((u.uid | 0) * 2654435761) >>> 0) % 6, hint: "p" } : null),
+        (u.type === "peasant" && u.t !== 1
+          ? { v: (((u.uid | 0) * 2654435761) >>> 0) % 6, hint: "p" }
+          : u.t === 0 && FACET.has(u.type)
+            ? { v: (((u.uid | 0) * 2246822519) >>> 0) % 12, hint: "f" }
+            : null),
       rkOf(u),
       u.t === 0 ? ownerTheme(u) : null,
     ),

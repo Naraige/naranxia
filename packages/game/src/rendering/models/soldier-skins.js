@@ -92,9 +92,13 @@ export function pxSkinArms(T, K, map) {
    mouth and chin rows; o.plain keeps to the letters every map has (h r s S w e m) */
 export function pxHead2(o) {
   o = o || {};
-  const p = o.plain,
-    q = (r) => (p ? r.replace(/H/g, "h").replace(/K/g, "s") : r),
-    b = o.beard | 0;
+  /* faces of their own (suggestion 106): a soldier built with a face variant (hint "f", rendering/unit-animation.js) gets no beard, a short
+     one or a full one, and his hair lighter or darker */
+  const fv = zombiesState.ZVAR && zombiesState.ZVAR.hint === "f" ? zombiesState.ZVAR.v | 0 : -1,
+    p = o.plain,
+    hair = fv < 0 || fv % 4 < 2 ? (r) => r : fv % 4 === 2 ? (r) => r.replace(/H/g, "h") : (r) => r.replace(/h/g, "H"),
+    q = (r) => hair(p ? r.replace(/H/g, "h").replace(/K/g, "s") : r),
+    b = o.beard != null ? o.beard | 0 : fv >= 0 ? fv % 3 : 0;
   return {
     F: [
       "hhHhhhhh",

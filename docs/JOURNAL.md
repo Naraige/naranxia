@@ -4,7 +4,7 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
-## 2026-11-30 · après la v106: suggestions, lots 18 à 29 (non sorti)
+## 2026-11-30 · après la v106: suggestions, lots 18 à 30 (non sorti)
 
 - Lot 18: voix du Roi en option (« Le Roi parle à voix haute »: la synthèse vocale du navigateur lit les bulles, dans la langue du jeu, jamais sous automatisation); les zombies sans cible marchent vers un combat des hommes du royaume à moins de 12 cases (`u.fgT` posé par combat.js, liste refaite à chaque tick dans ai/zombies.js); compétence « Rempart » (6e bouton, touche ', 75 s): trois pans de mur finis devant le Roi pendant 20 s, sans coût ni remboursement (`s.tmpT`; le constructeur passe par `skillHooks` de rules.js pour éviter un cycle); parade en vue du Roi (clic droit bref: 0,5 s de garde, coup reçu ×0,15, l'agresseur recule de 0,8 s, `k.pryT`); bouton « Déplacer » sur un bâtiment fini (démoli avec tout rendu, puis le même à replacer).
 - Lot 19: demandes après chaque vague gagnée (forgeron, meunier, prêtre, capitaine: n d'une ressource gardée en réserve au début de la vague suivante, payée dans une autre; `c.req` sur le château, tirée avec le hasard de la simulation); l'histoire du dernier bastion: chaque chapitre de quêtes fini, le Roi en dit la suite dans sa bulle (`QSTORY`).
@@ -19,6 +19,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Lot 27: l'équipement gagné sur les boss se voit sur le Roi (plaque or et rouge sur la poitrine, jupe de mailles sombres, pierres violettes sur la couronne; les bits de `k.gear` passent comme « rang » du modèle, `rankNow` dans soldier-skins.js).
 - Lot 28: la collection de bannière: deux couleurs rares (Obsidienne avec 10 progrès, Argent avec 20) et les quatre derniers motifs gagnés avec 4, 8, 12 et 16 progrès (comptés dans le profil de la machine); verrou dessiné sur la pastille, l'infobulle dit combien il en faut; une couleur ou un motif déjà porté reste libre.
 - Lot 29: le jardin du château fleurit au printemps (parterres et arbustes en fleurs dans la cour, redessiné au changement de saison); en paix, les soldats au repos près d'une caserne font des exercices d'épée (unit-animation.js, visuel seul).
+- Lot 30: visages variés (lanciers, archers, gardes, porte-bannières: une variante de visage par homme, sans barbe, barbe courte ou pleine, cheveux plus clairs ou plus foncés; indice « f » passé au modèle, `pxHead2` dans soldier-skins.js; un type dont la barbe est fixée la garde).
 - Corrigé en route: le rempart ne tombait jamais (la réparation d'entretien le relevait); touche par défaut du rempart en conflit avec le zoom (« - » remplacé par « ' »); la clé « Moving » réécrite par erreur, remise.
 - Vérifié: det features waves ui save kingxp smoke mp8 mpk mp_resync; script: rempart posé puis retiré après 20 s, parade active; capture de la rangée de 6 compétences.
 
