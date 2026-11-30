@@ -60,7 +60,21 @@ export const PBASE = { w: 0.8, s: 1.3, f: 0.8 },
   fatUp = (r) => {
     FAT[r] = Math.min(FATMAX, (FAT[r] || 0) + 1);
   },
-  TRADEK = new Set(["sellw", "sells", "buyw", "buys", "sellf", "buyf", "xws", "xwf", "xsw", "xsf", "xfw", "xfs"]);
+  TRADEK = new Set([
+    "sellw",
+    "sells",
+    "buyw",
+    "buys",
+    "sellf",
+    "buyf",
+    "xws",
+    "xwf",
+    "xsw",
+    "xsf",
+    "xfw",
+    "xfs",
+    "merc",
+  ]);
 /* barter: 50 of one resource for another straight at the price ratio (90 %), better than selling then buying back (64 %); both prices move */
 export const barterGet = (a, b) => Math.max(1, Math.floor(((50 * PRICE[a]) / PRICE[b]) * 0.9));
 
@@ -77,6 +91,45 @@ export function syncTradeC() {
   C.buys = { g: tradeCost("s") };
   C.buyf = { g: tradeCost("f") };
   for (const k of TRADEK) if (k[0] === "x") C[k] = { [k[1]]: 50 };
+  C.merc = { g: 120 };
+}
+
+/* mercenaries (suggestion 74): a tavern of the kingdom hires three knights for 120 gold; they fight until the next wave is beaten,
+   then take their pay and leave. Once per wave. Runs inside the trade command ('tr'), so both co-op machines do it at the same tick */
+const MERCG = 120;
+function hireMerc() {
+  const p = playersState.CURPL | 0,
+    R = playersState.RESP[p],
+    tv = sessionState.structs.find(
+      (s) => s.t === 0 && s.type === "tavern" && s.prog >= 1 && s.hp > 0 && (s.pl | 0) === p,
+    ),
+    me = p === LPL();
+  const say = (m) => {
+    if (!me) return;
+    hudDisplayState.msgS = m;
+    hudDisplayState.msgT = 3;
+  };
+  if (!tv) return say("Build a tavern to hire mercenaries");
+  if ((tv.mercW | 0) === sessionState.waveN + 1) return say("The mercenaries are already hired for this wave");
+  if (!R || R.g < MERCG) {
+    if (me) snd("err");
+    return say("You need " + MERCG + " gold to hire mercenaries");
+  }
+  R.g -= MERCG;
+  tv.mercW = sessionState.waveN + 1;
+  /* they come out of the tavern within a second (simulation.js, once a second; on the tavern, so a save keeps them) */
+  tv.mq = 3;
+  if (me) snd("horn", tv.x, tv.y);
+  say("Three mercenaries join you until the next wave is beaten");
+}
+/* the wave is beaten: the mercenaries leave */
+export function mercLeave() {
+  for (const u of sessionState.units)
+    if (u.merc && u.hp > 0) {
+      puff(u.x, u.y, "#e9d9a0", 6, 30, { T: 0.8, z: 0.5, vz: 1.5, g: -0.5, s: 0.1 });
+      u.hp = 0;
+      u.nokill = 1;
+    }
 }
 
 function hasMarket(p) {
@@ -88,6 +141,7 @@ function hasMarket(p) {
 
 export let trade = function trade(k) {
   if (sessionState.over || !TRADEK.has(k)) return;
+  if (k === "merc") return hireMerc();
   if (!hasMarket(playersState.CURPL)) {
     hudDisplayState.msgS = "Build a Market to trade";
     hudDisplayState.msgT = 3;

@@ -164,6 +164,15 @@ export function profWave() {
   profBase();
   profSet(o);
 }
+/* the line of Kings (suggestion 249): a King of the local kingdom falls, his reign goes to the family tree (the last 20) */
+export function profKing(u) {
+  if (diagnosticsState.DEVU || sessionState.peace || (u.pl | 0) !== LPL()) return;
+  const o = profGet();
+  o.kg = o.kg || [];
+  o.kg.unshift([0, u.kxp | 0, sessionState.waveN, (o.kn = (o.kn | 0) + 1)]);
+  if (o.kg.length > 20) o.kg.length = 20;
+  profSet(o);
+}
 /* a named veteran of the local kingdom (4 kills or more) falls: he goes to the hall of the fallen, the last 30 */
 export function profFallen(u) {
   if (diagnosticsState.DEVU || sessionState.peace || u.t !== 0 || (u.xp | 0) < 4 || (u.pl | 0) !== LPL()) return;

@@ -6,6 +6,7 @@ import { GNOTES } from "../core/version.js";
 import { notesLines } from "../core/notes.js";
 import { GVER } from "../core/version.js";
 import { ACHD, ACHH, ACHL, profGet } from "../gameplay/achievements.js";
+import { kxLv } from "../gameplay/rules.js";
 import { quitGame, startGame } from "../gameplay/lifecycle.js";
 import { sessionState } from "../gameplay/session.js";
 import { drawFlag, drawLang, L, LANG, LANGS, languageState, T_, TC, tw } from "../i18n/language.js";
@@ -889,6 +890,29 @@ function drawBestiary(UW, UH, fh, back) {
 
 /* the profile (suggestions 248, 225, 241): totals of every game on this machine, the advancements by difficulty, the fallen veterans */
 const ACHLN = ["", "Easy", "Medium", "Hard", "Very hard"];
+const roman = (n) => {
+  let r = "";
+  for (const [v, c] of [
+    [1000, "M"],
+    [900, "CM"],
+    [500, "D"],
+    [400, "CD"],
+    [100, "C"],
+    [90, "XC"],
+    [50, "L"],
+    [40, "XL"],
+    [10, "X"],
+    [9, "IX"],
+    [5, "V"],
+    [4, "IV"],
+    [1, "I"],
+  ])
+    while (n >= v) {
+      r += c;
+      n -= v;
+    }
+  return r;
+};
 function drawPStats(UW, UH, fh, back) {
   const b = kitScreen(UW, UH, { key: "pst", title: "Statistics", close: back, fh, maxW: 480 }),
     l = listBegin("pst", b.x, b.y, b.w, b.h),
@@ -911,6 +935,10 @@ function drawPStats(UW, UH, fh, back) {
         else l.para(ACHD[k][0] + " - " + ACHD[k][1], h ? "#9fe39f" : "#8f96a6", 0.8, 1);
       }
   }
+  l.section("The line of Kings");
+  if (!(o.kg && o.kg.length)) l.para("No King has fallen yet", "#7c7f8a", 0.82);
+  for (const [, xp, w, n] of o.kg || [])
+    l.para(roman(n) + " - Level " + kxLv(xp) + " - Fell at wave " + w, "#e9d9a0", 0.8, 1);
   l.section("The fallen");
   if (!o.f.length) l.para("No veteran has fallen yet", "#7c7f8a", 0.82);
   for (const [n, t, x, w] of o.f)

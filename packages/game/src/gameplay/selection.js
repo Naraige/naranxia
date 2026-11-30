@@ -16,7 +16,7 @@ export const selBs = () =>
   selectionState.selB && selectionState.SELBS.length > 1 && selectionState.SELBS.includes(selectionState.selB)
     ? selectionState.SELBS.filter((s) => sessionState.structs.includes(s) && s.hp > 0 && s.prog >= 1)
     : [];
-export const TRB = new Set(["barracks", "academy", "market", "guild", "castle"]),
+export const TRB = new Set(["barracks", "academy", "market", "guild", "castle", "tavern"]),
   curB = () =>
     selectionState.selB &&
     sessionState.structs.includes(selectionState.selB) &&

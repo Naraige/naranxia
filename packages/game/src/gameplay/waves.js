@@ -1,4 +1,4 @@
-import { bastionHas, lootChest } from "./economy.js";
+import { bastionHas, lootChest, mercLeave } from "./economy.js";
 import { baseTrait, BASES, campLabel } from "../ai/kingdoms.js";
 import { evPush } from "./events.js";
 import { bossSpawn, giftSpawn } from "../ai/wave-boss.js";
@@ -268,7 +268,8 @@ function wave0() {
         (1 + 0.15 * ((sessionState.CS && sessionState.CS.pr) | 0)) *
         (respite() ? 0.6 : 1) *
         /* gentle difficulty (#403, solo option): the wave after a heavy loss is 15 % lighter */
-        (sessionState.CS && sessionState.CS.adp === sessionState.waveN ? 0.85 : 1),
+        (sessionState.CS && sessionState.CS.adp === sessionState.waveN ? 0.85 : 1) *
+        (sessionState.CS && sessionState.CS.dly === 4 ? 1.25 : 1),
       nh = Math.min(260, Math.round((16 + sessionState.waveN * 10) * df.zm * zf * em)),
       nz = Math.round(sessionState.waveN * 2.2 * df.zm * zf * em),
       nr = sessionState.waveN >= 3 ? Math.round(sessionState.waveN * 0.8 * df.zm * zf) : 0,
@@ -560,6 +561,7 @@ export function waveTick() {
     kingSay(fl ? "Not one man lost. Well fought!" : "Well fought! Rest while you can.");
     cheer();
     if (respite()) for (const Rp of playersState.RESP) if (Rp) Rp.g += 40;
+    if (sessionState.CS && sessionState.CS.dly === 4 && playersState.RESP[0]) playersState.RESP[0].g += 50;
     /* the Treasurer King (talent 14): 25 gold for each wave beaten */
     playersState.RESP.forEach((Rp, pl) => {
       if (Rp && plHas(pl, 14)) Rp.g += 25;
@@ -569,6 +571,7 @@ export function waveTick() {
       wmsg2 = "Heavy losses: the next wave will be lighter";
     }
     lootChest();
+    mercLeave();
     const bp = bountyEnd();
     hudDisplayState.msgS =
       (sessionState.DRG

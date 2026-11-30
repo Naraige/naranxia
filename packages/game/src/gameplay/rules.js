@@ -431,3 +431,11 @@ export function initializeRules() {
 
 /* rival kingdoms (rebel camps) founded per world: the King removed them (v101, #51); UI hides what needs a camp */
 export const AIK_N = 0;
+
+/* the King's experience for levels 2 to 7 (gameplay/king-skills.js); here so the menus can read a level without the King's module */
+export const KXL = [0, 25, 70, 140, 240, 360, 500];
+export const kxLv = (x) => {
+  let l = 1;
+  for (let i = 1; i < KXL.length; i++) if ((x | 0) >= KXL[i]) l = i + 1;
+  return l;
+};

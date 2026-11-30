@@ -26,6 +26,9 @@ import { SW } from "../gameplay/swarm.js";
 import { canvasesState } from "./canvases.js";
 import { cgList } from "../input/control-groups.js";
 import { MP } from "../multiplayer/session.js";
+import { prestige } from "../core/prefs.js";
+import { kingViewState } from "../input/king-view.js";
+import { CAM } from "../rendering/scene.js";
 import { hudDisplayState } from "./hud-state.js";
 import { settingsState } from "./panel-state.js";
 import { KB, kdisp, nameTyping } from "./settings.js";
@@ -178,6 +181,82 @@ function pointerRest(dt) {
   return inputState.still > 0.45 && inputState.still < 8;
 }
 
+/* ---- a starting bonus (suggestion 245): a new solo game opens on three cards drawn from six; the one picked is given at once and the
+   cards stay for the first two minutes of the game. The castle keeps that it was chosen (saved whole). Never under browser automation (the tests) ---- */
+const CARDS = [
+  ["Full coffers", "+150 gold", (R) => (R.g += 150)],
+  ["Timber", "+150 wood", (R) => (R.w += 150)],
+  ["Quarry", "+120 stone", (R) => (R.s += 120)],
+  ["Granary", "+150 food", (R) => (R.f = (R.f || 0) + 150)],
+  ["Builders", "+80 wood and +60 stone", (R) => ((R.w += 80), (R.s += 60))],
+  ["Merchant's purse", "+80 gold and +60 food", (R) => ((R.g += 80), (R.f = (R.f || 0) + 60))],
+];
+let cardSet = null;
+function startCards(UW) {
+  const c = sessionState.CS;
+  if (
+    !c ||
+    c.card ||
+    MP.on ||
+    navigator.webdriver ||
+    !sessionState.started ||
+    sessionState.over ||
+    sessionState.waveN > 0 ||
+    sessionState.time > 120 ||
+    sessionState.peace
+  ) {
+    if (c && c.card) cardSet = null;
+    return;
+  }
+  if (!cardSet) {
+    const I = [0, 1, 2, 3, 4, 5];
+    for (let i = I.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [I[i], I[j]] = [I[j], I[i]];
+    }
+    /* prestige (suggestion 244): a kingdom that felled the Colossus once gets a fourth card */
+    cardSet = I.slice(0, prestige() > 0 ? 4 : 3);
+  }
+  const W = 120,
+    H = 64,
+    gap = 10,
+    x0 = Math.round(UW / 2 - (W * cardSet.length + gap * (cardSet.length - 1)) / 2),
+    y0 = 156;
+  T_(
+    "Choose a starting bonus",
+    Math.round(UW / 2 - tw(L("Choose a starting bonus"), 1.2) / 2),
+    y0 - 22,
+    "#ffe9b0",
+    1.2,
+  );
+  cardSet.forEach((k, i) => {
+    const [n, d, f] = CARDS[k],
+      x = x0 + i * (W + gap),
+      hv = inR(inputState.mouse, U(x, y0, W, H));
+    frame(x, y0, W, H, TIPP, UIT.rad.small);
+    if (hv) {
+      const g = canvasesState.ctx;
+      g.strokeStyle = "#ffe066";
+      g.lineWidth = 1.5;
+      g.strokeRect(x + 0.5, y0 + 0.5, W - 1, H - 1);
+    }
+    T_(n, x + 8, y0 + 10, "#ffe9b0", 1);
+    T_(d, x + 8, y0 + 32, "#cfe8a0", 0.9);
+    hudState.uiHits.push({
+      ...U(x, y0, W, H),
+      fn: () => {
+        const R = playersState.RESP[0];
+        if (R) f(R);
+        c.card = k + 1;
+        cardSet = null;
+        snd("coin");
+        hudDisplayState.msgS = n + " - " + d;
+        hudDisplayState.msgT = 3;
+      },
+    });
+  });
+}
+
 export function qolHud(UW, dt) {
   const rest = pointerRest(dt);
   N.fn++;
@@ -314,6 +393,29 @@ export function qolHud(UW, dt) {
     for (let i = 0; i < SW.n; i += 40) mark(SW.x[i], SW.y[i]);
   }
   if (hudDisplayState.cheerT > 0) hudDisplayState.cheerT -= dt;
+  /* the boss comes (suggestion 186): the camera glides to it for a moment, then back where it was; solo, view from above, with the option */
+  {
+    const c = hudDisplayState.cine;
+    if (c) {
+      if (MP.on || kingViewState.on || !qpref("bcam", true) || sessionState.paused) hudDisplayState.cine = null;
+      else {
+        if (!c.b) c.b = { x: CAM.x, z: CAM.z };
+        c.t -= dt;
+        const go = c.t > 0.9,
+          tx = go ? c.x : c.b.x,
+          tz = go ? c.z : c.b.z,
+          k = Math.min(1, dt * 4);
+        CAM.x += (tx - CAM.x) * k;
+        CAM.z += (tz - CAM.z) * k;
+        if (c.t <= 0) {
+          CAM.x = c.b.x;
+          CAM.z = c.b.z;
+          hudDisplayState.cine = null;
+        }
+      }
+    }
+  }
+  startCards(UW);
   /* the King speaks (suggestion 237): a bubble over his head */
   if (hudDisplayState.ksT > 0 && hudDisplayState.ksay) {
     hudDisplayState.ksT -= dt;

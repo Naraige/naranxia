@@ -91,3 +91,19 @@ export const asMin = () => {
     return 3;
   }
 };
+
+/* the daily challenge (suggestion 52): one special rule a day, the same for everyone on that date. Read by gameplay/reset.js at the start of
+   a solo game with the option on and copied on the castle (saved), so the simulation never reads the clock. 1 rich kingdom, 2 swift dead,
+   3 iron walls, 4 great hordes */
+export const DAILY = [
+  "",
+  "Rich kingdom: +300 gold to start",
+  "Swift dead: the horde runs 15 % faster",
+  "Iron walls: zombies bite fortifications half as often",
+  "Great hordes: a quarter more zombies, 50 more gold a wave",
+];
+export const dailyRule = () => {
+  const d = new Date(),
+    n = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  return ((Math.imul(n, 2654435761) >>> 0) % 4) + 1;
+};

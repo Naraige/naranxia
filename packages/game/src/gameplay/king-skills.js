@@ -3,7 +3,7 @@ import { roleHooks } from "./role-hooks.js";
 import { snd } from "../audio/sound.js";
 import { dist } from "../core/math.js";
 import { LPL, playersState } from "./players.js";
-import { rulesState, T, TS } from "./rules.js";
+import { KXL, rulesState, T, TS } from "./rules.js";
 import { sessionState } from "./session.js";
 import { puff, ring, shake } from "../rendering/effects.js";
 import { BTN, BTNH, GRN, GRNH } from "../ui/drawing.js";
@@ -31,7 +31,7 @@ const KSK = {
    every wave survived (+3), a boss slain (+12, wherever he stands). Levels 1 to 5 at KXL xp; each level above 1 gives one talent point.
    Talents are a bitmask kt on the King, two branches of 4 learned in order (a point buys the next one of the branch). Absent fields = level 1, no talent.
    The choice is a lockstep command ('kt' in mpExec, kingTalent wrapper). Nothing here uses random numbers. */
-export const KXL = [0, 25, 70, 140, 240, 360, 500];
+export { KXL };
 export const KTAL = [
   ["Long cry +4s", "Wide cry +5", "Fierce cry +15%", "Warlord: cd -11s"],
   ["Heavy charge", "Royal plate -20%", "Long charge +2s", "Boss breaker"],
@@ -69,7 +69,7 @@ function kNote(k) {
 export function kingXp(k, a) {
   if (!k || !(a > 0)) return;
   const l0 = kxLevel(k);
-  k.kxp = Math.min(99999, (k.kxp | 0) + a);
+  k.kxp = Math.min(99999, (k.kxp | 0) + Math.round(a * ((k.gear | 0) & 4 ? 1.2 : 1)));
   const l1 = kxLevel(k);
   kNote(k);
   if (l1 > l0) {
@@ -84,6 +84,22 @@ export function kingXp(k, a) {
       hudDisplayState.msgT = 3;
     }
   }
+}
+/* the King's gear (suggestion 236): each boss slain while he lives gives him the next piece: 1 the giant's blade (+15 % to his blows),
+   2 the boss mail (-15 % damage taken), 4 the crown of the horde (+20 % experience). On the King (saved whole) */
+export const GEARN = ["Giant's blade", "Boss mail", "Crown of the horde"];
+export function kingGear() {
+  for (const k of sessionState.units)
+    if (k.t === 0 && k.type === "king" && k.hp > 0 && !k.kdead) {
+      const g = k.gear | 0,
+        i = [1, 2, 4].findIndex((b) => !(g & b));
+      if (i < 0) continue;
+      k.gear = g | (1 << i);
+      if ((k.pl | 0) === LPL()) {
+        hudDisplayState.msgS = "The King takes a new piece of gear - " + GEARN[i];
+        hudDisplayState.msgT = 4;
+      }
+    }
 }
 export function kingKillXp(z) {
   const w = z.boss ? 12 : z.type === "brute" ? 3 : z.type === "acid" || z.type === "bomber" ? 2 : 1;
@@ -218,7 +234,7 @@ export function kingTick(dt) {
   for (const u of sessionState.units)
     if (u.t === 0 && u.type === "king") {
       u.spdK = u.chT > sessionState.time ? 2.2 : 1;
-      u.kdr = kHas(u, 5) ? 0.8 : 1;
+      u.kdr = (kHas(u, 5) ? 0.8 : 1) * ((u.gear | 0) & 2 ? 0.85 : 1); /* the boss mail (suggestion 236) */
       if (kHas(u, 5) && u.hp > 0 && u.hp < T.king.hp) u.hp = Math.min(T.king.hp, u.hp + (dt || 0) * 0.8);
     }
 }

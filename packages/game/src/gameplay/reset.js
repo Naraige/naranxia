@@ -1,4 +1,4 @@
-import { prestige } from "../core/prefs.js";
+import { dailyRule, DAILY, pref, prestige } from "../core/prefs.js";
 import { eventId } from "../core/seasonal-events.js";
 import { campsState } from "../ai/camps.js";
 import { laneSpawnIdx, WSEE } from "../ai/zombie-lanes.js";
@@ -15,6 +15,7 @@ import { roleHooks } from "./role-hooks.js";
 import { formationsState } from "./formations.js";
 import { lightingState } from "./lighting.js";
 import { BAD, playersState, setPl } from "./players.js";
+import { hudDisplayState } from "../ui/hud-state.js";
 import { CLM, RL } from "./resources.js";
 import { C, CHALF, CSZ, CWOOD, FOOD0, RALLY, RALLYC, RS, RS2, TS } from "./rules.js";
 import { selectionState } from "./selection.js";
@@ -190,6 +191,13 @@ export function reset() {
   sessionState.CS.rot = castleRotAt(sessionState.CS, sessionState.CROT);
   /* prestige (#217): a solo game carries the prestige of this browser on its castle (saved); a co-op game has none */
   sessionState.CS.pr = sessionState.SITE2 || sessionState.DRGP ? 0 : prestige();
+  /* the daily challenge (suggestion 52), solo with the option */
+  sessionState.CS.dly = sessionState.SITE2 || sessionState.DRGP || !pref("dly", false) ? 0 : dailyRule();
+  if (sessionState.CS.dly === 1) playersState.RESP[0].g += 300;
+  if (sessionState.CS.dly) {
+    hudDisplayState.msgS = "Rule of the day - " + DAILY[sessionState.CS.dly];
+    hudDisplayState.msgT = 8;
+  }
   if (sessionState.SITE2) {
     ensureAround(sessionState.SITE2.tx, sessionState.SITE2.ty, 3);
     setPl(1);

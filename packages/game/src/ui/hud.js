@@ -10,7 +10,7 @@ import { diagnosticsState, MSGL } from "../debug/diagnostics.js";
 import { drawDev } from "../debug/tools.js";
 import { ACHD, VETN, TOASTS } from "../gameplay/achievements.js";
 import { popCap, popUsed } from "../gameplay/economy.js";
-import { kingBar } from "../gameplay/king-skills.js";
+import { GEARN, kingBar } from "../gameplay/king-skills.js";
 import { eventBar } from "./event-bar.js";
 import { openMenu, playAgain } from "../gameplay/lifecycle.js";
 import { aliveC, LPL, playersState, plHas } from "../gameplay/players.js";
@@ -25,7 +25,7 @@ import { L, T_, TC, TTL, TTS, tw, twH } from "../i18n/language.js";
 import { camZoom } from "../input/desktop.js";
 import { inputState, keys, QCYC } from "../input/state.js";
 import { camMark, qpref } from "../input/qol.js";
-import { cb } from "../core/prefs.js";
+import { cb, DAILY } from "../core/prefs.js";
 import { setPause } from "../multiplayer/lockstep.js";
 import { objBar } from "../multiplayer/objectives.js";
 import { MP } from "../multiplayer/session.js";
@@ -644,6 +644,7 @@ function drawUIBody() {
             b = c && c.bty;
           return b && b[5] ? ["Bounty", bountyText(b), "Reward: " + b[4] + " gold"] : [];
         })(),
+        sessionState.CS && sessionState.CS.dly ? ["Rule of the day", DAILY[sessionState.CS.dly]] : [],
         ["Click: to the portals one after another"],
       ),
       /* a click goes to the portals of the hordes, one after another (#248) */
@@ -1178,6 +1179,9 @@ function drawUIBody() {
         ln.push(L("Kills") + ": " + b.xp);
         if (b.xp >= 4) ln[0] = VETN[(b.uid | 0) % VETN.length] + " - " + ln[0];
       }
+      /* the King's gear won on the bosses (suggestion 236) */
+      if (b.squ) ln.push(L("Squire of the King"));
+      if (b.type === "king" && b.gear) GEARN.forEach((n, i) => (b.gear >> i) & 1 && ln.push(L(n)));
       /* the stance of a soldier of yours */
       if (own && b.type !== "peasant" && b.stn) ln.push(L(NAMES[b.stn] || b.stn));
       /* what a peasant of yours is doing, and what he carries */

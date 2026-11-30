@@ -121,6 +121,7 @@ const TIPS = {
   mail: ["Chain mail", "Research (70 s): your side takes", "another 15% less damage", "Needs Plate armor"],
   tools: ["Better tools", "Research (30 s): peasants gather", "33% faster"],
   logi: ["Logistics", "Research (35 s): peasants carry", "50% more in each load"],
+  merc: ["Mercenaries", "Three knights fight for you until the next wave is beaten", "Once per wave"],
   harvest: ["Crop rotation", "Research (40 s): farms yield 50% more food"],
   fletch: ["Fletching", "Research (45 s): archers +25%,", "towers +40% damage"],
   fire: ["Fire arrows", "Research (50 s, after Fletching): archers set", "zombies on fire, they burn for 3 seconds"],
@@ -303,6 +304,11 @@ function ctxGroups() {
     return [
       ["Trade", ["sellw", "sells", "sellf", "buyw", "buys", "buyf"]],
       ["Barter", ["xws", "xwf", "xsw", "xsf", "xfw", "xfs"]],
+      ["Command", upI(curB()).concat(["repair", "demolish", "rotate"])],
+    ];
+  if (t === "tavern")
+    return [
+      ["Tavern", ["merc"]],
       ["Command", upI(curB()).concat(["repair", "demolish", "rotate"])],
     ];
   if (t === "guild")

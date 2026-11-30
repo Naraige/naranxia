@@ -924,6 +924,7 @@ function* mcIconsSteps() {
   }
   /* Logistics (suggestion 20) shows the storage */
   if (!IC.logi) IC.logi = IC.storage || IC.tools;
+  if (!IC.merc) IC.merc = IC.knight || IC.army;
 }
 function mcIcons() {
   for (const _ of mcIconsSteps());

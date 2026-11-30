@@ -630,6 +630,7 @@ export function drawSettings(UW, UH, fh, back) {
     });
     prow(l, "Peaceful: no waves (next solo game)", "pz", false);
     prow(l, "Gentle difficulty after heavy losses (solo)", "adp", false);
+    prow(l, "Daily challenge: one special rule a day (next solo game)", "dly", false);
     prow(l, "Pause when away", "ap", true);
     prow(l, "Autosave", "as", true);
     {
@@ -680,6 +681,7 @@ export function drawSettings(UW, UH, fh, back) {
     tog(l, "Tooltips over units, buildings and resources", qpref("utp", true), (v) => qset("utp", v));
     tog(l, "Show where selected units go", qpref("dst", true), (v) => qset("dst", v));
     tog(l, "Arrows towards zombies out of sight", qpref("osm", true), (v) => qset("osm", v));
+    tog(l, "Show the boss when it comes", qpref("bcam", true), (v) => qset("bcam", v));
     tog(l, "Show a tower's reach under the pointer", qpref("hrg", true), (v) => qset("hrg", v));
     {
       const v = qpref("msgk", 1),

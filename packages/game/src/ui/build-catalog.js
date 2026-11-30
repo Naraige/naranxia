@@ -47,6 +47,7 @@ export const NAMES = {
     mail: "Chain mail",
     tools: "Better tools",
     logi: "Logistics",
+    merc: "Mercenaries",
     harvest: "Crop rotation",
     fletch: "Fletching",
     fire: "Fire arrows",

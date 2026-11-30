@@ -61,6 +61,8 @@ export function bossSpawn(L0) {
     zu = mkU(1, "brute", an.p[0] * TS, an.p[1] * TS, null, L);
   zu.boss = 1;
   kingSay("A giant comes! Hold the line!");
+  /* a short look at it as it comes (suggestion 186): the camera glides to the boss and back (ui/notices.js, visual only) */
+  hudDisplayState.cine = { x: zu.x / TS, z: zu.y / TS, t: 3.2, b: null };
   zu.bn = (sessionState.waveN / 10 - 1) % BOSSN.length;
   zu.sv = 1.6;
   zu.hp *= 3.5 + sessionState.waveN * 0.25;

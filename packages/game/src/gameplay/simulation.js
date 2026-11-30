@@ -33,7 +33,7 @@ import { edgeDist, GRNG, RS, RS2, RT_TIME, rulesState, SH, T, TS, TW } from "./r
 import { selectionState } from "./selection.js";
 import { sessionState, simWeather } from "./session.js";
 import { bossFell, giftGold } from "../ai/wave-boss.js";
-import { kingKillXp } from "./king-skills.js";
+import { kingGear, kingKillXp } from "./king-skills.js";
 import { shelGo, shelState, shelTick } from "./shelter.js";
 import { ugBuild, ugNear, UGU } from "./spatial-index.js";
 import { kingFell, leaveSquad, royalSpawn, slotPos } from "./squads.js";
@@ -263,6 +263,9 @@ export function update0(dt) {
         puff(s.x, s.y, "#d8cfbf", 8, 80, { soft: 1, T: 1.2, s: 0.45, z: 0.2, vz: 0.5, g: -0.2 });
         vflash(s.x, s.y, (s.bh || LAND) + 0.25, 1.4 + s.sz * 0.6, [1, 0.85, 0.45], 0.7, 1);
       }
+      /* a sound at each quarter of the building (suggestion 145): frame of wood, then stone, then the roof */
+      if (s.prog < 1 && (s.pl | 0) === LPL() && Math.floor(pg0 * 4) !== Math.floor(s.prog * 4))
+        snd(["chop", "stone", "build"][Math.min(2, Math.floor(s.prog * 4) - 1)] || "build", s.x, s.y);
       if (pg0 < 1 && s.prog >= 1 && s.type === "storage") sessionState.fdDirty = true;
       s.hp = Math.min(s.max, s.hp + s.max * dp * 0.88);
       if (s.prog >= 1 && s.hp > s.max * 0.97) s.hp = s.max;
@@ -626,6 +629,18 @@ export function update0(dt) {
     for (const s of sessionState.structs) {
       if (s.t !== 0 || s.prog < 1 || s.hp <= 0) continue;
       if (s.type === "house" && playersState.RESP[s.pl | 0]) playersState.RESP[s.pl | 0].f += 1 / 60;
+      /* the mercenaries hired at a tavern step out (suggestion 74, economy.js) */
+      if (s.mq > 0) {
+        const p0 = playersState.CURPL;
+        setPl(s.pl | 0);
+        for (; s.mq > 0; s.mq--) {
+          const q = spawnPos(s),
+            m = mkU(0, "knight", q.x, q.y);
+          m.merc = 1;
+          sessionState.units.push(m);
+        }
+        setPl(p0);
+      }
       /* a barracks tends the wounded beside it: 3 % of their life a second (suggestion 67) */
       if (s.type === "barracks")
         for (const a of sessionState.units)
@@ -645,6 +660,17 @@ export function update0(dt) {
   if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt)) {
     lootTick();
     bountyTick();
+    /* squires (suggestion 247): a soldier who has followed his King for two minutes becomes his squire, a tenth stronger for good */
+    for (const k of sessionState.units)
+      if (k.type === "king" && k.t === 0 && k.hp > 0 && k.sq)
+        for (const u of k.sq)
+          if (u.hp > 0 && !u.rg && !u.squ && (u.sqT = (u.sqT | 0) + 1) >= 120) {
+            u.squ = 1;
+            if ((u.pl | 0) === LPL()) {
+              hudDisplayState.msgS = "A soldier becomes the King's squire";
+              hudDisplayState.msgT = 3;
+            }
+          }
     /* morale comes back after five minutes without a loss (#270) */
     const c = PCAS(LPL());
     if (c && Math.floor(sessionState.time - (c.lossT || 0)) === 300) {
@@ -1283,7 +1309,10 @@ export function update0(dt) {
           if (sessionState.kills === 100) ach("k100");
           if (sessionState.kills === 500) ach("k500");
           if (sessionState.kills === 2000) ach("k2000");
-          if (u.boss) ach("boss");
+          if (u.boss) {
+            ach("boss");
+            kingGear();
+          }
           const gg = u.boss
             ? 400
             : u.type === "brute"

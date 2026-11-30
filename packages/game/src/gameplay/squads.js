@@ -3,6 +3,7 @@ import { dist } from "../core/math.js";
 import { ALERTS, royalOf } from "./economy.js";
 import { mkU, spawnPos } from "./entities.js";
 import { LPL } from "./players.js";
+import { profKing } from "./achievements.js";
 import { RS, TS } from "./rules.js";
 import { sel } from "./selection.js";
 import { sessionState } from "./session.js";
@@ -180,6 +181,7 @@ export function royalSpawn(nu, b, quiet) {
 export function kingFell(u) {
   if (u.kdead) return;
   u.kdead = 1;
+  profKing(u);
   /* his castle remembers that its King fell: an heir comes when the wave is beaten (#162, gameplay/waves.js) */
   for (const c of [sessionState.CS, sessionState.CS2])
     if (c && (c.pl | 0) === (u.pl | 0)) {

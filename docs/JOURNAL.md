@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-30 · après la v106: suggestions, lots 13 à 15 (non sorti)
+
+- Lot 13: mercenaires à la taverne (bouton « Mercenaires », 120 or, 3 chevaliers jusqu'à la fin de la vague suivante, une fois par vague; passe par la commande « tr », sortent de la taverne à la seconde suivante via `s.mq`, partent avec `mercLeave`); la taverne a son panneau (`TRB`); lignée des rois dans « Statistiques » (`profKing`, `KXL` déplacé dans rules.js avec `kxLv`); caméra qui glisse vers le boss puis revient (solo, vue du dessus, option « bcam »); trois cartes de bonus au début d'une partie solo (quatre avec du prestige), visibles 2 min, jamais sous automatisation.
+- Lot 14: un son à chaque quart d'un chantier; équipement du Roi gagné sur les boss (`k.gear`: lame +15 %, maille -15 %, couronne +20 % d'xp, dans son infobulle); écuyers: 2 min dans la suite du Roi = +10 % pour toujours (`u.squ`); coups enchaînés du Roi (le 3e frappe plus large et ×1,6, `k.cmb`).
+- Lot 15: défi du jour en option solo (`dly`: règle tirée de la date à la création de la partie, copiée sur le château: royaume riche, morts rapides, murs de fer, grandes hordes).
+- Déjà là, fermées: 290 (l'ingénieur répare vite), 368 (démolir rend déjà 100 %), 317 (les archers tirent déjà par-dessus les murs).
+- Vérifié: det features waves ui save smoke kingxp market mp8 mpk; captures des cartes de départ.
+
 ## 2026-11-30 · après la v106: suggestions, lots 8 à 12 (non sorti)
 
 - Lot 8 (monde et règles): le forestier replante d'abord à 6 cases des arbres que ses bûcherons abattent; bâtiments de pierre (améliorés) et château: -40 % d'acide; les zombies mordent un mur, une porte ou une tour un tiers moins souvent (`FORTT` dans swarm.js) et le bois avant la pierre; -30 % de vitesse dans l'eau (`HT < WLV`, le pont est de la terre); moral: 5 min sans bâtiment perdu (hors murs) = paysans 10 % plus vite (`c.lossT` sur le château, `morale()` dans players.js); hiver: +15 % de dégâts contre les zombies; difficulté douce en option solo (`adp`: vague suivante ×0,85 après de lourdes pertes, `CS.adp`); le Roi court avec Maj dans sa vue (`sp` dans la commande « kd », `u.spT`, ×1,35); panneau des troupes trié (type, nombre, blessés d'abord, `dk_tps`).

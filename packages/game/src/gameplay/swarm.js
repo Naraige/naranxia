@@ -298,6 +298,8 @@ function SWFAR(x, y) {
 
 /* walls hold the horde (#273): a zombie clawing at a fortification bites a third less often */
 const FORTT = { wall: 1.35, gate: 1.35, tower: 1.35 };
+/* ×2 more with the daily rule 'iron walls', set at each update */
+let FORTK = 1;
 /* a disc where the horde walks slower (the dragon's roar, gameplay/dragon.js sets it every tick; radius 0 = none) */
 let SWSLX = 0,
   SWSLY = 0,
@@ -436,6 +438,8 @@ export function swUpdate(dt) {
 const blkOcc = (a, b, c, d) => !!occ.get(d * TW + c);
 
 function swStep() {
+  const DLY = sessionState.CS ? sessionState.CS.dly | 0 : 0;
+  FORTK = DLY === 3 ? 2 : 1;
   const COLD = simSeason() === 3,
     DRAW = drawUp();
   if (!SW.sk || !SW.sa) {
@@ -585,7 +589,7 @@ function swStep() {
         sST[i] = 7;
         sTA[i] = Math.atan2(bs.x - x, bs.y - y);
         if (sCD[i] <= 0) {
-          sCD[i] = (0.9 + (o & 7) * 0.06) * (FORTT[bs.type] || 1);
+          sCD[i] = (0.9 + (o & 7) * 0.06) * (FORTT[bs.type] ? FORTT[bs.type] * FORTK : 1);
           bs.swh = (bs.swh || 0) + 1;
           hitS.add(bs);
         }
@@ -769,6 +773,7 @@ function swStep() {
     }
     if (COLD) sp *= 0.85; /* frozen in winter (#193): a little slower */
     if (HT[ti] < WLV) sp *= 0.7; /* wading through a river or the shallows (#276) */
+    if (DLY === 2) sp *= 1.15; /* the daily rule 'swift dead' (suggestion 52) */
     if (DRAW && islandBridge(Math.floor(x / TS), Math.floor(y / TS)) === 1)
       sp *= 0.03; /* the drawbridge is up (#133) */
     let nx = x + vx * sp,
@@ -801,7 +806,7 @@ function swStep() {
           sST[i] = 7;
           sTA[i] = Math.atan2(s.x - x, s.y - y);
           if (sCD[i] <= 0) {
-            sCD[i] = (0.9 + (o & 7) * 0.06) * (FORTT[s.type] || 1);
+            sCD[i] = (0.9 + (o & 7) * 0.06) * (FORTT[s.type] ? FORTT[s.type] * FORTK : 1);
             s.swh = (s.swh || 0) + 1;
             hitS.add(s);
           }
