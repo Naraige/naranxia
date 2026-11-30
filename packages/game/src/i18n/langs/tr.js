@@ -2575,4 +2575,8 @@ export const TR = {
   "Stairs": "Merdiven",
   "Steps up this wall: 2 more places on its walk": "Bu sura basamaklar: yürüyüş yolunda 2 yer daha",
   "Spearmen climb it too - 20 wood": "Mızrakçılar da çıkar - 20 odun",
+  "King's panel": "Kral paneli",
+  "Full": "Tam",
+  "Compact": "Kompakt",
+  "Skills only": "Yalnızca yetenekler",
 };

@@ -2580,4 +2580,8 @@ export const PL = {
   "Stairs": "Schody",
   "Steps up this wall: 2 more places on its walk": "Stopnie na ten mur: 2 miejsca więcej na chodniku",
   "Spearmen climb it too - 20 wood": "Włócznicy też wchodzą - 20 drewna",
+  "King's panel": "Panel króla",
+  "Full": "Pełny",
+  "Compact": "Kompaktowy",
+  "Skills only": "Tylko umiejętności",
 };

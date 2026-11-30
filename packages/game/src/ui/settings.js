@@ -685,6 +685,18 @@ export function drawSettings(UW, UH, fh, back) {
     tog(l, "Tooltips over units, buildings and resources", qpref("utp", true), (v) => qset("utp", v));
     tog(l, "Show where selected units go", qpref("dst", true), (v) => qset("dst", v));
     tog(l, "Arrows towards zombies out of sight", qpref("osm", true), (v) => qset("osm", v));
+    {
+      const v = qpref("kpan", 1) | 0;
+      l.row({
+        label: "King's panel",
+        opts: [
+          ["Full", v === 0, () => qset("kpan", 0)],
+          ["Compact", v === 1, () => qset("kpan", 1)],
+          ["Skills only", v === 2, () => qset("kpan", 2)],
+        ],
+        fn: () => qset("kpan", (v + 1) % 3),
+      });
+    }
     tog(l, "Show the boss when it comes", qpref("bcam", true), (v) => qset("bcam", v));
     tog(l, "The King speaks aloud (the browser's voice)", qpref("voice", false), (v) => qset("voice", v));
     tog(l, "Show a tower's reach under the pointer", qpref("hrg", true), (v) => qset("hrg", v));

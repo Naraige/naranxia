@@ -2599,4 +2599,8 @@ export const NL = {
   "Stairs": "Trap",
   "Steps up this wall: 2 more places on its walk": "Treden op deze muur: 2 plaatsen meer op de weergang",
   "Spearmen climb it too - 20 wood": "Ook speerdragers klimmen erop - 20 hout",
+  "King's panel": "Koningspaneel",
+  "Full": "Volledig",
+  "Compact": "Compact",
+  "Skills only": "Alleen vaardigheden",
 };

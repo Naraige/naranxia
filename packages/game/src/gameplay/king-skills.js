@@ -12,6 +12,7 @@ import { hudDisplayState, kingSay } from "../ui/hud-state.js";
 import { qmReg } from "../ui/quest-marker.js";
 import { pill } from "../ui/minimap.js";
 import { KB, kdisp } from "../ui/settings.js";
+import { qpref } from "../input/qol.js";
 
 /* ================= KING SKILLS (#8) =================
    War cry [<]: every unit of yours within 10 tiles hits 35% harder for 8 s (45 s cooldown).
@@ -335,10 +336,12 @@ const SKTIP = {
 export function kingBar(UW, y) {
   const k = sessionState.started && !sessionState.over ? kingOf(playersState.CURPL | 0) : null;
   if (!k) return 0;
+  /* the option "King's panel" (settings.js, pref kpan): compact by default since the review pass (#249) */
+  KING_PANEL.v = qpref("kpan", 1) | 0;
   const w = Math.min(112, (UW - 24) / 2),
     x0 = Math.round(UW / 2 - w - 3);
   /* the six skills in the first row (suggestions 207, 209 added the heal and the iron banner, 103 and 210 the call to arms and the
-     rampart): the row is a little wider than the ones under it and the iron banner is called "Banner" on it, so the names stay readable (review pass, #249) */
+     rampart): the row is a little wider than the ones under it, so the names stay readable (review pass, #249) */
   const W6 = Math.min(UW - 16, 256),
     x6 = Math.round(UW / 2 - W6 / 2),
     w4s = (W6 - 15) / 6;
@@ -346,7 +349,7 @@ export function kingBar(UW, y) {
     ["cry", "War cry", "<"],
     ["charge", "Royal charge", ">"],
     ["heal", "Heal", "["],
-    ["iron", "Banner", "]"],
+    ["iron", "Iron banner", "]"],
     ["arms", "To arms", "`"],
     ["rmp", "Rampart", "'"],
   ].forEach(([n, lab, def], i) => {

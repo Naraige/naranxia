@@ -851,6 +851,10 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"King's panel":["Panneau du Roi","Panel del Rey","Königsleiste","Pannello del Re","Painel do Rei"],
+"Full":["Complet","Completo","Vollständig","Completo","Completo"],
+"Compact":["Compact","Compacto","Kompakt","Compatto","Compacto"],
+"Skills only":["Compétences seules","Solo habilidades","Nur Fähigkeiten","Solo abilità","Só habilidades"],
 "Stairs":["Escalier","Escalera","Treppe","Scala","Escada"],
 "Steps up this wall: 2 more places on its walk":["Des marches sur ce mur : 2 places de plus sur son chemin de ronde","Escalones en este muro: 2 plazas más en su adarve","Stufen an dieser Mauer: 2 Plätze mehr auf dem Wehrgang","Gradini su questo muro: 2 posti in più sul cammino di ronda","Degraus nesta muralha: mais 2 lugares no adarve"],
 "Spearmen climb it too - 20 wood":["Les lanciers y montent aussi - 20 bois","Los lanceros también suben - 20 de madera","Auch Speerträger steigen hinauf - 20 Holz","Anche i lancieri salgono - 20 legno","Os lanceiros também sobem - 20 madeira"],
