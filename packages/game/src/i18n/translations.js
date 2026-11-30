@@ -851,6 +851,8 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Silver":["Argent","Plata","Silber","Argento","Prata"],
+"Unlocked with {0} advancements ({1} so far)":["Débloqué avec {0} progrès ({1} pour l'instant)","Se desbloquea con {0} logros ({1} por ahora)","Freigeschaltet mit {0} Fortschritten (bisher {1})","Si sblocca con {0} progressi ({1} finora)","Desbloqueado com {0} progressos ({1} até agora)"],
 "Reinforced stone":["Pierre renforcée","Piedra reforzada","Verstärkter Stein","Pietra rinforzata","Pedra reforçada"],
 "Reinforce":["Renforcer","Reforzar","Verstärken","Rinforza","Reforçar"],
 "60% more life for this wall, gate or tower":["60 % de vie en plus pour ce mur, cette porte ou cette tour","60 % más de vida para este muro, puerta o torre","60 % mehr Leben für diese Mauer, dieses Tor oder diesen Turm","60 % di vita in più per questo muro, porta o torre","Mais 60 % de vida para esta muralha, porta ou torre"],

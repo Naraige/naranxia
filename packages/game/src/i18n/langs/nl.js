@@ -2574,4 +2574,6 @@ export const NL = {
     "Muur 45 steen 10 goud, poort 100 steen 25 goud, toren 200 steen 40 goud",
   "Needs Bastion walls": "Vereist Bastionmuren",
   "Reinforced stone needs Bastion walls (Academy)": "Versterkte steen vereist Bastionmuren (Academie)",
+  "Silver": "Zilver",
+  "Unlocked with {0} advancements ({1} so far)": "Ontgrendeld met {0} vorderingen (tot nu toe {1})",
 };

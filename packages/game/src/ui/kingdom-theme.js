@@ -16,6 +16,9 @@ export const PAL = [
   ["Ivory", "#d8cfb8", "#fffaf0"],
   ["Sky", "#4aa8e0", "#c0e8ff"],
   ["Wine", "#7a2338", "#e08aa0"],
+  /* the rare colours (suggestion 233): unlocked by advancements earned on this machine (ui/title-menu.js) */
+  ["Obsidian", "#221d2c", "#9a90b8"],
+  ["Silver", "#8e98a4", "#f0f4f8"],
 ];
 
 export const KNAMES = [

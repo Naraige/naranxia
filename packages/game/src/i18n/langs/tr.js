@@ -2551,4 +2551,6 @@ export const TR = {
     "Duvar 45 taş 10 altın, kapı 100 taş 25 altın, kule 200 taş 40 altın",
   "Needs Bastion walls": "Burç surları gerekir",
   "Reinforced stone needs Bastion walls (Academy)": "Güçlendirilmiş taş Burç surları gerektirir (Akademi)",
+  "Silver": "Gümüş",
+  "Unlocked with {0} advancements ({1} so far)": "{0} ilerlemeyle açılır (şimdiye kadar {1})",
 };

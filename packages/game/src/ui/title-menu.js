@@ -1006,6 +1006,37 @@ const MCSPL = [
   "Hold the last light",
 ];
 
+/* the collection (suggestions 232, 233): the last four patterns and the two rare colours are earned with advancements (the profile counts
+   those ever earned on this machine). Returns how many are needed, 0 when open */
+const advN = () => profGet().a.length;
+const patLock = (i) => {
+  const need = i >= 12 ? (i - 11) * 4 : 0;
+  return need && advN() < need ? need : 0;
+};
+const colLock = (i) => {
+  const need = i === 14 ? 10 : i === 15 ? 20 : 0;
+  return need && advN() < need ? need : 0;
+};
+const lockTip = (n) => "Unlocked with " + n + " advancements (" + advN() + " so far)";
+/* a locked swatch only answers with a sound: its tooltip says how to earn it */
+function lockSay(n) {
+  void n;
+  snd("err");
+}
+function lockMark(x, y, w, h, on) {
+  if (!on) return;
+  const g = canvasesState.ctx;
+  g.fillStyle = "rgba(10,8,14,.62)";
+  g.fillRect(x, y, w, h);
+  /* a little padlock */
+  const cx = x + w / 2,
+    cy = y + h / 2;
+  g.strokeStyle = "#d8c08a";
+  g.lineWidth = 1;
+  g.strokeRect(cx - 1.6, cy - 3.6, 3.2, 2.6);
+  g.fillStyle = "#d8c08a";
+  g.fillRect(cx - 2.6, cy - 1.2, 5.2, 4);
+}
 /* the patterns of a banner, in the order of PATS (rendering/banner-art.js) */
 const PATN = [
   "Plain",
@@ -1096,12 +1127,16 @@ function kingdomCard(b, y, small) {
     PAL.length,
     ry,
     sw,
-    (x, yy, sz, i) => gemSwatch(x, yy, sz, PAL[i][1]),
+    (x, yy, sz, i) => {
+      gemSwatch(x, yy, sz, PAL[i][1]);
+      lockMark(x, yy, sz, sz, colLock(i) && THEME.c !== i);
+    },
     THEME.c,
     (i) => {
+      if (colLock(i) && THEME.c !== i) return lockSay(colLock(i));
       THEME.c = i;
     },
-    (i) => [PAL[i][0] + " colours"],
+    (i) => (colLock(i) && THEME.c !== i ? [PAL[i][0] + " colours", lockTip(colLock(i))] : [PAL[i][0] + " colours"]),
   );
   ry += gp;
   if (!small)
@@ -1127,9 +1162,13 @@ function kingdomCard(b, y, small) {
       },
       THEME.c2,
       (i) => {
+        if (colLock(i) && THEME.c2 !== i) return lockSay(colLock(i));
         THEME.c2 = i;
       },
-      (i) => ["Pattern colour: " + PAL[i][0]],
+      (i) =>
+        colLock(i) && THEME.c2 !== i
+          ? ["Pattern colour: " + PAL[i][0], lockTip(colLock(i))]
+          : ["Pattern colour: " + PAL[i][0]],
     );
   ry += gp;
   /* the pattern: the 16 banners the two colours can make, each drawn as it will hang (rendering/banner-art.js), as large as the card allows */
@@ -1144,12 +1183,14 @@ function kingdomCard(b, y, small) {
         canvasesState.ctx.imageSmoothingEnabled = false;
         canvasesState.ctx.drawImage(bannerTile(i), x, yy, sz, sz * 2);
         canvasesState.ctx.imageSmoothingEnabled = true;
+        lockMark(x, yy, sz, sz * 2, patLock(i) && (THEME.p | 0) !== i);
       },
       THEME.p | 0,
       (i) => {
+        if (patLock(i) && (THEME.p | 0) !== i) return lockSay(patLock(i));
         THEME.p = i;
       },
-      (i) => [PATN[i]],
+      (i) => (patLock(i) && (THEME.p | 0) !== i ? [PATN[i], lockTip(patLock(i))] : [PATN[i]]),
       pwd * 2,
     );
   }

@@ -1277,7 +1277,8 @@ export function px2King(P, AL) {
   const gear = rankNow();
   if (gear)
     pxScene(() => {
-      if (gear & 1) pxBox(P.G, -1.3, 15.5, -3.1, 2.6, 6, 0.6, (f, u, v) => (v === 0 || v === 5 ? "#e9b93c" : "#a62832"));
+      if (gear & 1)
+        pxBox(P.G, -1.3, 15.5, -3.1, 2.6, 6, 0.6, (f, u, v) => (v === 0 || v === 5 ? "#e9b93c" : "#a62832"));
       if (gear & 2) pxBox(P.G, -4.5, 7.4, -2.7, 9, 2.4, 5.4, (f, u, v) => ((u + v) % 2 ? "#3a3d44" : "#5a5f69"));
       if (gear & 4)
         for (const [x, z] of [

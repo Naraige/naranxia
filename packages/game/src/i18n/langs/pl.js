@@ -2556,4 +2556,6 @@ export const PL = {
     "Mur 45 kamienia 10 złota, brama 100 kamienia 25 złota, wieża 200 kamienia 40 złota",
   "Needs Bastion walls": "Wymaga Murów bastionowych",
   "Reinforced stone needs Bastion walls (Academy)": "Wzmocniony kamień wymaga Murów bastionowych (Akademia)",
+  "Silver": "Srebro",
+  "Unlocked with {0} advancements ({1} so far)": "Odblokowane za {0} osiągnięć (na razie {1})",
 };
