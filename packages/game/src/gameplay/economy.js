@@ -28,6 +28,8 @@ import {
   TW,
   UPC,
   DOGPACK,
+  FCELL,
+  FSZ,
 } from "./rules.js";
 import { curB, selectionState } from "./selection.js";
 import { qNote } from "./quests.js";
@@ -611,6 +613,35 @@ export function buy(k) {
     }
     return;
   }
+  /* the corner tower (suggestion 114): a tower of one cell, placed like a tower */
+  if (k === "tower" || k === "tower1") {
+    const was = sessionState.mode === "tower" && constructionState.towerSz === FCELL;
+    constructionState.towerSz = k === "tower1" ? FCELL : FSZ.tower;
+    hudDisplayState.tower1 = k === "tower1";
+    if (k === "tower1" || was) {
+      sessionState.units.forEach((u) => (u.sel = false));
+      sessionState.mode = "tower";
+      snd("click");
+      return;
+    }
+  }
+  /* the double gate (suggestion 110): a gate four cells long, placed like a gate */
+  if (k === "gate" && sessionState.mode === "gate" && constructionState.gateLen === 4) {
+    constructionState.gateLen = 3;
+    hudDisplayState.gate2 = false;
+    snd("click");
+    return;
+  }
+  if (k === "gate" || k === "gate2") {
+    constructionState.gateLen = k === "gate2" ? 4 : 3;
+    hudDisplayState.gate2 = k === "gate2";
+  }
+  if (k === "gate2") {
+    sessionState.units.forEach((u) => (u.sel = false));
+    sessionState.mode = "gate";
+    snd("click");
+    return;
+  }
   /* a district (suggestion 120): placing a house brings a farm and a storage with it (input/desktop.js) */
   if (k === "district") {
     buy("house");
@@ -619,6 +650,11 @@ export function buy(k) {
       hudDisplayState.msgS = "District: place the house, a farm and a storage come with it";
       hudDisplayState.msgT = 3;
     }
+    return;
+  }
+  if (k === "stair") {
+    const s = selectionState.selB;
+    if (s) build("stair", s.tx, s.ty);
     return;
   }
   if (k === "reinforce") {

@@ -1050,9 +1050,17 @@ function drawUIBody() {
   if (!sessionState.over) {
     const msg = sessionState.mode
       ? "Place " +
-        NAMES[sessionState.mode] +
+        NAMES[
+          sessionState.mode === "gate" && hudDisplayState.gate2
+            ? "gate2"
+            : sessionState.mode === "tower" && hudDisplayState.tower1
+              ? "tower1"
+              : sessionState.mode
+        ] +
         (sessionState.mode === "gate"
-          ? " - 12 tiles: two towers and a passage, [R] rotates"
+          ? hudDisplayState.gate2
+            ? " - 16 tiles: two towers and a wide passage, [R] rotates"
+            : " - 12 tiles: two towers and a passage, [R] rotates"
           : sessionState.mode === "movec"
             ? " - click the new centre of your castle"
             : sessionState.mode === "ballista" || sessionState.mode === "trebuchet"
@@ -1407,9 +1415,9 @@ export function drawBars() {
         canvasesState.ctx.font = Math.round(9 * k * 1.75) + "px " + FF;
         canvasesState.ctx.textAlign = "center";
         canvasesState.ctx.fillStyle = "rgba(0,0,0,.65)";
-        canvasesState.ctx.fillText(s.garr.length + "/" + GCAP[s.type], q.x + 1, q.y + 1);
+        canvasesState.ctx.fillText(s.garr.length + "/" + (GCAP[s.type] + (s.st ? 2 : 0)), q.x + 1, q.y + 1);
         canvasesState.ctx.fillStyle = "#9fe870";
-        canvasesState.ctx.fillText(s.garr.length + "/" + GCAP[s.type], q.x, q.y);
+        canvasesState.ctx.fillText(s.garr.length + "/" + (GCAP[s.type] + (s.st ? 2 : 0)), q.x, q.y);
       }
     }
     if (s.hp >= s.max && s.prog >= 1) continue;

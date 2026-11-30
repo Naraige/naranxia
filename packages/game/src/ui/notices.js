@@ -328,7 +328,7 @@ export function qolHud(UW, dt) {
     if (B.prog >= 1 && WKT.has(B.type)) ln.push(L(wkOf(B) ? "Worked by a peasant" : "Nobody works it"));
     /* who stands on a wall or a tower, and what a barracks is training */
     if (B.prog >= 1 && GCAP[B.type])
-      ln.push(L("Garrison") + ": " + (B.garr ? B.garr.length : 0) + " / " + GCAP[B.type]);
+      ln.push(L("Garrison") + ": " + (B.garr ? B.garr.length : 0) + " / " + (GCAP[B.type] + (B.st ? 2 : 0)));
     const q = sessionState.queue.find((x) => x.b === B);
     if (q)
       ln.push(L("Training") + ": " + L(NAMES[q.type] || q.type) + " " + Math.floor((1 - q.left / q.tot) * 100) + " %");

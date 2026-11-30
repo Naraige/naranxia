@@ -851,6 +851,16 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Stairs":["Escalier","Escalera","Treppe","Scala","Escada"],
+"Steps up this wall: 2 more places on its walk":["Des marches sur ce mur : 2 places de plus sur son chemin de ronde","Escalones en este muro: 2 plazas más en su adarve","Stufen an dieser Mauer: 2 Plätze mehr auf dem Wehrgang","Gradini su questo muro: 2 posti in più sul cammino di ronda","Degraus nesta muralha: mais 2 lugares no adarve"],
+"Spearmen climb it too - 20 wood":["Les lanciers y montent aussi - 20 bois","Los lanceros también suben - 20 de madera","Auch Speerträger steigen hinauf - 20 Holz","Anche i lancieri salgono - 20 legno","Os lanceiros também sobem - 20 madeira"],
+"Corner tower":["Tour d'angle","Torre de esquina","Eckturm","Torre d'angolo","Torre de canto"],
+"A tower of one cell, laid in the line":["Une tour d'une case, posée dans la ligne","Una torre de una celda, puesta en la línea","Ein Turm aus einer Zelle, in die Linie gesetzt","Una torre di una cella, posata nella linea","Uma torre de uma célula, posta na linha"],
+"of the walls where two of them meet":["des murs, là où deux se rejoignent","de los muros, donde dos se juntan","der Mauern, wo zwei sich treffen","delle mura, dove due si incontrano","das muralhas, onde duas se juntam"],
+"Double gate":["Double porte","Puerta doble","Doppeltor","Porta doppia","Porta dupla"],
+"16 tiles long, a passage twice as wide":["16 cases de long, un passage deux fois plus large","16 casillas de largo, un paso el doble de ancho","16 Felder lang, ein doppelt so breiter Durchgang","16 caselle di lunghezza, un passaggio largo il doppio","16 casas de comprimento, uma passagem com o dobro da largura"],
+"Half as strong again. R rotates it":["Moitié plus solide. R la tourne","La mitad más resistente. R la gira","Um die Hälfte stärker. R dreht es","Più robusta della metà. R la ruota","Metade mais resistente. R roda-a"],
+" - 16 tiles: two towers and a wide passage, [R] rotates":[" - 16 cases : deux tours et un large passage, [R] pour tourner"," - 16 casillas: dos torres y un paso ancho, [R] gira"," - 16 Felder: zwei Türme und ein breiter Durchgang, [R] dreht"," - 16 caselle: due torri e un passaggio largo, [R] ruota"," - 16 casas: duas torres e uma passagem larga, [R] roda"],
 "Crows of the dead fly over the walls: archers bring them down":["Les corbeaux des morts survolent les murs : les archers les abattent","Los cuervos de los muertos vuelan sobre los muros: los arqueros los derriban","Die Krähen der Toten fliegen über die Mauern: Bogenschützen holen sie herunter","I corvi dei morti volano sopra le mura: gli arcieri li abbattono","Os corvos dos mortos voam sobre as muralhas: os arqueiros abatem-nos"],
 "War dogs":["Chiens de guerre","Perros de guerra","Kriegshunde","Cani da guerra","Cães de guerra"],
 "A pack of three fast biters":["Une meute de trois mordeurs rapides","Una jauría de tres mordedores rápidos","Ein Rudel aus drei schnellen Beißern","Un branco di tre morditori veloci","Uma matilha de três mordedores rápidos"],

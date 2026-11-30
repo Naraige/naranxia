@@ -52,7 +52,10 @@ export const NAMES = {
     move: "Move",
     ammo: "Ammunition",
     reinforce: "Reinforce",
+    stair: "Stairs",
     district: "District",
+    gate2: "Double gate",
+    tower1: "Corner tower",
     harvest: "Crop rotation",
     fletch: "Fletching",
     fire: "Fire arrows",
@@ -145,7 +148,21 @@ export const NAMES = {
 export const BCATS = {
     def: [
       "Defense",
-      ["wall", "gate", "tower", "torch", "beacon", "sappers", "spike", "tar", "net", "lighthouse", "magetower"],
+      [
+        "wall",
+        "gate",
+        "gate2",
+        "tower",
+        "tower1",
+        "torch",
+        "beacon",
+        "sappers",
+        "spike",
+        "tar",
+        "net",
+        "lighthouse",
+        "magetower",
+      ],
     ],
     eco: [
       "Economy",

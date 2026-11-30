@@ -2,7 +2,7 @@ import { FCELL, lampWall, ROTT, TS, TW } from "../gameplay/rules.js";
 import { BUILD_LOOK } from "./models/builds/homes.js";
 import { sessionState, simSeason } from "../gameplay/session.js";
 import { home } from "./camera.js";
-import { addBox, newG, rgb, toGeo } from "./geometry.js";
+import { addBox, bxc, newG, rgb, toGeo } from "./geometry.js";
 import { drawBanner } from "./kingdom-banner.js";
 import { matV } from "./materials.js";
 import { icons3D } from "./model-icons.js";
@@ -83,6 +83,44 @@ const WALLBN = 1.5 / 16;
 /* a wall that looks south, north, east or west: the way out from it (x, z) and the turn of a banner hung on it */
 const FACE = { south: [0, 1, 0], north: [0, -1, Math.PI], east: [1, 0, Math.PI / 2], west: [-1, 0, -Math.PI / 2] };
 
+/* the stairs of a wall piece (suggestion 116): four steps along its face, on the side of its kingdom's castle, up to the walk */
+function stairMesh(s) {
+  const wl = (dx, dy) => {
+      const o = occ.get((s.ty + dy) * TW + s.tx + dx);
+      return !!o && o !== s && o.type === "wall";
+    },
+    alongX = wl(-1, 1) || wl(FCELL, 1) || !(wl(1, -1) || wl(1, FCELL)),
+    c = sessionState.structs.find((q) => q.type === "castle" && q.t === 0 && (q.pl | 0) === (s.pl | 0)) || s,
+    side = alongX ? (c.y >= s.y ? 1 : -1) : c.x >= s.x ? 1 : -1,
+    t = s.tier === 0 ? 0 : 1,
+    k = "stair" + t + (alongX ? "x" : "z") + side;
+  let geo = GEO[k];
+  if (!geo) {
+    const G = newG(),
+      top = FORT_H.wall - 2,
+      col = t ? [0.56, 0.56, 0.58] : [0.55, 0.41, 0.26],
+      edge = t ? [0.42, 0.42, 0.45] : [0.4, 0.29, 0.18],
+      off = side > 0 ? FCELL + 0.6 : -0.6;
+    for (let i = 0; i < 4; i++) {
+      const h = ((i + 1) * top) / 4,
+        a = i + 0.5;
+      if (alongX) {
+        bxc(G, a, 0, off, 1, h, 1.2, col);
+        bxc(G, a, h - 0.12, off, 1.02, 0.12, 1.22, edge);
+      } else {
+        bxc(G, off, 0, a, 1.2, h, 1, col);
+        bxc(G, off, h - 0.12, a, 1.22, 0.12, 1.02, edge);
+      }
+    }
+    geo = GEO[k] = toGeo(G);
+  }
+  const me = new THREE.Mesh(geo, matV);
+  me.position.y = -0.02;
+  me.castShadow = SHADOWS;
+  me.receiveShadow = SHADOWS;
+  return me;
+}
+
 export function retheme() {
   structureModelsState.BLU = thp();
   clearGeo();
@@ -147,7 +185,7 @@ export function buildStructMesh0(s) {
   if (fort)
     g.userData.mh =
       s.type === "gate"
-        ? s.gl === 3
+        ? s.gl >= 3
           ? FORT_H.gate3
           : FORT_H.gate
         : s.type === "tower"
@@ -182,15 +220,17 @@ export function buildStructMesh0(s) {
       fm.receiveShadow = SHADOWS;
       g.add(fm);
     }
+    if (s.st) g.add(stairMesh(s));
     const lk = m.length > FCELL * FCELL ? wallLamp(m) : null;
     if (lk) g.userData.lamp = [s.tx + lk[0] + 0.5, s.ty + lk[1] + 0.5, b + (t ? 7.75 : 6.75)];
   }
   if (s.type === "gate") {
     /* the banner of the kingdom on both faces of each end (a tower of one cell, or a post two blocks wide), and the doors: two leaves that swing
        in timber, a portcullis that lifts in stone */
-    const bx = s.gl === 3 ? 4 : 3,
-      by = s.gl === 3 ? 9.6 : 8.4,
-      bk = s.gl === 3 ? 1.4 : 1,
+    const bx = s.gl === 4 ? 6 : s.gl === 3 ? 4 : 3,
+      by = s.gl >= 3 ? 9.6 : 8.4,
+      bk = s.gl >= 3 ? 1.4 : 1,
+      dw = s.gl === 4 ? 2 : 1 /* the doors of a double gate are twice as wide */,
       bz = 2 + WALLBN * bk;
     if (s.t !== 2)
       for (const x of [-bx, bx]) {
@@ -202,7 +242,8 @@ export function buildStructMesh0(s) {
       d.userData.lv = [-1, 1].map((sd) => {
         const pv = new THREE.Group(),
           lm = new THREE.Mesh(leafGeo(sd), matV);
-        pv.position.x = sd * 2;
+        pv.position.x = sd * 2 * dw;
+        pv.scale.x = dw;
         lm.castShadow = SHADOWS;
         pv.add(lm);
         d.add(pv);
@@ -212,6 +253,7 @@ export function buildStructMesh0(s) {
       /* hung from the head of the passage: it is drawn up by flattening it there (frame.js) */
       const pm = new THREE.Mesh(portcGeo(), matV);
       pm.position.y = -4;
+      pm.scale.x = dw;
       pm.castShadow = SHADOWS;
       d.position.y = 4;
       d.add(pm);

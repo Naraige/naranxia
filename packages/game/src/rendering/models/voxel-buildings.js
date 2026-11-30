@@ -92,7 +92,7 @@ export function fortOf(s, look, op) {
         ? { k: "tower1" + t + (op ? "o" : ""), make: () => tower1(t, op) }
         : { k: "tower" + t + (op ? "o" : ""), make: () => tower(t, op) };
     case "gate": {
-      const n = s.gl === 3 ? 3 : 2;
+      const n = s.gl === 4 ? 4 : s.gl === 3 ? 3 : 2;
       return { k: "gate" + t + n, make: () => gate(t, n) };
     }
     case "keep":

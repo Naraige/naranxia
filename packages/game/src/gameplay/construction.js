@@ -47,6 +47,8 @@ import { freeTile, levelGround, solid } from "../world/traversal.js";
 
 export const constructionState = {
   gateLen: 3,
+  /* the side of the tower being placed: the tower of the menu (two cells), or the corner tower of one cell (suggestion 114) */
+  towerSz: 8,
   buildRot: 0,
   formType: 0,
   lastFm: 0,
@@ -123,9 +125,10 @@ const clearSite = (tx, ty, z) => clearTiles(tilesFor("", tx, ty, z));
    of two cells is centred on the nearest corner of the grid */
 export function fortAt(type, tx, ty, ax, gl) {
   const two = (c) => fcell(c + FCELL / 2) - FCELL;
-  if (type === "wall") return [fcell(tx), fcell(ty)];
+  if (type === "wall" || (type === "tower" && constructionState.towerSz === FCELL)) return [fcell(tx), fcell(ty)];
   if (type === "gate") {
-    const along = (c) => ((gl || constructionState.gateLen) === 3 ? fcell(c) - FCELL : two(c));
+    const n = gl || constructionState.gateLen,
+      along = (c) => (n === 3 ? fcell(c) - FCELL : n === 4 ? two(c) - FCELL : two(c));
     return ax ? [fcell(tx), along(ty)] : [along(tx), fcell(ty)];
   }
   return [two(tx), two(ty)];
@@ -174,7 +177,7 @@ export function fortPlan(type, tx, ty) {
     const t = wallTiles(x0, y0);
     return { x0, y0, ax, gl, sz: FCELL, tiles: t || tilesFor("wall", x0, y0, FCELL), ok: !!t, h: 0, walls: [] };
   }
-  const sz = type === "gate" ? FCELL : FSZ.tower,
+  const sz = type === "gate" ? FCELL : constructionState.towerSz === FCELL ? FCELL : FSZ.tower,
     tiles = tilesFor(type, x0, y0, sz, ax, gl),
     F = fortFit(tiles);
   return { x0, y0, ax, gl, sz, tiles, ok: !!F, h: F ? F.h : 0, walls: F ? F.walls : [] };
@@ -212,6 +215,16 @@ function replaceWalls(L) {
   if (L.length) sessionState.fdDirty = true;
 }
 
+/* a double gate (suggestion 110) costs 1.6 times a gate (C.gate2, rules.js) and stands half as long again; a corner tower (suggestion 114)
+   is a tower of one cell, laid in the line of the walls: C.tower1, two thirds of the life of a tower */
+export const gateCost = (gl) => (gl === 4 ? C.gate2 : C.gate);
+const fortCost = (type, n) =>
+  type === "gate"
+    ? gateCost(n == null ? constructionState.gateLen : n)
+    : type === "tower" && (n == null ? constructionState.towerSz : n) === FCELL
+      ? C.tower1
+      : C[type];
+export const STAIRC = { w: 20 };
 export const RFC = { wall: { s: 45, g: 10 }, gate: { s: 100, g: 25 }, tower: { s: 200, g: 40 } };
 /* the King's rampart (suggestion 210): up to three finished wall pieces across his way, two cells ahead of him, standing 20 s. They cost
    nothing and give nothing back (empty cost); simulation.js takes them down when their time is up */
@@ -351,6 +364,22 @@ export let build = function build(type, tx, ty) {
     placeSpike(tx, ty);
     return;
   }
+  /* stairs up a wall piece (suggestion 116): 20 wood; two more places on its walk, and spearmen climb it too (formations.js) */
+  if (type === "stair") {
+    const o = sessionState.structs.find((q) => q.tx === tx && q.ty === ty && q.t === 0 && q.type === "wall");
+    if (!o || o.st || o.prog < 1 || o.tmpT) return;
+    if (!ok(STAIRC)) {
+      if ((o.pl | 0) === LPL()) lackSay(STAIRC);
+      return;
+    }
+    pay(STAIRC);
+    o.st = 1;
+    if (o.cost) o.cost.w = (o.cost.w || 0) + STAIRC.w;
+    refreshNear(o);
+    puff(o.x, o.y, "#b9a68a", 6, 50);
+    snd("build", o.x, o.y);
+    return;
+  }
   /* reinforced stone (suggestion 134): a stone wall, gate or tower with Bastion walls studied, 60 % more life */
   if (type === "reinforce") {
     const o =
@@ -402,8 +431,8 @@ export let build = function build(type, tx, ty) {
     return;
   }
   if (sessionState.over) return;
-  if (!ok(C[type])) {
-    lackSay(C[type]);
+  if (!ok(fortCost(type))) {
+    lackSay(fortCost(type));
     return;
   }
   if (type === "wall") {
@@ -430,7 +459,7 @@ export let build = function build(type, tx, ty) {
     }
     const rep = P.walls.length;
     replaceWalls(P.walls);
-    pay(C[type]);
+    pay(fortCost(type, type === "gate" ? P.gl : P.sz));
     clearTiles(P.tiles);
     if (type === "gate")
       for (let k = 0; k < P.gl; k++)
@@ -438,7 +467,17 @@ export let build = function build(type, tx, ty) {
     else levelGround(P.x0, P.y0, P.sz, P.h, true);
     const s =
       type === "gate" ? mk(0, "gate", P.x0, P.y0, FCELL, false, P.ax, P.gl) : mk(0, "tower", P.x0, P.y0, P.sz, false);
-    if (type === "gate") s.gate = true;
+    if (type === "tower" && P.sz === FCELL) {
+      s.cost = { ...C.tower1 };
+      s.max = s.hp = Math.round(s.max * 0.66);
+    }
+    if (type === "gate") {
+      s.gate = true;
+      if (P.gl === 4) {
+        s.cost = { ...gateCost(4) };
+        s.max = s.hp = Math.round(s.max * 1.5);
+      }
+    }
     stepOff(s);
     if (rep) {
       s.prog = 0.3;

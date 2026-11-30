@@ -187,7 +187,7 @@ export function garrison(u, s) {
   u.fpos = null;
   if (u.gar === s) return true;
   s.garr = s.garr || [];
-  if (s.garr.length >= GCAP[s.type]) return false;
+  if (s.garr.length >= GCAP[s.type] + (s.st ? 2 : 0)) return false;
   ungar(u);
   leaveSquad(u);
   u.o = null;
@@ -497,12 +497,15 @@ export let order = function order(w) {
   const AR = S0.filter(
     (u) =>
       u.type === "archer" ||
+      /* a wall with stairs (suggestion 116): the spearmen climb it and thrust from the walk */
+      (u.type === "spearman" && st && st.st && st.type === "wall") ||
       (u.type === "cannon" && st && (st.type === "wall" || st.type === "tower" || st.type === "gate")),
   );
   const gused = [];
   if (AR.length && st && st.t === 0 && st.prog >= 1 && GCAP[st.type] && (st.pl | 0) === (playersState.CURPL | 0)) {
     let room =
-        GCAP[st.type] -
+        GCAP[st.type] +
+        (st.st ? 2 : 0) -
         (st.garr || []).length -
         sessionState.units.filter((v) => v.goG === st && !AR.includes(v)).length,
       n = 0;

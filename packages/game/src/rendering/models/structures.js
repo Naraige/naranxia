@@ -483,7 +483,7 @@ export function sGeo(s, m) {
         (op ? "o" : "") +
         (s.sz === 5 ? "5" : "") +
         (s.type === "tower" && s.sz === 2 ? "2" : "") +
-        (s.type === "gate" && s.gl === 3 ? "3" : "");
+        (s.type === "gate" && s.gl >= 3 ? "3" : "");
     if (wd && !WDF[s.type] && !GEO[k]) {
       const wi = k.lastIndexOf("w"),
         kS = k.slice(0, wi) + k.slice(wi + 1),
@@ -505,7 +505,7 @@ export function sGeo(s, m) {
         ? {
             wall: woodWallGeo,
             tower: s.sz === 2 ? woodTowerGeo2 : woodTowerGeo,
-            gate: s.gl === 3 ? woodGateGeo3 : woodGateGeo,
+            gate: s.gl >= 3 ? woodGateGeo3 : woodGateGeo,
             castle: s.sz === 5 ? woodCastleGeo5 : woodCastleGeo,
             barracks: woodBarracksGeo,
             keep: () => keepGeo(true),
@@ -513,7 +513,7 @@ export function sGeo(s, m) {
         : {
             wall: wallGeo,
             tower: s.sz === 2 ? towerGeo2 : towerGeo,
-            gate: s.gl === 3 ? gateGeo3 : gateGeo,
+            gate: s.gl >= 3 ? gateGeo3 : gateGeo,
             castle: s.sz === 5 ? castleGeo5 : castleGeo,
             barracks: barracksGeo,
             farm: farmGeo,

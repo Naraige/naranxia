@@ -246,7 +246,16 @@ export function gbwShow(type, o, aim, good) {
 /* tiles: the tiles the piece would stand on when they are not its whole footprint (a wall piece fitted against something) */
 export function ghostMake(G, type, tx, ty, ax, good, alpha, tiles) {
   const GHO = buildPreviewState.GHO,
-    sz = GHO && GHO.sz ? GHO.sz : type === "gate" ? FCELL : type === "torch" ? 1 : bsz(type),
+    sz =
+      GHO && GHO.sz
+        ? GHO.sz
+        : type === "gate"
+          ? FCELL
+          : type === "torch"
+            ? 1
+            : type === "tower"
+              ? constructionState.towerSz
+              : bsz(type),
     wd = !(stoneOn() && (type === "barracks" || type === "wall" || type === "gate" || type === "tower")),
     tier = buildPreviewState.GHO ? buildPreviewState.GHO.tier : wd ? 0 : 1,
     gl = buildPreviewState.GHO ? buildPreviewState.GHO.gl : constructionState.gateLen,

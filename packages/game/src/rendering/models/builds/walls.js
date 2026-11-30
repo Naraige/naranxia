@@ -348,13 +348,14 @@ export function tower1(t, op) {
 /* ---- gates ---- */
 /* a gate n cells long (n * 4 blocks; its middle is the origin). The passage is four blocks wide and four high under an arch; over it a
    chamber with two slits, then the deck and its two breast walls, where the garrison stands. n = 2: a post two blocks wide at each end,
-   n = 3: a tower of one cell at each end. The doors are separate meshes because they move (gateLeaf, portcullis) */
+   n = 3: a tower of one cell at each end, n = 4 (the double gate): a tower of one cell at each end and a passage eight blocks wide. The doors are separate meshes because they move (gateLeaf, portcullis) */
 export function gate(t, n) {
   const m = mats(t),
     { st } = m,
     L = n * 4,
-    a = 1 + (L - 4) / 2,
-    b = a + 3,
+    pw = n === 4 ? 8 : 4,
+    a = 1 + (L - pw) / 2,
+    b = a + pw - 1,
     deck = FORT_TOP.gate - 1,
     vb = model(L + 2, 16, 6);
   vb.box(a, 0, 1, b, 0, 4, m.T ? "paving_dark" : "path");
@@ -376,18 +377,18 @@ export function gate(t, n) {
     [1, a - 1, a - 1],
     [b + 1, L, b + 1],
   ]) {
-    const y = deck + (n === 3 ? 3 : 2);
+    const y = deck + (n >= 3 ? 3 : 2);
     vb.box(x0, 0, 1, x1, y, 4, m.W);
     if (m.T) {
       vb.walls(x0, 0, 1, x1, 0, 4, m.base).walls(x0, deck, 1, x1, deck, 4, m.band);
-      if (n === 3)
+      if (n >= 3)
         for (const x of [x0, x1]) for (const z of [1, 4]) for (let k = 0; k < y; k += 2) vb.set(x, k, z, m.quoin);
     } else {
       for (const z of [1, 4]) vb.box(x0, deck, z, x1, deck, z, `${m.band}[axis=x]`);
       for (const x of [x0, x1]) vb.box(x, deck, 2, x, deck, 3, `${m.band}[axis=z]`);
       for (const x of [x0, x1]) for (const z of [1, 4]) vb.box(x, 0, z, x, y, z, m.quoin);
     }
-    if (n === 3) crown(vb, m, rect(x0, 1, x1, 4), y);
+    if (n >= 3) crown(vb, m, rect(x0, 1, x1, 4), y);
     else if (m.T) for (const z of [1, 4]) vb.set(x0, y + 1, z, m.mer).set(x1, y + 1, z, m.mer);
     else vb.box(x0, y + 1, 1, x1, y + 1, 4, "stake");
     /* a torch beside the arch on both faces */

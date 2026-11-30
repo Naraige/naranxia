@@ -2588,4 +2588,15 @@ export const NL = {
   "Three noses, twelve legs, and no fear of the dark.": "Drie neuzen, twaalf poten en geen angst voor het donker.",
   "Crows of the dead fly over the walls: archers bring them down":
     "De kraaien van de doden vliegen over de muren: boogschutters halen ze neer",
+  "Double gate": "Dubbele poort",
+  "16 tiles long, a passage twice as wide": "16 vakjes lang, een twee keer zo brede doorgang",
+  "Half as strong again. R rotates it": "Anderhalf keer zo sterk. R draait hem",
+  " - 16 tiles: two towers and a wide passage, [R] rotates":
+    " - 16 vakjes: twee torens en een brede doorgang, [R] draait",
+  "Corner tower": "Hoektoren",
+  "A tower of one cell, laid in the line": "Een toren van één vak, in de lijn gezet",
+  "of the walls where two of them meet": "van de muren, waar er twee samenkomen",
+  "Stairs": "Trap",
+  "Steps up this wall: 2 more places on its walk": "Treden op deze muur: 2 plaatsen meer op de weergang",
+  "Spearmen climb it too - 20 wood": "Ook speerdragers klimmen erop - 20 hout",
 };

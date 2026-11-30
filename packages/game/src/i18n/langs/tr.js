@@ -2565,4 +2565,14 @@ export const TR = {
   "Three noses, twelve legs, and no fear of the dark.": "Üç burun, on iki bacak ve karanlıktan hiç korku yok.",
   "Crows of the dead fly over the walls: archers bring them down":
     "Ölülerin kargaları surların üzerinden uçuyor: okçular onları düşürür",
+  "Double gate": "Çift kapı",
+  "16 tiles long, a passage twice as wide": "16 kare uzunluğunda, iki kat geniş bir geçit",
+  "Half as strong again. R rotates it": "Yarı yarıya daha sağlam. R döndürür",
+  " - 16 tiles: two towers and a wide passage, [R] rotates": " - 16 kare: iki kule ve geniş bir geçit, [R] döndürür",
+  "Corner tower": "Köşe kulesi",
+  "A tower of one cell, laid in the line": "Hatta yerleştirilen tek hücrelik bir kule",
+  "of the walls where two of them meet": "iki surun birleştiği yerde",
+  "Stairs": "Merdiven",
+  "Steps up this wall: 2 more places on its walk": "Bu sura basamaklar: yürüyüş yolunda 2 yer daha",
+  "Spearmen climb it too - 20 wood": "Mızrakçılar da çıkar - 20 odun",
 };

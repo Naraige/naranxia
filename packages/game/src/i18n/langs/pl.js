@@ -2570,4 +2570,14 @@ export const PL = {
   "Three noses, twelve legs, and no fear of the dark.": "Trzy nosy, dwanaście łap i zero strachu przed ciemnością.",
   "Crows of the dead fly over the walls: archers bring them down":
     "Kruki umarłych przelatują nad murami: łucznicy je strącają",
+  "Double gate": "Podwójna brama",
+  "16 tiles long, a passage twice as wide": "16 pól długości, przejście dwa razy szersze",
+  "Half as strong again. R rotates it": "O połowę mocniejsza. R ją obraca",
+  " - 16 tiles: two towers and a wide passage, [R] rotates": " - 16 pól: dwie wieże i szerokie przejście, [R] obraca",
+  "Corner tower": "Wieża narożna",
+  "A tower of one cell, laid in the line": "Wieża jednej komórki, w linii",
+  "of the walls where two of them meet": "murów, tam gdzie dwa się spotykają",
+  "Stairs": "Schody",
+  "Steps up this wall: 2 more places on its walk": "Stopnie na ten mur: 2 miejsca więcej na chodniku",
+  "Spearmen climb it too - 20 wood": "Włócznicy też wchodzą - 20 drewna",
 };

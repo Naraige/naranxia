@@ -626,8 +626,8 @@ export let render3D = function render3D(dt) {
           cx2 = tx + 0.5,
           cz2 = ty + 0.5;
         if (FP) {
-          cx2 = FP.x0 + FSZ.tower / 2;
-          cz2 = FP.y0 + FSZ.tower / 2;
+          cx2 = FP.x0 + (FP.sz || FSZ.tower) / 2;
+          cz2 = FP.y0 + (FP.sz || FSZ.tower) / 2;
         } else if (
           sessionState.mode === "barracks" ||
           sessionState.mode === "farm" ||
@@ -780,7 +780,7 @@ export let render3D = function render3D(dt) {
         }
         if (sessionState.mode === "tower" || sessionState.mode === "ballista" || sessionState.mode === "trebuchet") {
           /* the reach is counted from the walls of the tower (ai/kingdoms.js towerReach) */
-          const wo = FSZ.tower * 0.375,
+          const wo = (sessionState.mode === "tower" ? constructionState.towerSz : FSZ.tower) * 0.375,
             rr =
               (sessionState.mode === "tower"
                 ? TOWR + (stoneOn() ? 1.5 : 0)

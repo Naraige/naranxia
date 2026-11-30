@@ -349,7 +349,11 @@ export let mpExec = function mpExec(c, mine) {
         break;
       case "b": {
         constructionState.buildRot = c.r;
+        /* the gate length and tower size of the command; this machine's own choice is put back after it */
+        const gl0 = constructionState.gateLen,
+          tz0 = constructionState.towerSz;
         constructionState.gateLen = c.gl || 2;
+        constructionState.towerSz = c.tz || 8;
         selectionState.selB = c.sb != null ? sessionState.structs.find((s) => s.sid === c.sb) || null : null;
         const bt0 = playersState.BTIER,
           n0 = sessionState.structs.length;
@@ -358,6 +362,8 @@ export let mpExec = function mpExec(c, mine) {
           _N.build(c.t, c.x, c.y);
         } finally {
           setTier(bt0);
+          constructionState.gateLen = gl0;
+          constructionState.towerSz = tz0;
         }
         {
           const nw = sessionState.structs.length > n0 ? sessionState.structs[sessionState.structs.length - 1] : null,
@@ -574,6 +580,7 @@ export function initializeCommands() {
         r: constructionState.buildRot,
         ti: playersState.BTIER,
         gl: constructionState.gateLen,
+        tz: constructionState.towerSz,
         sb: selectionState.selB && sessionState.structs.includes(selectionState.selB) ? selectionState.selB.sid : null,
       });
       return;

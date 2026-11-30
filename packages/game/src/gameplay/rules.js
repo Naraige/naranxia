@@ -38,7 +38,9 @@ export const C = {
   guard: { g: 120, s: 20, f: 30 },
   wall: { w: 12 },
   gate: { w: 25 },
+  gate2: { w: 40 },
   tower: { w: 50 },
+  tower1: { w: 30 },
   barracks: { w: 100 },
   upgrade: { s: 200, w: 100 },
   ballista: { w: 100, s: 80 },
@@ -112,17 +114,19 @@ export const TRAIN = {
   GTOP = { wall: 5, gate: 8, tower: 11 },
   /* the fortifications are laid on a grid of FCELL tiles, the scale of the block-built buildings: a wall piece is one cell (the free tiles of it),
      the tower of the build menu 2 x 2 cells (the camps raise towers of one cell), a gate 2 or 3 cells long and one cell thick with a passage
-     FCELL tiles wide in its middle, a keep 2 x 2 cells. FSZ: their side in tiles */
+     FCELL tiles wide in its middle (the double gate, suggestion 110: 4 cells, a passage of 2), a keep 2 x 2 cells. FSZ: their side in tiles */
   FCELL = 4,
   FSZ = { wall: FCELL, tower: 2 * FCELL, keep: 2 * FCELL };
 export const bsz = (type) => BSZ[type] || FSZ[type] || 2;
 /* the corner of the grid cell a tile lies in */
 export const fcell = (v) => v - (((v % FCELL) + FCELL) % FCELL);
 /* is the tile (x, y) of a gate one of its posts (the ends beside the passage, solid for everybody)? */
+export const gatePass = (o) => ((o.gl || 2) >= 4 ? 2 * FCELL : FCELL);
 export const gatePost = (o, x, y) => {
   const a = o.ax ? y - o.ty : x - o.tx,
-    p = (((o.gl || 2) - 1) * FCELL) >> 1;
-  return a < p || a >= p + FCELL;
+    w = gatePass(o),
+    p = ((o.gl || 2) * FCELL - w) >> 1;
+  return a < p || a >= p + w;
 };
 /* the sides of a footprint in tiles, along x and along y (a gate is longer than it is thick) */
 export const footW = (s) => (s.type === "gate" ? (s.ax ? 1 : s.gl || 2) * FCELL : s.sz);
@@ -147,10 +151,20 @@ export const edgeDist = (s, x, y) => {
 /* the largest half-diagonal a structure can have, for searches that start from structure centres */
 export const SRMAX = 12 * 1.42 * TS;
 
-export const CWOOD = { wall: { w: 12 }, gate: { w: 25 }, tower: { w: 50 }, barracks: { w: 100 }, path: { w: 3 } },
+export const CWOOD = {
+    wall: { w: 12 },
+    gate: { w: 25 },
+    gate2: { w: 40 },
+    tower1: { w: 30 },
+    tower: { w: 50 },
+    barracks: { w: 100 },
+    path: { w: 3 },
+  },
   CSTONE = {
     wall: { s: 30 },
     gate: { w: 30, s: 40 },
+    gate2: { w: 48, s: 64 },
+    tower1: { w: 50, s: 75 },
     tower: { w: 80, s: 120 },
     barracks: { w: 70, s: 90 },
     path: { s: 2 },

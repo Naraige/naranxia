@@ -940,6 +940,9 @@ function* mcIconsSteps() {
   if (!IC.logi) IC.logi = IC.storage || IC.tools;
   if (!IC.merc) IC.merc = IC.knight || IC.army;
   if (!IC.district) IC.district = IC.house;
+  if (!IC.gate2) IC.gate2 = IC.gate;
+  if (!IC.tower1) IC.tower1 = IC.tower;
+  if (!IC.stair) IC.stair = IC.ramp || IC.wall;
   if (!IC.reinforce) IC.reinforce = IC.stoneup || IC.tier || IC.wall;
   if (!IC.ammo) IC.ammo = IC.fire || IC.trebuchet || IC.tower;
   if (!IC.tar) IC.tar = IC.spike;

@@ -130,6 +130,7 @@ const TIPS = {
   tools: ["Better tools", "Research (30 s): peasants gather", "33% faster"],
   logi: ["Logistics", "Research (35 s): peasants carry", "50% more in each load"],
   district: ["District", "A house, a farm and a storage in one placement", "Each one is paid and built as usual"],
+  stair: ["Stairs", "Steps up this wall: 2 more places on its walk", "Spearmen climb it too - 20 wood"],
   reinforce: [
     "Reinforced stone",
     "60% more life for this wall, gate or tower",
@@ -209,7 +210,9 @@ const TIPS = {
   ],
   wall: ["Wooden wall", "Cheap and links to its neighbours", "Upgrade it to stone later"],
   gate: ["Wooden gate", "12 tiles long. R rotates it", "Your units pass, zombies must break it"],
+  gate2: ["Double gate", "16 tiles long, a passage twice as wide", "Half as strong again. R rotates it"],
   tower: ["Wooden tower", "Long range: volleys of 9 arrows", "Lights the night. Archers garrison (3)"],
+  tower1: ["Corner tower", "A tower of one cell, laid in the line", "of the walls where two of them meet"],
   ballista: ["Ballista [B]", "Click a finished tower to mount it", "Pierces a whole line of zombies"],
   trebuchet: ["Trebuchet [T]", "Click a finished tower to mount it", "Huge range, boulders crush a crowd"],
   raise: [
@@ -317,6 +320,7 @@ function ctxGroups() {
           ROTT.has(selectionState.selB.type) ? ["rotate"] : [],
           ["wall", "gate", "tower", "path", "bridge"].includes(selectionState.selB.type) ? [] : ["move"],
           selectionState.selB.cat ? ["ammo"] : [],
+          selectionState.selB.type === "wall" && !selectionState.selB.st && !selectionState.selB.tmpT ? ["stair"] : [],
           selectionState.selB.tier === 1 &&
             !selectionState.selB.rf &&
             ["wall", "gate", "tower"].includes(selectionState.selB.type)
@@ -638,6 +642,7 @@ export function menuItems() {
         (k) =>
           k === "stoneup" ||
           k === "reinforce" ||
+          k === "stair" ||
           k === "ammo" ||
           k === "move" ||
           k === "rally" ||
