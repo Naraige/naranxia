@@ -45,6 +45,9 @@ export function moveTo(u, x, y, dt) {
         (u.frT > sessionState.time
           ? 0.6
           : 1) /* chilled by the frozen dead or the winter boss (suggestions 172, 173) */ *
+        /* wading in tar, held in a net (suggestion 160) */
+        (u.tarT > sessionState.time ? 0.5 : 1) *
+        (u.netT > sessionState.time ? 0 : 1) *
         (u.t === 1 && drawUp() && islandBridge(tx, ty) === 1 ? 0.03 : 1) *
         dt,
     ) / d;

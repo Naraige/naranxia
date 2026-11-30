@@ -2538,4 +2538,10 @@ export const TR = {
   "Weak to: the cannon, with spearmen behind": "Zayıf: top, arkasında mızrakçılarla",
   "Comes in winter, its blows slow your men": "Kışın gelir, darbeleri adamlarını yavaşlatır",
   "Weak to: fire and the cannon": "Zayıf: ateş ve top",
+  "Tar pool": "Katran havuzu",
+  "Net trap": "Ağ tuzağı",
+  "Zombies wade through it at half speed": "Zombiler içinden yarı hızla geçer",
+  "A fire arrow sets it alight: it burns them for 6 s": "Ateşli bir ok onu tutuşturur: 6 sn boyunca onları yakar",
+  "Holds a zombie still for 2 s": "Bir zombiyi 2 sn tutar",
+  "Six catches before it tears": "Yırtılmadan önce altı yakalama",
 };

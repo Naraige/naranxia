@@ -734,9 +734,9 @@ export let render3D = function render3D(dt) {
             }
           } else good = false;
         }
-        if (sessionState.mode === "spike") {
+        if (sessionState.mode === "spike" || sessionState.mode === "tar" || sessionState.mode === "net") {
           showG = false;
-          good = spikeFree(tx, ty) && ok(C.spike);
+          good = spikeFree(tx, ty) && ok(C[sessionState.mode]);
           spkGhost(tx, ty, good);
         }
         if (sessionState.mode === "demolish") {

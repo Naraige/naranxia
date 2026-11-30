@@ -362,7 +362,9 @@ export function initializeDesktopInput() {
           sessionState.mode === "raise" ||
           sessionState.mode === "dig" ||
           sessionState.mode === "upgrade" ||
-          sessionState.mode === "spike") &&
+          sessionState.mode === "spike" ||
+          sessionState.mode === "tar" ||
+          sessionState.mode === "net") &&
         !sessionState.over
       )
         paint();

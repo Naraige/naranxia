@@ -56,6 +56,8 @@ export const NAMES = {
     oil: "Boiling oil",
     era: "Iron age",
     spike: "Spike trap",
+    tar: "Tar pool",
+    net: "Net trap",
     bastion: "Bastion walls",
     house: "House",
     academy: "Academy",
@@ -138,7 +140,10 @@ export const NAMES = {
   };
 
 export const BCATS = {
-    def: ["Defense", ["wall", "gate", "tower", "torch", "beacon", "sappers", "spike", "lighthouse", "magetower"]],
+    def: [
+      "Defense",
+      ["wall", "gate", "tower", "torch", "beacon", "sappers", "spike", "tar", "net", "lighthouse", "magetower"],
+    ],
     eco: [
       "Economy",
       [

@@ -851,6 +851,12 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Tar pool":["Mare de goudron","Charco de brea","Teerpfütze","Pozza di catrame","Poça de alcatrão"],
+"Net trap":["Piège à filet","Trampa de red","Netzfalle","Trappola a rete","Armadilha de rede"],
+"Zombies wade through it at half speed":["Les zombies y pataugent à demi-vitesse","Los zombis la cruzan a media velocidad","Zombies waten nur halb so schnell hindurch","Gli zombi la attraversano a metà velocità","Os zombies atravessam-na a meia velocidade"],
+"A fire arrow sets it alight: it burns them for 6 s":["Une flèche de feu l'enflamme : elle les brûle pendant 6 s","Una flecha de fuego la enciende: los quema durante 6 s","Ein Feuerpfeil entzündet sie: sie brennt sie 6 s lang","Una freccia di fuoco la incendia: li brucia per 6 s","Uma flecha de fogo incendeia-a: queima-os durante 6 s"],
+"Holds a zombie still for 2 s":["Immobilise un zombie pendant 2 s","Inmoviliza a un zombi durante 2 s","Hält einen Zombie 2 s lang fest","Blocca uno zombi per 2 s","Prende um zombie durante 2 s"],
+"Six catches before it tears":["Six prises avant de se déchirer","Seis capturas antes de romperse","Sechs Fänge, bevor es reißt","Sei catture prima di strapparsi","Seis capturas antes de rasgar"],
 "Shield bearer":["Porte-bouclier","Portaescudos","Schildträger","Portatore di scudo","Porta-escudo"],
 "Shaman":["Chaman","Chamán","Schamane","Sciamano","Xamã"],
 "Giant carrier":["Géant porteur","Gigante portador","Riesenträger","Gigante portatore","Gigante carregador"],

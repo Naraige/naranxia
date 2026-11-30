@@ -6,6 +6,7 @@ import { ALERTS, economyState, lootDrop } from "./economy.js";
 import { aliveC, LPL } from "./players.js";
 import { SRMAX, edgeDist, LH, RANKN, RS2, SPEAR_BIG, T, TS } from "./rules.js";
 import { sessionState } from "./session.js";
+import { tarIgnite } from "./trap-state.js";
 import { simulationState } from "./simulation.js";
 import { SGC, sgFresh, SGH, SGHt, SGN, SGU, SGW, UGC, ugFresh, UGH, UGHt, UGN, UGU, UGW } from "./spatial-index.js";
 import { SW, swLine, swNear, swSplash } from "./swarm.js";
@@ -147,6 +148,7 @@ export function hit(u, e) {
     f: fa ? 1 : 0,
     h0: u.gar ? u.gz + 0.42 : undefined,
   });
+  if (fa) tarIgnite(e.x, e.y);
   if (fa && e.t === 1) {
     e.burn = 3;
     e.burnD = 6 + 0.2 * sessionState.waveN;
@@ -338,6 +340,7 @@ function hitSw(u, e) {
     f: fa ? 1 : 0,
     h0: u.gar ? u.gz + 0.42 : undefined,
   });
+  if (fa) tarIgnite(e.x, e.y);
   const vr = u.t === 0 ? Math.min(3, ((u.xp || 0) / 4) | 0) : 0,
     dm =
       d.dmg *

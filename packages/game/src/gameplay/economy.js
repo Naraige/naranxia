@@ -580,7 +580,7 @@ export function doUpgrade(tx, ty) {
   snd("build", o.x, o.y);
 }
 
-const NOMOVE = new Set(["castle", "wall", "gate", "tower", "path", "bridge", "spike"]);
+const NOMOVE = new Set(["castle", "wall", "gate", "tower", "path", "bridge", "spike", "tar", "net"]);
 export function buy(k) {
   if (sessionState.over) return;
   if (

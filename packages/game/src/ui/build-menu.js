@@ -141,6 +141,8 @@ const TIPS = {
   ],
   oil: ["Boiling oil", "Research (55 s, after Bastion walls): walls, gates", "and towers scald zombies next to them"],
   spike: ["Spike trap", "Passable: zombies standing on it are hurt", "every half second until the spikes break"],
+  tar: ["Tar pool", "Zombies wade through it at half speed", "A fire arrow sets it alight: it burns them for 6 s"],
+  net: ["Net trap", "Holds a zombie still for 2 s", "Six catches before it tears"],
   bastion: ["Bastion walls", "Research (60 s): buildings take", "28% less damage", "Needs Masonry"],
   tier: ["Building tier [L]", "Choose wood or stone for what you build", "Stone needs Masonry"],
   demolish: ["Demolish [P]", "Click a building: peasants tear it down", "and you recover 100% of its cost"],

@@ -19,7 +19,7 @@ import { simulationState } from "../gameplay/simulation.js";
 import { statisticsState } from "../gameplay/statistics.js";
 import { SW, swarmState, SWD, SWH, SWN } from "../gameplay/swarm.js";
 import { wavesState } from "../gameplay/waves.js";
-import { SPK, SPO } from "../multiplayer/objectives.js";
+import { SPK, SPKK, SPO } from "../multiplayer/objectives.js";
 import { MP } from "../multiplayer/session.js";
 import { fowHi, fowLo, fowRA, fowSeen, fowTex, fowVis } from "../rendering/fog.js";
 import { THREE } from "../rendering/three.js";
@@ -47,6 +47,7 @@ import { LVO } from "../world/traversal.js";
 export const SAVA = {
   SPK: [() => SPK, null],
   SPO: [() => SPO, null],
+  SPKK: [() => SPKK, null],
   QST: [
     () => questsState.Q,
     (v) => {

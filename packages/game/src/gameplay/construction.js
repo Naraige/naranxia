@@ -349,6 +349,10 @@ export let build = function build(type, tx, ty) {
     placeSpike(tx, ty);
     return;
   }
+  if (type === "tar" || type === "net") {
+    placeSpike(tx, ty, type === "tar" ? 1 : 2);
+    return;
+  }
   if (type === "upgrade") {
     if (!sessionState.over) doUpgrade(tx, ty);
     return;

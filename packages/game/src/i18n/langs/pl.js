@@ -2543,4 +2543,10 @@ export const PL = {
   "Weak to: the cannon, with spearmen behind": "Słaby na: armatę, z włócznikami za nią",
   "Comes in winter, its blows slow your men": "Przychodzi zimą, jego ciosy spowalniają twoich ludzi",
   "Weak to: fire and the cannon": "Słaby na: ogień i armatę",
+  "Tar pool": "Kałuża smoły",
+  "Net trap": "Pułapka z siecią",
+  "Zombies wade through it at half speed": "Zombie brną przez nią z połową prędkości",
+  "A fire arrow sets it alight: it burns them for 6 s": "Ognista strzała ją zapala: pali je przez 6 s",
+  "Holds a zombie still for 2 s": "Unieruchamia zombie na 2 s",
+  "Six catches before it tears": "Sześć schwytań, zanim się rozedrze",
 };

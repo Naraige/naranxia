@@ -164,7 +164,7 @@ function watch() {
       }
   N.built = new Map([...now].map((s) => [s, [s.prog, s.hp / (s.max || 1)]]));
 }
-const QUIET = new Set(["wall", "path", "torch", "gate", "spike"]);
+const QUIET = new Set(["wall", "path", "torch", "gate", "spike", "tar", "net"]);
 
 /* top left, under the bar: frames per second and the clock of the computer, when the options are on */
 /* the tooltips wait for the pointer to rest half a second after it moved, and leave after eight seconds without a move,

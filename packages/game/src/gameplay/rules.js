@@ -350,6 +350,8 @@ export function initializeRules() {
     oil: { g: 320, s: 180 },
     era: { g: 450, s: 250, w: 150 },
     spike: { g: 10, w: 15 },
+    tar: { w: 10, g: 5 },
+    net: { w: 12, g: 4 },
     house: { w: 50 },
     rally: {},
     rallyc: {},

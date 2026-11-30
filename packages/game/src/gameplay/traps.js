@@ -9,7 +9,8 @@ import { sessionState } from "./session.js";
 import { ugNear, UGU } from "./spatial-index.js";
 import { SW, swSplash } from "./swarm.js";
 import { wavesState } from "./waves.js";
-import { objectivesState, SPK, SPO } from "../multiplayer/objectives.js";
+import { objectivesState, SPK, SPKK, SPO } from "../multiplayer/objectives.js";
+import { TRV } from "./trap-state.js";
 import { MP } from "../multiplayer/session.js";
 import { puff } from "../rendering/effects.js";
 import { scene } from "../rendering/scene.js";
@@ -25,7 +26,9 @@ import { occ, ter } from "../world/terrain-state.js";
    Spike trap (Defense menu, 10 gold + 15 wood): one tile, passable, zombies standing on it are hurt every 0.5 s until the trap breaks.
    Boiling oil (Academy research after Bastion walls): every finished wall, gate and tower scalds zombies within 1.3 tiles every 1.5 s.
    Both are simulation (timers in sim time, damage through the same lists the bombers use), traps are a Map tile -> hp saved with the game (SAVA). */
-const SPKC = { g: 10, w: 15 };
+const SPKC = { g: 10, w: 15 },
+  /* what each kind costs (and gives back): spikes, tar, net */
+  TRAPC = [SPKC, { w: 10, g: 5 }, { w: 12, g: 4 }];
 
 /* can a trap go on this tile (shared by the placement and its preview) */
 export function spikeFree(tx, ty) {
@@ -49,12 +52,14 @@ export function removeSpike(tx, ty) {
     }
     return true;
   }
+  const kc = TRAPC[SPKK.get(i) === 2 ? 2 : SPKK.has(i) ? 1 : 0];
   SPK.delete(i);
   SPO.delete(i);
+  SPKK.delete(i);
   objectivesState.SPKV++;
   /* the refund goes to the owner, so the host removing a guest's trap does not collect it */
   const R = playersState.RESP[own === undefined ? me : own | 0];
-  for (const k in SPKC) R[k] += SPKC[k];
+  for (const k in kc) R[k] += kc[k];
   puff((tx + 0.5) * TS, (ty + 0.5) * TS, "#8a7058", 6, 40, { T: 0.5, z: 0.1, vz: 0.8, g: 2, s: 0.1 });
   snd("click", (tx + 0.5) * TS, (ty + 0.5) * TS);
   if (!MP.on || playersState.CURPL === LPL()) {
@@ -64,7 +69,8 @@ export function removeSpike(tx, ty) {
   return true;
 }
 
-export function placeSpike(tx, ty) {
+export function placeSpike(tx, ty, kind = 0) {
+  const SPKC = TRAPC[kind] || TRAPC[0];
   if (sessionState.over) return;
   const i = ty * TW + tx;
   if (!spikeFree(tx, ty)) {
@@ -84,7 +90,8 @@ export function placeSpike(tx, ty) {
     return;
   }
   pay(SPKC);
-  SPK.set(i, 120);
+  SPK.set(i, kind === 1 ? 60 : kind === 2 ? 6 : 120);
+  if (kind) SPKK.set(i, kind);
   SPO.set(i, playersState.CURPL | 0);
   objectivesState.SPKV++;
   snd("build", (tx + 0.5) * TS, (ty + 0.5) * TS);
@@ -97,6 +104,36 @@ function edge(dt, per) {
   return Math.floor(sessionState.time / per) !== Math.floor((sessionState.time - dt) / per);
 }
 
+/* tar, net and burning tar, every half second; true when the trap is spent */
+function otherTrap(i, kd, x, y, hp, dm) {
+  const Q = ugNear(1, x, y, TS * 0.7);
+  if (kd === 3) {
+    for (let q = 0; q < Q.length; q++) {
+      const z = UGU[Q[q]];
+      if (z.t === 1 && z.hp > 0 && dist(z.x, z.y, x, y) < TS * 0.7) {
+        z.hp -= dm * 1.6;
+        z.hurt = 0.25;
+      }
+    }
+    swSplash(x, y, TS * 0.7, dm * 1.6, 40);
+    puff(x, y, "#ff7a20", 4, 30, { T: 0.6, z: 0.2, vz: 1.6, g: -0.6, s: 0.12 });
+    SPK.set(i, hp - 1);
+    return hp - 1 <= 0;
+  }
+  for (let q = 0; q < Q.length; q++) {
+    const z = UGU[Q[q]];
+    if (z.t !== 1 || z.hp <= 0 || dist(z.x, z.y, x, y) >= TS * 0.7) continue;
+    if (kd === 1) z.tarT = sessionState.time + 0.7;
+    else if (kd === 2 && !(z.netCd > sessionState.time)) {
+      z.netT = sessionState.time + 2;
+      z.netCd = sessionState.time + 6;
+      hp--;
+      SPK.set(i, hp);
+      if (hp <= 0) return true;
+    }
+  }
+  return false;
+}
 export function trapTick(dt) {
   if (SPK.size) {
     if (edge(dt, 0.5)) {
@@ -104,7 +141,12 @@ export function trapTick(dt) {
         dead = [];
       for (const [i, hp] of SPK) {
         const x = ((i % TW) + 0.5) * TS,
-          y = (((i / TW) | 0) + 0.5) * TS;
+          y = (((i / TW) | 0) + 0.5) * TS,
+          kd = SPKK.get(i) | 0;
+        if (kd) {
+          if (otherTrap(i, kd, x, y, hp, dm)) dead.push(i);
+          continue;
+        }
         let n = 0;
         const Q = ugNear(1, x, y, TS * 0.62);
         for (let q = 0; q < Q.length; q++) {
@@ -127,6 +169,7 @@ export function trapTick(dt) {
         for (const i of dead) {
           SPK.delete(i);
           SPO.delete(i);
+          SPKK.delete(i);
         }
         objectivesState.SPKV++;
       }
@@ -164,13 +207,14 @@ export function trapTick(dt) {
 }
 
 /* ---- look: dark pit with five spikes, one instanced mesh each (rebuilt only when the traps change) ---- */
+let PITC = null;
 let SPKM = null,
   SPKP = null,
   SPKS = -1;
 
 export function spkSync() {
   if (!SPK.size && !SPKM) return;
-  if (SPKS === objectivesState.SPKV && SPKM) return;
+  if (SPKS === objectivesState.SPKV * 4096 + TRV.v && SPKM) return;
   if (!SPKM) {
     SPKM = new THREE.InstancedMesh(
       new THREE.ConeGeometry(0.06, 0.34, 4),
@@ -179,7 +223,7 @@ export function spkSync() {
     );
     SPKP = new THREE.InstancedMesh(
       new THREE.CylinderGeometry(0.46, 0.46, 0.02, 10),
-      new THREE.MeshLambertMaterial({ color: 0x2e2218 }),
+      new THREE.MeshLambertMaterial({ color: 0xffffff }),
       300,
     );
     for (const m of [SPKM, SPKP]) {
@@ -188,7 +232,8 @@ export function spkSync() {
       scene.add(m);
     }
   }
-  SPKS = objectivesState.SPKV;
+  SPKS = objectivesState.SPKV * 4096 + TRV.v;
+  if (!PITC) PITC = [0x2e2218, 0x0c0b0a, 0x8a6a3a, 0xff6a1a].map((c) => new THREE.Color(c));
   const o = new THREE.Object3D(),
     offs = [
       [0, 0],
@@ -208,7 +253,11 @@ export function spkSync() {
     o.scale.set(1, 1, 1);
     o.position.set(x, h + 0.012, z);
     o.updateMatrix();
+    /* the pit of each kind (suggestion 160): spikes in dark earth, black tar, a brown net, tar on fire */
+    const kd = SPKK.get(i) | 0;
+    SPKP.setColorAt(p, PITC[kd]);
     SPKP.setMatrixAt(p++, o.matrix);
+    if (kd) continue;
     for (const [a, b] of offs) {
       o.position.set(x + a, h + 0.17, z + b);
       o.updateMatrix();
@@ -219,6 +268,7 @@ export function spkSync() {
   SPKP.count = p;
   SPKM.instanceMatrix.needsUpdate = true;
   SPKP.instanceMatrix.needsUpdate = true;
+  if (SPKP.instanceColor) SPKP.instanceColor.needsUpdate = true;
 }
 
 /* ---- placement preview: translucent pit with five spikes (visual only, no simulation state) ---- */

@@ -2561,4 +2561,10 @@ export const NL = {
   "Weak to: the cannon, with spearmen behind": "Zwak tegen: het kanon, met speerdragers erachter",
   "Comes in winter, its blows slow your men": "Komt in de winter, zijn slagen vertragen je mannen",
   "Weak to: fire and the cannon": "Zwak tegen: vuur en het kanon",
+  "Tar pool": "Teerpoel",
+  "Net trap": "Netval",
+  "Zombies wade through it at half speed": "Zombies waden er op halve snelheid doorheen",
+  "A fire arrow sets it alight: it burns them for 6 s": "Een vuurpijl steekt hem aan: hij verbrandt ze 6 s lang",
+  "Holds a zombie still for 2 s": "Houdt een zombie 2 s vast",
+  "Six catches before it tears": "Zes vangsten voordat het scheurt",
 };
