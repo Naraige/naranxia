@@ -269,6 +269,20 @@ export const sat = (t) => Math.max(0, Math.min(1, t));
 export const easeO = (t) => 1 - (1 - t) * (1 - t);
 const CHOPC = { t: "#9d7a50", w: "#8b5a2b", s: "#cfd6e2", g: "#ffd23c", f: "#8a6a3a", p: "#6a5a3a" };
 
+/* the barracks of the kingdoms this frame, for the drills */
+const BBY = { f: -1, B: [] };
+function byBarracks(u, frame) {
+  if (BBY.f !== frame) {
+    BBY.f = frame;
+    BBY.B.length = 0;
+    /* no drill while the dead are about */
+    if (sessionState.units.some((z) => z.t === 1 && z.hp > 0)) return false;
+    for (const s of sessionState.structs)
+      if (s.type === "barracks" && s.t === 0 && s.prog >= 1 && s.hp > 0) BBY.B.push(s);
+  }
+  for (const s of BBY.B) if (Math.abs(s.x - u.x) < TS * 14 && Math.abs(s.y - u.y) < TS * 14) return true;
+  return false;
+}
 /* the Kings walking this frame, for the salute */
 const KBY = { f: -1, K: [] };
 function kingBy(u, frame) {
@@ -577,6 +591,8 @@ export function animUnit(u, dt, anyDmg, frame) {
       ar = -2.9 + Math.sin(T * 9) * 0.15;
       hop = Math.max(0, Math.sin(T * 7)) * 0.22;
     } else if (kingBy(u, frame)) ar = -2.45;
+    /* in peace the men at rest by their barracks train: sword drills (suggestion 147) */ else if (byBarracks(u, frame))
+      ar = -1.3 + Math.sin(T * 5 + (u.uid | 0)) * 1.1;
   }
   /* apply pose */
   g.position.set(

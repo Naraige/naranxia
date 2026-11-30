@@ -509,9 +509,13 @@ export function stockYards(dt) {
   if ((stkT -= dt) > 0 || (BUILD_LOOK.storage !== 1 && BUILD_LOOK.fields !== 1)) return;
   stkT = 0.5;
   for (const s of sessionState.structs)
-    if ((s.type === "storage" || (s.type === "farm" && BUILD_LOOK.fields === 1)) && s.o3 && s.prog >= 1) {
-      /* (and the farms change with the seasons, suggestion 143) */
-      const l = s.type === "farm" ? simSeason() : stockLvl(s);
+    if (
+      (s.type === "storage" || ((s.type === "farm" || s.type === "castle") && BUILD_LOOK.fields === 1)) &&
+      s.o3 &&
+      s.prog >= 1
+    ) {
+      /* (and the farms change with the seasons, suggestion 143, the castle garden flowers in spring, 144) */
+      const l = s.type === "farm" ? simSeason() : s.type === "castle" ? +(simSeason() === 0) : stockLvl(s);
       if (STKL.has(s) && STKL.get(s) !== l) buildStructMesh(s);
       STKL.set(s, l);
     }

@@ -1,6 +1,7 @@
 import {
   banner,
   bed,
+  shrub,
   breast,
   butt,
   cart,
@@ -397,7 +398,7 @@ export function beacon(t) {
 /* the castle: a curtain wall between four round towers under pointed roofs, a gatehouse on the south (the gate is in the middle of the side),
    and a great keep with a stair turret. It flies the banners of the kingdom: one over the gate,
    two down the face of the keep */
-export function castle(t) {
+export function castle(t, spring = 0) {
   const P = palette(t, "blue"),
     vb = model(20, 30, 20),
     T = P.t,
@@ -493,5 +494,11 @@ export function castle(t) {
   vb.box(4, 0, 13, 4, 0, 14, "barrel").set(4, 1, 13, "sacks").set(5, 0, 14, "crate");
   vb.set(15, 0, 13, "weapon_rack[facing=west]").set(15, 0, 14, "hay_block").set(14, 0, 14, "barrel");
   vb.set(6, 0, 13, "water").set(6, 1, 13, 0);
+  /* the castle garden flowers in spring (suggestion 144): beds and blossoming shrubs along the ward */
+  if (spring) {
+    bed(vb, 8, 13, 12, 14, ["flower_red", "flower_yellow", null, "flower_white", "flower_pink", "flower_blue"]);
+    shrub(vb, 7, 14, "pink");
+    shrub(vb, 13, 14, "white");
+  }
   return vb.model();
 }

@@ -340,9 +340,11 @@ const voxKey = (s) => {
         ? stockLvl(s)
         : s.type === "farm" && BUILD_LOOK.fields === 1
           ? simSeason()
-          : B.variants
-            ? ((((s.tx | 0) * 7 + (s.ty | 0) * 13) % B.variants) + B.variants) % B.variants
-            : 0;
+          : s.type === "castle" && BUILD_LOOK.fields === 1
+            ? +(simSeason() === 0)
+            : B.variants
+              ? ((((s.tx | 0) * 7 + (s.ty | 0) * 13) % B.variants) + B.variants) % B.variants
+              : 0;
   return [B, v, "vx" + s.type + (s.tier === 0 ? "w" : "s") + v];
 };
 /* a banner marked for a wall hangs ON a wall (#104): when the blocks behind its crossbar are air (the wall stands back behind posts or
