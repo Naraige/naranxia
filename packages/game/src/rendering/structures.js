@@ -1,6 +1,6 @@
 import { FCELL, lampWall, ROTT, TS, TW } from "../gameplay/rules.js";
 import { BUILD_LOOK } from "./models/builds/homes.js";
-import { sessionState } from "../gameplay/session.js";
+import { sessionState, simSeason } from "../gameplay/session.js";
 import { home } from "./camera.js";
 import { addBox, newG, rgb, toGeo } from "./geometry.js";
 import { drawBanner } from "./kingdom-banner.js";
@@ -506,11 +506,12 @@ export function initializeStructures() {
 const STKL = new WeakMap();
 let stkT = 0;
 export function stockYards(dt) {
-  if ((stkT -= dt) > 0 || BUILD_LOOK.storage !== 1) return;
+  if ((stkT -= dt) > 0 || (BUILD_LOOK.storage !== 1 && BUILD_LOOK.fields !== 1)) return;
   stkT = 0.5;
   for (const s of sessionState.structs)
-    if (s.type === "storage" && s.o3 && s.prog >= 1) {
-      const l = stockLvl(s);
+    if ((s.type === "storage" || (s.type === "farm" && BUILD_LOOK.fields === 1)) && s.o3 && s.prog >= 1) {
+      /* (and the farms change with the seasons, suggestion 143) */
+      const l = s.type === "farm" ? simSeason() : stockLvl(s);
       if (STKL.has(s) && STKL.get(s) !== l) buildStructMesh(s);
       STKL.set(s, l);
     }

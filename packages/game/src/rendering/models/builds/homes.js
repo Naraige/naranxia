@@ -326,7 +326,7 @@ export function house(t, look) {
 }
 
 /* the farm: a barn under a gambrel roof with a hay loft and a hoist, a cart shed under the same slope, fenced fields with a scarecrow, a pen with a hen house */
-export function farm(t) {
+export function farm(t, sea = 1) {
   const P = palette(t, "thatch"),
     vb = model(16, 14, 16),
     T = P.t,
@@ -363,7 +363,27 @@ export function farm(t) {
   fenceRect(vb, P.fence, 0, 10, 9, 15, 0, (x, z) => z === 10 && (x === 4 || x === 5));
   for (let x = 1; x <= 8; x++)
     for (let z = 11; z <= 14; z++)
-      vb.set(x, 0, z, x === 5 ? "path" : x < 5 ? "crop_wheat" : z < 13 ? "crop_cabbage" : "crop_carrot");
+      vb.set(
+        x,
+        0,
+        z,
+        x === 5
+          ? "path"
+          : /* the fields by season (suggestion 143): young greens in spring, ripe in summer, sheaves in autumn, bare earth in winter */
+            BUILD_LOOK.fields !== 1 || sea === 1
+            ? x < 5
+              ? "crop_wheat"
+              : z < 13
+                ? "crop_cabbage"
+                : "crop_carrot"
+            : sea === 0
+              ? "crop_cabbage"
+              : sea === 2
+                ? (x + z) % 3
+                  ? "crop_wheat"
+                  : "hay_block"
+                : "path",
+      );
   dummy(vb, P, 2, 12);
   path(
     vb,
@@ -584,10 +604,12 @@ export function granary(t) {
   vb.set(5, 11, 9, `${P.wood}_log[axis=z]`)
     .set(5, 11, 10, `${P.wood}_log[axis=z]`)
     .set(5, 11, 11, `${P.wood}_log[axis=z]`);
-  for (let i = 1; i <= 5; i++) {
-    vb.set(5, 11 + i, 11, "sail[facing=south]").set(5, 11 - i, 11, "sail[facing=south]");
-    vb.set(5 + i, 11, 11, "sail_h[facing=south]").set(5 - i, 11, 11, "sail_h[facing=south]");
-  }
+  /* with the turning sails (suggestion 138) they are a mesh of their own (rendering/ambient.js) */
+  if (BUILD_LOOK.millfx !== 1)
+    for (let i = 1; i <= 5; i++) {
+      vb.set(5, 11 + i, 11, "sail[facing=south]").set(5, 11 - i, 11, "sail[facing=south]");
+      vb.set(5 + i, 11, 11, "sail_h[facing=south]").set(5 - i, 11, 11, "sail_h[facing=south]");
+    }
   /* the grain loft on staddle stones */
   const loft = rect(10, 3, 14, 8);
   for (const x of [10, 12, 14]) for (const z of [3, 6, 8]) vb.set(x, 0, z, P.wallb);
@@ -729,17 +751,18 @@ export function mill(t) {
   windows(vb, P, "south", 7, [2, 6], 2, 1, {});
   /* the trough and the wheel */
   vb.box(9, 0, 1, 10, 0, 9, "water_low");
-  for (const [y, z] of [
-    [1, 4],
-    [1, 5],
-    [2, 3],
-    [2, 6],
-    [3, 4],
-    [3, 5],
-    [2, 4],
-    [2, 5],
-  ])
-    vb.set(9, y, z, "wheel");
+  if (BUILD_LOOK.millfx !== 1)
+    for (const [y, z] of [
+      [1, 4],
+      [1, 5],
+      [2, 3],
+      [2, 6],
+      [3, 4],
+      [3, 5],
+      [2, 4],
+      [2, 5],
+    ])
+      vb.set(9, y, z, "wheel");
   vb.box(8, 2, 4, 8, 2, 5, P.post);
   vb.set(2, 1, 9, "sacks").set(3, 1, 9, "sacks").set(2, 2, 9, "sacks").set(5, 1, 9, "barrel");
   return vb.model();
@@ -813,6 +836,10 @@ export const BUILD_LOOK = {
   storage: 1,
   academy: 0,
   pose: 0,
+  millfx: 1,
+  forgefx: 1,
+  boats: 1,
+  fields: 1,
 };
 
 /* the statue of the King (#139): a stone figure on a stepped plinth, a crown of gold, his sword raised */

@@ -1,5 +1,6 @@
 import { BUILD_LOOK } from "./builds/homes.js";
 import { playersState } from "../../gameplay/players.js";
+import { simSeason } from "../../gameplay/session.js";
 import {
   embassyGeo,
   forgeGeo,
@@ -337,9 +338,11 @@ const voxKey = (s) => {
     v =
       s.type === "storage" && BUILD_LOOK.storage === 1
         ? stockLvl(s)
-        : B.variants
-          ? ((((s.tx | 0) * 7 + (s.ty | 0) * 13) % B.variants) + B.variants) % B.variants
-          : 0;
+        : s.type === "farm" && BUILD_LOOK.fields === 1
+          ? simSeason()
+          : B.variants
+            ? ((((s.tx | 0) * 7 + (s.ty | 0) * 13) % B.variants) + B.variants) % B.variants
+            : 0;
   return [B, v, "vx" + s.type + (s.tier === 0 ? "w" : "s") + v];
 };
 /* a banner marked for a wall hangs ON a wall (#104): when the blocks behind its crossbar are air (the wall stands back behind posts or

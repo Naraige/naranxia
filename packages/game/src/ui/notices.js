@@ -27,6 +27,7 @@ import { canvasesState } from "./canvases.js";
 import { cgList } from "../input/control-groups.js";
 import { MP } from "../multiplayer/session.js";
 import { stockYards } from "../rendering/structures.js";
+import { ambient } from "../rendering/ambient.js";
 import { prestige } from "../core/prefs.js";
 import { kingViewState } from "../input/king-view.js";
 import { CAM } from "../rendering/scene.js";
@@ -395,6 +396,7 @@ export function qolHud(UW, dt) {
     for (let i = 0; i < SW.n; i += 40) mark(SW.x[i], SW.y[i]);
   }
   stockYards(dt);
+  ambient(dt);
   if (hudDisplayState.cheerT > 0) hudDisplayState.cheerT -= dt;
   /* the boss comes (suggestion 186): the camera glides to it for a moment, then back where it was; solo, view from above, with the option */
   {

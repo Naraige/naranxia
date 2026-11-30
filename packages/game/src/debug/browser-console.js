@@ -616,6 +616,7 @@ export function installBrowserConsole() {
       },
     },
     pth: { get: () => pth },
+    pt: { get: () => sessionState.pt },
     pvKey: {
       get: () => sitePickerState.pvKey,
       set: (value) => {
