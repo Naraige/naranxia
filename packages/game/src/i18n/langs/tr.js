@@ -2464,4 +2464,11 @@ export const TR = {
     "Büyük sürüler: dörtte bir fazla zombi, dalga başına 50 altın fazla",
   "Daily challenge: one special rule a day (next solo game)":
     "Günlük meydan okuma: günde bir özel kural (sonraki tek kişilik oyun)",
+  "Call to arms": "Silah başına",
+  "To arms": "Silahlara!",
+  "King: call to arms": "Kral: silah başına",
+  "Idle peasants around him take up spears for a minute":
+    "Etrafındaki boştaki köylüler bir dakikalığına mızrak kuşanır",
+  "Call to arms! {0} peasants take up spears for a minute": "Silah başına! {0} köylü bir dakikalığına mızrak kuşanır",
+  "No idle peasant near the King": "Kralın yanında boşta köylü yok",
 };

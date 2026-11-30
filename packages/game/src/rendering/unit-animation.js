@@ -239,6 +239,7 @@ export function mkUnit(u) {
   }
   u.m = g;
   u.mt = u.t;
+  u.mty = u.type;
   u.mal = u.t === 0 ? alv() : 0;
   u.mrk = rkOf(u);
   u.mhs = u.hs | 0;
@@ -281,7 +282,11 @@ export function animUnit(u, dt, anyDmg, frame) {
   if (
     g &&
     !u.ttl &&
-    (u.mt !== u.t || (u.t === 0 && u.mal !== alv()) || u.mrk !== rkOf(u) || (u.mhs | 0) !== (u.hs | 0))
+    (u.mt !== u.t ||
+      u.mty !== u.type ||
+      (u.t === 0 && u.mal !== alv()) ||
+      u.mrk !== rkOf(u) ||
+      (u.mhs | 0) !== (u.hs | 0))
   ) {
     scene.remove(g);
     if (g.userData.mat) g.userData.mat.dispose();

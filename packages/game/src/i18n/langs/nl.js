@@ -2487,4 +2487,10 @@ export const NL = {
     "Grote hordes: een kwart meer zombies, 50 goud meer per golf",
   "Daily challenge: one special rule a day (next solo game)":
     "Dagelijkse uitdaging: één speciale regel per dag (volgend solospel)",
+  "Call to arms": "Te wapen",
+  "To arms": "Te wapen!",
+  "King: call to arms": "Koning: te wapen",
+  "Idle peasants around him take up spears for a minute": "Vrije boeren rond hem pakken een minuut lang speren",
+  "Call to arms! {0} peasants take up spears for a minute": "Te wapen! {0} boeren pakken een minuut lang speren",
+  "No idle peasant near the King": "Geen vrije boer bij de koning",
 };

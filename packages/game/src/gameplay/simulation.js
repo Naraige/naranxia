@@ -660,6 +660,20 @@ export function update0(dt) {
   if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt)) {
     lootTick();
     bountyTick();
+    /* the militiamen of the call to arms go back to work (suggestion 103, king-skills.js) */
+    for (const u of sessionState.units)
+      if (u.milT && u.milT <= sessionState.time && u.hp > 0) {
+        const f = u.hp / (u.max || T.spearman.hp);
+        if (u.cap) leaveSquad(u);
+        u.type = "peasant";
+        u.max = undefined;
+        u.hp = Math.max(1, T.peasant.hp * f);
+        u.milT = 0;
+        u.o = null;
+        u.stn = undefined;
+        u.am = 0;
+        u.pat = null;
+      }
     /* squires (suggestion 247): a soldier who has followed his King for two minutes becomes his squire, a tenth stronger for good */
     for (const k of sessionState.units)
       if (k.type === "king" && k.t === 0 && k.hp > 0 && k.sq)

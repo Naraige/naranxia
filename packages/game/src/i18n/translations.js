@@ -851,6 +851,12 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"Call to arms":["Appel aux armes","Llamada a las armas","Zu den Waffen","Chiamata alle armi","Chamada às armas"],
+"To arms":["Aux armes","A las armas","Zu den Waffen!","All'armi","Às armas"],
+"King: call to arms":["Roi : appel aux armes","Rey: llamada a las armas","König: zu den Waffen","Re: chiamata alle armi","Rei: chamada às armas"],
+"Idle peasants around him take up spears for a minute":["Les paysans libres autour de lui prennent la lance pendant une minute","Los campesinos libres a su alrededor toman lanzas durante un minuto","Freie Bauern um ihn herum greifen eine Minute lang zu Speeren","I contadini liberi intorno a lui impugnano le lance per un minuto","Os camponeses livres à volta dele pegam em lanças durante um minuto"],
+"Call to arms! {0} peasants take up spears for a minute":["Appel aux armes ! {0} paysans prennent la lance pendant une minute","¡A las armas! {0} campesinos toman lanzas durante un minuto","Zu den Waffen! {0} Bauern greifen eine Minute lang zu Speeren","All'armi! {0} contadini impugnano le lance per un minuto","Às armas! {0} camponeses pegam em lanças durante um minuto"],
+"No idle peasant near the King":["Aucun paysan libre près du Roi","Ningún campesino libre cerca del Rey","Kein freier Bauer beim König","Nessun contadino libero vicino al Re","Nenhum camponês livre perto do Rei"],
 "Rule of the day":["Règle du jour","Regla del día","Regel des Tages","Regola del giorno","Regra do dia"],
 "Rich kingdom: +300 gold to start":["Royaume riche : +300 or au départ","Reino rico: +300 de oro al empezar","Reiches Königreich: +300 Gold zu Beginn","Regno ricco: +300 oro all'inizio","Reino rico: +300 de ouro no início"],
 "Swift dead: the horde runs 15 % faster":["Morts rapides : la horde court 15 % plus vite","Muertos veloces: la horda corre un 15 % más rápido","Schnelle Tote: die Horde rennt 15 % schneller","Morti veloci: l'orda corre il 15 % più veloce","Mortos velozes: a horda corre 15 % mais depressa"],

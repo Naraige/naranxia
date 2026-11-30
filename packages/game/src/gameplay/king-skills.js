@@ -24,7 +24,23 @@ const KSK = {
      damage for 10 s) */
   heal: { cd: 55, name: "Royal heal", key: "heal" },
   iron: { cd: 60, name: "Iron banner", key: "iron" },
+  /* suggestions 103, 104, 211: the call to arms, up to 12 idle or gathering peasants within 10 tiles take up spears for a minute */
+  arms: { cd: 90, name: "Call to arms", key: "arms" },
 };
+/* a peasant becomes a militiaman for 60 s (a spearman of 60 % life), then goes back to work (simulation.js, militiaEnd) */
+function militiaOn(a) {
+  const f = a.hp / (a.max || T.peasant.hp);
+  a.o = null;
+  a.carry = false;
+  a.job = null;
+  a.tl = -1;
+  a.wk = null;
+  a.type = "spearman";
+  a.max = Math.round(T.spearman.hp * 0.6);
+  a.hp = Math.max(1, a.max * f);
+  a.milT = sessionState.time + 60;
+  a.stn = "agg";
+}
 
 /* ================= KING XP AND TALENTS =================
    The King earns XP (kxp, on the King unit so saves and co-op resyncs carry it): a zombie dying within 10 tiles of him (1, brute 3, acid/bomber 2),
@@ -190,6 +206,36 @@ export function kingSkill0(n) {
     hudDisplayState.msgT = 2;
     return;
   }
+  if (n === "arms") {
+    k.sk_arms = sessionState.time + KSK.arms.cd;
+    let c = 0;
+    for (const a of sessionState.units)
+      if (
+        c < 12 &&
+        a.t === 0 &&
+        a.type === "peasant" &&
+        a.hp > 0 &&
+        (a.pl | 0) === (k.pl | 0) &&
+        !a.shel &&
+        !a.role &&
+        !a.onF &&
+        !a.carry &&
+        (!a.job || a.job === "w" || a.job === "s" || a.job === "g") &&
+        dist(a.x, a.y, k.x, k.y) < TS * 10
+      ) {
+        militiaOn(a);
+        c++;
+      }
+    ring(k.x, k.y, "#ffb060", 30, 320);
+    snd("horn", k.x, k.y);
+    if ((k.pl | 0) === LPL()) {
+      hudDisplayState.msgS = c
+        ? "Call to arms! " + c + " peasants take up spears for a minute"
+        : "No idle peasant near the King";
+      hudDisplayState.msgT = 3;
+    }
+    return;
+  }
   if (n === "cry") {
     k["sk_" + n] = sessionState.time + KSK[n].cd - (kHas(k, 3) ? 11 : 0);
     const dur = 8 + (kHas(k, 0) ? 4 : 0),
@@ -255,6 +301,7 @@ const SKTIP = {
   charge: "The King rushes and strikes the zombies around him",
   heal: "His men around him regain a third of their life",
   iron: "His men around him take 30% less damage for 10 s",
+  arms: "Idle peasants around him take up spears for a minute",
 };
 
 export function kingBar(UW, y) {
@@ -263,12 +310,13 @@ export function kingBar(UW, y) {
   const w = Math.min(112, (UW - 24) / 2),
     x0 = Math.round(UW / 2 - w - 3);
   /* four skills in the first row (suggestions 207, 209 added the heal and the iron banner) */
-  const w4s = (w * 2 + 6 - 9) / 4;
+  const w4s = (w * 2 + 6 - 12) / 5;
   [
     ["cry", "War cry", "<"],
     ["charge", "Royal charge", ">"],
     ["heal", "Heal", "["],
     ["iron", "Iron banner", "]"],
+    ["arms", "To arms", "`"],
   ].forEach(([n, lab, def], i) => {
     const l = kskLeft(k, n),
       ky = kdisp(KB[n] || def),

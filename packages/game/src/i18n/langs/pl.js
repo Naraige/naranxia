@@ -2470,4 +2470,10 @@ export const PL = {
     "Wielkie hordy: o jedną czwartą więcej zombie, 50 złota więcej na falę",
   "Daily challenge: one special rule a day (next solo game)":
     "Wyzwanie dnia: jedna specjalna zasada dziennie (następna gra solo)",
+  "Call to arms": "Do broni",
+  "To arms": "Do broni!",
+  "King: call to arms": "Król: do broni",
+  "Idle peasants around him take up spears for a minute": "Wolni chłopi wokół niego chwytają włócznie na minutę",
+  "Call to arms! {0} peasants take up spears for a minute": "Do broni! {0} chłopów chwyta włócznie na minutę",
+  "No idle peasant near the King": "Brak wolnego chłopa przy królu",
 };
