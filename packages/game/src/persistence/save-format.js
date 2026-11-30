@@ -359,6 +359,24 @@ export const SAVA = {
       sessionState.LOOT = Array.isArray(v) ? v : [];
     },
   ],
+  /* what the wave in progress started from (kills, dragon kills, men lost), so a save or a resync in mid-wave keeps its cost and the
+     reward of a wave beaten without a man lost (waves.js) */
+  WB: [
+    () => [wavesState.k0 | 0, wavesState.d0 | 0, wavesState.l0 | 0],
+    (v) => {
+      /* (a save made before this kept nothing: the wave counts from now) */
+      const a = Array.isArray(v)
+        ? v
+        : [
+            sessionState.kills | 0,
+            sessionState.DRG ? sessionState.DRG.kills | 0 : 0,
+            rulesState.GST ? rulesState.GST.lost | 0 : 0,
+          ];
+      wavesState.k0 = a[0] | 0;
+      wavesState.d0 = a[1] | 0;
+      wavesState.l0 = a[2] | 0;
+    },
+  ],
   WLD: [
     () => sessionState.WLD || [],
     (v) => {
