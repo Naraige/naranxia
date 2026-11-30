@@ -475,7 +475,7 @@ export const TRD={
 "Ramp [I]":["Rampe [I]","Rampa [I]","Rampe [I]","Rampa [I]","Rampa [I]"],
 "Ramp removed":["Rampe retirée","Rampa eliminada","Rampe entfernt","Rampa rimossa","Rampa removida"],
 "Random name":["Nom au hasard","Nombre aleatorio","Zufälliger Name","Nome casuale","Nome aleatório"],
-"Random spot":["Emplacement au hasard","Sitio aleatorio","Zufälliger Ort","Posto casuale","Local aleatório"],
+"Random spot":["Lieu au hasard","Sitio aleatorio","Zufälliger Ort","Posto casuale","Local aleatório"],
 "Ranged attacker":["Attaque à distance","Atacante a distancia","Fernkämpfer","Attacco a distanza","Atacante à distância"],
 "Rebuilds this building in stone:":["Reconstruit ce bâtiment en pierre :","Reconstruye este edificio en piedra:","Baut dieses Gebäude in Stein neu:","Ricostruisce questo edificio in pietra:","Reconstrói este edifício em pedra:"],
 "Red eyes in the dark!":["Des yeux rouges dans le noir !","¡Ojos rojos en la oscuridad!","Rote Augen im Dunkeln!","Occhi rossi nel buio!","Olhos vermelhos no escuro!"],

@@ -337,22 +337,25 @@ export function kingBar(UW, y) {
   if (!k) return 0;
   const w = Math.min(112, (UW - 24) / 2),
     x0 = Math.round(UW / 2 - w - 3);
-  /* four skills in the first row (suggestions 207, 209 added the heal and the iron banner) */
-  const w4s = (w * 2 + 6 - 15) / 6;
+  /* the six skills in the first row (suggestions 207, 209 added the heal and the iron banner, 103 and 210 the call to arms and the
+     rampart): the row is a little wider than the ones under it and the iron banner is called "Banner" on it, so the names stay readable (review pass, #249) */
+  const W6 = Math.min(UW - 16, 256),
+    x6 = Math.round(UW / 2 - W6 / 2),
+    w4s = (W6 - 15) / 6;
   [
     ["cry", "War cry", "<"],
     ["charge", "Royal charge", ">"],
     ["heal", "Heal", "["],
-    ["iron", "Iron banner", "]"],
+    ["iron", "Banner", "]"],
     ["arms", "To arms", "`"],
     ["rmp", "Rampart", "'"],
   ].forEach(([n, lab, def], i) => {
     const l = kskLeft(k, n),
       ky = kdisp(KB[n] || def),
       act = (n === "cry" ? k.wcT : n === "charge" ? k.chT : 0) > sessionState.time;
-    qmReg("sk:" + n, x0 + i * (w4s + 3), y, w4s, 15);
+    qmReg("sk:" + n, x6 + i * (w4s + 3), y, w4s, 15);
     pill(
-      x0 + i * (w4s + 3),
+      x6 + i * (w4s + 3),
       y,
       w4s,
       15,
