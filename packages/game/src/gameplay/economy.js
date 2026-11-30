@@ -282,7 +282,8 @@ export let train = function train(type) {
     snd("err");
     return;
   }
-  if (!sessionState.over && popUsed(playersState.CURPL) + popQ(type) > popCap(playersState.CURPL)) {
+  /* the King is never kept out by the population limit: a full army must not leave the kingdom without its King (long playtest) */
+  if (type !== "king" && !sessionState.over && popUsed(playersState.CURPL) + popQ(type) > popCap(playersState.CURPL)) {
     hudDisplayState.msgS = "Population limit: build houses";
     hudDisplayState.msgT = 3;
     snd("err");
