@@ -2553,4 +2553,9 @@ export const TR = {
   "Reinforced stone needs Bastion walls (Academy)": "Güçlendirilmiş taş Burç surları gerektirir (Akademi)",
   "Silver": "Gümüş",
   "Unlocked with {0} advancements ({1} so far)": "{0} ilerlemeyle açılır (şimdiye kadar {1})",
+  "District": "Mahalle",
+  "A house, a farm and a storage in one placement": "Tek seferde bir ev, bir çiftlik ve bir depo",
+  "Each one is paid and built as usual": "Her biri her zamanki gibi ödenir ve inşa edilir",
+  "District: place the house, a farm and a storage come with it":
+    "Mahalle: evi yerleştir, bir çiftlik ve bir depo onunla gelir",
 };

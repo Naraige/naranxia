@@ -11,6 +11,8 @@ import { THREE } from "./three.js";
 import { VB } from "./voxel-build.js";
 import { voxelGeo } from "./voxel-model.js";
 import { HT, WLV } from "../world/terrain-state.js";
+import { FALC } from "./fog.js";
+import { LPL } from "../gameplay/players.js";
 
 const GEO = {};
 /* the sails of the granary windmill: four arms of five blocks round a hub, turning about z */
@@ -72,6 +74,79 @@ function spinner(s, key, geo, x, y, z) {
   }
   return m;
 }
+/* the King's falcon (suggestion 241): a bird circling far round the local King, wide and slow; the fog lifts under it (rendering/fog.js) */
+function falconGeo() {
+  if (GEO.falcon) return GEO.falcon;
+  const vb = new VB(5, 1, 3);
+  vb.set(2, 0, 0, "dark_oak_planks").set(2, 0, 1, "spruce_planks").set(2, 0, 2, "dark_oak_planks");
+  vb.set(0, 0, 1, "spruce_planks")
+    .set(1, 0, 1, "dark_oak_planks")
+    .set(3, 0, 1, "dark_oak_planks")
+    .set(4, 0, 1, "spruce_planks");
+  const g = voxelGeo(vb.model(), { k: 0.22 });
+  g.translate(-0.55, 0, -0.33);
+  return (GEO.falcon = g);
+}
+let FALM = null;
+function falcon(t) {
+  const k = sessionState.units.find(
+    (u) => u.type === "king" && u.t === 0 && u.hp > 0 && !u.kdead && (u.pl | 0) === LPL(),
+  );
+  if (!k || BUILD_LOOK.falcon !== 1) {
+    FALC.on = false;
+    if (FALM) FALM.visible = false;
+    return;
+  }
+  if (!FALM) {
+    FALM = new THREE.Mesh(falconGeo(), matV);
+    scene.add(FALM);
+  }
+  const a = t * 0.3,
+    r = 12 + Math.sin(t * 0.13) * 4,
+    x = k.x / TS + Math.cos(a) * r,
+    z = k.y / TS + Math.sin(a) * r;
+  FALM.visible = true;
+  FALM.position.set(x, (k.dy || 0) + 9 + Math.sin(t * 1.7) * 0.4, z);
+  FALM.rotation.y = -a;
+  FALM.rotation.z = Math.sin(t * 6) * 0.15;
+  FALC.on = true;
+  FALC.x = x * TS;
+  FALC.y = z * TS;
+}
+/* traders on the market square (suggestion 145): little figures walking to and fro between the stalls */
+function traderGeo(c) {
+  const k = "tr" + c;
+  if (GEO[k]) return GEO[k];
+  const vb = new VB(2, 7, 2);
+  vb.box(0, 0, 0, 1, 2, 1, "spruce_planks")
+    .box(0, 3, 0, 1, 4, 1, c + "_cloth")
+    .box(0, 5, 0, 1, 6, 1, "oak_planks");
+  const g = voxelGeo(vb.model(), { k: 0.17 });
+  g.translate(-0.17, 0, -0.17);
+  return (GEO[k] = g);
+}
+const TRADERS = new Map();
+function traders(s, t) {
+  let L = TRADERS.get(s);
+  if (!L) {
+    L = ["red", "blue", "yellow"].map((c) => {
+      const m = new THREE.Mesh(traderGeo(c), matV);
+      scene.add(m);
+      return m;
+    });
+    TRADERS.set(s, L);
+  }
+  const cx = s.tx + s.sz / 2,
+    cz = s.ty + s.sz / 2;
+  L.forEach((m, i) => {
+    const ph = t * 0.35 + i * 2.1,
+      x = cx + Math.sin(ph) * 5,
+      z = cz + 8.6 + (i - 1) * 0.7;
+    m.position.set(x, (s.bh || 0) + Math.abs(Math.sin(t * 6 + i)) * 0.05, z);
+    m.rotation.y = Math.cos(ph) > 0 ? Math.PI / 2 : -Math.PI / 2;
+    m.visible = true;
+  });
+}
 const BOATS = new Map();
 let fxT = 0;
 export function ambient(dt) {
@@ -79,6 +154,7 @@ export function ambient(dt) {
   const t = sessionState.clockT || 0,
     puffs = (fxT -= dt) <= 0;
   if (puffs) fxT = 0.2;
+  falcon(t);
   for (const s of sessionState.structs) {
     if (!s.o3 || s.prog < 1 || s.hp <= 0) continue;
     if (BUILD_LOOK.millfx === 1 && s.type === "granary") {
@@ -90,6 +166,8 @@ export function ambient(dt) {
     } else if (BUILD_LOOK.forgefx === 1 && s.type === "forge" && puffs) {
       puff(s.x, s.y, "#5a5450", 2, 40, { soft: 1, T: 3, s: 1.1, z: 3, vz: 1.4, g: -0.15 });
       puff(s.x + TS * 2, s.y + TS * 4, "#ffb040", 5, 50, { T: 0.6, z: 1, vz: 2.6, g: 5, s: 0.16 });
+    } else if (BUILD_LOOK.boats === 1 && s.type === "market") {
+      traders(s, t);
     } else if (BUILD_LOOK.boats === 1 && s.type === "port" && !BOATS.has(s)) {
       /* the boat sails round the nearest open water within 12 tiles */
       let best = null;
@@ -106,6 +184,11 @@ export function ambient(dt) {
       BOATS.set(s, { m, w: best });
     }
   }
+  for (const [s, L] of TRADERS)
+    if (!sessionState.structs.includes(s) || s.hp <= 0 || !s.o3) {
+      for (const m of L) scene.remove(m);
+      TRADERS.delete(s);
+    }
   for (const [s, b] of BOATS) {
     if (!sessionState.structs.includes(s) || s.hp <= 0) {
       scene.remove(b.m);

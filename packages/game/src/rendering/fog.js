@@ -170,6 +170,8 @@ const VSN = {
 export const vsnOf = (s) =>
   (s.weapon ? Math.max(VSN[s.type] || 6, VSN[s.weapon] || 0) : VSN[s.type] || 6) + (s.sz >= 4 ? s.sz / 2 : 0);
 
+/* where the King's falcon is (world px), set each frame by rendering/ambient.js; visual only like all the fog */
+export const FALC = { on: false, x: 0, y: 0 };
 export function fowUpdate(dt) {
   fogState.fowTm -= dt;
   if (fogState.fowTm > 0) return;
@@ -177,6 +179,8 @@ export function fowUpdate(dt) {
   for (const u of sessionState.units) if (u.t === 0 && u.hp > 0) fowStamp(u.x, u.y, VRN[u.type] || 10);
   for (const s of sessionState.structs) if (s.t === 0) fowStamp(s.x, s.y, s.prog >= 1 ? vsnOf(s) : 4);
   if (sessionState.DRG) fowStamp(sessionState.DRG.x, sessionState.DRG.y, 30);
+  /* the King's falcon (suggestion 241, rendering/ambient.js) sees what it flies over */
+  if (FALC.on) fowStamp(FALC.x, FALC.y, 9);
   if (SW.n) {
     const st = Math.max(1, Math.ceil(SW.n / 450));
     for (let i = 0; i < SW.n; i += st) if (SW.hp[i] > 0) fowStamp(SW.x[i], SW.y[i], 5);

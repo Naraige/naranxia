@@ -583,6 +583,7 @@ export function doUpgrade(tx, ty) {
 const NOMOVE = new Set(["castle", "wall", "gate", "tower", "path", "bridge", "spike", "tar", "net"]);
 export function buy(k) {
   if (sessionState.over) return;
+  if (k !== "district") constructionState.dist = false;
   if (
     k === "demolish" &&
     selectionState.selB &&
@@ -603,6 +604,16 @@ export function buy(k) {
       selectionState.selB = null;
       buy(ty);
       hudDisplayState.msgS = "Relocating - choose the new place";
+      hudDisplayState.msgT = 3;
+    }
+    return;
+  }
+  /* a district (suggestion 120): placing a house brings a farm and a storage with it (input/desktop.js) */
+  if (k === "district") {
+    buy("house");
+    if (sessionState.mode === "house") {
+      constructionState.dist = true;
+      hudDisplayState.msgS = "District: place the house, a farm and a storage come with it";
       hudDisplayState.msgT = 3;
     }
     return;

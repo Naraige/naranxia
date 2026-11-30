@@ -2558,4 +2558,9 @@ export const PL = {
   "Reinforced stone needs Bastion walls (Academy)": "Wzmocniony kamień wymaga Murów bastionowych (Akademia)",
   "Silver": "Srebro",
   "Unlocked with {0} advancements ({1} so far)": "Odblokowane za {0} osiągnięć (na razie {1})",
+  "District": "Dzielnica",
+  "A house, a farm and a storage in one placement": "Dom, farma i magazyn za jednym razem",
+  "Each one is paid and built as usual": "Każdy opłacany i budowany jak zwykle",
+  "District: place the house, a farm and a storage come with it":
+    "Dzielnica: postaw dom, farma i magazyn przyjdą z nim",
 };

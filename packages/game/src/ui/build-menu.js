@@ -128,6 +128,7 @@ const TIPS = {
   mail: ["Chain mail", "Research (70 s): your side takes", "another 15% less damage", "Needs Plate armor"],
   tools: ["Better tools", "Research (30 s): peasants gather", "33% faster"],
   logi: ["Logistics", "Research (35 s): peasants carry", "50% more in each load"],
+  district: ["District", "A house, a farm and a storage in one placement", "Each one is paid and built as usual"],
   reinforce: [
     "Reinforced stone",
     "60% more life for this wall, gate or tower",

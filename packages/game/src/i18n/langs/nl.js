@@ -2576,4 +2576,9 @@ export const NL = {
   "Reinforced stone needs Bastion walls (Academy)": "Versterkte steen vereist Bastionmuren (Academie)",
   "Silver": "Zilver",
   "Unlocked with {0} advancements ({1} so far)": "Ontgrendeld met {0} vorderingen (tot nu toe {1})",
+  "District": "Wijk",
+  "A house, a farm and a storage in one placement": "Een huis, een boerderij en een opslag in één keer",
+  "Each one is paid and built as usual": "Elk wordt zoals gewoonlijk betaald en gebouwd",
+  "District: place the house, a farm and a storage come with it":
+    "Wijk: plaats het huis, een boerderij en een opslag komen mee",
 };

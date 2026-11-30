@@ -840,6 +840,7 @@ export const BUILD_LOOK = {
   forgefx: 1,
   boats: 1,
   fields: 1,
+  falcon: 1,
 };
 
 /* the statue of the King (#139): a stone figure on a stepped plinth, a crown of gold, his sword raised */

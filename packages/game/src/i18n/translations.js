@@ -851,6 +851,10 @@ export const TRD={
 export function initializeTranslations() {
   /* texts added in v107 */
 Object.assign(TRD,{
+"District":["Quartier","Barrio","Viertel","Quartiere","Bairro"],
+"A house, a farm and a storage in one placement":["Une maison, une ferme et un entrepôt en une seule pose","Una casa, una granja y un almacén de una vez","Ein Haus, ein Hof und ein Lager in einem Zug","Una casa, una fattoria e un magazzino in un colpo","Uma casa, uma quinta e um armazém de uma só vez"],
+"Each one is paid and built as usual":["Chacun est payé et construit comme d'habitude","Cada uno se paga y se construye como siempre","Jedes wird wie üblich bezahlt und gebaut","Ognuno si paga e si costruisce come al solito","Cada um é pago e construído como de costume"],
+"District: place the house, a farm and a storage come with it":["Quartier : posez la maison, une ferme et un entrepôt viennent avec","Barrio: coloca la casa, una granja y un almacén vienen con ella","Viertel: setze das Haus, ein Hof und ein Lager kommen mit","Quartiere: piazza la casa, una fattoria e un magazzino arrivano con essa","Bairro: coloque a casa, uma quinta e um armazém vêm com ela"],
 "Silver":["Argent","Plata","Silber","Argento","Prata"],
 "Unlocked with {0} advancements ({1} so far)":["Débloqué avec {0} progrès ({1} pour l'instant)","Se desbloquea con {0} logros ({1} por ahora)","Freigeschaltet mit {0} Fortschritten (bisher {1})","Si sblocca con {0} progressi ({1} finora)","Desbloqueado com {0} progressos ({1} até agora)"],
 "Reinforced stone":["Pierre renforcée","Piedra reforzada","Verstärkter Stein","Pietra rinforzata","Pedra reforçada"],

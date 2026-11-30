@@ -51,6 +51,7 @@ export const NAMES = {
     move: "Move",
     ammo: "Ammunition",
     reinforce: "Reinforce",
+    district: "District",
     harvest: "Crop rotation",
     fletch: "Fletching",
     fire: "Fire arrows",
@@ -167,6 +168,7 @@ export const BCATS = {
       "Town",
       [
         "house",
+        "district",
         "barracks",
         "stable",
         "guild",

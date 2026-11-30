@@ -6,7 +6,7 @@ import { SAPL, wkOf, WKT } from "../ai/workplaces.js";
 import { aInit, snd, toggleSound } from "../audio/sound.js";
 import { backgroundLoopState } from "../core/background-loop.js";
 import { hyp } from "../core/math.js";
-import { build, constructionState, FORMS, tfo } from "../gameplay/construction.js";
+import { build, constructionState, FORMS, placeErr, tfo } from "../gameplay/construction.js";
 import { army, buy } from "../gameplay/economy.js";
 import { formationsState, order, setStance } from "../gameplay/formations.js";
 import { kingSkill } from "../gameplay/king-skills.js";
@@ -47,6 +47,32 @@ const pos = (e) => {
 };
 
 /* a point of the minimap (canvas pixels) to the world tile it shows: the minimap is framed on the explored land (ui/minimap.js) */
+/* a district in one placement (suggestion 120): the house where clicked, then a farm and a storage on the first free spots around it, each
+   checked here and sent as an ordinary build (so co-op runs them as commands) */
+const DOFF = [
+  [13, 0],
+  [-17, 0],
+  [0, 13],
+  [0, -17],
+  [13, 13],
+  [-17, -17],
+  [13, -17],
+  [-17, 13],
+  [26, 0],
+  [0, 26],
+];
+function districtAt(tx, ty) {
+  if (placeErr("house", tx, ty)) {
+    build("house", tx, ty);
+    return;
+  }
+  build("house", tx, ty);
+  for (const t of ["farm", "storage"]) {
+    const o = DOFF.find(([dx, dy]) => !placeErr(t, tx + dx, ty + dy));
+    if (o) build(t, tx + o[0], ty + o[1]);
+  }
+  constructionState.dist = false;
+}
 export function mmGo(p) {
   const w = mmToWorld((p.x - mmRect.x) / mmRect.w, (p.y - mmRect.y) / mmRect.h);
   if (!hudState.mmDrag) camMark();
@@ -473,9 +499,11 @@ export function initializeDesktopInput() {
           order(w2);
           puff(w2.x, w2.y, w2.pa ? "#7be08a" : "#ffe14a", 8, 40);
         }
-      } else if (sessionState.mode && !sessionState.over)
-        build(sessionState.mode, Math.floor(w.x / TS), Math.floor(w.y / TS));
-      else {
+      } else if (sessionState.mode && !sessionState.over) {
+        if (constructionState.dist && sessionState.mode === "house")
+          districtAt(Math.floor(w.x / TS), Math.floor(w.y / TS));
+        else build(sessionState.mode, Math.floor(w.x / TS), Math.floor(w.y / TS));
+      } else {
         const b = pickUnit(p);
         if (b && inputState.ptr.shift) {
           /* Shift + click adds the unit to the selection or takes it out (#248) */
