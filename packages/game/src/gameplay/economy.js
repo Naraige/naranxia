@@ -580,6 +580,7 @@ export function doUpgrade(tx, ty) {
   snd("build", o.x, o.y);
 }
 
+const NOMOVE = new Set(["castle", "wall", "gate", "tower", "path", "bridge", "spike"]);
 export function buy(k) {
   if (sessionState.over) return;
   if (
@@ -590,6 +591,20 @@ export function buy(k) {
     selectionState.selB.type !== "castle"
   ) {
     build("demolish", selectionState.selB.tx, selectionState.selB.ty);
+    return;
+  }
+  /* move a building (suggestion 155): it is taken down (all it cost comes back) and the same building is to be placed again at once;
+     the small cost is the time to build it anew */
+  if (k === "move") {
+    const s = selectionState.selB;
+    if (s && s.t === 0 && s.prog >= 1 && sessionState.structs.includes(s) && !NOMOVE.has(s.type) && s !== HOMEC()) {
+      const ty = s.type;
+      build("demolish", s.tx, s.ty);
+      selectionState.selB = null;
+      buy(ty);
+      hudDisplayState.msgS = "Relocating - choose the new place";
+      hudDisplayState.msgT = 3;
+    }
     return;
   }
   if (k === "repair") {

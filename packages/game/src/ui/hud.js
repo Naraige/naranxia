@@ -20,7 +20,7 @@ import { sessionState } from "../gameplay/session.js";
 import { simulationState } from "../gameplay/simulation.js";
 import { gstBest, statisticsState } from "../gameplay/statistics.js";
 import { SW, swPending } from "../gameplay/swarm.js";
-import { bountyText, callWave, wavesState } from "../gameplay/waves.js";
+import { bountyText, callWave, reqText, wavesState } from "../gameplay/waves.js";
 import { L, T_, TC, TTL, TTS, tw, twH } from "../i18n/language.js";
 import { camZoom } from "../input/desktop.js";
 import { inputState, keys, QCYC } from "../input/state.js";
@@ -643,6 +643,11 @@ function drawUIBody() {
           const c = aliveC().find((q) => (q.pl | 0) === LPL()),
             b = c && c.bty;
           return b && b[5] ? ["Bounty", bountyText(b), "Reward: " + b[4] + " gold"] : [];
+        })(),
+        /* a request of someone of the kingdom (suggestion 225) */
+        (() => {
+          const c = aliveC().find((q) => (q.pl | 0) === LPL());
+          return c && c.req ? ["Request", reqText(c.req)] : [];
         })(),
         sessionState.CS && sessionState.CS.dly ? ["Rule of the day", DAILY[sessionState.CS.dly]] : [],
         ["Click: to the portals one after another"],

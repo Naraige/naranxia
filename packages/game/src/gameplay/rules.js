@@ -439,3 +439,6 @@ export const kxLv = (x) => {
   for (let i = 1; i < KXL.length; i++) if ((x | 0) >= KXL[i]) l = i + 1;
   return l;
 };
+
+/* the King's rampart is built by construction.js, which hands its builder here at start: king-skills.js calls it without importing it */
+export const skillHooks = { rampart: () => 0 };

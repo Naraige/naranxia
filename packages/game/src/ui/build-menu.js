@@ -121,6 +121,7 @@ const TIPS = {
   mail: ["Chain mail", "Research (70 s): your side takes", "another 15% less damage", "Needs Plate armor"],
   tools: ["Better tools", "Research (30 s): peasants gather", "33% faster"],
   logi: ["Logistics", "Research (35 s): peasants carry", "50% more in each load"],
+  move: ["Move", "Take it down and place it again elsewhere", "All it cost comes back; it is built anew"],
   merc: ["Mercenaries", "Three knights fight for you until the next wave is beaten", "Once per wave"],
   harvest: ["Crop rotation", "Research (40 s): farms yield 50% more food"],
   fletch: ["Fletching", "Research (45 s): archers +25%,", "towers +40% damage"],
@@ -296,6 +297,7 @@ function ctxGroups() {
         upI(selBs().find((s) => s.tier === 0) || selectionState.selB).concat(
           ["repair", "demolish"],
           ROTT.has(selectionState.selB.type) ? ["rotate"] : [],
+          ["wall", "gate", "tower", "path", "bridge"].includes(selectionState.selB.type) ? [] : ["move"],
         ),
       ],
     ];

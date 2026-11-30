@@ -629,6 +629,12 @@ export function update0(dt) {
     for (const s of sessionState.structs) {
       if (s.t !== 0 || s.prog < 1 || s.hp <= 0) continue;
       if (s.type === "house" && playersState.RESP[s.pl | 0]) playersState.RESP[s.pl | 0].f += 1 / 60;
+      /* the King's rampart falls when its time is up (suggestion 210) */
+      if (s.tmpT && s.tmpT <= sessionState.time && s.hp > 0) {
+        s.hp = 0;
+        s.noCrumble = true;
+        continue;
+      }
       /* the mercenaries hired at a tavern step out (suggestion 74, economy.js) */
       if (s.mq > 0) {
         const p0 = playersState.CURPL;

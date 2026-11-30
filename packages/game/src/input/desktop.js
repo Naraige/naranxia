@@ -812,7 +812,7 @@ export function initializeDesktopInput() {
       else if (a === "pause") e.preventDefault();
       return;
     }
-    if (a === "cry" || a === "charge" || a === "heal" || a === "iron" || a === "arms") {
+    if (a === "cry" || a === "charge" || a === "heal" || a === "iron" || a === "arms" || a === "rmp") {
       kingSkill(a);
       return;
     }

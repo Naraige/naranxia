@@ -50,6 +50,39 @@ export const BOUNTY = [
   "Beat the wave within 3 minutes",
 ];
 export const bountyText = (b) => (b[0] === 0 ? BOUNTY[0].replace("{0}", b[1]) : BOUNTY[b[0]]);
+/* ---- requests (suggestion 225): after a beaten wave, someone of the kingdom asks for goods; what is in store when the next wave starts
+   is handed over and paid back in another good. On the castle (saved whole): [who, good asked, amount, good given, amount given] ---- */
+export const REQW = ["The smith", "The miller", "The priest", "The captain"];
+const REQG = { g: "gold", w: "wood", s: "stone", f: "food" };
+const REQK = [
+  ["s", "g", 1.6],
+  ["w", "f", 2],
+  ["f", "g", 1.6],
+  ["g", "s", 1.2],
+];
+export const reqText = (r) => r && REQW[r[0]] + " asks for " + r[2] + " " + REQG[r[1]];
+function reqOffer() {
+  if (sessionState.peace) return;
+  for (const c of aliveC()) {
+    const i = Math.min(3, Math.floor(rnd(0, 4))),
+      [a, b, k] = REQK[i],
+      n = 40 + 10 * Math.min(12, sessionState.waveN);
+    c.req = [i, a, n, b, Math.round(n * k)];
+    if ((c.pl | 0) === LPL()) wmsg2 = wmsg2 || reqText(c.req) + " - Keep it in store when the next wave starts";
+  }
+}
+function reqTake() {
+  for (const c of aliveC()) {
+    const r = c.req,
+      R = playersState.RESP[c.pl | 0];
+    if (!r || !R) continue;
+    c.req = null;
+    if ((R[r[1]] || 0) < r[2]) continue;
+    R[r[1]] -= r[2];
+    R[r[3]] = (R[r[3]] || 0) + r[4];
+    if ((c.pl | 0) === LPL()) wmsg = wmsg || REQW[r[0]] + " thanks you: +" + r[4] + " " + REQG[r[3]];
+  }
+}
 function bountyStart() {
   if (sessionState.waveN < 2 || sessionState.peace) return;
   for (const c of aliveC()) {
@@ -248,6 +281,7 @@ function wave0() {
     if (duo()) ach("duo10");
   }
   bountyStart();
+  reqTake();
   if (sessionState.waveN === 21) ach("w20");
   if (sessionState.waveN === 31) ach("w30");
   const df = D_();
@@ -572,6 +606,7 @@ export function waveTick() {
     }
     lootChest();
     mercLeave();
+    if (sessionState.waveN >= 1) reqOffer();
     const bp = bountyEnd();
     hudDisplayState.msgS =
       (sessionState.DRG

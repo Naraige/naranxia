@@ -15,7 +15,7 @@ import { inputState } from "../input/state.js";
 import { LPL, playersState } from "../gameplay/players.js";
 import { sessionState } from "../gameplay/session.js";
 import { wavesState } from "../gameplay/waves.js";
-import { L, T_, tw } from "../i18n/language.js";
+import { L, LANG, LANGS, T_, tw } from "../i18n/language.js";
 import { frame, TIPP, UIT } from "./drawing.js";
 import { hudState, inR, U } from "./hud.js";
 import { NAMES } from "./build-catalog.js";
@@ -257,6 +257,7 @@ function startCards(UW) {
   });
 }
 
+let voiced = 0;
 export function qolHud(UW, dt) {
   const rest = pointerRest(dt);
   N.fn++;
@@ -416,8 +417,33 @@ export function qolHud(UW, dt) {
     }
   }
   startCards(UW);
-  /* the King speaks (suggestion 237): a bubble over his head */
+  /* the King speaks (suggestion 237): a bubble over his head; with the option, the browser's voice says it too (suggestion 238) */
   if (hudDisplayState.ksT > 0 && hudDisplayState.ksay) {
+    if (voiced !== hudDisplayState.ksN) {
+      voiced = hudDisplayState.ksN;
+      if (qpref("voice", false) && window.speechSynthesis && !navigator.webdriver)
+        try {
+          const u = new SpeechSynthesisUtterance(L(hudDisplayState.ksay));
+          u.lang =
+            {
+              gb: "en-GB",
+              fr: "fr-FR",
+              es: "es-ES",
+              de: "de-DE",
+              it: "it-IT",
+              pt: "pt-PT",
+              nl: "nl-NL",
+              pl: "pl-PL",
+              tr: "tr-TR",
+            }[LANGS[LANG][1]] || "en-GB";
+          u.pitch = 0.7;
+          u.rate = 0.95;
+          speechSynthesis.cancel();
+          speechSynthesis.speak(u);
+        } catch {
+          /* no voice on this machine */
+        }
+    }
     hudDisplayState.ksT -= dt;
     const k = sessionState.units.find((u) => u.type === "king" && u.t === 0 && u.hp > 0 && (u.pl | 0) === LPL()),
       q = k && scr(k.x / TS, (k.dy || 0) + 2.8, k.y / TS);

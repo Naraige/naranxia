@@ -119,6 +119,8 @@ export function hit(u, e) {
     puff(e.x, e.y, e.t === 1 ? "#9fd084" : "#ffd890", 2, 32, { T: 0.28, z: 0.5, vz: 0.9, g: -0.6, s: 0.1 });
   u.face = Math.atan2(e.x - u.x, e.y - u.y);
   u.atk = 0.25;
+  if (u.t === 0)
+    u.fgT = sessionState.time; /* the noise of the fight draws the dead around (ai/zombies.js, suggestion 197) */
   const z = u.t === 1,
     d = T[u.type],
     ar = u.type === "archer",
@@ -185,7 +187,14 @@ export function hit(u, e) {
     (u.ram ? (e.type === "gate" || e.type === "wall" ? 5 : 0.3) : 1) *
     (u.type === "spearman" && (e.boss || e.type === "brute") ? SPEAR_BIG : 1) *
     (e.kdr || 1) *
+    (e.pryT > sessionState.time ? 0.15 : 1) *
     ch;
+  /* a parried blow (suggestion 240): the attacker reels */
+  if (e.pryT > sessionState.time && z) {
+    u.cd = (u.cd || 0) + 0.8;
+    puff(e.x, e.y, "#ffe9a0", 6, 90, { T: 0.25, z: 1, vz: 1, g: 0, s: 0.08 });
+    snd("sword", e.x, e.y);
+  }
   if (u.t === 0 && e.hp <= 0 && e.t === 1) {
     lootDrop(e.x, e.y);
     const r0 = Math.min(3, ((u.xp || 0) / 4) | 0);

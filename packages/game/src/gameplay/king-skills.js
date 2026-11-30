@@ -3,7 +3,7 @@ import { roleHooks } from "./role-hooks.js";
 import { snd } from "../audio/sound.js";
 import { dist } from "../core/math.js";
 import { LPL, playersState } from "./players.js";
-import { KXL, rulesState, T, TS } from "./rules.js";
+import { KXL, rulesState, skillHooks, T, TS } from "./rules.js";
 import { sessionState } from "./session.js";
 import { puff, ring, shake } from "../rendering/effects.js";
 import { BTN, BTNH, GRN, GRNH } from "../ui/drawing.js";
@@ -26,6 +26,10 @@ const KSK = {
   iron: { cd: 60, name: "Iron banner", key: "iron" },
   /* suggestions 103, 104, 211: the call to arms, up to 12 idle or gathering peasants within 10 tiles take up spears for a minute */
   arms: { cd: 90, name: "Call to arms", key: "arms" },
+  /* suggestion 210: three wall pieces rise across his way for 20 s */
+  rmp: { cd: 75, name: "Rampart", key: "rmp" },
+  /* suggestion 240: a quick right click in his view, his guard for half a second (gameplay/combat.js) */
+  parry: { cd: 1.2, name: "Parry", key: "" },
 };
 /* a peasant becomes a militiaman for 60 s (a spearman of 60 % life), then goes back to work (simulation.js, militiaEnd) */
 function militiaOn(a) {
@@ -206,6 +210,29 @@ export function kingSkill0(n) {
     hudDisplayState.msgT = 2;
     return;
   }
+  if (n === "parry") {
+    k.sk_parry = sessionState.time + KSK.parry.cd;
+    k.pryT = sessionState.time + 0.5;
+    return;
+  }
+  if (n === "rmp") {
+    const c = skillHooks.rampart(k);
+    if (!c) {
+      if ((k.pl | 0) === LPL()) {
+        hudDisplayState.msgS = "No room for a rampart here";
+        hudDisplayState.msgT = 2;
+        snd("err");
+      }
+      return;
+    }
+    k.sk_rmp = sessionState.time + KSK.rmp.cd;
+    snd("build", k.x, k.y);
+    if ((k.pl | 0) === LPL()) {
+      hudDisplayState.msgS = "Rampart! It stands for 20 s";
+      hudDisplayState.msgT = 2.5;
+    }
+    return;
+  }
   if (n === "arms") {
     k.sk_arms = sessionState.time + KSK.arms.cd;
     let c = 0;
@@ -302,6 +329,7 @@ const SKTIP = {
   heal: "His men around him regain a third of their life",
   iron: "His men around him take 30% less damage for 10 s",
   arms: "Idle peasants around him take up spears for a minute",
+  rmp: "Three wall pieces rise across his way for 20 s",
 };
 
 export function kingBar(UW, y) {
@@ -310,13 +338,14 @@ export function kingBar(UW, y) {
   const w = Math.min(112, (UW - 24) / 2),
     x0 = Math.round(UW / 2 - w - 3);
   /* four skills in the first row (suggestions 207, 209 added the heal and the iron banner) */
-  const w4s = (w * 2 + 6 - 12) / 5;
+  const w4s = (w * 2 + 6 - 15) / 6;
   [
     ["cry", "War cry", "<"],
     ["charge", "Royal charge", ">"],
     ["heal", "Heal", "["],
     ["iron", "Iron banner", "]"],
     ["arms", "To arms", "`"],
+    ["rmp", "Rampart", "'"],
   ].forEach(([n, lab, def], i) => {
     const l = kskLeft(k, n),
       ky = kdisp(KB[n] || def),

@@ -58,6 +58,7 @@ const KDEF = {
   heal: "[",
   iron: "]",
   arms: "`",
+  rmp: "'",
   follow: "f1",
   hold: "f2",
   cannon: "/",
@@ -117,6 +118,7 @@ const ACTL = {
   heal: "King: royal heal",
   iron: "King: iron banner",
   arms: "King: call to arms",
+  rmp: "King: rampart",
   follow: "King: follow me",
   hold: "King: hold here",
   king: "Summon King Naraige",
@@ -684,6 +686,7 @@ export function drawSettings(UW, UH, fh, back) {
     tog(l, "Show where selected units go", qpref("dst", true), (v) => qset("dst", v));
     tog(l, "Arrows towards zombies out of sight", qpref("osm", true), (v) => qset("osm", v));
     tog(l, "Show the boss when it comes", qpref("bcam", true), (v) => qset("bcam", v));
+    tog(l, "The King speaks aloud (the browser's voice)", qpref("voice", false), (v) => qset("voice", v));
     tog(l, "Show a tower's reach under the pointer", qpref("hrg", true), (v) => qset("hrg", v));
     {
       const v = qpref("msgk", 1),

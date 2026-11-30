@@ -5,7 +5,7 @@ import { diagnosticsState } from "../debug/diagnostics.js";
 import { convoyLinked } from "../multiplayer/convoys.js";
 import { SPK } from "../multiplayer/objectives.js";
 import { MP } from "../multiplayer/session.js";
-import { hudDisplayState } from "../ui/hud-state.js";
+import { hudDisplayState, kingSay } from "../ui/hud-state.js";
 import { playersState } from "./players.js";
 import { RS, RS2 } from "./rules.js";
 import { sessionState } from "./session.js";
@@ -427,4 +427,15 @@ export function qTick() {
   hudDisplayState.msgS = "Quest complete: " + q.t;
   hudDisplayState.msgT = 4;
   snd("coin");
+  /* the story of the last bastion (suggestion 226): each chapter closed tells its part, in the King's words */
+  if (!qList().some((o) => o.c === q.c && !Q.d[o.id])) kingSay(QSTORY[q.c], 7);
 }
+export const QSTORY = [
+  "The old kingdoms fell. This hill is all that is left of ours.",
+  "Smoke from our own chimneys. The village lives again.",
+  "Men with spears. Now the dead will find someone waiting.",
+  "Walls of our own. Let the night come.",
+  "Coin and craft. A kingdom, not a camp.",
+  "A crown is a promise: no one is left outside the walls.",
+  "Out there are others who still stand. We are not the last.",
+];

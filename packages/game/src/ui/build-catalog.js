@@ -48,6 +48,7 @@ export const NAMES = {
     tools: "Better tools",
     logi: "Logistics",
     merc: "Mercenaries",
+    move: "Move",
     harvest: "Crop rotation",
     fletch: "Fletching",
     fire: "Fire arrows",

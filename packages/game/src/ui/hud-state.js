@@ -42,6 +42,7 @@ export function topBox(x, y, w, h) {
 export function kingSay(s, t = 3.5) {
   hudDisplayState.ksay = s;
   hudDisplayState.ksT = t;
+  hudDisplayState.ksN = (hudDisplayState.ksN | 0) + 1;
 }
 
 /* the men cheer for a few seconds after a beaten wave (suggestion 108, rendering/unit-animation.js); visual only */

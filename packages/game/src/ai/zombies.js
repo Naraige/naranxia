@@ -429,6 +429,16 @@ function minerAI(u, d, dt) {
   return false;
 }
 
+/* the men of the kingdoms who struck in the last two seconds, rebuilt once a tick (u.fgT, set by combat.js, is on the unit: saved) */
+const NOISE = { t: -1, L: [] };
+function noisy() {
+  if (NOISE.t !== sessionState.time) {
+    NOISE.t = sessionState.time;
+    NOISE.L.length = 0;
+    for (const m of sessionState.units) if (m.t === 0 && m.hp > 0 && m.fgT > sessionState.time - 2) NOISE.L.push(m);
+  }
+  return NOISE.L;
+}
 function zTgt(u, b, bd, d, dt) {
   if (bd <= 14 + d.r) {
     u.tpr = 0;
@@ -514,6 +524,23 @@ export function zomb(u, d, dt) {
   if (b) {
     zTgt(u, b, bd, d, dt);
     return;
+  }
+  /* the noise of a fight (suggestion 197): a zombie with nothing in reach walks to a fight of the kingdom's men within 12 tiles */
+  {
+    const n = noisy();
+    let best = null,
+      bd2 = (TS * 12) ** 2;
+    for (const m of n) {
+      const q = (m.x - u.x) ** 2 + (m.y - u.y) ** 2;
+      if (q < bd2) {
+        bd2 = q;
+        best = m;
+      }
+    }
+    if (best) {
+      moveTo(u, best.x, best.y, dt);
+      return;
+    }
   }
   if (u.tb) {
     const bb = u.tb;

@@ -8,7 +8,25 @@ import { doUpgrade, lackSay, ok, pay } from "./economy.js";
 import { mk } from "./entities.js";
 import { ungar } from "./formations.js";
 import { CASTLES, HOMEC, LPL, playersState, stoneOn } from "./players.js";
-import { bsz, BSZ, C, CSZ, DIR4, fcell, FCELL, FSZ, GCAP, GTOP, ROTT, RS, SH, TH, TS, TW } from "./rules.js";
+import {
+  bsz,
+  BSZ,
+  C,
+  CSZ,
+  DIR4,
+  fcell,
+  FCELL,
+  FSZ,
+  GCAP,
+  GTOP,
+  ROTT,
+  RS,
+  SH,
+  skillHooks,
+  TH,
+  TS,
+  TW,
+} from "./rules.js";
 import { selectionState } from "./selection.js";
 import { sessionState } from "./session.js";
 import { demolish, rampGroup, tfOrder } from "./terraforming.js";
@@ -191,6 +209,31 @@ function replaceWalls(L) {
     refreshNear(w);
   }
   if (L.length) sessionState.fdDirty = true;
+}
+
+/* the King's rampart (suggestion 210): up to three finished wall pieces across his way, two cells ahead of him, standing 20 s. They cost
+   nothing and give nothing back (empty cost); simulation.js takes them down when their time is up */
+export function rampart(k) {
+  const fx = Math.sin(k.face || 0),
+    fy = Math.cos(k.face || 0),
+    cx = k.x / TS + fx * FCELL * 1.6,
+    cy = k.y / TS + fy * FCELL * 1.6;
+  let n = 0;
+  for (const i of [0, -1, 1]) {
+    const P = fortPlan("wall", Math.floor(cx - fy * i * FCELL), Math.floor(cy + fx * i * FCELL));
+    if (!P.ok) continue;
+    clearTiles(P.tiles);
+    const s = mk(0, "wall", P.x0, P.y0, FCELL, true, 0, 0, P.tiles);
+    s.cost = {};
+    s.tmpT = sessionState.time + 20;
+    stepOff(s);
+    addStruct(s);
+    refreshNear(s);
+    puff(s.x, s.y, "#c9c9c9", 6, 50);
+    n++;
+  }
+  if (n) sessionState.fdDirty = true;
+  return n;
 }
 
 /* the rotation chosen when placing a castle, or the next one (clockwise) whose door opens on free ground */
@@ -826,5 +869,6 @@ export function setBuildHandler(handler) {
 }
 
 export function initializeConstruction() {
+  skillHooks.rampart = rampart;
   HEAL_R = 7 * TS;
 }

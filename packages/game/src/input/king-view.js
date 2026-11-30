@@ -1,5 +1,5 @@
 import { dragonMine } from "../gameplay/dragon.js";
-import { kingOf } from "../gameplay/king-skills.js";
+import { kingOf, kingSkill } from "../gameplay/king-skills.js";
 import { LPL } from "../gameplay/players.js";
 import { TS } from "../gameplay/rules.js";
 import { sessionState } from "../gameplay/session.js";
@@ -105,7 +105,7 @@ function reticle(k) {
 export function kingViewToggle() {
   kingViewState.want = !kingViewState.want;
   hudDisplayState.msgS = kingViewState.want
-    ? "King view: the camera keys walk the King - Shift to run"
+    ? "King view: the camera keys walk the King - Shift to run - Quick right click to parry"
     : "View from above";
   hudDisplayState.msgT = 2.5;
 }
@@ -198,7 +198,18 @@ export function kingViewFrame(dt, keys) {
 }
 
 /* left click in the King view: he strikes towards the point under the cursor (#97). The click is the King's: selecting is done from above. */
+const PRY = { t: 0, x: 0, y: 0 };
 export function kingViewMouse(e, down) {
+  /* a quick right click (the right drag still turns the view): the King raises his guard, a parry (suggestion 240) */
+  if (kingViewState.on && e.button === 2) {
+    if (down) Object.assign(PRY, { t: performance.now(), x: inputState.mouse.x, y: inputState.mouse.y });
+    else if (
+      performance.now() - PRY.t < 220 &&
+      Math.abs(inputState.mouse.x - PRY.x) + Math.abs(inputState.mouse.y - PRY.y) < 8
+    )
+      kingSkill("parry");
+    return false;
+  }
   if (!kingViewState.on || e.button !== 0) return false;
   if (down && !sessionState.paused) {
     const k = kingOf(LPL()),
