@@ -64,9 +64,10 @@ async () => {
   __test.check("rendered game is not a uniform canvas", colors.size > 8);
   __test.check("packed version", /^v\d+$/.test(O.ver));
   __test.check("rest period", O.rest, 600);
-  __test.check("starter area", O.st, 9);
+  /* three gold, three stone and five trees since #251 */
+  __test.check("starter area", O.st, 11);
   __test.check("ramp path", O.rampPath, 1);
   __test.check("wave spawns enemies", O.z > 0);
-  O.ok = /^v\d+$/.test(O.ver) && O.rest === 600 && O.st === 9 && O.rampPath === 1 && O.z > 0;
+  O.ok = /^v\d+$/.test(O.ver) && O.rest === 600 && O.st === 11 && O.rampPath === 1 && O.z > 0;
   return JSON.stringify(O);
 };

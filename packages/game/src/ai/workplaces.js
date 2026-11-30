@@ -337,7 +337,8 @@ export function saplTick(dt) {
       SAPL.delete(i);
       continue;
     }
-    if (sessionState.time - v.t < GROWT) continue;
+    /* trees grow faster in summer, slower in winter (suggestion 39) */
+    if (sessionState.time - v.t < GROWT * [1, 0.8, 1.2, 1.6][simSeason()]) continue;
     let busy = false;
     for (const u of sessionState.units)
       if (u.hp > 0 && !u.gar && Math.floor(u.x / TS) === x && Math.floor(u.y / TS) === y) {

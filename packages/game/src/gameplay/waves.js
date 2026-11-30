@@ -1,4 +1,4 @@
-import { bastionHas } from "./economy.js";
+import { bastionHas, lootChest } from "./economy.js";
 import { baseTrait, BASES, campLabel } from "../ai/kingdoms.js";
 import { evPush } from "./events.js";
 import { bossSpawn, giftSpawn } from "../ai/wave-boss.js";
@@ -70,6 +70,8 @@ export function wave() {
     snd("bloodmoon");
     sessionState.bannerS2 = "BLOOD MOON - a bigger, faster horde! " + sessionState.bannerS2;
   }
+  if (respite())
+    sessionState.bannerS2 = "A RESPITE - a smaller horde, 40 gold when it is beaten. " + sessionState.bannerS2;
   bossSpawn(L0);
   giftSpawn(L0);
   if (mc) {
@@ -203,7 +205,10 @@ function wave0() {
     }
     const zf = (sessionState.SITE2 ? 0.8 : 1) * laneK(L, sessionState.nextL),
       /* the first five waves are fuller (#114): a kingdom now starts with five soldiers and towers that reach, v102 made them a walk */
-      em = (EARLY[sessionState.waveN - 1] || 1) * (1 + 0.15 * ((sessionState.CS && sessionState.CS.pr) | 0)),
+      em =
+        (EARLY[sessionState.waveN - 1] || 1) *
+        (1 + 0.15 * ((sessionState.CS && sessionState.CS.pr) | 0)) *
+        (respite() ? 0.6 : 1),
       nh = Math.min(260, Math.round((16 + sessionState.waveN * 10) * df.zm * zf * em)),
       nz = Math.round(sessionState.waveN * 2.2 * df.zm * zf * em),
       nr = sessionState.waveN >= 3 ? Math.round(sessionState.waveN * 0.8 * df.zm * zf) : 0,
@@ -327,6 +332,9 @@ const ZNEW = {
   10: ["ACID SPITTERS", "their acid keeps burning men and walls - spread your troops"],
   15: ["MINERS", "they dig through cliffs, rock and woods to open a way for the horde"],
 };
+
+/* a respite after each boss wave (suggestion 11): waves 6, 11, 16... bring 40 % fewer bodies and pay 40 gold more when beaten */
+export const respite = (n = sessionState.waveN) => n > 5 && n % 5 === 1;
 
 export let callWave = function callWave() {
   if (sessionState.over || !sessionState.inGame || sessionState.waveT < 8) return;
@@ -473,6 +481,8 @@ export function waveTick() {
     /* a wave beaten without a man lost pays each kingdom (suggestion 42) */
     const fl = lo === 0 && kl > 0 ? 20 + 5 * sessionState.waveN : 0;
     if (fl) for (const Rp of playersState.RESP) if (Rp) Rp.g += fl;
+    if (respite()) for (const Rp of playersState.RESP) if (Rp) Rp.g += 40;
+    lootChest();
     hudDisplayState.msgS =
       (sessionState.DRG
         ? "Wave " + sessionState.waveN + ": " + kl + " slain by the kingdom, " + kd + " by the dragon, " + lo + " lost"

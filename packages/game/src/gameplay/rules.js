@@ -171,6 +171,10 @@ export const CWOOD = { wall: { w: 12 }, gate: { w: 25 }, tower: { w: 50 }, barra
   CODE = { g: 4, w: 2, s: 3 },
   WORK = 3.5;
 
+/* what one load brings to a depot (suggestions 7 and 20): Logistics makes it half as big again, a storage takes a sixth more (the short trip
+   is its point) */
+export const loadOf = (j, dep) => GET[j] * (RS2.done.logi ? 1.5 : 1) * (dep && dep.type === "storage" ? 1.15 : 1);
+
 export const RS2 = {
     on: null,
     t: 0,
@@ -182,6 +186,7 @@ export const RS2 = {
       steel: false,
       mail: false,
       tools: false,
+      logi: false,
       harvest: false,
       fletch: false,
       fire: false,
@@ -197,6 +202,8 @@ export const RS2 = {
     steel: 60,
     mail: 70,
     tools: 30,
+    /* Logistics (suggestion 20): a load is half as big again */
+    logi: 35,
     harvest: 40,
     fletch: 45,
     fire: 50,
@@ -211,6 +218,7 @@ export const RS2 = {
     steel: "Steel weapons",
     mail: "Chain mail",
     tools: "Better tools",
+    logi: "Logistics",
     harvest: "Crop rotation",
     fletch: "Fletching",
     fire: "Fire arrows",
@@ -320,6 +328,7 @@ export function initializeRules() {
     steel: { g: 320, s: 120 },
     mail: { g: 380, s: 160 },
     tools: { g: 100, w: 120 },
+    logi: { g: 120, w: 80 },
     harvest: { g: 150, w: 100 },
     fletch: { g: 200, w: 120 },
     fire: { g: 260, w: 160 },

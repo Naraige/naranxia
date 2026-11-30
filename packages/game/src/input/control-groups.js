@@ -10,6 +10,18 @@ import { camMark, selSummary } from "./qol.js";
 
 /* ---- control groups: Shift+1..9 recall, Ctrl+1..9 (or Shift+Alt+1..9) save ---- */
 const CG = {};
+/* the groups that hold someone alive, for the strip at the top of the screen (suggestion 77) */
+export function cgList() {
+  if (CG.cs !== sessionState.CS) return [];
+  const out = [];
+  for (let d = 1; d <= 9; d++) {
+    const S = CG[d];
+    if (!S || !S.length) continue;
+    const n = sessionState.units.filter((u) => S.includes(u.uid) && u.hp > 0).length;
+    if (n) out.push([d, n]);
+  }
+  return out;
+}
 
 export function initializeControlGroups() {
   addEventListener(

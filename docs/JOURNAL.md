@@ -4,6 +4,15 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-11-30 · après la v106: suggestions, lots 2 à 4 (non sorti)
+
+- Le Roi: « continue et ne t'arrête pas tant que tous les lots sont faits ».
+- Déjà dans le jeu, fermées: crossbowman, field healer, heavy shield, mage of light, riders, acid spitters, miners, rams, bombers, wolf pack, eclipse, drawbridge, portcullis, heir, prestige, plate/mail, iron/steel/fletch/fire, ranks (#287 à #390 environ), et 261, 264, 266, 274, 275, 286, 309, 313, 314, 324, 325, 362, 365, 373, 428.
+- Lot 2 (économie et monde): récolteur patient 5 s avant de changer de métier; bois du marché à 0,8; `loadOf()` (rules.js): Logistique (nouvelle recherche, +50 % par charge) et +15 % déposé à un entrepôt; vague de répit 6, 11, 16... (×0,6, +40 or, aperçu « Respite »); butin au sol (economy.js, `sessionState.LOOT` dans SAVA): pièces d'un zombie sur 25, un coffre après chaque vague, pris par un homme à 1,5 case; neige d'hiver ×0,92 pour tous; arbres plus vite en été, plus lentement en hiver; archers en garnison +20 % de portée; le Roi prend 2 places (3).
+- Lot 3 (armée): capitaine +10 % de vitesse autour de lui (`cb = 2`), porte-bannière: aura +15 % de dégâts à 6 cases; infobulle: victimes, nom de vétéran à 4 victimes; groupes de contrôle en boutons sous la barre (clic = rappel).
+- Lot 4 (Roi): deux compétences de plus, Soin royal (un tiers de vie, 55 s, touche [) et Bannière de fer (-30 % de dégâts 10 s, 60 s, touche ]), quatre boutons sur la première ligne du panneau; XP du Roi partagée par les hommes qu'il mène.
+- Tests ajustés: smoke (11 tuiles de départ), det re-épinglé. Vérifié: det features waves save market storage quests ui smoke kingxp mp8 mpk.
+
 ## 2026-11-30 · après la v106: 500 suggestions, lot 1 (non sorti)
 
 - Le Roi: « fais-moi 500 suggestions » → doc Claude « Naranxia - 500 suggestions » (10 thèmes de 50). Il a choisi environ 200 numéros parmi les 250 premiers (« garde les 250 restantes »): une issue chacune, #252 à #453 (correspondance numéro → issue dans `dist/sg/made.txt` le temps du lot, titre = la suggestion).

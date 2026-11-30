@@ -9,7 +9,7 @@ import { stepF, walk } from "../gameplay/movement.js";
 import { BAD, dpt, homeOf, LPL, playersState } from "../gameplay/players.js";
 import { CLM, nearest, nearestLocal, rclaimed } from "../gameplay/resources.js";
 import { kingRound } from "../gameplay/king-round.js";
-import { edgeDist, CODE, GET, RS2, TS, TW, WORK } from "../gameplay/rules.js";
+import { edgeDist, CODE, loadOf, RS2, TS, TW, WORK } from "../gameplay/rules.js";
 import { selectionState } from "../gameplay/selection.js";
 import { sessionState } from "../gameplay/session.js";
 import { doTf, nearestTf } from "../gameplay/terraforming.js";
@@ -125,7 +125,7 @@ export function peasant(u, dt) {
     if (u.carry) {
       u.stk2 = (u.stk2 || 0) + 1;
       if (u.stk2 >= 3) {
-        playersState.RESP[u.pl | 0][u.cj] += GET[u.cj];
+        playersState.RESP[u.pl | 0][u.cj] += loadOf(u.cj);
         u.carry = false;
         u.stk2 = 0;
         return;
@@ -249,7 +249,7 @@ function peasant0(u, dt) {
     if (!ok && D && hc.type === "castle" && D.v >= DSIDE && D.v < 65535 && dist(u.x, u.y, hc.x, hc.y) < TS * 2.7)
       ok = hc;
     if (ok) {
-      playersState.RESP[u.pl | 0][u.cj] += GET[u.cj];
+      playersState.RESP[u.pl | 0][u.cj] += loadOf(u.cj, ok);
       u.carry = false;
       u.stk2 = 0;
       snd("coin", u.x, u.y);
@@ -404,7 +404,8 @@ function peasant0(u, dt) {
   }
   if (u.tl < 0) {
     u.noT = (u.noT || 0) + dt;
-    if (u.noT > 1.2) {
+    /* a gatherer looks for his resource five seconds before he changes job (suggestion 4, was 1.2) */
+    if (u.noT > 5) {
       u.noT = 0;
       let bj = null,
         bi = -1,

@@ -4,7 +4,7 @@ import { doorTiles } from "./construction.js";
 import { nightSim } from "./lighting.js";
 import { moveTo, stepF } from "./movement.js";
 import { aliveC, dpt, LPL, nearC, playersState } from "./players.js";
-import { DIR4, GET, TS } from "./rules.js";
+import { DIR4, loadOf, TS } from "./rules.js";
 import { sessionState } from "./session.js";
 import { simulationState } from "./simulation.js";
 import { leaveSquad } from "./squads.js";
@@ -106,7 +106,7 @@ export function shelGo(u, dt) {
 
 function shelIn(u, c) {
   if (u.carry) {
-    playersState.RESP[u.pl | 0][u.cj] += GET[u.cj];
+    playersState.RESP[u.pl | 0][u.cj] += loadOf(u.cj, c);
     u.carry = false;
     u.stk2 = 0;
   }

@@ -55,6 +55,8 @@ export let uiMul = 1;
 const KDEF = {
   cry: "<",
   charge: ">",
+  heal: "[",
+  iron: "]",
   follow: "f1",
   hold: "f2",
   cannon: "/",
@@ -111,6 +113,8 @@ const KDEF = {
 const ACTL = {
   cry: "King: war cry",
   charge: "King: royal charge",
+  heal: "King: royal heal",
+  iron: "King: iron banner",
   follow: "King: follow me",
   hold: "King: hold here",
   king: "Summon King Naraige",

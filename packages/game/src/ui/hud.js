@@ -169,7 +169,31 @@ export function selPeas() {
 }
 
 /* the peasants on one kind of work (w wood, s stone, g gold, f food), from a click on its stock (#248) */
-const JOBN = {
+const VETN = [
+    "Aldric",
+    "Bran",
+    "Cedric",
+    "Doran",
+    "Edwin",
+    "Fendrel",
+    "Garrick",
+    "Hugo",
+    "Ivo",
+    "Jory",
+    "Kael",
+    "Leofric",
+    "Merek",
+    "Nyle",
+    "Osric",
+    "Perrin",
+    "Roderic",
+    "Sigur",
+    "Tobin",
+    "Ulric",
+    "Wace",
+    "Yorick",
+  ],
+  JOBN = {
     w: "Woodcutter",
     s: "Stone miner",
     g: "Gold miner",
@@ -1160,6 +1184,11 @@ function drawUIBody() {
           L("Damage") + ": " + Math.round(b.dmg || d.dmg || 0),
         ];
       if (d.rng >= 40) ln.push(L("Range") + ": " + Math.round(d.rng / TS) + " " + L("tiles"));
+      /* his kills, and a name once he is a veteran of four (suggestions 60, 97) */
+      if (own && b.type !== "peasant" && b.type !== "king" && b.xp > 0) {
+        ln.push(L("Kills") + ": " + b.xp);
+        if (b.xp >= 4) ln[0] = VETN[(b.uid | 0) % VETN.length] + " - " + ln[0];
+      }
       /* the stance of a soldier of yours */
       if (own && b.type !== "peasant" && b.stn) ln.push(L(NAMES[b.stn] || b.stn));
       /* what a peasant of yours is doing, and what he carries */
@@ -1236,6 +1265,37 @@ export function drawBars() {
         u.hp / m,
         u.t === 1 ? cb("#c66bff", "#cc79a7") : u.t === 2 ? cb("#e8c040", "#f0e442") : cb("#6fdc6f", "#56b4e9"),
       );
+  }
+  /* loot on the ground (suggestions 21, 22): gold coins and chests, bobbing a little */
+  if (sessionState.LOOT && sessionState.LOOT.length) {
+    const cx = canvasesState.ctx,
+      bob = Math.sin(performance.now() / 300) * 2 * k;
+    for (const o of sessionState.LOOT) {
+      if (!visibleAt(o.x, o.y)) continue;
+      const q = scr(o.x / TS, 0.25, o.y / TS);
+      if (!q.ok) continue;
+      drew = 1;
+      if (o.k === "c") {
+        cx.fillStyle = "#000";
+        cx.fillRect(q.x - 7 * k, q.y - 6 * k + bob, 14 * k, 11 * k);
+        cx.fillStyle = "#8a5a2b";
+        cx.fillRect(q.x - 6 * k, q.y - 5 * k + bob, 12 * k, 9 * k);
+        cx.fillStyle = "#e9b93c";
+        cx.fillRect(q.x - 6 * k, q.y - 2 * k + bob, 12 * k, 2 * k);
+        cx.fillRect(q.x - 1 * k, q.y - 3 * k + bob, 2 * k, 4 * k);
+      } else {
+        cx.fillStyle = "#000";
+        cx.beginPath();
+        cx.arc(q.x, q.y + bob, 4.5 * k, 0, 6.283);
+        cx.fill();
+        cx.fillStyle = "#ffd23c";
+        cx.beginPath();
+        cx.arc(q.x, q.y + bob, 3.5 * k, 0, 6.283);
+        cx.fill();
+        cx.fillStyle = "#fff3b0";
+        cx.fillRect(q.x - 1 * k, q.y - 2 * k + bob, 1.5 * k, 1.5 * k);
+      }
+    }
   }
   /* where the selected units are going (#248): a faint line to a small cross, forty units at most */
   if (qpref("dst", true)) {

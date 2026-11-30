@@ -2,7 +2,7 @@ import { simSeason } from "./session.js";
 import { bastionHas } from "./economy.js";
 import { snd } from "../audio/sound.js";
 import { dist, hyp, rnd } from "../core/math.js";
-import { ALERTS, economyState } from "./economy.js";
+import { ALERTS, economyState, lootDrop } from "./economy.js";
 import { aliveC, LPL } from "./players.js";
 import { SRMAX, edgeDist, LH, RANKN, RS2, SPEAR_BIG, T, TS } from "./rules.js";
 import { sessionState } from "./session.js";
@@ -175,6 +175,7 @@ export function hit(u, e) {
     (e.t === 0 && bs && RS2.done.bastion ? 0.72 : 1) *
     (e.cb ? 0.8 : 1) *
     (e.t === 0 && e.stt > sessionState.time ? 0.85 : 1) *
+    (e.t === 0 && e.ibT > sessionState.time ? 0.7 : 1) *
     (z && bs ? 1.6 : 1) *
     (z && bs && e.tier === 0 && simSeason() === 1 ? 1.3 : 1) *
     (u.ram ? (e.type === "gate" || e.type === "wall" ? 5 : 0.3) : 1) *
@@ -182,6 +183,7 @@ export function hit(u, e) {
     (e.kdr || 1) *
     ch;
   if (u.t === 0 && e.hp <= 0 && e.t === 1) {
+    lootDrop(e.x, e.y);
     const r0 = Math.min(3, ((u.xp || 0) / 4) | 0);
     u.xp = (u.xp || 0) + 1;
     const r1 = Math.min(3, (u.xp / 4) | 0);

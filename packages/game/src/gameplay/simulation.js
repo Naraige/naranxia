@@ -23,7 +23,7 @@ import { dist, rnd } from "../core/math.js";
 import { ach, achB } from "./achievements.js";
 import { cannonHit, castleFire, exposed, hit, reach } from "./combat.js";
 import { constructionState, HEAL_R, HEAL_RATE, mergeTowers } from "./construction.js";
-import { bastionHas, extraSim, finishResearch, priceTick } from "./economy.js";
+import { bastionHas, extraSim, finishResearch, lootTick, priceTick } from "./economy.js";
 import { mkU, spawnPos } from "./entities.js";
 import { capField, fgTick, fgUnit, garrison, garSlot, garTarget, royalEscort, ungar } from "./formations.js";
 import { darkTick, lightingState, nightTick } from "./lighting.js";
@@ -276,17 +276,20 @@ export function update0(dt) {
     u.cb = 0;
     if (u.t === 1 && u._tc && u._tc.b && !(u._tc.b.type in T)) u._tc.b.zq = (u._tc.b.zq || 0) + 1;
   }
+  /* auras: the King and the captain (+ speed from the captain, suggestion 89), and the bannerman's cheer (suggestion 90) */
   for (const c of sessionState.units)
-    if ((c.type === "captain" || c.type === "king") && c.t === 0 && c.hp > 0) {
+    if ((c.type === "captain" || c.type === "king" || c.type === "bannerman") && c.t === 0 && c.hp > 0) {
       const kg = c.type === "king",
-        R = (kg ? 10 : 8) * TS,
-        bf = kg ? 1.35 : 1.25,
+        bm = c.type === "bannerman",
+        R = (kg ? 10 : bm ? 6 : 8) * TS,
+        bf = kg ? 1.35 : bm ? 1.15 : 1.25,
         Q = ugNear(0, c.x, c.y, R);
       for (let q = 0; q < Q.length; q++) {
         const a = UGU[Q[q]];
         if (a.t === 0 && a.hp > 0 && dist(a.x, a.y, c.x, c.y) < R) {
           a.buff = Math.max(a.buff, bf);
-          a.cb = 1;
+          if (c.type === "captain") a.cb = 2;
+          else if (!a.cb) a.cb = 1;
         }
       }
     }
@@ -330,7 +333,10 @@ export function update0(dt) {
           u.gz = (s.bh || 0) + gtopOf(s);
           const [b] = targetZ(
             u,
-            u.type === "cannon" ? d.rng + 80 : d.rng * GRNG[s.type] * (simWeather() === 1 ? 0.85 : 1) + 20,
+            /* archers on a wall or a tower reach a fifth further (suggestions 47, 72) */
+            u.type === "cannon"
+              ? d.rng + 80
+              : d.rng * GRNG[s.type] * (u.type === "archer" ? 1.2 : 1) * (simWeather() === 1 ? 0.85 : 1) + 20,
           );
           if (b && u.cd <= 0 && (b.type in T || u.type === "cannon")) hit(u, b);
           u.walk = 0;
@@ -621,6 +627,7 @@ export function update0(dt) {
       if (s.hp < s.max && !wavesState.waveOn && sessionState.time - (s.hitT == null ? -1e9 : s.hitT) > 20)
         s.hp = Math.min(s.max, s.hp + s.max * 0.004);
     }
+  if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt)) lootTick();
   /* nobody stays inside the walls of a building (#245): looked at once a second, the men of the kingdoms on foot */
   if (Math.floor(sessionState.time) !== Math.floor(sessionState.time - dt))
     for (const u of sessionState.units)

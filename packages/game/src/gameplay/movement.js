@@ -2,7 +2,7 @@ import { islandBridge } from "../world/island.js";
 import { dist, hyp } from "../core/math.js";
 import { veilBars } from "./light-state.js";
 import { H, T, TH, TS, TW, W } from "./rules.js";
-import { drawUp, sessionState } from "./session.js";
+import { drawUp, sessionState, simSeason } from "./session.js";
 import { dust, SLOWK } from "../rendering/effects.js";
 import { mkG } from "../world/pathfinding.js";
 import { D8, gOK } from "../world/routes.js";
@@ -37,6 +37,9 @@ export function moveTo(u, x, y, dt) {
         (u.hs ? (u.type === "king" ? 2 : 1.9) : 1) *
         (u.spj || 1) *
         (u.rsl > sessionState.time ? 0.35 : 1) *
+        /* snow slows everyone a little (suggestion 38) */
+        (simSeason() === 3 ? 0.92 : 1) *
+        (u.cb === 2 ? 1.1 : 1) *
         (u.t === 1 && drawUp() && islandBridge(tx, ty) === 1 ? 0.03 : 1) *
         dt,
     ) / d;

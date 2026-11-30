@@ -922,6 +922,8 @@ function* mcIconsSteps() {
     if (IC2[k].__px && IC[k] && (IC[k].__vec || IC[k].__hd)) continue;
     IC[k] = IC2[k];
   }
+  /* Logistics (suggestion 20) shows the storage */
+  if (!IC.logi) IC.logi = IC.storage || IC.tools;
 }
 function mcIcons() {
   for (const _ of mcIconsSteps());

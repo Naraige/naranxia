@@ -795,7 +795,7 @@ export function initializeDesktopInput() {
       else if (a === "pause") e.preventDefault();
       return;
     }
-    if (a === "cry" || a === "charge") {
+    if (a === "cry" || a === "charge" || a === "heal" || a === "iron") {
       kingSkill(a);
       return;
     }

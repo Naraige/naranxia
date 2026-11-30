@@ -22,7 +22,9 @@ import {
   RT2,
   SH,
   T,
+  TH,
   TRAIN,
+  TS,
   TW,
   UPC,
 } from "./rules.js";
@@ -36,6 +38,9 @@ import { icoPart } from "../rendering/pixel-icons.js";
 import { buildStructMesh, refreshNear } from "../rendering/structures.js";
 import { hudDisplayState } from "../ui/hud-state.js";
 import { occ } from "../world/terrain-state.js";
+import { rnd } from "../core/math.js";
+import { gOK } from "../world/routes.js";
+import { solid } from "../world/traversal.js";
 
 export const economyState = {
   priceT: 0,
@@ -44,8 +49,9 @@ export const economyState = {
 };
 
 /* ================= MARKET: sell wood / stone for gold, buy them back; prices move with every trade and drift back ================= */
-export const PBASE = { w: 1, s: 1.3, f: 0.8 },
-  PRICE = { w: 1, s: 1.3, f: 0.8 },
+/* wood a little cheaper at the market (suggestion 6, was 1) */
+export const PBASE = { w: 0.8, s: 1.3, f: 0.8 },
+  PRICE = { w: 0.8, s: 1.3, f: 0.8 },
   /* market fatigue: selling or bartering away the same resource in a row stacks (FAT 0..8), each step cuts the price harder and slows its recovery; FAT fades 0.1 per 5 s. In SAVA, absent in old saves = 0. */
   FAT = { w: 0, s: 0, f: 0 },
   FATMAX = 8,
@@ -168,7 +174,8 @@ export function hasAcademy(p) {
   return false;
 }
 
-export const popOf = (t) => (t === "cannon" ? 2 : t === "king" ? 3 : t === "guard" ? 0 : 1);
+/* the King takes two places (suggestion 48, was 3) */
+export const popOf = (t) => (t === "cannon" ? 2 : t === "king" ? 2 : t === "guard" ? 0 : 1);
 
 /* the king of player p (one at most) and what the castle offers: the king, or a guard to refill his escort */
 export const royalOf = (p) => {
@@ -430,6 +437,7 @@ export function extraSim(dt) {
         steel: "Your soldiers hit 20% harder again",
         mail: "Your side takes 15% less damage again",
         tools: "Peasants gather 33% faster",
+        logi: "Peasants carry 50% more",
         harvest: "Farms yield 50% more food",
         fletch: "Archers and towers hit 25-40% harder",
         fire: "Archers set zombies on fire",
@@ -601,4 +609,72 @@ export function setTradeHandler(handler) {
 
 export function initializeEconomy() {
   syncTradeC();
+}
+
+/* ---- loot on the ground (suggestions 21 and 22): a slain zombie sometimes drops a few gold coins, and after each beaten wave a chest
+   waits somewhere on the island. A man of the kingdoms who walks within a tile and a half takes it for his kingdom.
+   Simulation state (sessionState.LOOT, saved in SAVA): seeded rolls only, checked once a second in a stable order. ---- */
+const LOOTL = () => sessionState.LOOT || (sessionState.LOOT = []);
+const COINT = 120,
+  CHESTT = 360;
+
+/* a zombie of the wave died at x, y: one in twenty-five drops coins */
+export function lootDrop(x, y) {
+  if (rnd(0, 1) > 0.04 || LOOTL().length > 40) return;
+  LOOTL().push({ x, y, k: "g", n: 8 + Math.round(sessionState.waveN * 1.5), r: "g", t: sessionState.time });
+}
+
+/* a beaten wave leaves a chest 15 to 35 tiles from the castle, on open ground */
+export function lootChest() {
+  const c = sessionState.CS;
+  if (!c) return;
+  for (let i = 0; i < 30; i++) {
+    const a = rnd(0, Math.PI * 2),
+      r = rnd(15, 35),
+      tx = Math.floor(c.x / TS + Math.cos(a) * r),
+      ty = Math.floor(c.y / TS + Math.sin(a) * r);
+    if (tx < 2 || ty < 2 || tx >= TW - 2 || ty >= TH - 2 || solid(tx, ty) || !gOK(tx, ty)) continue;
+    const res = ["g", "w", "s"][sessionState.waveN % 3];
+    LOOTL().push({
+      x: (tx + 0.5) * TS,
+      y: (ty + 0.5) * TS,
+      k: "c",
+      n: 50 + 10 * sessionState.waveN,
+      r: res,
+      t: sessionState.time,
+    });
+    hudDisplayState.msgS = "A chest was left on the island - send a man to pick it up";
+    hudDisplayState.msgT = 4;
+    return;
+  }
+}
+
+/* once a second: loot taken by the nearest man of a kingdom, old coins gone */
+export function lootTick() {
+  const A = LOOTL();
+  if (!A.length) return;
+  for (let i = A.length - 1; i >= 0; i--) {
+    const o = A[i];
+    if (sessionState.time - o.t > (o.k === "c" ? CHESTT : COINT)) {
+      A.splice(i, 1);
+      continue;
+    }
+    let by = null;
+    for (const u of sessionState.units)
+      if (u.t === 0 && u.hp > 0 && !u.shel && Math.abs(u.x - o.x) < TS * 1.5 && Math.abs(u.y - o.y) < TS * 1.5) {
+        by = u;
+        break;
+      }
+    if (!by) continue;
+    const R = playersState.RESP[by.pl | 0];
+    if (R) R[o.r] = (R[o.r] || 0) + o.n;
+    A.splice(i, 1);
+    if ((by.pl | 0) === LPL()) {
+      snd("coin", o.x, o.y);
+      if (o.k === "c") {
+        hudDisplayState.msgS = "Chest opened: +" + o.n + " " + { g: "Gold", w: "Wood", s: "Stone" }[o.r];
+        hudDisplayState.msgT = 3;
+      }
+    }
+  }
 }

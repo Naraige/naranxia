@@ -16,7 +16,14 @@ import { KB, kdisp } from "../ui/settings.js";
    War cry [<]: every unit of yours within 10 tiles hits 35% harder for 8 s (45 s cooldown).
    Royal charge [>]: the King runs 2.2x faster and hits 1.8x harder for 4 s and throws every zombie within 3 tiles for damage (35 s cooldown).
    In co-op the key sends a command (kingSkill wrapper + case 'ks' in mpExec); timers use sim time and live on the King (units are saved whole). */
-const KSK = { cry: { cd: 45, name: "War cry", key: "cry" }, charge: { cd: 35, name: "Royal charge", key: "charge" } };
+const KSK = {
+  cry: { cd: 45, name: "War cry", key: "cry" },
+  charge: { cd: 35, name: "Royal charge", key: "charge" },
+  /* suggestions 207 and 209: the royal heal (a third of their life back to his men around him) and the iron banner (they take 30 % less
+     damage for 10 s) */
+  heal: { cd: 55, name: "Royal heal", key: "heal" },
+  iron: { cd: 60, name: "Iron banner", key: "iron" },
+};
 
 /* ================= KING XP AND TALENTS =================
    The King earns XP (kxp, on the King unit so saves and co-op resyncs carry it): a zombie dying within 10 tiles of him (1, brute 3, acid/bomber 2),
@@ -75,7 +82,16 @@ export function kingXp(k, a) {
 export function kingKillXp(z) {
   const w = z.boss ? 12 : z.type === "brute" ? 3 : z.type === "acid" || z.type === "bomber" ? 2 : 1;
   for (const k of sessionState.units)
-    if (k.t === 0 && k.type === "king" && k.hp > 0 && !k.kdead && (z.boss || dist(k.x, k.y, z.x, z.y) < TS * 10))
+    if (
+      k.t === 0 &&
+      k.type === "king" &&
+      k.hp > 0 &&
+      !k.kdead &&
+      (z.boss ||
+        dist(k.x, k.y, z.x, z.y) < TS * 10 ||
+        /* the men he leads share their kills with him (suggestion 240) */
+        (k.sq && k.sq.some((u) => u.hp > 0 && !u.rg && dist(u.x, u.y, z.x, z.y) < TS * 6)))
+    )
       kingXp(k, w);
 }
 export function kingWaveXp() {
@@ -105,6 +121,21 @@ export const kskLeft = (k, n) => Math.max(0, (k["sk_" + n] || 0) - sessionState.
 export function kingSkill0(n) {
   const k = kingOf(playersState.CURPL | 0);
   if (!k || !KSK[n] || kskLeft(k, n) > 0) return;
+  if (n === "heal" || n === "iron") {
+    k["sk_" + n] = sessionState.time + KSK[n].cd;
+    for (const a of sessionState.units)
+      if (a.t === 0 && a.hp > 0 && (a.pl | 0) === (k.pl | 0) && dist(a.x, a.y, k.x, k.y) < TS * 10) {
+        if (n === "heal") {
+          const mh = a.max || T[a.type].hp;
+          a.hp = Math.min(mh, a.hp + mh * 0.33);
+        } else a.ibT = sessionState.time + 10;
+      }
+    ring(k.x, k.y, n === "heal" ? "#7dffa0" : "#c8d2e0", 30, 320);
+    snd("horn", k.x, k.y);
+    hudDisplayState.msgS = n === "heal" ? "Royal heal!" : "Iron banner!";
+    hudDisplayState.msgT = 2;
+    return;
+  }
   if (n === "cry") {
     k["sk_" + n] = sessionState.time + KSK[n].cd - (kHas(k, 3) ? 11 : 0);
     const dur = 8 + (kHas(k, 0) ? 4 : 0),
@@ -158,32 +189,45 @@ export function kingTick(dt) {
    orders in one row, the level only while a talent point waits), 2 compact, and only the skills unless the King is chosen or in his view */
 export const KING_PANEL = { v: 0 };
 
+const SKTIP = {
+  cry: "Soldiers around the King hit harder for a while",
+  charge: "The King rushes and strikes the zombies around him",
+  heal: "His men around him regain a third of their life",
+  iron: "His men around him take 30% less damage for 10 s",
+};
+
 export function kingBar(UW, y) {
   const k = sessionState.started && !sessionState.over ? kingOf(playersState.CURPL | 0) : null;
   if (!k) return 0;
   const w = Math.min(112, (UW - 24) / 2),
     x0 = Math.round(UW / 2 - w - 3);
+  /* four skills in the first row (suggestions 207, 209 added the heal and the iron banner) */
+  const w4s = (w * 2 + 6 - 9) / 4;
   [
     ["cry", "War cry", "<"],
     ["charge", "Royal charge", ">"],
+    ["heal", "Heal", "["],
+    ["iron", "Iron banner", "]"],
   ].forEach(([n, lab, def], i) => {
     const l = kskLeft(k, n),
       ky = kdisp(KB[n] || def),
-      act = (n === "cry" ? k.wcT : k.chT) > sessionState.time;
-    qmReg("sk:" + n, x0 + i * (w + 6), y, w, 15);
+      act = (n === "cry" ? k.wcT : n === "charge" ? k.chT : 0) > sessionState.time;
+    qmReg("sk:" + n, x0 + i * (w4s + 3), y, w4s, 15);
     pill(
-      x0 + i * (w + 6),
+      x0 + i * (w4s + 3),
       y,
-      w,
+      w4s,
       15,
-      l > 0 ? lab + " [" + ky + "] " + Math.ceil(l) + "s" : lab + " [" + ky + "]",
+      l > 0 ? Math.ceil(l) + "s" : lab,
       act ? GRN : BTN,
       act ? GRNH : BTNH,
       () => kingSkill(n),
       null,
-      0.68,
+      0.62,
       act,
       l > 0,
+      false,
+      [KSK[n].name + " [" + ky + "]", SKTIP[n]],
     );
   });
   if (KING_PANEL.v) return kingBarCompact(k, x0, y, w);

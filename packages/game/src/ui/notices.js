@@ -17,10 +17,11 @@ import { sessionState } from "../gameplay/session.js";
 import { wavesState } from "../gameplay/waves.js";
 import { L, T_, tw } from "../i18n/language.js";
 import { frame, TIPP, UIT } from "./drawing.js";
-import { hudState, inR } from "./hud.js";
+import { hudState, inR, U } from "./hud.js";
 import { NAMES } from "./build-catalog.js";
 import { wkOf, WKT } from "../ai/workplaces.js";
 import { qpref } from "../input/qol.js";
+import { cgList } from "../input/control-groups.js";
 import { MP } from "../multiplayer/session.js";
 import { hudDisplayState } from "./hud-state.js";
 import { settingsState } from "./panel-state.js";
@@ -248,6 +249,24 @@ export function qolHud(UW, dt) {
       ty = Math.max(26, Math.round(inputState.mouse.y / hudDisplayState.UIS) - h - 6);
     frame(tx, ty, w, h, TIPP, UIT.rad.small);
     ln.forEach((s, i) => T_(s, tx + 7, ty + 5 + i * 11, i ? "#aaaaaa" : "#cfe8a0", 0.9));
+  }
+  /* the control groups as small buttons under the top bar (suggestion 77): a click recalls the group, like Shift + its digit */
+  {
+    const G = cgList();
+    let gx = 4;
+    const gy = (settingsState.TOPH || 24) + (P.length ? 14 : 3);
+    for (const [d, n] of G) {
+      const s = d + " \u00b7 " + n,
+        w = Math.ceil(tw(s, 0.75)) + 10;
+      frame(gx, gy, w, 13, TIPP, 3);
+      T_(s, gx + 5, gy + 2, "#ffe9b0", 0.75);
+      hudState.uiHits.push({
+        ...U(gx, gy, w, 13),
+        fn: () => dispatchEvent(new KeyboardEvent("keydown", { code: "Digit" + d, key: String(d), shiftKey: true })),
+        tip: ["Group " + d, "Click: select it, twice: go to it"],
+      });
+      gx += w + 3;
+    }
   }
   /* placing something the kingdom cannot pay: what is missing, beside the pointer (#248) */
   /* and what it costs when it can be paid */
