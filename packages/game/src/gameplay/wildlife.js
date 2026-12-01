@@ -6,7 +6,7 @@ import { sessionState } from "./session.js";
 import { puff } from "../rendering/effects.js";
 import { solid } from "../world/traversal.js";
 import { SW } from "./swarm.js";
-import { hudDisplayState } from "../ui/hud-state.js";
+import { hudDisplayState, kingSay } from "../ui/hud-state.js";
 
 /* ================= WILD ANIMALS (#208) =================
    Not units: a short list in the simulation (`sessionState.WLD`, saved), each [kind, x, y, hp, tx, ty, flee].
@@ -97,6 +97,11 @@ export function wildTick(dt) {
         if (!n) {
           hudDisplayState.msgS = "Crows of the dead fly over the walls: archers bring them down";
           hudDisplayState.msgT = 4;
+          kingSay(
+            (sessionState.waveN | 0) % 2
+              ? "The sky goes black. Guard the peasants!"
+              : "Crows! Archers, bring them down!",
+          );
         }
       }
     }
