@@ -3,7 +3,7 @@ import globals from "globals";
 
 export default [
   {
-    ignores: ["**/dist/**", "node_modules/**", "apps/desktop/out/**"],
+    ignores: ["**/dist/**", "node_modules/**", "apps/desktop/out/**", "docs/store/src/**"],
   },
   js.configs.recommended,
   {
