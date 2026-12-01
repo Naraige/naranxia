@@ -965,7 +965,14 @@ function drawUIBody() {
       T_(s, mx2 + 19, my2 + mh - 13, "#c4ee98", 0.8);
     }
   }
-  if (!narrow) drawUnitCard(UW, UH, settingsState.TOPH + 18, yb - 8);
+  /* the card starts under the centre bars (King's panel, hints, the message line) where it would reach them: last frame's band;
+     when there is no room left under them it stays at the top as before (review #249) */
+  if (!narrow) {
+    const cb = hudDisplayState.cbar,
+      cx = UW - Math.min(210, Math.round(UW * 0.34)) - 8,
+      low = cb && cx < cb[0] + cb[2] + 4 ? cb[1] + cb[3] + 20 : 0;
+    if (!(low && drawUnitCard(UW, UH, low, yb - 8))) drawUnitCard(UW, UH, settingsState.TOPH + 18, yb - 8);
+  }
   /* touch: floating camera (one-finger pan on/off) and cancel (build mode, selection) buttons, 44 css px, left edge */
   if (inputState.touch && !sessionState.showMap && !sessionState.over) {
     const fz = Math.max(24, Math.ceil((44 * inputState.DPR) / hudDisplayState.UIS)),
@@ -1045,8 +1052,8 @@ function drawUIBody() {
   if (!sessionState.over) bossY += eventBar(UW, settingsState.TOPH + bossY);
   /* where the quest panel (left, 184 wide) reaches the centre bars, it sits under them next frame, one message line lower */
   hudDisplayState.barsH = bossY > 0 && Math.min(184, UW - 8) + 10 > UW / 2 - 116 ? bossY + 20 : 0;
-  /* the band taken by those centre bars (the quest marker keeps its arrows off it) */
-  hudDisplayState.cbar = bossY > 0 ? [UW / 2 - 125, settingsState.TOPH, 250, bossY] : null;
+  /* the band taken by those centre bars, as wide as the King's six skills (the quest marker keeps its arrows off it) */
+  hudDisplayState.cbar = bossY > 0 ? [UW / 2 - 130, settingsState.TOPH, 260, bossY] : null;
   if (!sessionState.over) {
     const msg = sessionState.mode
       ? "Place " +

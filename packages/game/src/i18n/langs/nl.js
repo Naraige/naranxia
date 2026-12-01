@@ -2623,4 +2623,5 @@ export const NL = {
     "Aanvalsbeweging, terugtrekken, patrouilles met meerdere stops, troepen sorteren en een compact koningspaneel.",
   "The King can always be summoned again, a save keeps the wave in progress, and texts fit their buttons.":
     "De koning kan altijd opnieuw worden opgeroepen, een opslag bewaart de lopende golf en teksten passen in hun knoppen.",
+  "Walls, gates, towers, traps and lights": "Muren, poorten, torens, vallen en lichten",
 };

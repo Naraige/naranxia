@@ -2599,4 +2599,5 @@ export const TR = {
     "Saldırarak ilerleme, geri çekilme, çok duraklı devriyeler, birlik sıralama ve kompakt bir Kral paneli.",
   "The King can always be summoned again, a save keeps the wave in progress, and texts fit their buttons.":
     "Kral her zaman yeniden çağrılabilir, kayıt süren dalgayı korur ve metinler düğmelerine sığar.",
+  "Walls, gates, towers, traps and lights": "Surlar, kapılar, kuleler, tuzaklar ve ışıklar",
 };

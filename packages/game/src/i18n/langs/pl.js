@@ -2604,4 +2604,5 @@ export const PL = {
     "Ruch z atakiem, odwrót, patrole z kilkoma postojami, sortowanie wojsk i zwarty panel króla.",
   "The King can always be summoned again, a save keeps the wave in progress, and texts fit their buttons.":
     "Króla zawsze można wezwać ponownie, zapis zachowuje trwającą falę, a teksty mieszczą się w przyciskach.",
+  "Walls, gates, towers, traps and lights": "Mury, bramy, wieże, pułapki i światła",
 };

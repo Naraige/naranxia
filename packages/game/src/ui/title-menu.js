@@ -71,6 +71,12 @@ export const titleDebug = {
   modes(v) {
     modeState.open = v;
   },
+  best(v) {
+    bestOpen = v;
+  },
+  stat(v) {
+    statOpen = v;
+  },
 };
 
 /* tip of the day: one of the tutorial lines, changing each day */

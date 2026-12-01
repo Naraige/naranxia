@@ -849,7 +849,11 @@ export const TRD={
 },TRX=new Map(),TRT=[],TRC=new Map();
 
 export function initializeTranslations() {
-  /* texts added in v107 */
+  /* texts added in v108 */
+Object.assign(TRD,{
+"Walls, gates, towers, traps and lights":["Murs, portes, tours, pièges et lumières","Muros, puertas, torres, trampas y luces","Mauern, Tore, Türme, Fallen und Lichter","Muri, porte, torri, trappole e luci","Muralhas, portões, torres, armadilhas e luzes"]
+});
+/* texts added in v107 */
 Object.assign(TRD,{
 "The great update: war dogs, crows of the dead, new walls and a hundred ideas from your suggestions.":["La grande mise à jour : chiens de guerre, corbeaux des morts, nouveaux murs et une centaine d'idées venues de vos suggestions.","La gran actualización: perros de guerra, cuervos de los muertos, nuevos muros y cien ideas de vuestras sugerencias.","Das große Update: Kriegshunde, Krähen der Toten, neue Mauern und hundert Ideen aus deinen Vorschlägen.","Il grande aggiornamento: cani da guerra, corvi dei morti, nuove mura e cento idee dai vostri suggerimenti.","A grande atualização: cães de guerra, corvos dos mortos, novas muralhas e cem ideias das vossas sugestões."],
 "War dogs at the barracks, mercenaries at the tavern, squires, militia, and a King with new skills, talents, gear and heirs.":["Des chiens de guerre à la caserne, des mercenaires à la taverne, des écuyers, la milice, et un Roi avec de nouvelles compétences, des talents, un équipement et des héritiers.","Perros de guerra en el cuartel, mercenarios en la taberna, escuderos, milicia y un Rey con nuevas habilidades, talentos, equipo y herederos.","Kriegshunde in der Kaserne, Söldner in der Taverne, Knappen, Miliz und ein König mit neuen Fähigkeiten, Talenten, Ausrüstung und Erben.","Cani da guerra in caserma, mercenari alla taverna, scudieri, milizia e un Re con nuove abilità, talenti, equipaggiamento ed eredi.","Cães de guerra no quartel, mercenários na taberna, escudeiros, milícia e um Rei com novas habilidades, talentos, equipamento e herdeiros."],

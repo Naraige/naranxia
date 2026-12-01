@@ -376,7 +376,8 @@ export function kingBar(UW, y) {
       [KSK[n].name + " [" + ky + "]", SKTIP[n]],
     );
   });
-  if (KING_PANEL.v) return kingBarCompact(k, x0, y, w);
+  /* the compact rows line up with the six skills above them */
+  if (KING_PANEL.v) return kingBarCompact(k, x6, y, (W6 - 6) / 2);
   /* second row: level and xp, and while a talent point is free one button per branch (next talent of the branch) */
   const lv = kxLevel(k),
     pt = kPoints(k),

@@ -15,7 +15,8 @@ export function qpref(k, d) {
   let v = d;
   try {
     const s = localStorage.getItem("dk_" + k);
-    if (s !== null) v = typeof d === "number" ? +s || d : s === "1";
+    /* a stored 0 is a choice (King's panel "Full" is 0): only an empty or broken value takes the default */
+    if (s !== null) v = typeof d === "number" ? (s === "" || isNaN(+s) ? d : +s) : s === "1";
   } catch {
     /* storage is optional: the default stands */
   }

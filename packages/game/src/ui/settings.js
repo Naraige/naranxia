@@ -568,6 +568,8 @@ export function drawSettings(UW, UH, fh, back) {
         },
       },
     });
+    tog(l, "Mute when the game is hidden", pref("mbg", false), (v) => setPref("mbg", v));
+    tog(l, "Sounds when the pointer passes over buttons", pref("hvs", true), (v) => setPref("hvs", v));
     l.section("Display");
     l.row({
       label: "Graphics",
@@ -613,8 +615,6 @@ export function drawSettings(UW, UH, fh, back) {
         /* Fullscreen is not available in this window. */
       }
     });
-    tog(l, "Mute when the game is hidden", pref("mbg", false), (v) => setPref("mbg", v));
-    tog(l, "Sounds when the pointer passes over buttons", pref("hvs", true), (v) => setPref("hvs", v));
     tog(l, "Colour-blind mode", cbOn(), (v) => {
       cbSet(v);
       applyCB();
@@ -640,9 +640,6 @@ export function drawSettings(UW, UH, fh, back) {
         }
       }
     });
-    prow(l, "Peaceful: no waves (next solo game)", "pz", false);
-    prow(l, "Gentle difficulty after heavy losses (solo)", "adp", false);
-    prow(l, "Daily challenge: one special rule a day (next solo game)", "dly", false);
     prow(l, "Pause when away", "ap", true);
     prow(l, "Autosave", "as", true);
     {
@@ -661,6 +658,22 @@ export function drawSettings(UW, UH, fh, back) {
         fn: () => set(ASI[(i + 1) % ASI.length]),
       });
     }
+    {
+      const on = pref("qi", false);
+      l.row({
+        label: "Studio intro",
+        opts: [
+          ["First launch only", on, () => setPref("qi", true)],
+          ["Every launch", !on, () => setPref("qi", false)],
+        ],
+        fn: () => setPref("qi", !on),
+      });
+    }
+    /* the solo game rules, read when the next solo game starts */
+    l.section("Solo");
+    prow(l, "Peaceful: no waves (next solo game)", "pz", false);
+    prow(l, "Gentle difficulty after heavy losses (solo)", "adp", false);
+    prow(l, "Daily challenge: one special rule a day (next solo game)", "dly", false);
     /* camera and interface options (#248) */
     l.section("Camera");
     {
@@ -677,6 +690,21 @@ export function drawSettings(UW, UH, fh, back) {
     }
     tog(l, "Edge scrolling", qpref("es", false), (v) => qset("es", v));
     tog(l, "Invert wheel zoom", qpref("iz", false), (v) => qset("iz", v));
+    tog(l, "Show the boss when it comes", qpref("bcam", true), (v) => qset("bcam", v));
+    l.section("The King");
+    {
+      const v = qpref("kpan", 1) | 0;
+      l.row({
+        label: "King's panel",
+        opts: [
+          ["Full", v === 0, () => qset("kpan", 0)],
+          ["Compact", v === 1, () => qset("kpan", 1)],
+          ["Skills only", v === 2, () => qset("kpan", 2)],
+        ],
+        fn: () => qset("kpan", (v + 1) % 3),
+      });
+    }
+    tog(l, "The King speaks aloud (the browser's voice)", qpref("voice", false), (v) => qset("voice", v));
     l.section("Interface");
     {
       const on = qpref("hba", false);
@@ -693,20 +721,6 @@ export function drawSettings(UW, UH, fh, back) {
     tog(l, "Tooltips over units, buildings and resources", qpref("utp", true), (v) => qset("utp", v));
     tog(l, "Show where selected units go", qpref("dst", true), (v) => qset("dst", v));
     tog(l, "Arrows towards zombies out of sight", qpref("osm", true), (v) => qset("osm", v));
-    {
-      const v = qpref("kpan", 1) | 0;
-      l.row({
-        label: "King's panel",
-        opts: [
-          ["Full", v === 0, () => qset("kpan", 0)],
-          ["Compact", v === 1, () => qset("kpan", 1)],
-          ["Skills only", v === 2, () => qset("kpan", 2)],
-        ],
-        fn: () => qset("kpan", (v + 1) % 3),
-      });
-    }
-    tog(l, "Show the boss when it comes", qpref("bcam", true), (v) => qset("bcam", v));
-    tog(l, "The King speaks aloud (the browser's voice)", qpref("voice", false), (v) => qset("voice", v));
     tog(l, "Show a tower's reach under the pointer", qpref("hrg", true), (v) => qset("hrg", v));
     {
       const v = qpref("msgk", 1),
@@ -726,17 +740,6 @@ export function drawSettings(UW, UH, fh, back) {
     }
     tog(l, "Show FPS", qpref("fps", false), (v) => qset("fps", v));
     tog(l, "Show the clock", qpref("clk", false), (v) => qset("clk", v));
-    {
-      const on = pref("qi", false);
-      l.row({
-        label: "Studio intro",
-        opts: [
-          ["First launch only", on, () => setPref("qi", true)],
-          ["Every launch", !on, () => setPref("qi", false)],
-        ],
-        fn: () => setPref("qi", !on),
-      });
-    }
     l.section("Accessibility");
     prow(l, "Reduce motion", "rm", false);
     l.section("Help");

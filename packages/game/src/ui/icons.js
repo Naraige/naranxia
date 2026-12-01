@@ -7,6 +7,8 @@ import { PAL, THEME } from "./kingdom-theme.js";
 export let IC;
 
 export function dIc(ic, x, y, s) {
+  /* an icon still being drawn (the model icons come over the first seconds) is skipped, not a frame error that cuts the HUD short */
+  if (!ic) return;
   canvasesState.ctx.imageSmoothingEnabled = true;
   canvasesState.ctx.imageSmoothingQuality = "high";
   canvasesState.ctx.drawImage(ic, x, y, s || 14, s || 14);
