@@ -6,6 +6,7 @@ import { target } from "./combat.js";
 import { ALERTS, economyState } from "./economy.js";
 import { aliveC, LC, playersState } from "./players.js";
 import { H, RS2, T, TH, TS, TW, W } from "./rules.js";
+import { SPKK } from "./trap-state.js";
 import { drawUp, sessionState, simSeason } from "./session.js";
 import { islandBridge } from "../world/island.js";
 import { blood, puff } from "../rendering/effects.js";
@@ -441,7 +442,9 @@ function swStep() {
   const DLY = sessionState.CS ? sessionState.CS.dly | 0 : 0;
   FORTK = DLY === 3 ? 2 : 1;
   const COLD = simSeason() === 3,
-    DRAW = drawUp();
+    DRAW = drawUp(),
+    /* tar pools (kind 1 of SPKK) slow the horde too (balance study after v107: they only slowed single zombies, never the swarm) */
+    TAR = SPKK.size ? SPKK : null;
   if (!SW.sk || !SW.sa) {
     SW.sk = new Uint8Array(SWMAX);
     SW.sa = new Int32Array(SWMAX);
@@ -772,6 +775,8 @@ function swStep() {
       if (sx * sx + sy * sy < SWSLR2) sp *= SWSLF;
     }
     if (COLD) sp *= 0.85; /* frozen in winter (#193): a little slower */
+    /* wading through a tar pool: half speed, as a zombie (movement.js) */
+    if (TAR !== null && TAR.get(ti) === 1) sp *= 0.5;
     if (HT[ti] < WLV) sp *= 0.7; /* wading through a river or the shallows (#276) */
     if (DLY === 2) sp *= 1.15; /* the daily rule 'swift dead' (suggestion 52) */
     if (DRAW && islandBridge(Math.floor(x / TS), Math.floor(y / TS)) === 1)

@@ -157,10 +157,12 @@ export function trapTick(dt) {
             n++;
           }
         }
-        n += swSplash(x, y, TS * 0.6, dm, 40) || 0;
-        if (n) {
+        /* a body of the swarm wears the pit 2, a zombie 7 (balance study after v107: 7 for each of up to 40 bodies broke a pit of 120 in
+           its first half second, one blow of about 8, nothing killed) */
+        const ns = swSplash(x, y, TS * 0.6, dm, 40) || 0;
+        if (n || ns) {
           puff(x, y, "#c8ccd4", 3, 30, { T: 0.3, z: 0.2, vz: 1, g: -0.4, s: 0.08 });
-          const nh = hp - n * 7;
+          const nh = hp - n * 7 - ns * 2;
           if (nh <= 0) dead.push(i);
           else SPK.set(i, nh);
         }
