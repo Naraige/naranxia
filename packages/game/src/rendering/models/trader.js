@@ -26,3 +26,22 @@ export function traderModel(i) {
   if (o.hat) vb.box(1, 16, 0, 6, 16, 5, "hay_block").box(2, 17, 1, 5, 17, 4, "hay_block");
   return vb.model();
 }
+
+/* the same trader in parts, so its limbs can swing (rendering/ambient.js): the body with the head, one leg (2 x 6 x 2, the foot at y 0) and
+   one arm (2 x 6 x 2, the hand at y 0), each limb hung from its top */
+export function traderParts(i) {
+  const o = TRADER[i],
+    skin = "skin",
+    vb = new VB(8, 18, 6);
+  vb.box(2, 6, 2, 5, 11, 3, "kingdom_cloth").box(2, 6, 2, 5, 6, 3, "brown_wool");
+  if (o.apron) vb.box(2, 3, 4, 5, 10, 4, "white_wool");
+  vb.box(2, 12, 1, 5, 15, 4, skin).box(2, 15, 1, 5, 15, 4, o.hair).box(2, 12, 1, 5, 14, 1, o.hair);
+  vb.set(2, 13, 4, "black_wool")
+    .set(5, 13, 4, "black_wool")
+    .set(3, 12, 4, "brown_terracotta")
+    .set(4, 12, 4, "brown_terracotta");
+  if (o.hat) vb.box(1, 16, 0, 6, 16, 5, "hay_block").box(2, 17, 1, 5, 17, 4, "hay_block");
+  const leg = new VB(2, 6, 2).box(0, 0, 0, 1, 5, 1, o.legs).box(0, 0, 0, 1, 0, 1, "spruce_planks"),
+    arm = new VB(2, 6, 2).box(0, 0, 0, 1, 5, 1, "kingdom_cloth").box(0, 0, 0, 1, 1, 1, skin);
+  return { body: vb.model(), leg: leg.model(), arm: arm.model() };
+}

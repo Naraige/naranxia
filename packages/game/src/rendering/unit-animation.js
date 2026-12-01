@@ -101,6 +101,17 @@ function addDog(g, th) {
     legs = [];
   bm.castShadow = SHADOWS;
   db.add(bm);
+  const part = (geo, pv, parent, o) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = SHADOWS;
+    m.position.set((pv[0] - (o ? o[0] : 0)) * 0.05, (pv[1] - (o ? o[1] : 0)) * 0.05, (pv[2] - (o ? o[2] : 0)) * 0.05);
+    parent.add(m);
+    return m;
+  };
+  const head = part(D.head, DOG.head, db);
+  g.userData.dogH = head;
+  g.userData.dogJ = part(D.jaw, DOG.jaw, head, DOG.head);
+  g.userData.dogT = part(D.tail, DOG.tail, db);
   for (const z of DOG.lz)
     for (const x of DOG.legs) {
       const l = new THREE.Mesh(D.leg, mat);
@@ -753,12 +764,68 @@ export function animUnit(u, dt, anyDmg, frame) {
       });
     e2.head.rotation.y = Math.sin(T * 0.5) * 0.3;
   }
-  /* the dog trots on two diagonals and lunges when it bites */
+  /* the dog trots on two diagonals, its head nodding twice a stride; at rest it pants, looks about and wags its tail;
+     it bites with the head: drawn back with the jaw open, then thrust down and snapped shut, the body lunging behind it */
   if (d.dog) {
-    const gait = wl ? Math.sin(u.ap * 1.6) * 0.75 : 0;
+    const gp = u.ap * 1.6,
+      gait = wl ? Math.sin(gp) * 0.75 : 0,
+      calm = rmotion(),
+      seed = (u.uid | 0) * 1.7;
     d.dog.forEach((l, i) => (l.rotation.x = i === 0 || i === 3 ? gait : -gait));
-    d.dogB.position.z = atk >= 0 ? Math.sin(Math.min(1, atk * 2.5) * Math.PI) * 0.12 : 0;
-    d.dogB.rotation.x = atk >= 0 ? Math.sin(Math.min(1, atk * 2.5) * Math.PI) * 0.15 : 0;
+    let hx = 0,
+      hy = 0,
+      hz = 0,
+      jw = 0,
+      lz = 0,
+      lx = 0,
+      tw = 0,
+      tx = 0,
+      by = 0;
+    if (atk >= 0) {
+      /* 0 to .3 wind-up, .3 to .45 strike, then recover */
+      const a = Math.min(1, atk * 1.6);
+      if (a < 0.3) {
+        const e = a / 0.3;
+        hx = -0.35 * e;
+        jw = 0.7 * e;
+        lz = -0.03 * e;
+      } else if (a < 0.45) {
+        const e = (a - 0.3) / 0.15;
+        hx = -0.35 + 0.8 * e;
+        hz = 0.07 * e;
+        jw = 0.7 * (1 - e);
+        lz = -0.03 + 0.17 * e;
+        lx = 0.12 * e;
+      } else {
+        const e = 1 - (a - 0.45) / 0.55;
+        hx = 0.45 * e;
+        hz = 0.07 * e;
+        jw = e > 0.6 ? 0 : 0.12 * Math.sin(e * 20);
+        lz = 0.14 * e;
+        lx = 0.12 * e;
+      }
+      tx = 0.25;
+      tw = calm ? 0 : Math.sin(T * 22) * 0.15;
+    } else if (wl) {
+      hx = Math.sin(gp * 2) * 0.1 + 0.05;
+      by = Math.abs(Math.sin(gp)) * 0.025;
+      tw = Math.sin(gp) * 0.25;
+      tx = -0.1;
+      jw = 0.12;
+    } else if (!calm) {
+      hy = Math.sin(T * 0.6 + seed) * 0.35 + Math.sin(T * 1.7 + seed) * 0.1;
+      hx = Math.sin(T * 0.9 + seed) * 0.06;
+      jw = 0.2 + Math.sin(T * 9) * 0.08;
+      tw = Math.sin(T * 13 + seed) * 0.55;
+      by = Math.sin(T * 9) * 0.004;
+    }
+    d.dogB.position.z = lz;
+    d.dogB.position.y = by;
+    d.dogB.rotation.x = lx;
+    d.dogH.rotation.set(hx, hy, 0);
+    d.dogH.position.z = DOG.head[2] * 0.05 + hz;
+    d.dogJ.rotation.x = jw;
+    d.dogT.rotation.set(tx, tw, 0);
   }
   /* in the saddle: the rider sits ten voxels up, his legs astride and forward; the horse walks on two diagonals */
   if (d.horse) {

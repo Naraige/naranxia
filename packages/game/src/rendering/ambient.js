@@ -17,7 +17,7 @@ import { snd } from "../audio/sound.js";
 import { REALR } from "../core/random.js";
 import { thd, withTheme } from "../ui/kingdom-theme.js";
 import { ownerTheme } from "./owner-theme.js";
-import { TRADER, traderModel } from "./models/trader.js";
+import { TRADER, traderParts } from "./models/trader.js";
 
 const GEO = {};
 /* the sails of the granary windmill: four arms of five blocks round a hub, turning about z */
@@ -79,21 +79,27 @@ function spinner(s, key, geo, x, y, z) {
   }
   return m;
 }
-/* the King's falcon (suggestion 241): a bird circling far round the local King, wide and slow; the fog lifts under it (rendering/fog.js) */
+/* the King's falcon (suggestion 241): a bird circling far round the local King, wide and slow; the fog lifts under it (rendering/fog.js).
+   It soars banked into its circle on held wings, beats them in short bouts, and now and then stoops a little and climbs back */
 function falconGeo() {
   if (GEO.falcon) return GEO.falcon;
-  const vb = new VB(5, 1, 3);
-  vb.set(2, 0, 0, "dark_oak_planks").set(2, 0, 1, "spruce_planks").set(2, 0, 2, "dark_oak_planks");
-  vb.set(0, 0, 1, "spruce_planks")
-    .set(1, 0, 1, "dark_oak_planks")
-    .set(3, 0, 1, "dark_oak_planks")
-    .set(4, 0, 1, "spruce_planks");
-  const g = voxelGeo(vb.model(), { k: 0.22 });
-  g.translate(-0.55, 0, -0.33);
-  return (GEO.falcon = g);
+  const vb = new VB(1, 1, 3);
+  vb.set(0, 0, 0, "dark_oak_planks").set(0, 0, 1, "spruce_planks").set(0, 0, 2, "dark_oak_planks");
+  const body = voxelGeo(vb.model(), { k: 0.22 });
+  body.translate(-0.11, 0, -0.33);
+  /* one wing per side, hinged at the body: inner feathers dark, the tip lighter */
+  const wing = (s) => {
+    const w = new VB(2, 1, 1);
+    w.set(s > 0 ? 0 : 1, 0, 0, "dark_oak_planks").set(s > 0 ? 1 : 0, 0, 0, "spruce_planks");
+    const g = voxelGeo(w.model(), { k: 0.22 });
+    g.translate(s > 0 ? 0 : -0.44, 0, -0.11);
+    return g;
+  };
+  return (GEO.falcon = { body, wR: wing(1), wL: wing(-1) });
 }
 let FALM = null,
   falT = 0;
+const sst = (e) => e * e * (3 - 2 * e);
 function falcon(t) {
   const k = sessionState.units.find(
     (u) => u.type === "king" && u.t === 0 && u.hp > 0 && !u.kdead && (u.pl | 0) === LPL(),
@@ -104,17 +110,30 @@ function falcon(t) {
     return;
   }
   if (!FALM) {
-    FALM = new THREE.Mesh(falconGeo(), matV);
+    const G = falconGeo();
+    FALM = new THREE.Group();
+    FALM.add(new THREE.Mesh(G.body, matV));
+    FALM.userData.wR = new THREE.Mesh(G.wR, matV);
+    FALM.userData.wL = new THREE.Mesh(G.wL, matV);
+    FALM.userData.wR.position.x = 0.11;
+    FALM.userData.wL.position.x = -0.11;
+    FALM.add(FALM.userData.wR, FALM.userData.wL);
     scene.add(FALM);
   }
   const a = t * 0.3,
     r = 12 + Math.sin(t * 0.13) * 4,
     x = k.x / TS + Math.cos(a) * r,
-    z = k.y / TS + Math.sin(a) * r;
+    z = k.y / TS + Math.sin(a) * r,
+    /* flapping bouts (fb 0..1), a stoop every 23 s (st 0..1 down then back up) */
+    fb = sst(Math.min(1, Math.max(0, (Math.sin(t * 0.7) - 0.55) * 4))),
+    sp = (t % 23) / 23,
+    st = sp > 0.85 ? Math.sin(((sp - 0.85) / 0.15) * Math.PI) : 0,
+    w = Math.sin(t * 10) * 0.55 * fb + 0.14 * (1 - fb) - st * 0.9;
   FALM.visible = true;
-  FALM.position.set(x, (k.dy || 0) + 9 + Math.sin(t * 1.7) * 0.4, z);
-  FALM.rotation.y = -a;
-  FALM.rotation.z = Math.sin(t * 6) * 0.15;
+  FALM.position.set(x, (k.dy || 0) + 9 + Math.sin(t * 0.9) * 0.4 + fb * Math.sin(t * 10 - 1) * 0.06 - st * 2.2, z);
+  FALM.rotation.set(st * 0.5 * (sp < 0.925 ? 1 : -0.6), -a, 0.32 * (1 - st * 0.6) + Math.sin(t * 0.5) * 0.06, "YXZ");
+  FALM.userData.wR.rotation.z = w;
+  FALM.userData.wL.rotation.z = -w;
   FALC.on = true;
   FALC.x = x * TS;
   FALC.y = z * TS;
@@ -126,23 +145,37 @@ function falcon(t) {
   }
 }
 /* traders on the market square (suggestion 145): little Minecraft people (models/trader.js) in the cloth of the market's kingdom, walking to
-   and fro between the stalls. One geometry per look and kingdom colour */
+   and fro between the stalls, their legs and arms swinging with the ground they cover (a body with the head, two legs and two arms hung
+   from hip and shoulder). One set of geometries per look and kingdom colour */
 const TRK = 0.072;
 function traderGeo(i) {
   const k = "tr" + i + thd();
   if (GEO[k]) return GEO[k];
-  const g = voxelGeo(traderModel(i), { k: TRK });
-  g.translate(-4 * TRK, 0, -3 * TRK);
-  return (GEO[k] = g);
+  const P = traderParts(i),
+    body = voxelGeo(P.body, { k: TRK }),
+    leg = voxelGeo(P.leg, { k: TRK }),
+    arm = voxelGeo(P.arm, { k: TRK });
+  body.translate(-4 * TRK, 0, -3 * TRK);
+  leg.translate(-TRK, -6 * TRK, -TRK);
+  arm.translate(-TRK, -6 * TRK, -TRK);
+  return (GEO[k] = { body, leg, arm });
 }
 const TRADERS = new Map();
 function traders(s, t) {
   let L = TRADERS.get(s);
   if (!L) {
     L = TRADER.map(() => {
-      const m = new THREE.Mesh(undefined, matV);
-      scene.add(m);
-      return m;
+      const g = new THREE.Group(),
+        part = (x, y) => {
+          const m = new THREE.Mesh(undefined, matV);
+          m.position.set(x, y, 0);
+          g.add(m);
+          return m;
+        };
+      g.userData.body = part(0, 0);
+      g.userData.limbs = [part(-TRK, 6 * TRK), part(TRK, 6 * TRK), part(-3 * TRK, 12 * TRK), part(3 * TRK, 12 * TRK)];
+      scene.add(g);
+      return g;
     });
     TRADERS.set(s, L);
   }
@@ -150,15 +183,28 @@ function traders(s, t) {
     cz = s.ty + s.sz / 2;
   withTheme(ownerTheme(s), () =>
     L.forEach((m, i) => {
-      const geo = traderGeo(i);
-      if (m.geometry !== geo) m.geometry = geo;
+      const G = traderGeo(i),
+        [lL, lR, aL, aR] = m.userData.limbs;
+      if (m.userData.body.geometry !== G.body) {
+        m.userData.body.geometry = G.body;
+        lL.geometry = lR.geometry = G.leg;
+        aL.geometry = aR.geometry = G.arm;
+      }
     }),
   );
   L.forEach((m, i) => {
     const ph = t * 0.35 + i * 2.1,
       x = cx + Math.sin(ph) * 5,
-      z = cz + 8.6 + (i - 1) * 0.7;
-    m.position.set(x, (s.bh || 0) + Math.abs(Math.sin(t * 6 + i)) * 0.05, z);
+      z = cz + 8.6 + (i - 1) * 0.7,
+      /* the stride follows the distance walked: no sliding feet, still at the turns */
+      sp = Math.min(1, Math.abs(Math.cos(ph)) * 3),
+      st = Math.sin(Math.sin(ph) * 5 * 7.5) * sp,
+      [lL, lR, aL, aR] = m.userData.limbs;
+    lL.rotation.x = st * 0.6;
+    lR.rotation.x = -st * 0.6;
+    aL.rotation.x = -st * 0.45;
+    aR.rotation.x = st * 0.45;
+    m.position.set(x, (s.bh || 0) + Math.abs(st) * 0.03, z);
     m.rotation.y = Math.cos(ph) > 0 ? Math.PI / 2 : -Math.PI / 2;
     m.visible = true;
   });
