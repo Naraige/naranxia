@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[2]; sys.path.insert(0, str(ROOT / 'tools'))
-# usage: python3 tools/play/longrun.py SCRIPT.js   (after npm run build): runs a long probe with manual frames, prints its console lines
+# usage: python3 tools/play/longrun.py SCRIPT.js [page.html]   (after npm run build; page: another build, to compare): runs a long probe with manual frames, prints its console lines
 JS = Path(sys.argv[1]).read_text()
 with sync_playwright() as p:
     import fontroute
@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg.route('**/three.min.js', lambda r: r.fulfill(path=str(ROOT / 'node_modules/three/build/three.min.js'), content_type='application/javascript'))
     pg.route('**/peerjs**', lambda r: r.abort())
     fontroute.setup(pg)
-    pg.goto((ROOT / 'dist/naranxia_readable.html').as_uri(), timeout=900000); pg.wait_for_timeout(5000)
+    pg.goto((Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else ROOT / 'dist/naranxia_readable.html').as_uri(), timeout=900000); pg.wait_for_timeout(5000)
     pg.set_default_timeout(0)
     try:
         print('RESULT', pg.evaluate(JS), flush=True)
