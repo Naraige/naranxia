@@ -257,6 +257,7 @@ export function kingSkill0(n) {
     ring(k.x, k.y, "#ffb060", 30, 320);
     snd("horn", k.x, k.y);
     if ((k.pl | 0) === LPL()) {
+      if (c) kingSay("Peasants of Naranxia, take up your spears!");
       hudDisplayState.msgS = c
         ? "Call to arms! " + c + " peasants take up spears for a minute"
         : "No idle peasant near the King";

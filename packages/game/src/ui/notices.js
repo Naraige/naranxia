@@ -104,6 +104,7 @@ function bestiaryTick() {
   }
   const n0 = s.size;
   if (SW.n) s.add("husk");
+  if ((sessionState.WLD || []).some((e) => e[0] === 2)) s.add("crow");
   for (const u of sessionState.units)
     if (u.t === 1 && u.hp > 0) s.add(u.boss ? "boss" : u.chief ? "chief" : u.ram ? "ram" : u.zx ? "x_" + u.zx : u.type);
   if (s.size !== n0)

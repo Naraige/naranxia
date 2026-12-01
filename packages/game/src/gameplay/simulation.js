@@ -50,7 +50,7 @@ import { autoPaths } from "./auto-paths.js";
 import { gh } from "../world/terrain-queries.js";
 import { markP, markT } from "../world/terrain-invalidation.js";
 import { mcCorpse } from "../rendering/unit-animation.js";
-import { hudDisplayState } from "../ui/hud-state.js";
+import { hudDisplayState, kingSay } from "../ui/hud-state.js";
 import { calcFD } from "../world/connectivity.js";
 import { mmTile } from "../world/minimap.js";
 import { GF, mkG } from "../world/pathfinding.js";
@@ -270,6 +270,14 @@ export function update0(dt) {
       if (s.prog < 1 && (s.pl | 0) === LPL() && Math.floor(pg0 * 4) !== Math.floor(s.prog * 4))
         snd(["chop", "stone", "build"][Math.min(2, Math.floor(s.prog * 4) - 1)] || "build", s.x, s.y);
       if (pg0 < 1 && s.prog >= 1 && s.type === "storage") sessionState.fdDirty = true;
+      /* a double gate finished: the King has a word for it (v107) */
+      if (pg0 < 1 && s.prog >= 1 && s.t === 0 && s.type === "gate" && (s.gl | 0) >= 4 && (s.pl | 0) === LPL())
+        kingSay(
+          ((s.tx | 0) + (s.ty | 0)) % 2
+            ? "Oak and iron, twice over. The dead will wait outside."
+            : "A gate worthy of a kingdom. Let them knock.",
+          5,
+        );
       s.hp = Math.min(s.max, s.hp + s.max * dp * 0.88);
       if (s.prog >= 1 && s.hp > s.max * 0.97) s.hp = s.max;
     }
@@ -692,6 +700,7 @@ export function update0(dt) {
             if ((u.pl | 0) === LPL()) {
               hudDisplayState.msgS = "A soldier becomes the King's squire";
               hudDisplayState.msgT = 3;
+              kingSay("Walk beside me, squire.");
             }
           }
     /* morale comes back after five minutes without a loss (#270) */

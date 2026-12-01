@@ -1197,6 +1197,8 @@ function drawUIBody() {
       }
       /* the King's gear won on the bosses (suggestion 236) */
       if (b.squ) ln.push(L("Squire of the King"));
+      if (own && b.merc) ln.push(L("Mercenary"));
+      if (own && b.milT) ln.push(L("Militiaman"));
       if (b.type === "king" && b.gear) GEARN.forEach((n, i) => (b.gear >> i) & 1 && ln.push(L(n)));
       /* the stance of a soldier of yours */
       if (own && b.type !== "peasant" && b.stn) ln.push(L(NAMES[b.stn] || b.stn));

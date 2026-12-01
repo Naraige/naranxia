@@ -867,20 +867,42 @@ const BESTI = [
   ["ram", "Ram bearer", "Aims at gates and walls", "Weak to: knights before it reaches the gate"],
   ["chief", "Chieftain", "Leads the horde and makes it bolder", "Weak to: the King and his charge"],
   ["boss", "Boss", "Every tenth wave, with its own blows", "Weak to: spearmen, the cannon, the King's charge"],
+  /* a fifth line, where there is one, is what the bastion tells of them (v107) */
   [
     "x_shield",
     "Shield bearer",
     "Its shield halves arrows on the dead around it (from wave 6)",
     "Weak to: knights and spearmen",
+    "Once a town guard. The shield kept its duty longer than the man.",
   ],
-  ["x_shaman", "Shaman", "Raises the dead around it (from wave 9)", "Weak to: archers who strike it first"],
+  [
+    "x_shaman",
+    "Shaman",
+    "Raises the dead around it (from wave 9)",
+    "Weak to: archers who strike it first",
+    "It does not speak. The dead answer it anyway.",
+  ],
   [
     "x_carrier",
     "Giant carrier",
     "Four runners jump off its back when it falls (from wave 12)",
     "Weak to: the cannon, with spearmen behind",
+    "A porter of the old roads. Its load is hungrier now.",
   ],
-  ["x_frost", "Frozen dead", "Comes in winter, its blows slow your men", "Weak to: fire and the cannon"],
+  [
+    "x_frost",
+    "Frozen dead",
+    "Comes in winter, its blows slow your men",
+    "Weak to: fire and the cannon",
+    "Winter did not stop them. It came with them.",
+  ],
+  [
+    "crow",
+    "Crows of the dead",
+    "Fly over walls to peck at your peasants (from wave 8)",
+    "Weak to: archers, and soldiers close by",
+    "They ate well when the old world fell. They want more.",
+  ],
 ];
 function drawBestiary(UW, UH, fh, back) {
   const b = kitScreen(UW, UH, { key: "best", title: "Bestiary", close: back, fh, maxW: 460 }),
@@ -892,11 +914,12 @@ function drawBestiary(UW, UH, fh, back) {
     met = new Set();
   }
   l.para(met.size + " / " + BESTI.length, "#c4a37a", 0.85);
-  for (const [k, n, d, w] of BESTI) {
+  for (const [k, n, d, w, f] of BESTI) {
     l.section(met.has(k) ? n : "???");
     if (met.has(k)) {
       l.para(d, "#ead8ba", 0.85);
       l.para(w, "#9fe39f", 0.8);
+      if (f) l.para(f, "#a99c88", 0.78);
     } else l.para("Not met yet", "#7c7f8a", 0.82);
   }
   listEnd();

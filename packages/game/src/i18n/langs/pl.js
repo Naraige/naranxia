@@ -2603,4 +2603,27 @@ export const PL = {
     "Ruch z atakiem, odwrót, patrole z kilkoma postojami, sortowanie wojsk i zwarty panel króla.",
   "The King can always be summoned again, a save keeps the wave in progress, and texts fit their buttons.":
     "Króla zawsze można wezwać ponownie, zapis zachowuje trwającą falę, a teksty mieszczą się w przyciskach.",
+  "Paid until the wave is beaten. Gold keeps them brave, for now.":
+    "Opłaceni do końca fali. Złoto dodaje im odwagi, na razie.",
+  "Yesterday a ploughman, today a spear. Tomorrow, the plough again.":
+    "Wczoraj oracz, dziś włócznia. Jutro znowu pług.",
+  "He followed the King into the dark and came back stronger.": "Poszedł za królem w ciemność i wrócił silniejszy.",
+  "Mercenary": "Najemnik",
+  "Militiaman": "Zbrojny chłop",
+  "Crows of the dead": "Kruki umarłych",
+  "Fly over walls to peck at your peasants (from wave 8)":
+    "Przelatują nad murami, by dziobać twoich chłopów (od fali 8)",
+  "Weak to: archers, and soldiers close by": "Słaby na: łuczników i żołnierzy z bliska",
+  "Once a town guard. The shield kept its duty longer than the man.":
+    "Kiedyś strażnik miejski. Tarcza pełniła służbę dłużej niż człowiek.",
+  "It does not speak. The dead answer it anyway.": "Nie mówi. Umarli i tak mu odpowiadają.",
+  "A porter of the old roads. Its load is hungrier now.": "Tragarz starych dróg. Jego ładunek jest teraz głodniejszy.",
+  "Winter did not stop them. It came with them.": "Zima ich nie zatrzymała. Przyszła razem z nimi.",
+  "They ate well when the old world fell. They want more.": "Najadły się, gdy upadł stary świat. Chcą więcej.",
+  "Crows! Archers, bring them down!": "Kruki! Łucznicy, strącić je!",
+  "The sky goes black. Guard the peasants!": "Niebo czernieje. Chrońcie chłopów!",
+  "A gate worthy of a kingdom. Let them knock.": "Brama godna królestwa. Niech pukają.",
+  "Oak and iron, twice over. The dead will wait outside.": "Dąb i żelazo, podwójnie. Umarli poczekają na zewnątrz.",
+  "Walk beside me, squire.": "Idź u mego boku, giermku.",
+  "Peasants of Naranxia, take up your spears!": "Chłopi Naranxii, chwyćcie za włócznie!",
 };

@@ -2623,4 +2623,27 @@ export const NL = {
     "Aanvalsbeweging, terugtrekken, patrouilles met meerdere stops, troepen sorteren en een compact koningspaneel.",
   "The King can always be summoned again, a save keeps the wave in progress, and texts fit their buttons.":
     "De koning kan altijd opnieuw worden opgeroepen, een opslag bewaart de lopende golf en teksten passen in hun knoppen.",
+  "Paid until the wave is beaten. Gold keeps them brave, for now.":
+    "Betaald tot de golf verslagen is. Goud houdt ze dapper, voorlopig.",
+  "Yesterday a ploughman, today a spear. Tomorrow, the plough again.":
+    "Gisteren een ploeger, vandaag een speer. Morgen weer de ploeg.",
+  "He followed the King into the dark and came back stronger.":
+    "Hij volgde de koning het duister in en kwam sterker terug.",
+  "Mercenary": "Huurling",
+  "Militiaman": "Militieman",
+  "Crows of the dead": "Kraaien van de doden",
+  "Fly over walls to peck at your peasants (from wave 8)": "Vliegen over muren om je boeren te pikken (vanaf golf 8)",
+  "Weak to: archers, and soldiers close by": "Zwak tegen: boogschutters, en soldaten dichtbij",
+  "Once a town guard. The shield kept its duty longer than the man.":
+    "Ooit een stadswacht. Het schild deed zijn plicht langer dan de man.",
+  "It does not speak. The dead answer it anyway.": "Het spreekt niet. De doden antwoorden toch.",
+  "A porter of the old roads. Its load is hungrier now.": "Een drager van de oude wegen. Zijn last is nu hongeriger.",
+  "Winter did not stop them. It came with them.": "De winter hield ze niet tegen. Hij kwam met ze mee.",
+  "They ate well when the old world fell. They want more.": "Ze aten goed toen de oude wereld viel. Ze willen meer.",
+  "Crows! Archers, bring them down!": "Kraaien! Boogschutters, haal ze neer!",
+  "The sky goes black. Guard the peasants!": "De lucht wordt zwart. Bescherm de boeren!",
+  "A gate worthy of a kingdom. Let them knock.": "Een poort een koninkrijk waardig. Laat ze maar kloppen.",
+  "Oak and iron, twice over. The dead will wait outside.": "Eik en ijzer, dubbel. De doden wachten buiten.",
+  "Walk beside me, squire.": "Loop naast me, schildknaap.",
+  "Peasants of Naranxia, take up your spears!": "Boeren van Naranxia, grijp jullie speren!",
 };

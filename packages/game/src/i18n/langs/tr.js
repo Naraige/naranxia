@@ -2599,4 +2599,26 @@ export const TR = {
     "Saldırarak ilerleme, geri çekilme, çok duraklı devriyeler, birlik sıralama ve kompakt bir Kral paneli.",
   "The King can always be summoned again, a save keeps the wave in progress, and texts fit their buttons.":
     "Kral her zaman yeniden çağrılabilir, kayıt süren dalgayı korur ve metinler düğmelerine sığar.",
+  "Paid until the wave is beaten. Gold keeps them brave, for now.":
+    "Dalga yenilene dek paraları ödendi. Altın onları şimdilik cesur tutuyor.",
+  "Yesterday a ploughman, today a spear. Tomorrow, the plough again.": "Dün çiftçi, bugün mızrak. Yarın yine saban.",
+  "He followed the King into the dark and came back stronger.": "Kralı karanlığa kadar izledi ve daha güçlü döndü.",
+  "Mercenary": "Paralı asker",
+  "Militiaman": "Milis",
+  "Crows of the dead": "Ölülerin kargaları",
+  "Fly over walls to peck at your peasants (from wave 8)": "Surların üzerinden uçup köylülerini gagalar (8. dalgadan)",
+  "Weak to: archers, and soldiers close by": "Zayıf: okçular ve yakındaki askerler",
+  "Once a town guard. The shield kept its duty longer than the man.":
+    "Bir zamanlar şehir muhafızıydı. Kalkan görevini adamdan uzun sürdürdü.",
+  "It does not speak. The dead answer it anyway.": "Konuşmaz. Ölüler yine de ona cevap verir.",
+  "A porter of the old roads. Its load is hungrier now.": "Eski yolların hamalı. Yükü artık daha aç.",
+  "Winter did not stop them. It came with them.": "Kış onları durdurmadı. Onlarla birlikte geldi.",
+  "They ate well when the old world fell. They want more.":
+    "Eski dünya çöktüğünde iyi beslendiler. Daha fazlasını istiyorlar.",
+  "Crows! Archers, bring them down!": "Kargalar! Okçular, düşürün onları!",
+  "The sky goes black. Guard the peasants!": "Gökyüzü kararıyor. Köylüleri koruyun!",
+  "A gate worthy of a kingdom. Let them knock.": "Bir krallığa yaraşır bir kapı. Varsın çalsınlar.",
+  "Oak and iron, twice over. The dead will wait outside.": "İki kat meşe ve demir. Ölüler dışarıda bekleyecek.",
+  "Walk beside me, squire.": "Yanımda yürü, silahtar.",
+  "Peasants of Naranxia, take up your spears!": "Naranxia köylüleri, mızraklarınızı kuşanın!",
 };

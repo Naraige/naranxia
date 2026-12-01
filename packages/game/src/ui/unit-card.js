@@ -42,6 +42,10 @@ const FLAV = {
   knight: "He holds the wall so the others do not have to.",
   spearman: "A long spear and good neighbours: the big ones stop here.",
   dog: "Three noses, twelve legs, and no fear of the dark.",
+  /* men of a kind but of another story: hired at a tavern, called to arms, or the King's squires (v107) */
+  merc: "Paid until the wave is beaten. Gold keeps them brave, for now.",
+  militia: "Yesterday a ploughman, today a spear. Tomorrow, the plough again.",
+  squire: "He followed the King into the dark and came back stronger.",
   archer: "Patient eyes and a steady hand: the horde never reaches the wall twice.",
   peasant: "Without his axe and his plough the bastion would starve before dawn.",
   bannerman: "Where his banner stands, the line remembers it is not alone.",
@@ -124,7 +128,14 @@ function content() {
     rows.push(["speed", "Speed", String(d.spd)]);
     if (TRAIN[t]) rows.push(["clock", "Training", TRAIN[t] + " s"]);
     else if (C[t] && Object.keys(C[t]).length) rows.push(["coin", "Cost", { cost: C[t] }]);
-    return { id: t, name: NAMES[t] || t, role: ROLE[t], n: S.length, rows, flav: FLAV[t] };
+    const fk = S.every((u) => u.merc)
+      ? "merc"
+      : S.every((u) => u.milT)
+        ? "militia"
+        : S.every((u) => u.squ)
+          ? "squire"
+          : t;
+    return { id: t, name: NAMES[t] || t, role: ROLE[t], n: S.length, rows, flav: FLAV[fk] };
   }
   if (b && sessionState.structs.includes(b) && b.hp > 0 && (b.t | 0) === 0) {
     const t = b.type,
