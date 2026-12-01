@@ -13,10 +13,57 @@ export const WILD_LOOK = { deer: 0, wolf: 0 };
 const CAP = 900,
   VIEW = 75;
 let mesh = null,
-  n = 0;
+  n = 0,
+  lastT = 0;
 const o = new THREE.Object3D(),
   col = new THREE.Color(),
-  LAST = new WeakMap();
+  LAST = new WeakMap(),
+  CROW = new WeakMap(),
+  PZ = [0, 0, 0];
+const sst = (e) => e * e * (3 - 2 * e);
+/* the pose of a crow (visual only, real clock): in flight bouts of flapping between long glides on held wings; over its prey it
+   hovers on quick beats, then dives at it with the wings swept up and pecks, and climbs again */
+function crowPose(e, x, z, mv, T, dt) {
+  let st = CROW.get(e);
+  if (!st) CROW.set(e, (st = { y: mv ? 2.6 : 1.6, sd: (x * 7.3 + z * 3.1) % 6.28 }));
+  const sd = st.sd;
+  let ty, a1, a2, p;
+  if (mv) {
+    const gl = sst(Math.min(1, Math.max(0, (Math.sin(T * 0.8 + sd) - 0.1) * 2.5))),
+      fl = Math.sin(T * 13 + sd);
+    a1 = fl * 0.65 * (1 - gl) + 0.1 * gl;
+    a2 = Math.sin(T * 13 + sd - 0.7) * 0.85 * (1 - gl) + 0.16 * gl;
+    p = 0.06 * gl - fl * 0.04 * (1 - gl);
+    ty = 2.6 + Math.sin(T * 0.8 + sd) * -0.15 + fl * 0.06 * (1 - gl);
+  } else {
+    const ph = (T * 0.9 + sd) % 1;
+    if (ph < 0.55) {
+      const fl = Math.sin(T * 18 + sd);
+      a1 = fl * 0.7;
+      a2 = Math.sin(T * 18 + sd - 0.6) * 0.9;
+      p = -0.25;
+      ty = 1.2 + sst(ph / 0.55) * 0.5 + fl * 0.04;
+    } else if (ph < 0.8) {
+      const q = sst((ph - 0.55) / 0.25);
+      a1 = 0.75;
+      a2 = -0.35;
+      p = -0.25 + q * 1.05;
+      ty = 1.7 - q * 0.85;
+    } else {
+      const q = (ph - 0.8) / 0.2,
+        pk = Math.sin(q * Math.PI * 3);
+      a1 = 0.75 - q * 0.75;
+      a2 = -0.35 + q * 0.35;
+      p = 0.8 - q * 1.05 + Math.max(0, pk) * 0.2;
+      ty = 0.85 + sst(q) * 0.35;
+    }
+  }
+  st.y = dt > 0 ? st.y + (ty - st.y) * Math.min(1, dt * 7) : ty;
+  PZ[0] = a1;
+  PZ[1] = a2;
+  PZ[2] = p;
+  return st.y;
+}
 
 function init() {
   mesh = new THREE.InstancedMesh(
@@ -35,11 +82,21 @@ let BX = 0,
   BY = 0,
   BZ = 0,
   BS = 0,
-  BC = 0;
-function box(f, y, s, lf, h, ws, c, rot) {
+  BC = 0,
+  BP = 0;
+/* BP pitches the whole animal about its origin (nose down > 0); rz rolls one box about its forward axis */
+function box(f, y, s, lf, h, ws, c, rot, rz) {
   if (n >= CAP) return;
-  o.position.set(BX + BS * f + BC * s, BY + y + h / 2, BZ + BC * f - BS * s);
-  o.rotation.set(rot || 0, Math.atan2(BS, BC), 0, "YXZ");
+  let yc = y + h / 2;
+  if (BP) {
+    const cp = Math.cos(BP),
+      sp = Math.sin(BP),
+      f0 = f;
+    f = f0 * cp + yc * sp;
+    yc = yc * cp - f0 * sp;
+  }
+  o.position.set(BX + BS * f + BC * s, BY + yc, BZ + BC * f - BS * s);
+  o.rotation.set((rot || 0) + BP, Math.atan2(BS, BC), rz || 0, "YXZ");
   o.scale.set(ws, h, lf);
   o.updateMatrix();
   mesh.setMatrixAt(n, o.matrix);
@@ -86,30 +143,41 @@ function wolf(v, sw) {
     for (const f of [0.36, -0.36]) box(f + (f > 0 === s > 0 ? sw : -sw) * 0.2, 0, s * 0.13, 0.12, 0.44, 0.12, d);
   }
 }
-/* a crow of the dead (suggestion 158): black, a grey beak, red eyes; fl is the flap (-1..1), the outer feathers rise and fall */
-function crow(fl) {
+/* a crow of the dead (suggestion 158): black, a grey beak, red eyes. Each wing is two boxes hinged at the shoulder and at the wrist:
+   a1 lifts the inner wing, a2 the outer one (radians, up > 0); pitch tips the bird nose down */
+function crow(a1, a2, pitch) {
   const k = 0.7,
-    bb = (f, y, sd, lf, h, ws, cc) => box(f * k, y * k, sd * k, lf * k, h * k, ws * k, cc);
+    bb = (f, y, sd, lf, h, ws, cc, rz) => box(f * k, y * k, sd * k, lf * k, h * k, ws * k, cc, 0, rz);
   const c = "#17171c",
     d = "#2a2a33";
+  BP = pitch || 0;
   bb(0, 0, 0, 0.62, 0.22, 0.24, c);
   bb(0.36, 0.06, 0, 0.22, 0.22, 0.22, c);
   bb(0.54, 0.1, 0, 0.16, 0.07, 0.08, "#8a8a80");
-  bb(-0.4, 0.04, 0, 0.26, 0.05, 0.22, d);
+  bb(-0.4, 0.04 + BP * 0.05, 0, 0.26, 0.05, 0.22, d);
+  const y0 = 0.16,
+    c1 = Math.cos(a1),
+    s1 = Math.sin(a1),
+    c2 = Math.cos(a2),
+    s2 = Math.sin(a2);
   for (const s of [-1, 1]) {
     bb(0.42, 0.14, s * 0.1, 0.05, 0.05, 0.03, "#e03030");
-    bb(0.02, 0.14 + fl * 0.06, s * 0.3, 0.32, 0.04, 0.36, d);
-    bb(-0.02, 0.14 + fl * 0.2, s * 0.62, 0.26, 0.04, 0.3, c);
+    /* inner wing from the shoulder (side .12), .36 long; outer wing from its tip, .3 long */
+    const wx = 0.12 + c1 * 0.36,
+      wy = y0 + s1 * 0.36;
+    bb(0.02, y0 + s1 * 0.18 - 0.02, s * (0.12 + c1 * 0.18), 0.32, 0.04, 0.37, d, s * a1);
+    bb(-0.03, wy + s2 * 0.15 - 0.02, s * (wx + c2 * 0.15), 0.26, 0.04, 0.31, c, s * a2);
   }
+  BP = 0;
 }
 /* one animal at a place of the world (tiles), for the game and for the review boards */
-export function drawWild(kind, look, x, z, yaw, sw, y) {
+export function drawWild(kind, look, x, z, yaw, sw, y, pose) {
   BX = x;
   BZ = z;
   BY = y == null ? gh(x, z) : y;
   BS = Math.sin(yaw);
   BC = Math.cos(yaw);
-  if (kind === 2) crow(sw);
+  if (kind === 2) pose ? crow(pose[0], pose[1], pose[2]) : crow(sw * 0.6, sw * 0.9, 0);
   else (kind ? wolf : deer)(look, sw);
 }
 
@@ -120,7 +188,9 @@ export function wildlife() {
   }
   if (!mesh) init();
   n = 0;
-  const T = rmotion() ? 0 : sessionState.clockT;
+  const T = rmotion() ? 0 : sessionState.clockT,
+    dt = Math.min(0.1, Math.max(0, T - lastT));
+  lastT = T;
   for (const e of sessionState.WLD || []) {
     const x = e[1] / TS,
       z = e[2] / TS;
@@ -130,8 +200,8 @@ export function wildlife() {
       yaw = mv ? Math.atan2(e[4] - e[1], e[5] - e[2]) : l || 0;
     LAST.set(e, yaw);
     if (e[0] === 2) {
-      const fl = Math.sin(T * 13 + x * 3);
-      drawWild(2, 0, x, z, yaw, fl, gh(x, z) + (mv ? 2.6 : 1.2) + fl * 0.08);
+      const h = crowPose(e, x, z, mv, T, dt);
+      drawWild(2, 0, x, z, yaw, 0, gh(x, z) + h, PZ);
       continue;
     }
     drawWild(
