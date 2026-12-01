@@ -148,7 +148,7 @@ export function hit(u, e) {
     f: fa ? 1 : 0,
     h0: u.gar ? u.gz + 0.42 : undefined,
   });
-  if (fa) tarIgnite(e.x, e.y);
+  if (fa && tarIgnite(e.x, e.y)) snd("whoosh", e.x, e.y);
   if (fa && e.t === 1) {
     e.burn = 3;
     e.burnD = 6 + 0.2 * sessionState.waveN;
@@ -205,7 +205,10 @@ export function hit(u, e) {
     (!z && (u.type === "archer" || u.gar) && e.t === 1 && shielded(e) ? 0.5 : 1) *
     ch;
   /* the frozen dead (suggestion 172) chill whom they strike: slowed 2.5 s (movement.js) */
-  if (z && u.zx === "frost" && e.t === 0) e.frT = sessionState.time + 2.5;
+  if (z && u.zx === "frost" && e.t === 0) {
+    e.frT = sessionState.time + 2.5;
+    snd("frost", e.x, e.y);
+  }
   /* a parried blow (suggestion 240): the attacker reels */
   if (e.pryT > sessionState.time && z) {
     u.cd = (u.cd || 0) + 0.8;
@@ -226,7 +229,7 @@ export function hit(u, e) {
       }
     }
   }
-  snd(ar ? "arrow" : z ? "zhit" : "sword", u.x, u.y);
+  snd(ar ? "arrow" : z ? "zhit" : u.type === "dog" ? "bark" : "sword", u.x, u.y);
   if (!(e.type in T)) snd("stone", e.x, e.y);
   u.cd = d.cdt * (u.vr === 1 ? 2 : 1);
   if (!(e.type in T)) puff(e.x, e.y, "#8a8a90", 3, 50, { T: 0.4, z: 0.8, vz: 2, g: 8, s: 0.07 });
@@ -340,7 +343,7 @@ function hitSw(u, e) {
     f: fa ? 1 : 0,
     h0: u.gar ? u.gz + 0.42 : undefined,
   });
-  if (fa) tarIgnite(e.x, e.y);
+  if (fa && tarIgnite(e.x, e.y)) snd("whoosh", e.x, e.y);
   const vr = u.t === 0 ? Math.min(3, ((u.xp || 0) / 4) | 0) : 0,
     dm =
       d.dmg *
@@ -365,7 +368,7 @@ function hitSw(u, e) {
       u.type === "king" ? 7 : u.type === "guard" ? 4 : u.type === "captain" ? 5 : u.type === "knight" ? 3 : 2,
     );
   if (u.t === 0 && k > 0) giveXp(u, k * 0.25);
-  snd(ar ? "arrow" : "sword", u.x, u.y);
+  snd(ar ? "arrow" : u.type === "dog" ? "bark" : "sword", u.x, u.y);
   u.cd = d.cdt;
   spark(e.x, e.y);
   blood(e.x, e.y, "#7a1a1a");

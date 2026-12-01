@@ -234,7 +234,7 @@ export function zxAI(u, dt) {
     u.rn = (u.rn | 0) + 1;
   }
   puff(u.x, u.y, "#9a6bff", 10, 60, { T: 0.8, z: 1, vz: 2, g: -0.5, s: 0.12 });
-  snd("groan", u.x, u.y);
+  snd("chant", u.x, u.y);
 }
 /* the boss of each season (suggestion 173): every 9 s a power of the season round him: spring roots that hold the men (slowed),
    summer fire that burns them, autumn four runners called, winter a frost that slows everyone within 7 tiles */
@@ -261,6 +261,7 @@ function seasonPower(u, dt) {
       else m.frT = sessionState.time + (s === 3 ? 3 : 2.5);
     }
   ring(u.x, u.y, ["#5fc04a", "#ff6a20", "#d08a3a", "#a8e0ff"][s], R / 1.4, 320);
+  if (s === 3) snd("frost", u.x, u.y);
   puff(u.x, u.y, ["#5fc04a", "#ff6a20", "#d08a3a", "#e8f6ff"][s], 18, R * 0.8, {
     T: 0.9,
     z: 0.6,

@@ -301,7 +301,7 @@ function metal(fs, d, v, t0) {
   for (let i = 0; i < fs.length; i++) tn(fs[i], d * (1 - i * 0.12), "sine", v / (1 + i * 0.6), fs[i] * 0.995, t0);
 }
 
-function formant(f, d, v, t0, vow, wob) {
+function formant(f, d, v, t0, vow, wob, att) {
   const t = AC.currentTime + BT + (t0 || 0),
     o = AC.createOscillator();
   o.type = "sawtooth";
@@ -309,7 +309,7 @@ function formant(f, d, v, t0, vow, wob) {
   o.frequency.setValueAtTime(f, t);
   o.frequency.linearRampToValueAtTime(f * (wob || 0.82), t + d);
   const out = AC.createGain();
-  env(out, t, 0.06, v, d);
+  env(out, t, att || 0.06, v, d);
   for (const [ff, qq, gg] of vow || [
     [520, 8, 1],
     [1150, 10, 0.6],
@@ -811,6 +811,124 @@ const SFX = {
     ns(0.9, 0.17, "highpass", 4200, 2600, 1.2);
     ns(0.5, 0.09, "bandpass", 2200, 0, 2, 0.1);
   },
+  /* v107 additions: war dogs, crows of the dead, shaman and frost, traps, fortifications, mercenaries, the King's falcon */
+  bark: () => {
+    const a = alt(3),
+      f = 300 + a * 40,
+      V = [
+        [700 + a * 60, 5, 1],
+        [1500, 7, 0.5],
+      ];
+    formant(f, 0.11, 0.3, 0, V, 0.6, 0.008);
+    ns(0.06, 0.16, "bandpass", 1200, 600, 2);
+    if (a !== 1) formant(f * 0.92, 0.1, 0.24, 0.14, V, 0.6, 0.008);
+  },
+  growl: () => {
+    for (let i = 0; i < 5; i++)
+      formant(
+        88 + R() * 12,
+        0.14,
+        0.16,
+        i * 0.09,
+        [
+          [380, 4, 1],
+          [880, 6, 0.4],
+        ],
+        0.94,
+        0.02,
+      );
+    ns(0.5, 0.06, "lowpass", 320, 160, 1);
+  },
+  crow: () => {
+    const a = alt(2),
+      V = [
+        [1100, 6, 1],
+        [1800, 8, 0.6],
+      ];
+    formant(620, 0.26, 0.14, 0, V, 0.84, 0.02);
+    formant(600, 0.24, 0.12, 0.3, V, 0.82, 0.02);
+    if (a) formant(640, 0.22, 0.1, 0.58, V, 0.8, 0.02);
+  },
+  peck: () => {
+    knock(0, 900 + R() * 200, 0.12);
+    ns(0.03, 0.08, "highpass", 3800, 0, 1, 0.01);
+  },
+  chant: () => {
+    tn(55, 1.1, "sine", 0.14, 49);
+    formant(
+      110,
+      1.1,
+      0.12,
+      0,
+      [
+        [420, 10, 1],
+        [2600, 14, 0.3],
+      ],
+      1.12,
+    );
+    formant(
+      165,
+      1.0,
+      0.07,
+      0.12,
+      [
+        [300, 10, 1],
+        [2200, 14, 0.3],
+      ],
+      0.9,
+    );
+    ns(1.0, 0.05, "bandpass", 800, 2400, 4, 0.1);
+  },
+  frost: () => {
+    metal([3520, 4700, 6270], 0.35, 0.035);
+    tn(2600, 0.3, "sine", 0.02, 1800);
+    for (let i = 0; i < 5; i++) ns(0.025, 0.12, "highpass", 5000, 0, 1, i * 0.06 + R() * 0.04);
+  },
+  whoosh: () => {
+    ns(0.8, 0.45, "bandpass", 300, 1800, 1.2);
+    ns(0.6, 0.22, "lowpass", 900, 200, 1, 0.15);
+    tn(70, 0.6, "sine", 0.22, 45);
+    for (let i = 0; i < 5; i++) ns(0.03, 0.14, "bandpass", 3000, 0, 3, 0.2 + i * 0.12 * R());
+  },
+  net: () => {
+    for (let i = 0; i < 4; i++) ns(0.07, 0.16, "bandpass", 2200 + R() * 800, 1400, 2.5, i * 0.06 + R() * 0.02);
+    tn(320, 0.15, "triangle", 0.03, 260, 0.05);
+    knock(0.22, 120, 0.12);
+  },
+  gate2: () => {
+    tn(52, 1.0, "sawtooth", 0.1, 85);
+    tn(61, 0.9, "sawtooth", 0.06, 96, 0.08);
+    ns(0.9, 0.22, "bandpass", 240, 420, 3);
+    ns(0.6, 0.07, "bandpass", 900, 600, 6, 0.2);
+    for (let i = 0; i < 4; i++) metal([1200 + i * 90, 1900], 0.06, 0.03, 0.1 + i * 0.15);
+    knock(0.95, 80, 0.4);
+    tn(45, 0.4, "sine", 0.3, 35, 0.95);
+  },
+  stair: () => {
+    for (let i = 0; i < 4; i++) knock(i * 0.11, 140 + i * 22, 0.3);
+    ns(0.12, 0.12, "bandpass", 900, 500, 1.6, 0.45);
+  },
+  rampart: () => {
+    ns(1.0, 0.45, "lowpass", 200, 900, 1);
+    tn(48, 1.0, "sine", 0.45, 70);
+    for (let i = 0; i < 3; i++) knock(0.75 + i * 0.09, 180 + R() * 80, 0.25);
+    ns(0.4, 0.28, "lowpass", 600, 100, 1, 0.8);
+  },
+  merc: () => {
+    metal([1568, 2350, 3730], 0.24, 0.08);
+    metal([2093, 3140], 0.3, 0.06, 0.08);
+    for (let i = 0; i < 6; i++) knock(0.25 + i * 0.16, 100 + (i % 2) * 15, 0.16);
+    horn(196, 0.5, 0.1, 0.35);
+    horn(262, 0.7, 0.1, 0.75);
+  },
+  falcon: () => {
+    tn(2400, 0.45, "triangle", 0.04, 1700);
+    tn(4800, 0.4, "sine", 0.012, 3400);
+    if (alt(2)) {
+      tn(2500, 0.25, "triangle", 0.03, 1900, 0.55);
+      tn(5000, 0.22, "sine", 0.01, 3800, 0.55);
+    }
+  },
 };
 
 /* per sound: [family, shortest gap (s), length (s), pitch variation (+-), level].
@@ -874,6 +992,19 @@ const META = {
     spawn: [3, 0.1, 0.4, 0.01, 0.85],
     groan: [4, 0.5, 0.9, 0.1, 0.6],
     die: [4, 0.07, 0.4, 0.1, 0.75],
+    bark: [2, 0.25, 0.3, 0.12, 0.7],
+    growl: [4, 0.6, 0.6, 0.08, 0.7],
+    crow: [4, 1.2, 0.85, 0.1, 0.55],
+    peck: [2, 0.3, 0.08, 0.1, 0.6],
+    chant: [4, 1.5, 1.2, 0.05, 0.8],
+    frost: [2, 0.8, 0.4, 0.06, 0.7],
+    whoosh: [2, 0.6, 0.9, 0.05, 0.85],
+    net: [3, 0.4, 0.35, 0.1, 0.8],
+    gate2: [3, 0.4, 1.4, 0.04, 0.95],
+    stair: [3, 0.3, 0.6, 0.05, 0.85],
+    rampart: [2, 1, 1.2, 0.04, 0.9],
+    merc: [1, 2, 1.5, 0, 0.9],
+    falcon: [3, 5, 1, 0.06, 0.45],
   },
   DEF = [2, 0.05, 0.3, 0.05, 0.8];
 /* voices allowed at once per family, and in total for the world (families 2-4) */

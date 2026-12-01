@@ -460,7 +460,7 @@ export let render3D = function render3D(dt) {
         }
       if (op > 0.5 !== !!s.dopen) {
         s.dopen = op > 0.5;
-        snd("gate", s.x, s.y);
+        snd((s.gl || 2) >= 4 ? "gate2" : "gate", s.x, s.y);
       }
       s.dop += (op - s.dop) * Math.min(1, dt * (s.door.userData.lv ? 4 : 7));
       if (s.door.userData.lv) {

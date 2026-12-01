@@ -13,6 +13,8 @@ import { voxelGeo } from "./voxel-model.js";
 import { HT, WLV } from "../world/terrain-state.js";
 import { FALC } from "./fog.js";
 import { LPL } from "../gameplay/players.js";
+import { snd } from "../audio/sound.js";
+import { REALR } from "../core/random.js";
 
 const GEO = {};
 /* the sails of the granary windmill: four arms of five blocks round a hub, turning about z */
@@ -87,7 +89,8 @@ function falconGeo() {
   g.translate(-0.55, 0, -0.33);
   return (GEO.falcon = g);
 }
-let FALM = null;
+let FALM = null,
+  falT = 0;
 function falcon(t) {
   const k = sessionState.units.find(
     (u) => u.type === "king" && u.t === 0 && u.hp > 0 && !u.kdead && (u.pl | 0) === LPL(),
@@ -112,6 +115,12 @@ function falcon(t) {
   FALC.on = true;
   FALC.x = x * TS;
   FALC.y = z * TS;
+  /* a cry now and then, 25 to 60 s apart (visual clock and REALR: sound only) */
+  if (!falT || t < falT - 60) falT = t + 10 + REALR() * 20;
+  else if (t >= falT) {
+    falT = t + 25 + REALR() * 35;
+    snd("falcon", FALC.x, FALC.y);
+  }
 }
 /* traders on the market square (suggestion 145): little figures walking to and fro between the stalls */
 function traderGeo(c) {

@@ -127,6 +127,7 @@ function otherTrap(i, kd, x, y, hp, dm) {
     else if (kd === 2 && !(z.netCd > sessionState.time)) {
       z.netT = sessionState.time + 2;
       z.netCd = sessionState.time + 6;
+      snd("net", x, y);
       hp--;
       SPK.set(i, hp);
       if (hp <= 0) return true;
