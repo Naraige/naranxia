@@ -1,4 +1,6 @@
+import { snd } from "../audio/sound.js";
 import { rnd } from "../core/math.js";
+import { REALR } from "../core/random.js";
 import { lightingState, litAt } from "./light-state.js";
 import { CASTLES, playersState } from "./players.js";
 import { TH, TS, TW } from "./rules.js";
@@ -94,6 +96,7 @@ export function wildTick(dt) {
       if (n < max) {
         const j = Math.floor(rnd(0, SW.n)) % SW.n;
         W.push([2, SW.x[j], SW.y[j], 14 + (sessionState.waveN | 0) * 0.5, SW.x[j], SW.y[j], 0]);
+        snd("crow", SW.x[j], SW.y[j]);
         if (!n) {
           hudDisplayState.msgS = "Crows of the dead fly over the walls: archers bring them down";
           hudDisplayState.msgT = 4;
@@ -178,6 +181,8 @@ export function wildTick(dt) {
         if ((v.x - e[X]) * (v.x - e[X]) + (v.y - e[Y]) * (v.y - e[Y]) < TS * 1.2 * (TS * 1.2)) {
           v.hp -= e[K] === 2 ? 3 : 6;
           v.hurt = 0.25;
+          /* sound only (REALR, never the simulation's chance): a peck, now and then a caw */
+          if (e[K] === 2) snd(REALR() < 0.15 ? "crow" : "peck", e[X], e[Y]);
         }
       }
     }

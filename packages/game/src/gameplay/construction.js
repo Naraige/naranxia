@@ -247,7 +247,10 @@ export function rampart(k) {
     puff(s.x, s.y, "#c9c9c9", 6, 50);
     n++;
   }
-  if (n) sessionState.fdDirty = true;
+  if (n) {
+    sessionState.fdDirty = true;
+    snd("rampart", cx * TS, cy * TS);
+  }
   return n;
 }
 
@@ -377,7 +380,7 @@ export let build = function build(type, tx, ty) {
     if (o.cost) o.cost.w = (o.cost.w || 0) + STAIRC.w;
     refreshNear(o);
     puff(o.x, o.y, "#b9a68a", 6, 50);
-    snd("build", o.x, o.y);
+    snd("stair", o.x, o.y);
     return;
   }
   /* reinforced stone (suggestion 134): a stone wall, gate or tower with Bastion walls studied, 60 % more life */

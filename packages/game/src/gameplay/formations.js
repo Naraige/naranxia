@@ -624,7 +624,11 @@ export let order = function order(w) {
       u.rk = 0;
     }
   });
-  if (!formationsState.quiet) snd("order");
+  if (!formationsState.quiet) {
+    snd("order");
+    /* war dogs answer an order with a short growl */
+    if (M.some((u) => u.type === "dog")) snd("growl", M[0].x, M[0].y);
+  }
   if (slots)
     fgMake(
       FM.filter((u) => slots.has(u)),

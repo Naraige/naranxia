@@ -122,7 +122,7 @@ function hireMerc() {
   tv.mercW = sessionState.waveN + 1;
   /* they come out of the tavern within a second (simulation.js, once a second; on the tavern, so a save keeps them) */
   tv.mq = 3;
-  if (me) snd("horn", tv.x, tv.y);
+  if (me) snd("merc", tv.x, tv.y);
   say("Three mercenaries join you until the next wave is beaten");
 }
 /* the wave is beaten: the mercenaries leave */
