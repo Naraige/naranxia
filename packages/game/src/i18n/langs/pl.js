@@ -2626,4 +2626,5 @@ export const PL = {
   "Oak and iron, twice over. The dead will wait outside.": "Dąb i żelazo, podwójnie. Umarli poczekają na zewnątrz.",
   "Walk beside me, squire.": "Idź u mego boku, giermku.",
   "Peasants of Naranxia, take up your spears!": "Chłopi Naranxii, chwyćcie za włócznie!",
+  "Walls, gates, towers, traps and lights": "Mury, bramy, wieże, pułapki i światła",
 };

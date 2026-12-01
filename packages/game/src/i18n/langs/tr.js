@@ -2621,4 +2621,5 @@ export const TR = {
   "Oak and iron, twice over. The dead will wait outside.": "İki kat meşe ve demir. Ölüler dışarıda bekleyecek.",
   "Walk beside me, squire.": "Yanımda yürü, silahtar.",
   "Peasants of Naranxia, take up your spears!": "Naranxia köylüleri, mızraklarınızı kuşanın!",
+  "Walls, gates, towers, traps and lights": "Surlar, kapılar, kuleler, tuzaklar ve ışıklar",
 };

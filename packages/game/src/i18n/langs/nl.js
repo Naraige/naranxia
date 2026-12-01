@@ -2646,4 +2646,5 @@ export const NL = {
   "Oak and iron, twice over. The dead will wait outside.": "Eik en ijzer, dubbel. De doden wachten buiten.",
   "Walk beside me, squire.": "Loop naast me, schildknaap.",
   "Peasants of Naranxia, take up your spears!": "Boeren van Naranxia, grijp jullie speren!",
+  "Walls, gates, towers, traps and lights": "Muren, poorten, torens, vallen en lichten",
 };

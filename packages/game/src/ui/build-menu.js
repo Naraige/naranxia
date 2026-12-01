@@ -949,9 +949,12 @@ export function drawItem(it) {
                           ? IC.idle
                           : it.k === "form"
                             ? IC.group
-                            : inputState.panMode
-                              ? IC.pan
-                              : IC.cursor;
+                            : /* the building commands with their own picture (reinforce, stairs, ammunition, move, mercenaries) */
+                              it.k !== "mode" && IC[it.k]
+                              ? IC[it.k]
+                              : inputState.panMode
+                                ? IC.pan
+                                : IC.cursor;
   const nm = NAMES[it.id] || "",
     idleN = it.k === "idle" ? idleP().length : 0;
   if (it.lab && !CMP) TN(it.grp, it.x + 1, it.y - 9.5, "#d6b46a", 0.72);
@@ -1158,7 +1161,7 @@ export function initializeBuildMenu() {
   }
   NAMES.back = "Back";
 
-  TIPS["cat:def"] = ["Defense", "Walls, gates, towers and torches", "Wood row on top, stone row below"];
+  TIPS["cat:def"] = ["Defense", "Walls, gates, towers, traps and lights", "Wood row on top, stone row below"];
   TIPS["cat:siege"] = ["Siege", "Ballista and trebuchet"];
   TIPS["cat:eco"] = ["Economy", "Farms, forester hut, storage, market"];
   TIPS["cat:town"] = ["Town", "Houses, barracks, builders guild, academy"];
