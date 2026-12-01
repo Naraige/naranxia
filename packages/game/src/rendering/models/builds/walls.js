@@ -24,9 +24,9 @@ const mats = (t) => {
       T,
       W: "polished_andesite",
       base: "stone_bricks",
-      cap: "slate",
+      cap: "polished_deepslate",
       mer: "polished_andesite",
-      band: "slate",
+      band: "deepslate_bricks",
       walk: "flagstone",
       st: "stone_brick_stairs",
       quoin: "stone_bricks",
@@ -345,6 +345,24 @@ export function tower1(t, op) {
   return { M: vb.model(), o: -1 };
 }
 
+/* the stairs up a wall piece (suggestion 116): one block wide, four long, climbing to the walk (FORT_TOP.wall) toward +x (alongX) or +z, on
+   the wall's own masonry (stone, reinforced) or timber: a solid flight under stair blocks, the courses picked out at the foot and the top */
+export function wallStairs(t, alongX) {
+  const m = mats(t),
+    top = FORT_TOP.wall,
+    vb = alongX ? model(4, top, 1) : model(1, top, 4),
+    f = alongX ? "east" : "south",
+    at = (i, y, b) => (alongX ? vb.set(i, y, 0, b) : vb.set(0, y, i, b));
+  for (let i = 0; i < 4; i++) {
+    for (let y = 0; y <= i; y++)
+      at(i, y, y === 0 ? m.base : t ? m.W : alongX ? "spruce_log[axis=x]" : "spruce_log[axis=z]");
+    at(i, i + 1, stair(m.st, f));
+  }
+  /* the landing under the walk: a dressed course (a beam in timber) */
+  at(3, top - 2, m.band + (t ? "" : alongX ? "[axis=x]" : "[axis=z]"));
+  return vb.model();
+}
+
 /* ---- gates ---- */
 /* a gate n cells long (n * 4 blocks; its middle is the origin). The passage is four blocks wide and four high under an arch; over it a
    chamber with two slits, then the deck and its two breast walls, where the garrison stands. n = 2: a post two blocks wide at each end,
@@ -360,6 +378,11 @@ export function gate(t, n) {
     vb = model(L + 2, 16, 6);
   vb.box(a, 0, 1, b, 0, 4, m.T ? "paving_dark" : "path");
   for (let z = 1; z <= 4; z++) vb.set(a, 3, z, stair(st, "west", "top")).set(b, 3, z, stair(st, "east", "top"));
+  /* the passage of the double gate is eight blocks wide: a second step of the arch on each side, and a keystone over the middle on both faces */
+  if (n === 4) {
+    for (const z of [1, 4]) vb.set(a + 1, 3, z, stair(st, "west", "top")).set(b - 1, 3, z, stair(st, "east", "top"));
+    for (const z of [1, 4]) vb.box(a + 3, 4, z, b - 3, 4, z, m.T ? m.quoin : "dark_oak_log[axis=x]");
+  }
   vb.box(a, 4, 1, b, deck - 1, 4, m.T ? m.W : "spruce_planks").box(a, deck, 1, b, deck, 4, m.walk);
   for (const z of [1, 4]) {
     vb.box(a, 4, z, b, 4, z, m.T ? m.band : "dark_oak_log[axis=x]").box(a, deck + 1, z, b, deck + 1, z, m.cap);

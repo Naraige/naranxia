@@ -10,6 +10,8 @@ import {
   torch,
   tower,
   tower1,
+  wallStairs,
+  WALL_RUN,
   wall,
   wallLook,
 } from "../packages/game/src/rendering/models/builds/walls.js";
@@ -18,6 +20,8 @@ import { BLKV, BK, matOfKind } from "../packages/game/src/rendering/blocks.js";
 import { turnedLogs } from "../packages/game/src/rendering/models/structures.js";
 import { treeShape } from "../packages/game/src/rendering/terrain-props-blocks.js";
 import { VB } from "../packages/game/src/rendering/voxel-build.js";
+import { traderModel } from "../packages/game/src/rendering/models/trader.js";
+import { initializeKingdomTheme } from "../packages/game/src/ui/kingdom-theme.js";
 const THREE = globalThis.THREE;
 /* a little fortress to look at the fortifications together, on the grid of four tiles: [kind, tile x, tile z, option]
    (w: a wall cell, or its tiles when the option lists them; T: the tower, with an engine when the option is set; t: the tower of one cell;
@@ -117,6 +121,8 @@ function put(geo, x, z, rot) {
 }
 /* window.__go(names, tier, yaw, pitch, dist, cols, opts): lay the named buildings out in a grid (tile scale) and photograph them.
    names: "house:2@1!0" = house, look 2, turned one quarter, tier 0; "fort"; "trees" (a strip of the world's trees) */
+/* the kingdom colours (roofs, cloth) of the default kingdom: the models read them through thp / thd */
+initializeKingdomTheme();
 window.__go = (names, tier, yaw, pitch, dist, cols, o = {}) => {
   stage(o.W || 1280, o.H || 720);
   clear();
@@ -203,6 +209,26 @@ window.__go = (names, tier, yaw, pitch, dist, cols, o = {}) => {
     names = [];
     mx = 40;
     mz = 34;
+  }
+  if (names[0] === "stairs") {
+    /* a run of three wall pieces with block stairs on the north face of each (along x), then a turn south with stairs along z,
+       and three traders of the market (models/trader.js) at the scale of the walls */
+    for (let i = 0; i < 3; i++) {
+      {
+        const B = wall(tier, WALL_RUN, i);
+        put(voxelGeo(B.M, { ox: B.o || 0, oz: B.oz === undefined ? B.o || 0 : B.oz, k: 1 }), i * 4, 4, 0);
+      }
+      put(voxelGeo(wallStairs(tier, true), { ox: 0, oz: -1, k: 1 }), i * 4, 4, 0);
+    }
+    put(voxelGeo(wallStairs(tier, false), { ox: 4, oz: 0, k: 1 }), 12, 8, 0);
+    for (let i = 0; i < 3; i++) {
+      const m = put(voxelGeo(traderModel(i), { k: 1 / 12 }), 2 + i * 1.2, 0, 0);
+      m.position.set(1.5 + i * 1.3, 0, 1.5);
+      m.rotation.y = Math.PI;
+    }
+    names = [];
+    mx = 16;
+    mz = 12;
   }
   if (names[0] === "swatch") {
     /* rows of blocks (a cube, a stair, a slab of each when the family has them) to judge colours and textures: o.list = names separated by spaces */

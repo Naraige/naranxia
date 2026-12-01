@@ -13,6 +13,9 @@ import { voxelGeo } from "./voxel-model.js";
 import { HT, WLV } from "../world/terrain-state.js";
 import { FALC } from "./fog.js";
 import { LPL } from "../gameplay/players.js";
+import { thd, withTheme } from "../ui/kingdom-theme.js";
+import { ownerTheme } from "./owner-theme.js";
+import { TRADER, traderModel } from "./models/trader.js";
 
 const GEO = {};
 /* the sails of the granary windmill: four arms of five blocks round a hub, turning about z */
@@ -113,24 +116,22 @@ function falcon(t) {
   FALC.x = x * TS;
   FALC.y = z * TS;
 }
-/* traders on the market square (suggestion 145): little figures walking to and fro between the stalls */
-function traderGeo(c) {
-  const k = "tr" + c;
+/* traders on the market square (suggestion 145): little Minecraft people (models/trader.js) in the cloth of the market's kingdom, walking to
+   and fro between the stalls. One geometry per look and kingdom colour */
+const TRK = 0.072;
+function traderGeo(i) {
+  const k = "tr" + i + thd();
   if (GEO[k]) return GEO[k];
-  const vb = new VB(2, 7, 2);
-  vb.box(0, 0, 0, 1, 2, 1, "spruce_planks")
-    .box(0, 3, 0, 1, 4, 1, c + "_cloth")
-    .box(0, 5, 0, 1, 6, 1, "oak_planks");
-  const g = voxelGeo(vb.model(), { k: 0.17 });
-  g.translate(-0.17, 0, -0.17);
+  const g = voxelGeo(traderModel(i), { k: TRK });
+  g.translate(-4 * TRK, 0, -3 * TRK);
   return (GEO[k] = g);
 }
 const TRADERS = new Map();
 function traders(s, t) {
   let L = TRADERS.get(s);
   if (!L) {
-    L = ["red", "blue", "yellow"].map((c) => {
-      const m = new THREE.Mesh(traderGeo(c), matV);
+    L = TRADER.map(() => {
+      const m = new THREE.Mesh(undefined, matV);
       scene.add(m);
       return m;
     });
@@ -138,6 +139,12 @@ function traders(s, t) {
   }
   const cx = s.tx + s.sz / 2,
     cz = s.ty + s.sz / 2;
+  withTheme(ownerTheme(s), () =>
+    L.forEach((m, i) => {
+      const geo = traderGeo(i);
+      if (m.geometry !== geo) m.geometry = geo;
+    }),
+  );
   L.forEach((m, i) => {
     const ph = t * 0.35 + i * 2.1,
       x = cx + Math.sin(ph) * 5,
