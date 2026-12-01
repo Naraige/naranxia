@@ -582,10 +582,10 @@ export function update0(dt) {
           x.prog >= 1 &&
           x.hp > 0 &&
           (x.pl | 0) === (en.pl | 0) &&
-          x.hp < (SH[x.type] || 0) &&
+          x.hp < (x.max || SH[x.type] || 0) &&
           dist(x.x, x.y, en.x, en.y) < TS * 3
         )
-          x.hp = Math.min(SH[x.type], x.hp + dt * 12);
+          x.hp = Math.min(x.max || SH[x.type], x.hp + dt * 12);
   for (const sp of sessionState.structs)
     if (sp.t === 0 && sp.type === "sappers" && sp.prog >= 1 && sp.hp > 0)
       for (const x of sessionState.structs)
@@ -595,10 +595,10 @@ export function update0(dt) {
           x.prog >= 1 &&
           x.hp > 0 &&
           (x.pl | 0) === (sp.pl | 0) &&
-          x.hp < (SH[x.type] || 0) &&
+          x.hp < (x.max || SH[x.type] || 0) &&
           dist(x.x, x.y, sp.x, sp.y) < TS * 8
         )
-          x.hp = Math.min(SH[x.type], x.hp + dt * 2);
+          x.hp = Math.min(x.max || SH[x.type], x.hp + dt * 2);
   for (const so of sessionState.structs)
     if (so.t === 0 && so.type === "orchard" && so.prog >= 1 && so.hp > 0) {
       so.fw = (so.fw || 0) + dt;

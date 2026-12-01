@@ -6,14 +6,14 @@ import { SAPL, wkOf, WKT } from "../ai/workplaces.js";
 import { aInit, snd, toggleSound } from "../audio/sound.js";
 import { backgroundLoopState } from "../core/background-loop.js";
 import { hyp } from "../core/math.js";
-import { build, constructionState, FORMS, placeErr, tfo } from "../gameplay/construction.js";
+import { build, constructionState, FORMS, placeErr, siteFit, tfo } from "../gameplay/construction.js";
 import { army, buy } from "../gameplay/economy.js";
 import { formationsState, order, setStance } from "../gameplay/formations.js";
 import { kingSkill } from "../gameplay/king-skills.js";
 import { roleHooks } from "../gameplay/role-hooks.js";
 import { openMenu, startGame } from "../gameplay/lifecycle.js";
 import { HOMEC, playersState, setTier } from "../gameplay/players.js";
-import { C, ROTT, RS, T, TH, TS, TW, UPC } from "../gameplay/rules.js";
+import { bsz, C, ROTT, RS, T, TH, TS, TW, UPC } from "../gameplay/rules.js";
 import { sel, selectionState, TRB } from "../gameplay/selection.js";
 import { sessionState } from "../gameplay/session.js";
 import { callWave } from "../gameplay/waves.js";
@@ -62,14 +62,26 @@ const DOFF = [
   [0, 26],
 ];
 function districtAt(tx, ty) {
-  if (placeErr("house", tx, ty)) {
+  if (placeErr("house", tx, ty) || siteFit("house", tx, ty) < 0) {
     build("house", tx, ty);
     return;
   }
   build("house", tx, ty);
+  /* each spot must fit the ground (siteFit) and keep off the house and the spot taken before it: in co-op the builds are commands run
+     later, so the ground does not show them yet (review #249: the storage always took the farm's spot and was refused) */
+  const took = [[tx, ty, bsz("house")]];
   for (const t of ["farm", "storage"]) {
-    const o = DOFF.find(([dx, dy]) => !placeErr(t, tx + dx, ty + dy));
-    if (o) build(t, tx + o[0], ty + o[1]);
+    const z = bsz(t),
+      o = DOFF.find(
+        ([dx, dy]) =>
+          !placeErr(t, tx + dx, ty + dy) &&
+          siteFit(t, tx + dx, ty + dy) >= 0 &&
+          took.every(([x, y, w]) => tx + dx >= x + w || tx + dx + z <= x || ty + dy >= y + w || ty + dy + z <= y),
+      );
+    if (o) {
+      build(t, tx + o[0], ty + o[1]);
+      took.push([tx + o[0], ty + o[1], z]);
+    }
   }
   constructionState.dist = false;
 }

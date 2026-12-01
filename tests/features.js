@@ -248,6 +248,43 @@ async () => {
     waveOn = hordeOn = false;
     chk("feastOver", seasonIdx() !== 3 || ((waveN / 4) | 0) % 4 === 3);
   }
+  /* tavern and moving (review #249): mercenaries once from one beaten wave to the next (not once in the rest and again when the wave
+     begins), and a building moved comes down at once, so a building of one per kingdom can be laid again straight away */
+  {
+    for (const R of RESP) R.g = R.w = R.s = 99999;
+    const spot = (t) => {
+      for (let r = 16; r < 70; r += 3)
+        for (let a = 0; a < 24; a++) {
+          const x = Math.round(CS.tx + 10 + r * Math.cos(a * 0.26)),
+            y = Math.round(CS.ty + 10 + r * Math.sin(a * 0.26));
+          if (siteFit(t, x, y) >= 0) return [x, y];
+        }
+      return [0, 0];
+    };
+    waveT = 1e9;
+    build("tavern", ...spot("tavern"));
+    const tv = structs.find((b) => b.type === "tavern" && b.t === 0);
+    if (tv) {
+      tv.prog = 1;
+      tv.hp = tv.max;
+    }
+    const mercs = () => units.filter((u) => u.merc && u.hp > 0).length;
+    buy("merc");
+    for (let i = 0; i < 25; i++) update(0.05);
+    const m1 = mercs();
+    wave();
+    buy("merc");
+    for (let i = 0; i < 25; i++) update(0.05);
+    chk("mercOncePerWave", m1 === 3 && mercs() === 3);
+    selB = tv;
+    buy("move");
+    const moved = !!tv && tv.hp <= 0;
+    update(0.05);
+    const n0 = structs.filter((b) => b.type === "tavern" && b.hp > 0).length;
+    build("tavern", ...spot("tavern"));
+    chk("moveRelays", moved && n0 === 0 && structs.filter((b) => b.type === "tavern" && b.hp > 0).length === 1);
+    mode = null;
+  }
   Math.random = RR;
   for (let i = 0; i < 3; i++) {
     render3D(0.05);

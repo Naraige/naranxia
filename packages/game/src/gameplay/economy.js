@@ -113,13 +113,15 @@ function hireMerc() {
     hudDisplayState.msgT = 3;
   };
   if (!tv) return say("Build a tavern to hire mercenaries");
-  if ((tv.mercW | 0) === sessionState.waveN + 1) return say("The mercenaries are already hired for this wave");
+  /* once between two beaten waves (mercLeave clears it): with the wave number a hire in the rest and another once the wave had begun
+     (waveN goes up at its start) put six in one fight, and a hire during a wave barred the next one (review #249) */
+  if (tv.mercW) return say("The mercenaries are already hired for this wave");
   if (!R || R.g < MERCG) {
     if (me) snd("err");
     return say("You need " + MERCG + " gold to hire mercenaries");
   }
   R.g -= MERCG;
-  tv.mercW = sessionState.waveN + 1;
+  tv.mercW = 1;
   /* they come out of the tavern within a second (simulation.js, once a second; on the tavern, so a save keeps them) */
   tv.mq = 3;
   if (me) snd("horn", tv.x, tv.y);
@@ -127,6 +129,7 @@ function hireMerc() {
 }
 /* the wave is beaten: the mercenaries leave */
 export function mercLeave() {
+  for (const s of sessionState.structs) if (s.mercW) s.mercW = 0;
   for (const u of sessionState.units)
     if (u.merc && u.hp > 0) {
       puff(u.x, u.y, "#e9d9a0", 6, 30, { T: 0.8, z: 0.5, vz: 1.5, g: -0.5, s: 0.1 });
@@ -577,7 +580,9 @@ export function doUpgrade(tx, ty) {
   }
   pay(c);
   const r = o.hp / o.max;
-  o.max = SH[o.type];
+  /* a wooden fortification stands half as long as stone (entities.js): doubled, a corner tower, a double gate or a bridge fort keep
+     their own share of a tower's or gate's life (review #249: they all took the plain one) */
+  o.max = FORTT.has(o.type) ? Math.round(o.max * 2) : SH[o.type];
   o.hp = Math.round(o.max * r);
   o.tier = 1;
   buildStructMesh(o);
@@ -586,7 +591,9 @@ export function doUpgrade(tx, ty) {
   snd("build", o.x, o.y);
 }
 
-const NOMOVE = new Set(["castle", "wall", "gate", "tower", "path", "bridge", "spike", "tar", "net"]);
+const FORTT = new Set(["wall", "gate", "tower"]);
+/* a keep is made of four towers merged (construction.js), never bought: moving it lost it (review #249) */
+const NOMOVE = new Set(["castle", "wall", "gate", "tower", "keep", "path", "bridge", "spike", "tar", "net"]);
 export function buy(k) {
   if (sessionState.over) return;
   if (k !== "district") constructionState.dist = false;
@@ -606,7 +613,7 @@ export function buy(k) {
     const s = selectionState.selB;
     if (s && s.t === 0 && s.prog >= 1 && sessionState.structs.includes(s) && !NOMOVE.has(s.type) && s !== HOMEC()) {
       const ty = s.type;
-      build("demolish", s.tx, s.ty);
+      build("relocate", s.tx, s.ty);
       selectionState.selB = null;
       buy(ty);
       hudDisplayState.msgS = "Relocating - choose the new place";

@@ -590,9 +590,12 @@ export function waveTick() {
             u.kxp = Math.floor(c.kx0 / 2);
             c.kx0 = 0;
           }
-      ach("heir");
-      hudDisplayState.msgS = "An heir takes the crown - He learnt half of what his father knew";
-      hudDisplayState.msgT = 6;
+      /* the partner's heir is his own achievement and his own news (review #249) */
+      if (!MP.on || pl === LPL()) {
+        ach("heir");
+        hudDisplayState.msgS = "An heir takes the crown - He learnt half of what his father knew";
+        hudDisplayState.msgT = 6;
+      }
     }
     /* the treasury pays (#187): 3 % of the gold of each kingdom when a wave is beaten, 60 at most */
     for (const Rp of playersState.RESP)

@@ -7,6 +7,7 @@ import { ALERTS, economyState } from "./economy.js";
 import { aliveC, LC, playersState } from "./players.js";
 import { H, RS2, T, TH, TS, TW, W } from "./rules.js";
 import { drawUp, sessionState, simSeason } from "./session.js";
+import { SPKK } from "./trap-state.js";
 import { islandBridge } from "../world/island.js";
 import { blood, puff } from "../rendering/effects.js";
 import { NAMES } from "../ui/build-catalog.js";
@@ -441,7 +442,8 @@ function swStep() {
   const DLY = sessionState.CS ? sessionState.CS.dly | 0 : 0;
   FORTK = DLY === 3 ? 2 : 1;
   const COLD = simSeason() === 3,
-    DRAW = drawUp();
+    DRAW = drawUp(),
+    TRAPK = SPKK.size > 0;
   if (!SW.sk || !SW.sa) {
     SW.sk = new Uint8Array(SWMAX);
     SW.sa = new Int32Array(SWMAX);
@@ -774,6 +776,13 @@ function swStep() {
     if (COLD) sp *= 0.85; /* frozen in winter (#193): a little slower */
     if (HT[ti] < WLV) sp *= 0.7; /* wading through a river or the shallows (#276) */
     if (DLY === 2) sp *= 1.15; /* the daily rule 'swift dead' (suggestion 52) */
+    /* tar and nets hold the horde too, not only the dead walking as units (review #249: the swarm crossed them as bare ground);
+       a net is spent by the swarm it holds (gameplay/traps.js) */
+    if (TRAPK) {
+      const k = SPKK.get(ti);
+      if (k === 1) sp *= 0.5;
+      else if (k === 2) sp *= 0.15;
+    }
     if (DRAW && islandBridge(Math.floor(x / TS), Math.floor(y / TS)) === 1)
       sp *= 0.03; /* the drawbridge is up (#133) */
     let nx = x + vx * sp,
@@ -1073,6 +1082,26 @@ export function swSplash(x, y, r, dmg, cap) {
         if (++n >= cap) return k;
       }
   return k;
+}
+
+/* is any of the swarm within r of (x, y)? (a net that holds it is spent, gameplay/traps.js) */
+export function swAny(x, y, r) {
+  if (!SW.n) return false;
+  const cs = SWCS * TS,
+    c0 = Math.max(0, ((x - r) / cs) | 0),
+    c1 = Math.min(SWCW - 1, ((x + r) / cs) | 0),
+    r0 = Math.max(0, ((y - r) / cs) | 0),
+    r1 = Math.min(SWCH - 1, ((y + r) / cs) | 0),
+    r2 = r * r;
+  for (let cy = r0; cy <= r1; cy++)
+    for (let cx = c0; cx <= c1; cx++)
+      for (let i = SWH[cy * SWCW + cx]; i >= 0; i = SWN[i]) {
+        if (SW.hp[i] <= 0) continue;
+        const dx = SW.x[i] - x,
+          dy = SW.y[i] - y;
+        if (dx * dx + dy * dy <= r2) return true;
+      }
+  return false;
 }
 
 export function swLine(x1, y1, x2, y2, w, dmg, cap) {
