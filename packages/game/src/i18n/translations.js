@@ -869,7 +869,7 @@ Object.assign(TRD,{
 "A gate worthy of a kingdom. Let them knock.":["Une porte digne d'un royaume. Qu'ils frappent donc.","Una puerta digna de un reino. Que llamen.","Ein Tor, eines Königreichs würdig. Sollen sie nur klopfen.","Una porta degna di un regno. Che bussino pure.","Uma porta digna de um reino. Que batam."],
 "Oak and iron, twice over. The dead will wait outside.":["Du chêne et du fer, deux fois. Les morts attendront dehors.","Roble y hierro, por partida doble. Los muertos esperarán fuera.","Eiche und Eisen, doppelt. Die Toten warten draußen.","Quercia e ferro, due volte. I morti aspetteranno fuori.","Carvalho e ferro, a dobrar. Os mortos esperarão lá fora."],
 "Walk beside me, squire.":["Marchez à mes côtés, écuyer.","Camina a mi lado, escudero.","Geh an meiner Seite, Knappe.","Cammina al mio fianco, scudiero.","Caminhe a meu lado, escudeiro."],
-"Peasants of Naranxia, take up your spears!":["Paysans de Naranxia, prenez vos lances !","¡Campesinos de Naranxia, tomad vuestras lanzas!","Bauern von Naranxia, greift zu euren Speeren!","Contadini di Naranxia, impugnate le lance!","Camponeses de Naranxia, peguem nas lanças!"]
+"Peasants of Naranxia, take up your spears!":["Paysans de Naranxia, prenez vos lances !","¡Campesinos de Naranxia, tomad vuestras lanzas!","Bauern von Naranxia, greift zu euren Speeren!","Contadini di Naranxia, impugnate le lance!","Camponeses de Naranxia, peguem nas lanças!"],
 "Walls, gates, towers, traps and lights":["Murs, portes, tours, pièges et lumières","Muros, puertas, torres, trampas y luces","Mauern, Tore, Türme, Fallen und Lichter","Muri, porte, torri, trappole e luci","Muralhas, portões, torres, armadilhas e luzes"]
 });
 /* texts added in v107 */
@@ -2399,7 +2399,7 @@ Object.assign(TRD,{
   "goods returned": ["marchandises rendues", "mercancías devueltas", "Waren zurück", "merci restituite", "mercadorias devolvidas"],
   "No peasant free to carry the convoy": ["Aucun paysan libre pour porter le convoi", "Ningún campesino libre para llevar el convoy", "Kein Bauer frei, um den Konvoi zu tragen", "Nessun contadino libero per il convoglio", "Nenhum camponês livre para levar o comboio"],
   "gold": ["or", "oro", "Gold", "oro", "ouro"],
-  "wood": ["bois", "madera", "Holz", "legna", "madeira"],
+  "wood": ["bois", "madera", "Holz", "legno", "madeira"],
   "stone": ["pierre", "piedra", "Stein", "pietra", "pedra"],
   "food": ["nourriture", "comida", "Nahrung", "cibo", "comida"]
   });

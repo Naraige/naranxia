@@ -114,6 +114,8 @@ export const RULES = [
   [/^white_wool$|^white_concrete$/, { k: "cube", c: "#e8e8e8" }],
   [/^yellow_concrete$/, { k: "cube", c: "#f0af15" }],
   [/^honeycomb_block$/, { k: "cube", c: "#e5a02a" }],
+  /* the face and hands of the little people built from blocks (models/trader.js): a plain warm skin */
+  [/^skin$/, { k: "cube", c: "#d9a07a" }],
   [/^cyan_terracotta$/, { k: "cube", c: "#565b5b" }],
   [/^gray_glazed_terracotta$/, { k: "cube", c: "#53595d" }],
   [/^gold_block$/, { k: "cube", c: "#f2d23a" }],

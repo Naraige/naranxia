@@ -2,13 +2,13 @@ import { FCELL, lampWall, ROTT, TS, TW } from "../gameplay/rules.js";
 import { BUILD_LOOK } from "./models/builds/homes.js";
 import { sessionState, simSeason } from "../gameplay/session.js";
 import { home } from "./camera.js";
-import { addBox, bxc, newG, rgb, toGeo } from "./geometry.js";
+import { addBox, newG, rgb, toGeo } from "./geometry.js";
 import { drawBanner } from "./kingdom-banner.js";
 import { matV } from "./materials.js";
 import { icons3D } from "./model-icons.js";
 import { bannerArt } from "./banner-art.js";
 import { bannerGeo } from "./models/banner.js";
-import { footing, FORT_H, wallLamp } from "./models/builds/walls.js";
+import { footing, FORT_H, wallLamp, wallStairs } from "./models/builds/walls.js";
 import { catapultGeo } from "./models/catapult.js";
 import { gtopOf } from "./models/fortifications.js";
 import {
@@ -92,28 +92,16 @@ function stairMesh(s) {
     alongX = wl(-1, 1) || wl(FCELL, 1) || !(wl(1, -1) || wl(1, FCELL)),
     c = sessionState.structs.find((q) => q.type === "castle" && q.t === 0 && (q.pl | 0) === (s.pl | 0)) || s,
     side = alongX ? (c.y >= s.y ? 1 : -1) : c.x >= s.x ? 1 : -1,
-    t = s.tier === 0 ? 0 : 1,
-    k = "stair" + t + (alongX ? "x" : "z") + side;
-  let geo = GEO[k];
-  if (!geo) {
-    const G = newG(),
-      top = FORT_H.wall - 2,
-      col = t ? [0.56, 0.56, 0.58] : [0.55, 0.41, 0.26],
-      edge = t ? [0.42, 0.42, 0.45] : [0.4, 0.29, 0.18],
-      off = side > 0 ? FCELL + 0.6 : -0.6;
-    for (let i = 0; i < 4; i++) {
-      const h = ((i + 1) * top) / 4,
-        a = i + 0.5;
-      if (alongX) {
-        bxc(G, a, 0, off, 1, h, 1.2, col);
-        bxc(G, a, h - 0.12, off, 1.02, 0.12, 1.22, edge);
-      } else {
-        bxc(G, off, 0, a, 1.2, h, 1, col);
-        bxc(G, off, h - 0.12, a, 1.22, 0.12, 1.02, edge);
-      }
-    }
-    geo = GEO[k] = toGeo(G);
-  }
+    t = s.tier === 0 ? 0 : s.rf ? 2 : 1,
+    k = "stairv" + t + (alongX ? "x" : "z") + side;
+  /* block stairs in the wall's own material (wallStairs in models/builds/walls.js), on the castle side of the piece */
+  const geo =
+    GEO[k] ||
+    (GEO[k] = voxelGeo(wallStairs(t, alongX), {
+      ox: alongX ? 0 : side > 0 ? FCELL : -1,
+      oz: alongX ? (side > 0 ? FCELL : -1) : 0,
+      k: 1,
+    }));
   const me = new THREE.Mesh(geo, matV);
   me.position.y = -0.02;
   me.castShadow = SHADOWS;
