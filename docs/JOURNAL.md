@@ -4,6 +4,21 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-12-01 · après la v107: le studio au complet (non sorti)
+- Le Roi: « réveille tous les agents et bosse sur tout ». Treize agents en parallèle, chacun sur sa branche `agent/*`, fusionnés ici (branche integ → main).
+- QA (#249): « Déplacer » démolit tout de suite (type « relocate », tout rendu) et la taverne/académie/guilde/statue se replacent; un donjon ne se déplace plus; le quartier vérifie le terrain (`siteFit`); mercenaires une fois entre deux vagues gagnées (on en avait 6); goudron et filets agissent aussi sur la nuée (×0,5 / ×0,15, le filet s'use); renfort et passage à la pierre gardent la vie de la tour d'angle, de la double porte et du fort de pont; ingénieurs et sapeurs ne soignent plus au-delà du maximum; pas de renfort sur le rempart; l'héritier du partenaire ne donne plus le succès.
+- Équilibrage: bot `tools/play/fort.js` (anneau de murs, portes, tours, archers en garnison, pièges; le château peut tomber): une graine tient les vagues 2 à 7 à 100 % et tombe à la 8 (lune de sang, 30 000 morts). La fosse à pieux s'use de 2 par corps de la nuée (7 pour un zombie). Le goudron de la nuée est celui de QA (gardé à la fusion).
+- Interface: réglages regroupés (Général, Solo, Caméra, « Le Roi », sons sous Son); « Panneau du Roi : Complet » ne s'appliquait jamais (`qpref` lisait un 0 enregistré comme absent); une icône pas encore dessinée faisait tomber le dessin du HUD (`dIc`); la fiche d'unité ne couvre plus les barres du centre; infobulle Défense à jour.
+- Icônes propres pour la double porte, la tour d'angle, l'escalier, la pierre renforcée, le quartier, les mercenaires, les chiens, les pieux, le goudron, le filet, les munitions et « Déplacer ». Les murs renforcés utilisaient un bloc inconnu « slate » (magenta): briques d'ardoise profonde.
+- Modèles: escaliers de mur en blocs (pierre, renforcée, bois: `wallStairs`), marchands en petits personnages Minecraft (models/trader.js) aux couleurs du royaume, double porte avec un second ressaut d'arc. Animation: chien (tête, mâchoire, queue, morsure), corbeaux (ailes articulées, planés, piqué), faucon (plane incliné, pique toutes les 23 s), marchands qui marchent jambes et bras balancés (à la fusion: le corps des modèles, les membres de l'animation).
+- Son: 13 sons de synthèse (aboiement, grognement, croassement, coup de bec, chant du chaman, givre, goudron, filet, double porte, escalier, rempart, mercenaires, faucon), chacun avec un intervalle minimal.
+- Histoire: lignes de bestiaire pour les morts spéciaux et nouvelle entrée « Corbeaux des morts », textes de carte pour mercenaires, miliciens et écuyers, bulles du Roi (corbeaux, double porte, écuyer, appel aux armes); 19 textes en 9 langues.
+- Traductions: 127 textes v107 corrigés (PT 42, TR 24, PL 23, NL 15, DE 8, ES 7, IT 5, FR 3): contresens (« Kills », « Farmer », « Recall »...) et termes unifiés.
+- Co-op à 4 (#47) étape 1: plan dans docs/COOP4.md; états par joueur étendus à `NPL` (= 2, le lobby reste à 2); `mpExec(c, mine, pl)` reçoit le royaume du lockstep.
+- Boutique (#40): docs/store/itch.md (textes EN/FR, tags, choix de prix) et 5 captures; rien de publié. Signature (#38): docs/SIGNING.md, étapes de signature inertes sans secrets, installateurs refaits après chaque version (ils s'étaient arrêtés à v100); sauvegardes en ligne (#39): docs/CLOUD_SAVES.md (export/import d'abord). Lanceur: un téléchargement coupé ne remplace plus le jeu.
+- Perf: ce que la v107 ajoute coûte moins de 0,1 % de la simulation et moins de 1 ms par image (panneau du Roi 0,9 ms); rien changé.
+- Vérifié après fusion: qualité, langcheck, textaudit, core 34/34 en local, capture du marché.
+
 ## 2026-11-30 · v107
 - Sortie demandée par le Roi (« sors la v107 »): tout le travail « après la v106 » (lots 1 à 34 des suggestions, passe critique, partie longue, correctifs #454 #455) part en v107.
 - Notes (game/NOTES.md, 8 lignes traduites en 9 langues) et annonce announce/v107.md (Add / Change / Fix).
