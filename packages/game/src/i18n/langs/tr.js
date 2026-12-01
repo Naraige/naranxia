@@ -2622,4 +2622,20 @@ export const TR = {
   "Walk beside me, squire.": "Yanımda yürü, silahtar.",
   "Peasants of Naranxia, take up your spears!": "Naranxia köylüleri, mızraklarınızı kuşanın!",
   "Walls, gates, towers, traps and lights": "Surlar, kapılar, kuleler, tuzaklar ve ışıklar",
+  "The whole studio at work: sounds, smarter traps, new icons and many fixes.":
+    "Tüm stüdyo iş başında: sesler, daha etkili tuzaklar, yeni simgeler ve birçok düzeltme.",
+  "New sounds: barking dogs, cawing crows, the shaman's chant, tar, nets, the double gate, mercenaries and the King's falcon.":
+    "Yeni sesler: havlayan köpekler, gaklayan kargalar, şamanın ilahisi, katran, ağlar, çift kapı, paralı askerler ve Kralın şahini.",
+  "Tar and nets now slow the whole horde, and spike pits last much longer.":
+    "Katran ve ağlar artık tüm orduyu yavaşlatıyor, kazıklı çukurlar çok daha uzun dayanıyor.",
+  "Every new button has its own icon; wall stairs and market traders are built from blocks.":
+    "Her yeni düğmenin kendi simgesi var; sur merdivenleri ve pazar tüccarları bloklardan yapıldı.",
+  "War dogs bite with their head, crows glide and dive, the falcon soars and traders walk.":
+    "Savaş köpekleri başlarıyla ısırır, kargalar süzülür ve dalar, şahin süzülür ve tüccarlar yürür.",
+  "Moving a building, districts and mercenaries work as they should.":
+    "Bina taşıma, mahalleler ve paralı askerler olması gerektiği gibi çalışıyor.",
+  'The settings are regrouped and the "Full" King panel option works.':
+    'Ayarlar yeniden gruplandı ve Kral panelinin "Tam" seçeneği çalışıyor.',
+  "New bestiary entries and King lines, and many translations corrected.":
+    "Yeni canavar kitabı girdileri ve Kral sözleri, ayrıca birçok çeviri düzeltildi.",
 };

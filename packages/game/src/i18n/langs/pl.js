@@ -2627,4 +2627,20 @@ export const PL = {
   "Walk beside me, squire.": "Idź u mego boku, giermku.",
   "Peasants of Naranxia, take up your spears!": "Chłopi Naranxii, chwyćcie za włócznie!",
   "Walls, gates, towers, traps and lights": "Mury, bramy, wieże, pułapki i światła",
+  "The whole studio at work: sounds, smarter traps, new icons and many fixes.":
+    "Całe studio przy pracy: dźwięki, skuteczniejsze pułapki, nowe ikony i wiele poprawek.",
+  "New sounds: barking dogs, cawing crows, the shaman's chant, tar, nets, the double gate, mercenaries and the King's falcon.":
+    "Nowe dźwięki: szczekające psy, kraczące kruki, śpiew szamana, smoła, sieci, podwójna brama, najemnicy i sokół króla.",
+  "Tar and nets now slow the whole horde, and spike pits last much longer.":
+    "Smoła i sieci spowalniają teraz całą hordę, a doły z palami wytrzymują dużo dłużej.",
+  "Every new button has its own icon; wall stairs and market traders are built from blocks.":
+    "Każdy nowy przycisk ma własną ikonę; schody na murach i kupcy na targu są zbudowani z bloków.",
+  "War dogs bite with their head, crows glide and dive, the falcon soars and traders walk.":
+    "Psy bojowe gryzą głową, kruki szybują i nurkują, sokół krąży, a kupcy chodzą.",
+  "Moving a building, districts and mercenaries work as they should.":
+    "Przenoszenie budynku, dzielnice i najemnicy działają jak należy.",
+  'The settings are regrouped and the "Full" King panel option works.':
+    "Ustawienia zostały pogrupowane, a opcja „Pełny” panelu króla działa.",
+  "New bestiary entries and King lines, and many translations corrected.":
+    "Nowe wpisy w bestiariuszu i kwestie króla oraz wiele poprawionych tłumaczeń.",
 };

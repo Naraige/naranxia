@@ -4,7 +4,11 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
-## 2026-12-01 · après la v107: le studio au complet (non sorti)
+## 2026-12-02 · v108
+- Sortie demandée par le Roi (« sort la v108 »): le travail du studio au complet après la v107 (entrée suivante) part en v108.
+- Notes (game/NOTES.md, 8 lignes en 9 langues) et annonce announce/v108.md.
+
+## 2026-12-01 · après la v107: le studio au complet (sorti en v108)
 - Le Roi: « réveille tous les agents et bosse sur tout ». Treize agents en parallèle, chacun sur sa branche `agent/*`, fusionnés ici (branche integ → main).
 - QA (#249): « Déplacer » démolit tout de suite (type « relocate », tout rendu) et la taverne/académie/guilde/statue se replacent; un donjon ne se déplace plus; le quartier vérifie le terrain (`siteFit`); mercenaires une fois entre deux vagues gagnées (on en avait 6); goudron et filets agissent aussi sur la nuée (×0,5 / ×0,15, le filet s'use); renfort et passage à la pierre gardent la vie de la tour d'angle, de la double porte et du fort de pont; ingénieurs et sapeurs ne soignent plus au-delà du maximum; pas de renfort sur le rempart; l'héritier du partenaire ne donne plus le succès.
 - Équilibrage: bot `tools/play/fort.js` (anneau de murs, portes, tours, archers en garnison, pièges; le château peut tomber): une graine tient les vagues 2 à 7 à 100 % et tombe à la 8 (lune de sang, 30 000 morts). La fosse à pieux s'use de 2 par corps de la nuée (7 pour un zombie). Le goudron de la nuée est celui de QA (gardé à la fusion).

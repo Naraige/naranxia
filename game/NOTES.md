@@ -1,9 +1,9 @@
-The great update: war dogs, crows of the dead, new walls and a hundred ideas from your suggestions.
+The whole studio at work: sounds, smarter traps, new icons and many fixes.
 
-- War dogs at the barracks, mercenaries at the tavern, squires, militia, and a King with new skills, talents, gear and heirs.
-- New dead: shield bearers, shamans, carriers, frost dead and crows that fly over the walls; bosses drop loot.
-- Double gates, corner towers, wall stairs, reinforced stone, the rampart, tar and net traps.
-- Wells, bakeries, fountains, decorations, a whole district in one click, and towns that come alive.
-- A statistics screen, a bestiary, a daily challenge, starting cards, new achievements and banners to collect.
-- Attack-move, retreat, patrols with several stops, troop sorting and a compact King panel.
-- The King can always be summoned again, a save keeps the wave in progress, and texts fit their buttons.
+- New sounds: barking dogs, cawing crows, the shaman's chant, tar, nets, the double gate, mercenaries and the King's falcon.
+- Tar and nets now slow the whole horde, and spike pits last much longer.
+- Every new button has its own icon; wall stairs and market traders are built from blocks.
+- War dogs bite with their head, crows glide and dive, the falcon soars and traders walk.
+- Moving a building, districts and mercenaries work as they should.
+- The settings are regrouped and the "Full" King panel option works.
+- New bestiary entries and King lines, and many translations corrected.

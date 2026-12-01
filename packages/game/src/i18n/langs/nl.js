@@ -2647,4 +2647,20 @@ export const NL = {
   "Walk beside me, squire.": "Loop naast me, schildknaap.",
   "Peasants of Naranxia, take up your spears!": "Boeren van Naranxia, grijp jullie speren!",
   "Walls, gates, towers, traps and lights": "Muren, poorten, torens, vallen en lichten",
+  "The whole studio at work: sounds, smarter traps, new icons and many fixes.":
+    "De hele studio aan het werk: geluiden, slimmere vallen, nieuwe pictogrammen en veel verbeteringen.",
+  "New sounds: barking dogs, cawing crows, the shaman's chant, tar, nets, the double gate, mercenaries and the King's falcon.":
+    "Nieuwe geluiden: blaffende honden, krassende kraaien, het gezang van de sjamaan, teer, netten, de dubbele poort, huurlingen en de valk van de koning.",
+  "Tar and nets now slow the whole horde, and spike pits last much longer.":
+    "Teer en netten vertragen nu de hele horde, en spiesputten gaan veel langer mee.",
+  "Every new button has its own icon; wall stairs and market traders are built from blocks.":
+    "Elke nieuwe knop heeft zijn eigen pictogram; muurtrappen en marktkooplui zijn van blokken gebouwd.",
+  "War dogs bite with their head, crows glide and dive, the falcon soars and traders walk.":
+    "Oorlogshonden bijten met hun kop, kraaien zweven en duiken, de valk zweeft en de kooplui lopen.",
+  "Moving a building, districts and mercenaries work as they should.":
+    "Een gebouw verplaatsen, wijken en huurlingen werken zoals het hoort.",
+  'The settings are regrouped and the "Full" King panel option works.':
+    'De instellingen zijn opnieuw gegroepeerd en de optie "Volledig" van het koningspaneel werkt.',
+  "New bestiary entries and King lines, and many translations corrected.":
+    "Nieuwe bestiariumregels en zinnen van de koning, en veel vertalingen verbeterd.",
 };
