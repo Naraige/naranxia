@@ -1,5 +1,7 @@
 # Builds the desktop installers (Windows setup, Mac Apple Silicon + Intel, Linux) and attaches them to the latest release.
-# Rebuilds the desktop installers when packaging inputs change, or by hand.
+# Rebuilds the desktop installers when packaging inputs change, after every game release (so the latest release
+# carries installers with the current game), or by hand.
+# Signing (docs/SIGNING.md) runs only when its secrets exist; without them the installers stay unsigned as before.
 name: Build installers
 on:
   push:
@@ -12,12 +14,20 @@ on:
       - tools/icons.py
       - package.json
       - package-lock.json
+  workflow_run:
+    workflows: ["Publish game update"]
+    types: [completed]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    env:
+      # true/false only: the secret values themselves are given to the signing steps alone
+      HAS_WIN_SIGN: ${{ secrets.WIN_SIGN_STORETYPE != '' }}
+      HAS_MAC_SIGN: ${{ secrets.MAC_CERT_P12_B64 != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +43,27 @@ jobs:
         run: python3 -m pip install -q Pillow && python3 tools/icons.py --check
       - name: Package Electron apps from source
         run: npm run package:desktop -- linux:x64,win32:x64,darwin:x64,darwin:arm64
+      - name: Sign the Windows launcher
+        if: env.HAS_WIN_SIGN == 'true'
+        env:
+          WIN_SIGN_STORETYPE: ${{ secrets.WIN_SIGN_STORETYPE }}
+          WIN_SIGN_KEYSTORE: ${{ secrets.WIN_SIGN_KEYSTORE }}
+          WIN_SIGN_ALIAS: ${{ secrets.WIN_SIGN_ALIAS }}
+          WIN_SIGN_STOREPASS: ${{ secrets.WIN_SIGN_STOREPASS }}
+          WIN_SIGN_CERT_B64: ${{ secrets.WIN_SIGN_CERT_B64 }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: bash tools/sign_win.sh apps/desktop/dist/Naranxia-win32-x64/Naranxia.exe
+      - name: Sign and notarize the Mac apps
+        if: env.HAS_MAC_SIGN == 'true'
+        env:
+          MAC_CERT_P12_B64: ${{ secrets.MAC_CERT_P12_B64 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          MAC_NOTARY_ISSUER: ${{ secrets.MAC_NOTARY_ISSUER }}
+          MAC_NOTARY_KEY_ID: ${{ secrets.MAC_NOTARY_KEY_ID }}
+          MAC_NOTARY_KEY_P8_B64: ${{ secrets.MAC_NOTARY_KEY_P8_B64 }}
+        run: bash tools/sign_mac.sh apps/desktop/dist/Naranxia-darwin-arm64/Naranxia.app apps/desktop/dist/Naranxia-darwin-x64/Naranxia.app
       - name: Build installer archives
         working-directory: apps/desktop
         run: |
@@ -44,6 +75,18 @@ jobs:
           # the picture installed launchers take at their next start (src/icons.js)
           cp src/icon.png out/icon.png
           ls -la out
+      - name: Sign the Windows installer
+        if: env.HAS_WIN_SIGN == 'true'
+        env:
+          WIN_SIGN_STORETYPE: ${{ secrets.WIN_SIGN_STORETYPE }}
+          WIN_SIGN_KEYSTORE: ${{ secrets.WIN_SIGN_KEYSTORE }}
+          WIN_SIGN_ALIAS: ${{ secrets.WIN_SIGN_ALIAS }}
+          WIN_SIGN_STOREPASS: ${{ secrets.WIN_SIGN_STOREPASS }}
+          WIN_SIGN_CERT_B64: ${{ secrets.WIN_SIGN_CERT_B64 }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: bash tools/sign_win.sh apps/desktop/out/Naranxia-Setup-Windows.exe
       - name: Attach to the latest release
         env:
           GH_TOKEN: ${{ github.token }}

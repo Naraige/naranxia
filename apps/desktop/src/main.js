@@ -78,7 +78,15 @@ function get(url, binary, redirects = 5) {
         }
         const ch = [];
         r.on("data", (c) => ch.push(c));
-        r.on("end", () => res(Buffer.concat(ch)));
+        /* a dropped connection must fail, never install half a build */
+        r.on("error", rej);
+        r.on("aborted", () => rej(new Error("download aborted")));
+        r.on("end", () => {
+          const buf = Buffer.concat(ch),
+            len = +r.headers["content-length"];
+          if (!r.complete || (len && buf.length !== len)) return rej(new Error("incomplete download"));
+          res(buf);
+        });
       },
     );
     req.on("timeout", () => req.destroy(new Error("timeout")));
@@ -109,7 +117,8 @@ async function checkUpdate(curVer) {
   if (!asset) return { ok: false, why: "release has no .html asset" };
   status("Downloading " + tag + "...", 0.5);
   const html = (await get(asset.browser_download_url, true)).toString("utf8");
-  if (!/<title>Naranxia/.test(html)) return { ok: false, why: "download is not a Naranxia build" };
+  if (!/<title>Naranxia/.test(html) || !/<\/html>\s*$/i.test(html))
+    return { ok: false, why: "download is not a complete Naranxia build" };
   install(html, tag);
   return { ok: true, latest: tag, updated: true, notes: rel.body || "" };
 }
