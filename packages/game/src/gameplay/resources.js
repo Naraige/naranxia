@@ -1,6 +1,6 @@
 import { dist } from "../core/math.js";
 import { lightingState, litAt } from "./lighting.js";
-import { BAD } from "./players.js";
+import { BAD, PCAS } from "./players.js";
 import { CODE, TH, TS, TW } from "./rules.js";
 import { sessionState } from "./session.js";
 import { reachLong, sameComp } from "../world/connectivity.js";
@@ -12,7 +12,7 @@ export const RL = {};
 
 function resList(j, pl) {
   pl = pl | 0;
-  const H = pl === 1 && sessionState.CS2 ? sessionState.CS2 : sessionState.CS,
+  const H = PCAS(pl),
     cx = H.tx,
     cy = H.ty,
     K = j + (pl ? "_1" : "");

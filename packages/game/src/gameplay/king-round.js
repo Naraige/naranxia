@@ -1,3 +1,4 @@
+import { CASTLES } from "./players.js";
 import { TS } from "./rules.js";
 import { sessionState } from "./session.js";
 
@@ -22,7 +23,7 @@ export function kingRound(u) {
 export function throneK() {
   for (const k of sessionState.units)
     if (k.t === 0 && k.type === "king" && k.hp > 0 && !k.kdead)
-      for (const c of [sessionState.CS, sessionState.CS2])
+      for (const c of CASTLES())
         if (c && c.hp > 0 && (k.x - c.x) * (k.x - c.x) + (k.y - c.y) * (k.y - c.y) < 14 * TS * (14 * TS))
           return ((k.kt | 0) >> 10) & 1 ? 1.6 : 1.33;
   return 1;

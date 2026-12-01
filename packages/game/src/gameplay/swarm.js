@@ -4,7 +4,7 @@ import { hyp, rnd } from "../core/math.js";
 import { ach } from "./achievements.js";
 import { target } from "./combat.js";
 import { ALERTS, economyState } from "./economy.js";
-import { aliveC, LC, playersState } from "./players.js";
+import { aliveC, LANEOWN, LC, NPL, playersState } from "./players.js";
 import { H, RS2, T, TH, TS, TW, W } from "./rules.js";
 import { SPKK } from "./trap-state.js";
 import { drawUp, sessionState, simSeason } from "./session.js";
@@ -38,7 +38,7 @@ export const SW = {
   acc: 0,
   step: 0,
   fxN: 0,
-  gacc: [0, 0],
+  gacc: new Array(NPL).fill(0),
   q: [],
   x: new Float32Array(SWMAX),
   y: new Float32Array(SWMAX),
@@ -118,7 +118,7 @@ export function swReset() {
   SW.acc = 0;
   SW.step = 0;
   SW.q = [];
-  SW.gacc = [0, 0];
+  SW.gacc = new Array(NPL).fill(0);
   swarmState.SWARMS = [];
   SWD.fill(0);
   SWH.fill(-1);
@@ -956,7 +956,7 @@ function swCompact() {
     SWD[SW.ti[i]]--;
     if (SW.st[i] === 9) continue;
     dead++;
-    SW.gacc[sessionState.SITE2 && SW.ln[i] >= 3 ? 1 : 0] += 0.06;
+    SW.gacc[sessionState.SITE2 ? LANEOWN(SW.ln[i]) : 0] += 0.06;
     if (SW.fxN < 44) {
       SW.fxN++;
       const x = SW.x[i],
@@ -975,7 +975,7 @@ function swCompact() {
     if (k0 < 2000 && sessionState.kills >= 2000) ach("k2000");
     snd("die", SW.x[0] || 0, SW.y[0] || 0);
   }
-  for (let p = 0; p < 2; p++)
+  for (let p = 0; p < NPL; p++)
     if (SW.gacc[p] >= 1) {
       const g = Math.floor(SW.gacc[p]);
       SW.gacc[p] -= g;

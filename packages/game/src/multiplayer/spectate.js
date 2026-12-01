@@ -1,5 +1,5 @@
 import { REALR } from "../core/random.js";
-import { LPL } from "../gameplay/players.js";
+import { LPL, partnerPl } from "../gameplay/players.js";
 import { sessionState } from "../gameplay/session.js";
 import { update } from "../gameplay/statistics.js";
 import { svEncode } from "../persistence/save-format.js";
@@ -34,7 +34,12 @@ const sendTo = (S, o) => {
   }
 };
 export function specRelay(t, cm) {
-  const s = JSON.stringify({ k: "st", t, e: MP.ep, c: cm.map(([c, mine]) => [c, mine ? LPL() : 1 - LPL()]) });
+  const s = JSON.stringify({
+    k: "st",
+    t,
+    e: MP.ep,
+    c: cm.map(([c, mine, pl]) => [c, pl == null ? (mine ? LPL() : partnerPl()) : pl]),
+  });
   for (const S of MP.specs)
     if (S.live)
       try {
@@ -173,7 +178,7 @@ export function specFrame(dt) {
     Math.random = MP.simR;
     try {
       mpGen();
-      for (const [cmd, p] of c) mpExec(cmd, p === LPL());
+      for (const [cmd, p] of c) mpExec(cmd, p === LPL(), p);
       update(STEP);
     } finally {
       Math.random = REALR;

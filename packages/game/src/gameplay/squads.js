@@ -2,7 +2,7 @@ import { snd } from "../audio/sound.js";
 import { dist } from "../core/math.js";
 import { ALERTS, royalOf } from "./economy.js";
 import { mkU, spawnPos } from "./entities.js";
-import { LPL } from "./players.js";
+import { CASTLES, LPL } from "./players.js";
 import { profKing } from "./achievements.js";
 import { RS, TS } from "./rules.js";
 import { sel } from "./selection.js";
@@ -183,7 +183,7 @@ export function kingFell(u) {
   u.kdead = 1;
   profKing(u);
   /* his castle remembers that its King fell: an heir comes when the wave is beaten (#162, gameplay/waves.js) */
-  for (const c of [sessionState.CS, sessionState.CS2])
+  for (const c of CASTLES())
     if (c && (c.pl | 0) === (u.pl | 0)) {
       c.kf = 1;
       /* the heir is taught by his father (suggestion 242): half of the old King's experience, kept on the castle */

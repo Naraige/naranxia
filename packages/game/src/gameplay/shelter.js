@@ -3,7 +3,7 @@ import { dist } from "../core/math.js";
 import { doorTiles } from "./construction.js";
 import { nightSim } from "./lighting.js";
 import { moveTo, stepF } from "./movement.js";
-import { aliveC, dpt, LPL, nearC, playersState } from "./players.js";
+import { aliveC, dpt, LPL, nearC, PCAS, playersState } from "./players.js";
 import { DIR4, loadOf, TS } from "./rules.js";
 import { sessionState } from "./session.js";
 import { simulationState } from "./simulation.js";
@@ -37,7 +37,7 @@ export function shelState(dt) {
 }
 
 const shelC = (u) => {
-  const own = (u.pl | 0) === 1 && sessionState.CS2 ? sessionState.CS2 : sessionState.CS;
+  const own = PCAS(u.pl);
   return own && own.hp > 0 && sessionState.structs.includes(own) ? own : aliveC().length ? nearC(u.x, u.y) : null;
 };
 

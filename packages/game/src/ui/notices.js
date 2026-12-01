@@ -12,7 +12,7 @@ const RESK = { 2: "Tree", 3: "Boulder", 4: "Gold vein" },
 import { pickStruct } from "../rendering/structures.js";
 import { rangeOf } from "../ai/kingdoms.js";
 import { inputState } from "../input/state.js";
-import { LPL, playersState } from "../gameplay/players.js";
+import { LPL, PCAS, playersState } from "../gameplay/players.js";
 import { sessionState } from "../gameplay/session.js";
 import { wavesState } from "../gameplay/waves.js";
 import { L, LANG, LANGS, T_, tw } from "../i18n/language.js";
@@ -144,7 +144,7 @@ function watch() {
   const kl = K && K.hp > 0 && K.hp < T.king.hp * 0.33;
   if (kl && !N.kl && on && say("King Naraige is badly hurt - pull him back", 4)) snd("alarm");
   N.kl = kl;
-  const cs = p === 1 && sessionState.CS2 ? sessionState.CS2 : sessionState.CS,
+  const cs = PCAS(p),
     cl = cs && cs.hp > 0 && cs.hp < cs.max * 0.5;
   if (cl && !N.cl && on && say("The castle is below half its strength", 4)) snd("alarm");
   N.cl = cl;

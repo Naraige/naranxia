@@ -1549,7 +1549,7 @@ export function update0(dt) {
     }
   }
   setPl(LPL());
-  if (sessionState.CS.hp <= 0 && (!sessionState.CS2 || sessionState.CS2.hp <= 0) && !sessionState.over) {
+  if (CASTLES().every((c) => c.hp <= 0) && !sessionState.over) {
     sessionState.over = true;
     saveBest();
   }

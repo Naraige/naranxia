@@ -2,7 +2,7 @@ import { farmOff } from "./workplaces.js";
 import { snd } from "../audio/sound.js";
 import { dist } from "../core/math.js";
 import { moveTo, stepF } from "../gameplay/movement.js";
-import { LPL, playersState } from "../gameplay/players.js";
+import { LPL, NKING, PCAS, perPl, playersState } from "../gameplay/players.js";
 import { edgeDist, TS, TW } from "../gameplay/rules.js";
 import { sessionState } from "../gameplay/session.js";
 import { shelOut } from "../gameplay/shelter.js";
@@ -20,14 +20,8 @@ export const workerRolesState = {
 /* roles (b builder, r repairer, t terraformer), wanted per player and kept filled while a guild stands:
    role peasants only do that work and wait at the guild when there is none; the others stop doing it on their own.
    Repairers stay out at night to keep the walls up (only lit buildings are repaired in the dark). */
-export const ROLE = [
-  { b: 0, r: 0, t: 0 },
-  { b: 0, r: 0, t: 0 },
-];
-export const RHAS = [
-  { b: 0, r: 0, t: 0 },
-  { b: 0, r: 0, t: 0 },
-];
+export const ROLE = perPl(() => ({ b: 0, r: 0, t: 0 }));
+export const RHAS = perPl(() => ({ b: 0, r: 0, t: 0 }));
 const ROLEN = { b: "builder", r: "repairer", t: "terraformer" };
 
 const guildOf = (p, x, y) => {
@@ -70,8 +64,8 @@ export function roleTick(dt) {
   workerRolesState.roleT += dt;
   if (workerRolesState.roleT < 1) return;
   workerRolesState.roleT = 0;
-  for (let p = 0; p < (sessionState.CS2 ? 2 : 1); p++) {
-    const c0 = p === 1 && sessionState.CS2 ? sessionState.CS2 : sessionState.CS,
+  for (let p = 0; p < NKING(); p++) {
+    const c0 = PCAS(p),
       G = guildOf(p, c0.x, c0.y);
     for (const r of ["b", "r", "t"]) {
       const W = G ? ROLE[p][r] : 0,

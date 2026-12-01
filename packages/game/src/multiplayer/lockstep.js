@@ -3,7 +3,7 @@ import { backgroundLoopState, bgTick } from "../core/background-loop.js";
 import { REALR, rngf } from "../core/random.js";
 import { GVER } from "../core/version.js";
 import { startGame } from "../gameplay/lifecycle.js";
-import { LPL, playersState, setPl } from "../gameplay/players.js";
+import { LPL, mySlot, playersState, setPl, slotPl } from "../gameplay/players.js";
 import { reset } from "../gameplay/reset.js";
 import { FAT, PBASE, PRICE } from "../gameplay/economy.js";
 import { SPK, SPO } from "../gameplay/trap-state.js";
@@ -218,15 +218,18 @@ export function mpFrame(dt) {
       break;
     }
     MP.stall = false;
+    /* the commands of the tick in seat order (the host first), each with the kingdom of its seat */
     const L = MP.loc[MP.tick] || [],
+      me = mySlot(),
+      them = 1 - me,
       cm = MP.host
-        ? [...L.map((c) => [c, 1]), ...r.map((c) => [c, 0])]
-        : [...r.map((c) => [c, 0]), ...L.map((c) => [c, 1])];
+        ? [...L.map((c) => [c, 1, slotPl(me)]), ...r.map((c) => [c, 0, slotPl(them)])]
+        : [...r.map((c) => [c, 0, slotPl(them)]), ...L.map((c) => [c, 1, slotPl(me)])];
     if (MP.host && MP.specs.length) MP.specRelay(MP.tick, cm);
     Math.random = MP.simR;
     try {
       mpGen();
-      for (const [c, m] of cm) mpExec(c, m);
+      for (const [c, m, p] of cm) mpExec(c, m, p);
       update(MPSTEP);
     } finally {
       Math.random = REALR;

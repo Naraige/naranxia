@@ -14,7 +14,7 @@ const cases = [
   {
     id: "ownership",
     file: "multiplayer/commands.js",
-    from: "setPl(mine ? LPL() : 1 - LPL());",
+    from: "setPl(xp);",
     to: "setPl(LPL());",
     test: "command_contract",
   },
