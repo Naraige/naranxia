@@ -4,17 +4,24 @@ import { sessionState } from "./session.js";
 import { MP } from "../multiplayer/session.js";
 import { CAM } from "../rendering/scene.js";
 
+/* the most kingdoms a game can hold (#47, docs/COOP4.md). Every per-player table (stocks, roles, gold of the horde...) is sized by it and
+   every loop over players runs to it or to the number of castles (NKING). Raised only when the lockstep carries more than one partner */
+export const NPL = 2;
+/* the routes of the horde: three per castle, lane L leads to the castle of kingdom LANEOWN(L) (world/routes.js) */
+export const LPC = 3;
+export const LANEOWN = (l) => (l >= 0 ? (l / LPC) | 0 : 0);
+export const perPl = (f) => Array.from({ length: NPL }, (_, i) => f(i));
+
 export const playersState = {
   BTIER: 1,
   CURPL: 0,
-  RESP: [
-    { g: 0, w: 0, s: 0, f: 0 },
-    { g: 0, w: 0, s: 0, f: 0 },
-  ],
+  RESP: perPl(() => ({ g: 0, w: 0, s: 0, f: 0 })),
 };
 
 export const BAD = new Map();
 export const CASTLES = () => (sessionState.CS2 ? [sessionState.CS, sessionState.CS2] : [sessionState.CS]);
+/* how many kingdoms hold a castle in this game (1 solo or with the dragon rider, 2 with two castles) */
+export const NKING = () => CASTLES().length;
 export const aliveC = () => CASTLES().filter((c) => c.hp > 0 && sessionState.structs.includes(c));
 export const nearC = (x, y) => {
   let b = sessionState.CS,
@@ -37,23 +44,37 @@ export function setTier(v) {
    running the host's kingdom (resources, buildings, home key) for the rest of the game */
 /* MP.swap: the host rides the dragon, so the guest holds the castle as player 1 and the host is player 2 */
 /* a spectator of a co-op game (#36) is seen as player 0, the first castle */
-export const LPL = () => (MP.on ? (MP.spec ? 0 : (MP.host ? 0 : 1) ^ (MP.swap ? 1 : 0)) : MP.side | 0),
+/* the seat of a machine in the lockstep: 0 the host, 1.. the guests in the order they joined (MP.slot, 1 while there is only one) */
+export const mySlot = () => (MP.host ? 0 : MP.slot || 1);
+/* the kingdom played from a seat (MP.swap only exchanges the first two) */
+export const slotPl = (s) => (MP.swap && s < 2 ? s ^ 1 : s);
+/* the kingdom of the partner, while co-op holds two players: the one a remote command without an explicit player belongs to */
+export const partnerPl = () => slotPl(1 - mySlot());
+export const LPL = () => (MP.on ? (MP.spec ? 0 : slotPl(mySlot())) : MP.side | 0),
   setPl = (p) => {
     playersState.CURPL = p;
     sessionState.res = playersState.RESP[p];
   };
 
-export const HOMEC = () => (playersState.CURPL === 1 && sessionState.CS2 ? sessionState.CS2 : sessionState.CS);
-export const killPl = (u) =>
-  !sessionState.CS2 || !sessionState.SITE2
-    ? 0
-    : u.lane >= 3
-      ? 1
-      : u.lane >= 0
-        ? 0
-        : dist(u.x, u.y, sessionState.CS2.x, sessionState.CS2.y) < dist(u.x, u.y, sessionState.CS.x, sessionState.CS.y)
-          ? 1
-          : 0;
+/* the castle of a kingdom (0 the host's, 1 the partner's); a kingdom without one (the dragon rider) is fed by the first */
+export const PCAS = (pl) => CASTLES()[pl | 0] || sessionState.CS;
+export const HOMEC = () => PCAS(playersState.CURPL);
+/* the kingdom paid for a dead enemy: the owner of its lane, else the nearest castle (the first on a tie) */
+export const killPl = (u) => {
+  if (!sessionState.CS2 || !sessionState.SITE2) return 0;
+  if (u.lane >= 0) return LANEOWN(u.lane);
+  const C = CASTLES();
+  let b = 0,
+    bd = dist(u.x, u.y, C[0].x, C[0].y);
+  for (let i = 1; i < C.length; i++) {
+    const d = dist(u.x, u.y, C[i].x, C[i].y);
+    if (d < bd) {
+      bd = d;
+      b = i;
+    }
+  }
+  return b;
+};
 export const homeOf = (u) => {
   if (u.dpV === sessionState.ver && u.dp && u.dp.hp > 0) return u.dp;
   let b = null,
@@ -86,15 +107,13 @@ export const plHas = (pl, i) => {
       return (((u.kt | 0) >> i) & 1) === 1;
   return false;
 };
-/* the castle of a kingdom (0 the host's, 1 the partner's) */
-export const PCAS = (pl) => (pl === 1 && sessionState.CS2 ? sessionState.CS2 : sessionState.CS);
 /* morale (#270): no building of the kingdom lost for five minutes, its peasants work a tenth faster. The time of the last loss is on the
    castle (saved whole) */
 export const morale = (pl) => {
   const c = PCAS(pl | 0);
   return !!c && sessionState.time - (c.lossT || 0) > 300;
 };
-export const LC = (l) => (l >= 3 && sessionState.CS2 ? sessionState.CS2 : sessionState.CS);
+export const LC = (l) => PCAS(LANEOWN(l));
 
 export const fdist = (x, y) => {
   if (!MP.on) return dist(CAM.x * TS, CAM.z * TS, x, y);

@@ -2,7 +2,7 @@ import { roleHooks } from "../gameplay/role-hooks.js";
 import { snd } from "../audio/sound.js";
 import { dist } from "../core/math.js";
 import { walk } from "../gameplay/movement.js";
-import { LPL, playersState } from "../gameplay/players.js";
+import { LPL, PCAS, playersState } from "../gameplay/players.js";
 import { CHALF, TS } from "../gameplay/rules.js";
 import { qNote } from "../gameplay/quests.js";
 import { sessionState } from "../gameplay/session.js";
@@ -178,7 +178,7 @@ export function convoyLinked() {
 }
 
 function cvHome(c) {
-  return c.from ? sessionState.CS2 : sessionState.CS;
+  return PCAS(c.from);
 }
 
 function cvDrop(u, c) {
@@ -208,7 +208,7 @@ function cvDrop(u, c) {
 
 export let convoyStep = function convoyStep(u, dt) {
   const c = u.cv,
-    dest = c.back ? cvHome(c) : c.to ? sessionState.CS2 : sessionState.CS;
+    dest = c.back ? cvHome(c) : PCAS(c.to);
   c.t += dt;
   c.tt = (c.tt || 0) + dt;
   if (!dest || dest.hp <= 0 || !sessionState.structs.includes(dest)) {

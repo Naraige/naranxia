@@ -25,7 +25,7 @@ import {
   setKingSkillHandler,
   setKingTalentHandler,
 } from "../gameplay/king-skills.js";
-import { CASTLES, LPL, playersState, setPl, setTier } from "../gameplay/players.js";
+import { CASTLES, LPL, partnerPl, playersState, setPl, setTier } from "../gameplay/players.js";
 import { mkG } from "../world/pathfinding.js";
 import { RN2, RS, RS2 } from "../gameplay/rules.js";
 import { curB, sel, selectionState } from "../gameplay/selection.js";
@@ -324,7 +324,9 @@ export const dragonSend = function (c, k) {
   return roleHooks.dragonSet(c);
 };
 
-export let mpExec = function mpExec(c, mine) {
+/* c: the command; mine: sent by this machine; pl: the kingdom it belongs to (the lockstep and the spectators give it; without it a
+   remote command is the partner's, which holds while co-op has two players) */
+export let mpExec = function mpExec(c, mine, pl) {
   const m0 = hudDisplayState.msgS,
     mt0 = hudDisplayState.msgT,
     sl = selectionState.selB,
@@ -333,7 +335,8 @@ export let mpExec = function mpExec(c, mine) {
   MP.ex = true;
   MP.rmt = !mine;
   MP.note = null;
-  setPl(mine ? LPL() : 1 - LPL());
+  const xp = pl == null ? (mine ? LPL() : partnerPl()) : pl | 0;
+  setPl(xp);
   try {
     switch (c.k) {
       case "o":
@@ -366,8 +369,7 @@ export let mpExec = function mpExec(c, mine) {
           constructionState.towerSz = tz0;
         }
         {
-          const nw = sessionState.structs.length > n0 ? sessionState.structs[sessionState.structs.length - 1] : null,
-            xp = mine ? LPL() : 1 - LPL();
+          const nw = sessionState.structs.length > n0 ? sessionState.structs[sessionState.structs.length - 1] : null;
           plogAdd({
             tk: MP.tick,
             ep: MP.ep | 0,

@@ -6,7 +6,7 @@ import { convoyLinked } from "../multiplayer/convoys.js";
 import { SPK } from "../multiplayer/objectives.js";
 import { MP } from "../multiplayer/session.js";
 import { hudDisplayState, kingSay } from "../ui/hud-state.js";
-import { playersState } from "./players.js";
+import { NKING, NPL, perPl, playersState } from "./players.js";
 import { RS, RS2 } from "./rules.js";
 import { sessionState } from "./session.js";
 import { wavesState } from "./waves.js";
@@ -375,15 +375,12 @@ export function qNote(k) {
   Q.e[k] = Math.min(9999, (Q.e[k] | 0) + 1);
 }
 
-const B0 = [
-  [0, 0, 0],
-  [0, 0, 0],
-];
+const B0 = perPl(() => [0, 0, 0]);
 
 /* called by the update wrapper just before the simulation step: what the step adds to the stocks counts as gathered */
 export function qBegin() {
   const P = playersState.RESP;
-  for (let p = 0; p < 2 && p < P.length; p++) {
+  for (let p = 0; p < NPL && p < P.length; p++) {
     B0[p][0] = P[p].g;
     B0[p][1] = P[p].w;
     B0[p][2] = P[p].s;
@@ -394,7 +391,7 @@ export function qTick() {
   const Q = questsState.Q;
   if (!Q || !Q.on || diagnosticsState.DEVU || sessionState.over || !sessionState.inGame) return;
   const P = playersState.RESP,
-    np = sessionState.CS2 ? 2 : 1;
+    np = NKING();
   for (let p = 0; p < np && p < P.length; p++) {
     Q.a[0] += Math.max(0, P[p].g - B0[p][0]);
     Q.a[1] += Math.max(0, P[p].w - B0[p][1]);

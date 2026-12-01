@@ -13,7 +13,7 @@ import { popCap, popUsed } from "../gameplay/economy.js";
 import { GEARN, kingBar } from "../gameplay/king-skills.js";
 import { eventBar } from "./event-bar.js";
 import { openMenu, playAgain } from "../gameplay/lifecycle.js";
-import { aliveC, LPL, playersState, plHas } from "../gameplay/players.js";
+import { aliveC, CASTLES, LPL, playersState, plHas } from "../gameplay/players.js";
 import { GCAP, rulesState, T, TH, TS, TW } from "../gameplay/rules.js";
 import { curB, sel, selectionState } from "../gameplay/selection.js";
 import { sessionState } from "../gameplay/session.js";
@@ -735,8 +735,10 @@ function drawUIBody() {
   );
   {
     const hf =
-      Math.max(0, sessionState.CS.hp + (sessionState.CS2 ? sessionState.CS2.hp : 0)) /
-      (sessionState.CS.max + (sessionState.CS2 ? sessionState.CS2.max : 0));
+      Math.max(
+        0,
+        CASTLES().reduce((a, c) => a + c.hp, 0),
+      ) / CASTLES().reduce((a, c) => a + c.max, 0);
     /* the population comes before the castle's hearts: with the King's bar on top the row is short, and the population went out of it
        (the King, v105: "on ne voit plus la limite de population"). The hearts take the small bar when they would push it out */
     const popW = 16 + tw(pop0) + gap;

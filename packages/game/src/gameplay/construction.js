@@ -290,7 +290,7 @@ export function doorTiles(c, depth) {
 }
 
 export const inDoor = (tx, ty) => {
-  for (const c of [sessionState.CS, sessionState.CS2])
+  for (const c of CASTLES())
     if (c && c.type === "castle" && doorTiles(c, 1).some(([x, y]) => x === tx && y === ty)) return true;
   return false;
 };

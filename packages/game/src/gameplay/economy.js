@@ -3,7 +3,7 @@ import { snd } from "../audio/sound.js";
 import { REALR } from "../core/random.js";
 import { ach } from "./achievements.js";
 import { build, constructionState } from "./construction.js";
-import { HOMEC, LPL, playersState, plHas, setTier } from "./players.js";
+import { HOMEC, LPL, perPl, playersState, plHas, setTier } from "./players.js";
 import {
   C,
   CSTONE,
@@ -354,12 +354,12 @@ export let train = function train(type) {
 };
 
 /* does this player own a finished building of this type? cached per sim tick (and per structs array) */
-let bhc = { tk: -1, arr: null, n: -1, h: [{}, {}] };
+let bhc = { tk: -1, arr: null, n: -1, h: perPl(() => ({})) };
 export function bastionHas(p, type) {
   const tk = sessionState.time,
     sa = sessionState.structs;
   if (bhc.tk !== tk || bhc.arr !== sa || bhc.n !== sa.length) {
-    bhc = { tk, arr: sa, n: sa.length, h: [{}, {}] };
+    bhc = { tk, arr: sa, n: sa.length, h: perPl(() => ({})) };
     for (const s of sa)
       if (s.t === 0 && s.prog >= 1 && s.hp > 0) (bhc.h[s.pl | 0] || (bhc.h[s.pl | 0] = {}))[s.type] = 1;
   }
