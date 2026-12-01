@@ -152,6 +152,28 @@ async () => {
   target.y = (isolated[1] + 0.5) * TS;
   update(0.05);
   __test.check("worn trap removed", SPK.has(ii), false);
+  /* a net is spent by the swarm it holds, not only by the dead walking as units (review #249: the swarm crossed tar and nets freely) */
+  {
+    for (const R of RESP) R.g = R.w = 99999;
+    wave();
+    for (let i = 0; i < 400 && SW.n < 5; i++) update(0.05);
+    let ni = -1;
+    for (let i = 0; i < SW.n && ni < 0; i++) {
+      const x = Math.floor(SW.x[i] / TS),
+        y = Math.floor(SW.y[i] / TS);
+      build("net", x, y);
+      if (SPK.has(y * TW + x)) ni = y * TW + x;
+    }
+    chk("netUnderSwarm", ni >= 0 && SPK.get(ni) === 6);
+    let n = 0;
+    for (let k = 0; k < 6 && SPK.has(ni); k++) {
+      time = Math.floor(time) + 0.49;
+      update(0.05);
+      n = 6 - (SPK.get(ni) || 0);
+    }
+    O.netSpent = n;
+    chk("netHoldsSwarm", n >= 2);
+  }
   Math.random = RR;
   O.ok = C.every(Boolean);
   return JSON.stringify(O);

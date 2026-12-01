@@ -363,6 +363,23 @@ export function valid(tx, ty) {
 }
 
 export let build = function build(type, tx, ty) {
+  /* moving a building (economy.js buy("move")): it comes down at once, all its cost back, so the same building (one per kingdom too)
+     can be placed again straight away (review #249: it was only marked for the peasants to tear down) */
+  if (type === "relocate") {
+    const o = occ.get(ty * TW + tx);
+    if (
+      o &&
+      o.t === 0 &&
+      o.prog >= 1 &&
+      o.hp > 0 &&
+      o.type !== "castle" &&
+      o !== sessionState.CS &&
+      o !== sessionState.CS2 &&
+      (o.pl | 0) === (playersState.CURPL | 0)
+    )
+      demolish(o);
+    return;
+  }
   if (type === "spike") {
     placeSpike(tx, ty);
     return;
@@ -387,7 +404,8 @@ export let build = function build(type, tx, ty) {
   if (type === "reinforce") {
     const o =
       sessionState.structs.find((q) => q.tx === tx && q.ty === ty && q.t === 0 && RFC[q.type]) || occ.get(ty * TW + tx);
-    if (!o || o.t !== 0 || o.tier !== 1 || o.rf || o.prog < 1 || !RFC[o.type]) return;
+    /* not the King's rampart, which falls in 20 s (review #249: the stone was paid for nothing) */
+    if (!o || o.t !== 0 || o.tier !== 1 || o.rf || o.prog < 1 || o.tmpT || !RFC[o.type]) return;
     const me = (o.pl | 0) === LPL();
     if (!RS2.done.bastion) {
       if (me) {
@@ -404,7 +422,8 @@ export let build = function build(type, tx, ty) {
     pay(RFC[o.type]);
     const r = o.hp / o.max;
     o.rf = 1;
-    o.max = Math.round(SH[o.type] * 1.6);
+    /* on its own life: a corner tower (two thirds), a double gate or a bridge fort (half as much again) keep their share (review #249) */
+    o.max = Math.round(o.max * 1.6);
     o.hp = Math.round(o.max * r);
     buildStructMesh(o);
     refreshNear(o);

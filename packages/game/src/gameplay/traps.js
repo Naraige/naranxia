@@ -7,7 +7,7 @@ import { LPL, playersState } from "./players.js";
 import { edgeDist, FCELL, RS2, TS, TW } from "./rules.js";
 import { sessionState } from "./session.js";
 import { ugNear, UGU } from "./spatial-index.js";
-import { SW, swSplash } from "./swarm.js";
+import { SW, swAny, swSplash } from "./swarm.js";
 import { wavesState } from "./waves.js";
 import { objectivesState, SPK, SPKK, SPO } from "../multiplayer/objectives.js";
 import { TRV } from "./trap-state.js";
@@ -132,6 +132,12 @@ function otherTrap(i, kd, x, y, hp, dm) {
       SPK.set(i, hp);
       if (hp <= 0) return true;
     }
+  }
+  /* a net over the swarm (it slows to a crawl on it, swarm.js): one catch every half second it holds some */
+  if (kd === 2 && swAny(x, y, TS * 0.7)) {
+    hp--;
+    SPK.set(i, hp);
+    if (hp <= 0) return true;
   }
   return false;
 }

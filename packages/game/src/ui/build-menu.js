@@ -318,11 +318,12 @@ function ctxGroups() {
         upI(selBs().find((s) => s.tier === 0) || selectionState.selB).concat(
           ["repair", "demolish"],
           ROTT.has(selectionState.selB.type) ? ["rotate"] : [],
-          ["wall", "gate", "tower", "path", "bridge"].includes(selectionState.selB.type) ? [] : ["move"],
+          ["wall", "gate", "tower", "keep", "path", "bridge"].includes(selectionState.selB.type) ? [] : ["move"],
           selectionState.selB.cat ? ["ammo"] : [],
           selectionState.selB.type === "wall" && !selectionState.selB.st && !selectionState.selB.tmpT ? ["stair"] : [],
           selectionState.selB.tier === 1 &&
             !selectionState.selB.rf &&
+            !selectionState.selB.tmpT &&
             ["wall", "gate", "tower"].includes(selectionState.selB.type)
             ? ["reinforce"]
             : [],
