@@ -1,11 +1,12 @@
 import { hyp } from "../core/math.js";
 import { REALR, rngf } from "../core/random.js";
-import { RS } from "../gameplay/rules.js";
+import { FCELL, RS } from "../gameplay/rules.js";
 import { FOWU } from "./fog.js";
 import { bxc, newG, toGeo } from "./geometry.js";
 import { matV } from "./materials.js";
 import { icoInit, icons3D, icoShot, ICR, ICT, setIcons3DHandler } from "./model-icons.js";
 import { ballHead, GEO, leafGeo, portcGeo, sGeo, trebArm } from "./models/structures.js";
+import { DOG, dogGeo } from "./models/dog.js";
 import { mkModel, SPAL, sprites } from "./models/unit-parts.js";
 import { renderer } from "./scene.js";
 import {
@@ -26,16 +27,79 @@ import { arcIcon, epx, ICO_N, ICO_RT } from "../ui/drawing.js";
 import { IC } from "../ui/icons.js";
 import { thp, ths } from "../ui/kingdom-theme.js";
 
-/* the doors of a gate, closed, for its picture (stone: the portcullis, timber: the two leaves) */
-const gateDoors = (w, stone) => {
-  if (stone) w.add(new THREE.Mesh(portcGeo(), matV));
-  else
+/* the doors of a gate, closed, for its picture (stone: the portcullis, timber: the two leaves; dw 2: the double gate's doors, twice as wide) */
+const gateDoors = (w, stone, dw = 1) => {
+  if (stone) {
+    const m = new THREE.Mesh(portcGeo(), matV);
+    m.scale.x = dw;
+    w.add(m);
+  } else
     for (const sd of [-1, 1]) {
       const m = new THREE.Mesh(leafGeo(sd), matV);
-      m.position.x = sd * 2;
+      m.position.x = sd * 2 * dw;
+      m.scale.x = dw;
       w.add(m);
     }
 };
+
+/* ---- pictures put together from several fortification / building models (their geometry is reused, only placed) ---- */
+const boxOf = (o) => {
+  o.updateMatrixWorld(true);
+  return new THREE.Box3().setFromObject(o);
+};
+/* moves o so that its box starts where the given edges say (x / z: the low edge wanted, or null to keep) */
+const snap = (o, x, z, hiX, hiZ) => {
+  const b = boxOf(o);
+  if (x != null) o.position.x += hiX ? x - b.max.x : x - b.min.x;
+  if (z != null) o.position.z += hiZ ? z - b.max.z : z - b.min.z;
+};
+/* the corner tower: a tower of one cell with a wall piece on each side of it, coming toward the camera (which looks from +x +z) so the
+   tower rises behind the corner they make */
+function cornerTower(st, tr) {
+  const g = new THREE.Group(),
+    tw = st("tower", 0, tr, null, { sz: FCELL }),
+    a = st("wall", 10, tr),
+    b = st("wall", 10, tr);
+  g.add(tw, a, b);
+  const bt = boxOf(tw),
+    x0 = (bt.min.x + bt.max.x - FCELL) / 2,
+    z0 = (bt.min.z + bt.max.z - FCELL) / 2;
+  snap(a, x0 + FCELL, z0);
+  b.rotation.y = Math.PI / 2;
+  snap(b, x0, z0 + FCELL);
+  return g;
+}
+/* the stairs of a wall piece (rendering/structures.js stairMesh): four steps up its front face to the walk */
+function wallStairs(st, tr) {
+  const w = st("wall", 10, tr),
+    G = newG(),
+    top = 5,
+    col = tr ? [0.56, 0.56, 0.58] : [0.55, 0.41, 0.26],
+    edge = tr ? [0.42, 0.42, 0.45] : [0.4, 0.29, 0.18],
+    bw = boxOf(w);
+  for (let i = 0; i < 4; i++) {
+    const h = ((i + 1) * top) / 4,
+      a = bw.min.x + ((i + 0.5) * (bw.max.x - bw.min.x)) / 4;
+    bxc(G, a, 0, bw.max.z + 0.6, 1, h, 1.2, col);
+    bxc(G, a, h - 0.12, bw.max.z + 0.6, 1.02, 0.12, 1.22, edge);
+  }
+  w.add(new THREE.Mesh(toGeo(G), matV));
+  return w;
+}
+/* a district: the house, the farm and the storage one placement lays (input/desktop.js districtAt), side by side */
+function district(st) {
+  const g = new THREE.Group(),
+    f = st("farm", 0, 1),
+    h = st("house", 0, 0),
+    s = st("storage", 0, 0);
+  g.add(f, h, s);
+  const bh = boxOf(h);
+  snap(s, bh.max.x + 0.5, bh.min.z, false, false);
+  snap(f, bh.min.x, bh.max.z + 0.5, false, false);
+  return g;
+}
+/* the gold shield mark of reinforced stone (drawn over the picture, 20-pixel grid like the raise arrow) */
+const UPMARK = ["KKKKKK", "KwgggK", "KggggK", "KgggdK", ".KgdK.", "..KK.."];
 
 /* ================= Minecraft-style icons =================
    items  -> 16x16 pixel sprites with a dark outline (ingot, sword, armour, wheat, clock, map...)
@@ -630,6 +694,99 @@ function* mcIconsSteps() {
     R(1, 12, 2, 2, "#6b4a2a");
     R(13, 12, 2, 2, "#6b4a2a");
   });
+  /* the traps and orders of v107, items drawn in pixels */
+  IC2.spike = pc16(({ R, P }) => {
+    R(1, 13, 14, 2, "#6b4a2a");
+    R(1, 13, 14, 1, "#866043");
+    for (const [x, h] of [
+      [2, 7],
+      [6, 10],
+      [10, 8],
+    ]) {
+      R(x, 13 - h, 3, h, "#a6844f");
+      R(x + 2, 13 - h, 1, h, "#7a5a34");
+      P(x + 1, 12 - h, "#c8a46a");
+      P(x + 1, 13 - h, "#d8d8dc");
+      P(x, 13 - h, "#b8945f");
+    }
+  });
+  /* tar pool: a barrel of pitch spilling into a black glossy pool */
+  /* tar pool: a barrel of pitch spilling into a black glossy pool */
+  IC2.tar = pc16(({ R, P, C }) => {
+    C(9.5, 12.5, (r, a, dx, dy) =>
+      Math.hypot(dx / 6.2, dy / 2.9) > 1 ? null : dy < -1.2 ? "#3a3026" : dy > 1.2 ? "#0e0a07" : "#1a140e",
+    );
+    R(9, 11, 3, 1, "#7a6a56");
+    P(13, 12, "#5a4c3c");
+    P(6, 13, "#4a3e30");
+    R(1, 2, 5, 9, "#8a6a3a");
+    R(1, 2, 1, 9, "#6b4a2a");
+    R(5, 2, 1, 9, "#5a3f1c");
+    R(3, 2, 1, 9, "#a6844f");
+    R(1, 3, 5, 1, "#5c5c62");
+    R(1, 8, 5, 1, "#5c5c62");
+    R(2, 1, 3, 1, "#1a140e");
+    R(5, 1, 2, 1, "#1a140e");
+    R(6, 2, 1, 9, "#1a140e");
+    P(6, 4, "#4a3e30");
+  });
+  IC2.net = pc16(({ L, P }) => {
+    for (let k = 0; k <= 12; k += 4) {
+      L(2 + k, 2, 2, 2 + k, "#c8a46a");
+      L(14 - k, 14, 14, 14 - k, "#c8a46a");
+      L(2 + k, 14, 2, 14 - k, "#a6844f");
+      L(14 - k, 2, 14, 2 + k, "#a6844f");
+    }
+    for (let y = 2; y <= 14; y += 4) for (let x = 2; x <= 14; x += 4) P(x, y, "#6b4a2a");
+    for (const [x, y] of [
+      [2, 2],
+      [14, 2],
+      [2, 14],
+      [14, 14],
+    ])
+      P(x, y, "#8a909c");
+  });
+  IC2.ammo = pc16(({ C, R, P }) => {
+    const ball = (cx, cy) =>
+      C(cx, cy, (r, a, dx, dy) =>
+        r > 2.9 ? null : dx + dy < -1.2 ? "#b4b4b8" : dx + dy > 1.4 ? "#5c5c62" : "#8a8a90",
+      );
+    ball(5, 12);
+    ball(11, 12);
+    ball(8, 7.5);
+    R(11, 3, 4, 3, "#8a4a2a");
+    R(11, 3, 4, 1, "#a8603a");
+    P(12, 2, "#ff9c2a");
+    P(13, 1, "#ffd23c");
+    P(13, 2, "#ff6a1a");
+    P(14, 2, "#ffd23c");
+  });
+  IC2.move = pc16(({ R, P }) => {
+    const c = "#ffd23c",
+      d = "#c8962a";
+    R(6, 6, 4, 4, "#a6844f");
+    R(6, 6, 4, 1, "#c8a46a");
+    R(9, 7, 1, 3, "#7a5a34");
+    for (const [ax, ay, bx, by] of [
+      [7, 1, 2, 4],
+      [7, 11, 2, 4],
+      [1, 7, 4, 2],
+      [11, 7, 4, 2],
+    ])
+      R(ax, ay, bx, by, c);
+    R(6, 2, 4, 1, c);
+    R(6, 13, 4, 1, c);
+    R(2, 6, 1, 4, c);
+    R(13, 6, 1, 4, c);
+    P(7, 0, d);
+    P(8, 0, d);
+    P(7, 15, d);
+    P(8, 15, d);
+    P(0, 7, d);
+    P(0, 8, d);
+    P(15, 7, d);
+    P(15, 8, d);
+  });
   /* ---------- blocks (isometric) ---------- */
   IC2.wood = miShot(
     miBlock((G) => {
@@ -777,6 +934,29 @@ function* mcIconsSteps() {
   yield;
   IC2.runner = miHead("runner", 1);
   yield;
+  /* the war dogs: the whole hound side on (a head alone reads as any beast), legs and harness in the kingdom's colours */
+  {
+    const D = dogGeo(),
+      dg = new THREE.Group();
+    dg.add(new THREE.Mesh(D.body, matUI));
+    for (const z of DOG.lz)
+      for (const x of DOG.legs) {
+        const l = new THREE.Mesh(D.leg, matUI);
+        l.position.set(x * 0.05, DOG.hip * 0.05, z * 0.05);
+        dg.add(l);
+      }
+    IC2.dog = icoShot(dg, 1.05, 0.3);
+  }
+  yield;
+  /* mercenaries: a hired knight, the gold coin of his pay on the corner */
+  IC2.merc = miOverlay(
+    miHead("knight", 0),
+    [".KKK.", "KyyyK", "KywyK", "KyyyK", "KdddK", ".KKK."],
+    { K: "#2a1a04", y: "#f0b820", w: "#fff3a8", d: "#b07a10" },
+    14,
+    0,
+  );
+  yield;
   IC2.idle = miOverlay(
     miHead("peasant", 0),
     ["KKKKK", "KzzzK", "KKzKK", "KzKKK", "KzzzK", "KKKKK"],
@@ -788,8 +968,16 @@ function* mcIconsSteps() {
   /* ---------- buildings: renders of the medieval models ---------- */
   const tr = RS.done ? 1 : 0,
     SZI = { tower: 2, castle: 5 },
-    st = (t, m, tier, ex) => {
-      const s = { type: t, t: 0, tier: tier == null ? 1 : tier, sz: SZI[t] || 1, gl: t === "gate" ? 3 : 0, tiles: [] },
+    st = (t, m, tier, ex, pr) => {
+      const s = {
+          type: t,
+          t: 0,
+          tier: tier == null ? 1 : tier,
+          sz: SZI[t] || 1,
+          gl: t === "gate" ? 3 : 0,
+          tiles: [],
+          ...pr,
+        },
         w = new THREE.Group();
       w.add(new THREE.Mesh(sGeo(s, m || 0), matV));
       if (ex) ex(w);
@@ -809,6 +997,28 @@ function* mcIconsSteps() {
     0.3,
     24,
   );
+  yield;
+  /* the v107 fortifications, each its own picture: the double gate (four cells, doors twice as wide), the corner tower (a tower of one cell
+     where two walls meet), the stairs up a wall, and reinforced stone (the andesite wall with a gold shield mark) */
+  IC2.gate2 = B(
+    st("gate", 0, tr, (w) => gateDoors(w, tr, 2), { gl: 4 }),
+    0.3,
+    24,
+  );
+  yield;
+  IC2.tower1 = B(cornerTower(st, tr), 0.32, 26);
+  yield;
+  IC2.stair = B(wallStairs(st, tr), 0.34, 22);
+  yield;
+  IC2.reinforce = miOverlay(
+    B(st("wall", 10, 1, null, { rf: 1 }), 0.3, 22),
+    UPMARK,
+    { K: "#2a1a04", g: "#ffd23c" },
+    14,
+    0,
+  );
+  yield;
+  IC2.district = B(district(st), 0.42);
   yield;
   IC2.barracks = B(st("barracks", 0, tr));
   yield;
@@ -936,6 +1146,22 @@ function* mcIconsSteps() {
     if (IC2[k].__px && IC[k] && (IC[k].__vec || IC[k].__hd)) continue;
     IC[k] = IC2[k];
   }
+  /* the v107 buttons had borrowed pictures (the traps took the bastion shield at start-up, traps.js): their own ones win */
+  for (const k of [
+    "gate2",
+    "tower1",
+    "stair",
+    "reinforce",
+    "district",
+    "merc",
+    "dog",
+    "ammo",
+    "move",
+    "spike",
+    "tar",
+    "net",
+  ])
+    if (IC2[k]) IC[k] = IC2[k];
   /* Logistics (suggestion 20) shows the storage */
   if (!IC.logi) IC.logi = IC.storage || IC.tools;
   if (!IC.merc) IC.merc = IC.knight || IC.army;

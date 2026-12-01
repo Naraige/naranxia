@@ -329,5 +329,6 @@ export function eraTick(dt) {
 export function initializeTraps() {
   IC.era = IC.steel || IC.iron;
   IC.oil = IC.fire;
-  IC.spike = IC.bastion || IC.torch;
+  /* the pixel stakes of rendering/pixel-icons.js win when they are drawn first */
+  if (!IC.spike || IC.spike === IC.bastion) IC.spike = IC.bastion || IC.torch;
 }
