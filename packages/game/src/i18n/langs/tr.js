@@ -2638,4 +2638,15 @@ export const TR = {
     'Ayarlar yeniden gruplandı ve Kral panelinin "Tam" seçeneği çalışıyor.',
   "New bestiary entries and King lines, and many translations corrected.":
     "Yeni canavar kitabı girdileri ve Kral sözleri, ayrıca birçok çeviri düzeltildi.",
+  "Glow of fire and light": "Ateş ve ışık parıltısı",
+  "A brighter, richer look: glowing fire and light, warm light at night and stronger effects.":
+    "Daha parlak, daha zengin bir görünüm: parlayan ateş ve ışık, gece sıcak ışık ve daha güçlü efektler.",
+  'Fire, lamps, magic and blasts now glow (option "Glow of fire and light" in the settings).':
+    'Ateş, lambalar, büyü ve patlamalar artık parlıyor (ayarlarda "Ateş ve ışık parıltısı" seçeneği).',
+  "Lamps and torches cast warm pools of light on the ground at night, and the moon lights the land in blue.":
+    "Geceleri lambalar ve meşaleler yere sıcak ışık havuzları düşürür, ay da diyarı maviye boyar.",
+  "Blasts come in layers: a fireball, sparks thrown out and rising smoke.":
+    "Patlamalar katmanlı: bir ateş topu, savrulan kıvılcımlar ve yükselen duman.",
+  "Blows land with a flash and sparks; cannon balls trail smoke and thrown stones shed dust.":
+    "Darbeler bir parlama ve kıvılcımla iner; gülleler arkasında duman, fırlatılan taşlar toz bırakır.",
 };

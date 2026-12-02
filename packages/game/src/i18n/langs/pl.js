@@ -2643,4 +2643,15 @@ export const PL = {
     "Ustawienia zostały pogrupowane, a opcja „Pełny” panelu króla działa.",
   "New bestiary entries and King lines, and many translations corrected.":
     "Nowe wpisy w bestiariuszu i kwestie króla oraz wiele poprawionych tłumaczeń.",
+  "Glow of fire and light": "Poświata ognia i światła",
+  "A brighter, richer look: glowing fire and light, warm light at night and stronger effects.":
+    "Jaśniejszy, bogatszy wygląd: świecący ogień i światło, ciepłe światło nocą i mocniejsze efekty.",
+  'Fire, lamps, magic and blasts now glow (option "Glow of fire and light" in the settings).':
+    "Ogień, lampy, magia i wybuchy teraz świecą (opcja „Poświata ognia i światła” w ustawieniach).",
+  "Lamps and torches cast warm pools of light on the ground at night, and the moon lights the land in blue.":
+    "Nocą lampy i pochodnie rzucają na ziemię plamy ciepłego światła, a księżyc oświetla krainę na niebiesko.",
+  "Blasts come in layers: a fireball, sparks thrown out and rising smoke.":
+    "Wybuchy mają warstwy: kulę ognia, rozrzucone iskry i unoszący się dym.",
+  "Blows land with a flash and sparks; cannon balls trail smoke and thrown stones shed dust.":
+    "Ciosy trafiają z błyskiem i iskrami; kule armatnie ciągną za sobą dym, a rzucane kamienie sypią pyłem.",
 };

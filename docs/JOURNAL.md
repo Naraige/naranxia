@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2026-12-02 · v109
+- Le Roi: « améliore la qualité visuelle générale, les effets et tous les VFX, puis publie une mise à jour ».
+- Bloom (post-processing.js): passe de luminosité (seuil doux, couleurs chaudes et saturées favorisées) dans une cible au quart, flou gaussien 9 points deux fois dans chaque sens, ajouté dans la passe FXAA; plus fort la nuit (0,3 le jour, 1 la nuit). Option « Halo du feu et de la lumière » (pref glow, activée si la fenêtre fait plus de 700 px).
+- Nuit (lighting.js): flaques de lumière chaude au sol sous chaque lampe (disque additif à bord doux, plus large pour une lampe haute; le HALOM inutilisé repris), lune bleutée (couleur du soleil vers 0x8fa8ff la nuit), ciel un peu moins sombre (hémisphère 0,34 au lieu de 0,30). Le voile de la nuit (jeu) ne change pas.
+- VFX (effects.js, visuel seul): explosions en couches (cœur blanc court, boule de feu qui refroidit, 4 à 7 étincelles en arc, fumée sombre pour les grosses, anneau orange plus doux); coups portés: cœur, halo et quatre étincelles au lieu d'un cube; boulets: étincelle chaude et traînée de fumée; pierres de catapulte: poussière.
+- Scène de capture des effets docs/store/src/battle.js (boulets, pierres, flèches enflammées, coups, explosions en boucle de jour); `vflash` exposé dans la console de test.
+- Vérifié: qualité, det (hashes inchangés), ui, smoke, features, save; captures nuit, combat, hiver.
+
 ## 2026-12-02 · v108
 - Sortie demandée par le Roi (« sort la v108 »): le travail du studio au complet après la v107 (entrée suivante) part en v108.
 - Notes (game/NOTES.md, 8 lignes en 9 langues) et annonce announce/v108.md.

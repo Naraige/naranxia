@@ -14,7 +14,7 @@ import { LPL } from "../gameplay/players.js";
 import { update } from "../gameplay/statistics.js";
 import { roleHooks } from "../gameplay/role-hooks.js";
 import { inputState, keys } from "../input/state.js";
-import { camSpeed, edgePan, zoomFrame } from "../input/qol.js";
+import { camSpeed, edgePan, qpref, zoomFrame } from "../input/qol.js";
 import { mpFrame } from "../multiplayer/lockstep.js";
 import { drawPings, PINGS } from "../multiplayer/pings.js";
 import { MP } from "../multiplayer/session.js";
@@ -24,7 +24,7 @@ import { render3D } from "../rendering/frame.js";
 import { nightK } from "../rendering/lighting.js";
 import { PKL, renderPickLive } from "../rendering/live-site-preview.js";
 import { icons3DSteps } from "../rendering/model-icons.js";
-import { POST } from "../rendering/post-processing.js";
+import { BLOOM, POST } from "../rendering/post-processing.js";
 import { drsTick, rs } from "../rendering/resolution.js";
 import { CAM, DRS, renderer, SHADOWS } from "../rendering/scene.js";
 import { renderPick } from "../rendering/site-picker.js";
@@ -127,6 +127,7 @@ function frame(ts, warm) {
   FOWU.fowP.value.w = sessionState.started && sessionState.inGame ? 1 : 0;
   FOWU.fowP.value.z = sessionState.started && sessionState.inGame ? nightK : 0;
   POST.U2.uVig.value = sessionState.started && sessionState.inGame ? 1 : 0;
+  BLOOM.on = qpref("glow", window.innerWidth > 700);
   if (SHADOWS && ++SHF >= (DRS.lv >= 3 ? 3 : 2)) {
     SHF = 0;
     renderer.shadowMap.needsUpdate = true;

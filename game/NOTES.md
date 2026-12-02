@@ -1,9 +1,6 @@
-The whole studio at work: sounds, smarter traps, new icons and many fixes.
+A brighter, richer look: glowing fire and light, warm light at night and stronger effects.
 
-- New sounds: barking dogs, cawing crows, the shaman's chant, tar, nets, the double gate, mercenaries and the King's falcon.
-- Tar and nets now slow the whole horde, and spike pits last much longer.
-- Every new button has its own icon; wall stairs and market traders are built from blocks.
-- War dogs bite with their head, crows glide and dive, the falcon soars and traders walk.
-- Moving a building, districts and mercenaries work as they should.
-- The settings are regrouped and the "Full" King panel option works.
-- New bestiary entries and King lines, and many translations corrected.
+- Fire, lamps, magic and blasts now glow (option "Glow of fire and light" in the settings).
+- Lamps and torches cast warm pools of light on the ground at night, and the moon lights the land in blue.
+- Blasts come in layers: a fireball, sparks thrown out and rising smoke.
+- Blows land with a flash and sparks; cannon balls trail smoke and thrown stones shed dust.

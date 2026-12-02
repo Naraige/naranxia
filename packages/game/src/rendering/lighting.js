@@ -8,6 +8,7 @@ import { FORT_TOP } from "./models/builds/walls.js";
 import { LMU, NGU } from "./materials.js";
 import { CAM, hemi, scene, sun } from "./scene.js";
 import { THREE } from "./three.js";
+import { gh } from "../world/terrain-queries.js";
 
 /* ---- day / night ---- */
 let SKYD;
@@ -15,7 +16,7 @@ let SKYN;
 let SKYU;
 let _sk;
 let SUND;
-let SUNU;
+let SUNU, MOON;
 
 export let nightK = 0;
 let lampT = 0;
@@ -138,13 +139,23 @@ function applyLamps() {
     LAMPM.setMatrixAt(n, _o.matrix);
     glow(L[0] / TS, L[2], L[1] / TS, 0.8 * L[3] * fl, 1, 0.66, 0.3, 0.7 * N);
     glow(L[0] / TS, L[2] - 0.2, L[1] / TS, 2.2 * L[3], 1, 0.5, 0.2, 0.09 * N * fl);
+    /* the pool of warm light on the ground under it (v109): a soft additive disc, wider for a lamp set high */
+    const gy = gh(L[0] / TS, L[1] / TS),
+      pr = (2.2 + Math.min(4, Math.max(0, L[2] - gy) * 0.35)) * L[3] * (0.96 + 0.04 * fl);
+    _o.position.set(L[0] / TS, gy + 0.07, L[1] / TS);
+    _o.rotation.set(-Math.PI / 2, 0, 0);
+    _o.scale.set(pr, pr, 1);
+    _o.updateMatrix();
+    HALOM.setMatrixAt(n, _o.matrix);
     n++;
     if (n >= 400) break;
     if (L[3] >= 1) near.push([dd, L]);
   }
   LAMPM.count = n;
-  HALOM.count = 0;
+  HALOM.count = n;
+  HALOM.material.opacity = 0.34 * N;
   LAMPM.instanceMatrix.needsUpdate = true;
+  HALOM.instanceMatrix.needsUpdate = true;
   near.sort((a, b) => a[0] - b[0]);
   for (let i = 0; i < 6; i++) {
     const l = LP[i],
@@ -219,11 +230,15 @@ export function applyDay(dt) {
     .lerp(SKYU, dusk * 0.45);
   scene.background.copy(_sk);
   scene.fog.color.copy(_sk);
-  hemi.intensity = (0.3 + 0.32 * sm) * 1.06;
+  hemi.intensity = (0.34 + 0.28 * sm) * 1.06;
   sun.intensity = (0.12 + 0.66 * sm) * 1.19;
   LMU.value = hemi.intensity + sun.intensity;
   NGU.value = N;
-  sun.color.copy(SUND).lerp(SUNU, dusk * 0.7);
+  /* by night the sun light is the moon's: cold and blue, so shapes still read in the dark (v109) */
+  sun.color
+    .copy(SUND)
+    .lerp(SUNU, dusk * 0.7)
+    .lerp(MOON, N * 0.75);
   dayK = sm;
   applyLamps();
 }
@@ -237,6 +252,7 @@ export function initializeSceneLighting() {
   _sk = new THREE.Color();
   SUND = new THREE.Color(0xe6f0ff);
   SUNU = new THREE.Color(0xff9a60);
+  MOON = new THREE.Color(0x8fa8ff);
 
   for (let i = 0; i < 6; i++) {
     const l = new THREE.PointLight(0xff9a48, 0, 17, 2);
@@ -249,17 +265,29 @@ export function initializeSceneLighting() {
     new THREE.MeshBasicMaterial({ color: 0xffc070 }),
     400,
   );
+  /* ground light pools: a disc with a soft radial falloff (canvas texture) */
+  const pc = document.createElement("canvas");
+  pc.width = pc.height = 64;
+  const px = pc.getContext("2d"),
+    gr = px.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, "rgba(255,255,255,1)");
+  gr.addColorStop(0.45, "rgba(255,255,255,0.55)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  px.fillStyle = gr;
+  px.fillRect(0, 0, 64, 64);
   HALOM = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(1, 8, 6),
+    new THREE.PlaneGeometry(2, 2),
     new THREE.MeshBasicMaterial({
-      color: 0xff9a40,
+      color: 0xffa050,
+      map: new THREE.CanvasTexture(pc),
       transparent: true,
-      opacity: 0.2,
+      opacity: 0.3,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     }),
     400,
   );
+  HALOM.renderOrder = 2;
 
   [LAMPM, HALOM].forEach((m) => {
     m.frustumCulled = false;

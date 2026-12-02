@@ -230,16 +230,52 @@ function drawFlashes(dt) {
       VFL.splice(i, 1);
       continue;
     }
-    const a = (1 - p) * (1 - p);
-    glow(f.x / TS, f.h, f.y / TS, f.s * (0.55 + 0.9 * p), f.c[0], f.c[1], f.c[2], a * 0.9);
-    glow(f.x / TS, f.h, f.y / TS, f.s * 0.35, 1, 1, 1, a * 0.8);
+    const a = (1 - p) * (1 - p),
+      fx_ = f.x / TS,
+      fz_ = f.y / TS;
+    /* v109: a blast in layers: a short white core, a fireball in the flash colour that swells and cools to red, sparks thrown out on
+       arcs, and for the big ones a puff of dark smoke that rises after */
+    glow(fx_, f.h, fz_, f.s * (0.55 + 0.9 * p), f.c[0], f.c[1] * (1 - 0.35 * p), f.c[2] * (1 - 0.6 * p), a * 0.85);
+    if (p < 0.35) glow(fx_, f.h, fz_, f.s * 0.3, 1, 0.97, 0.9, (1 - p / 0.35) * 0.6);
+    if (f.sd === undefined) f.sd = REALR() * 6.28;
+    const ns = f.s > 1.2 ? 7 : 4;
+    for (let q = 0; q < ns; q++) {
+      const an = f.sd + (q * 6.28) / ns,
+        d = f.s * (0.2 + 1.1 * p) * (0.75 + 0.25 * Math.sin(q * 2.3)),
+        up = f.s * (0.9 * p - 1.1 * p * p);
+      glow(
+        fx_ + Math.cos(an) * d,
+        f.h + up,
+        fz_ + Math.sin(an) * d,
+        0.08 + 0.05 * f.s,
+        1,
+        0.75 - 0.3 * p,
+        0.35 - 0.25 * p,
+        (1 - p) * 0.9,
+      );
+    }
+    if (f.s > 1.2 && p > 0.15) {
+      const sp = (p - 0.15) / 0.85;
+      for (let q = 0; q < 3; q++)
+        smk(
+          fx_ + Math.cos(f.sd + q * 2.1) * 0.25 * f.s,
+          f.h + sp * f.s * 0.9 + q * 0.15,
+          fz_ + Math.sin(f.sd + q * 2.1) * 0.25 * f.s,
+          f.s * (0.35 + 0.55 * sp),
+          0.24,
+          0.22,
+          0.22,
+          0.5 * (1 - sp) * Math.min(1, sp * 5),
+          f.sd + q + sp,
+        );
+    }
     if (f.ring && ri < 8) {
       let m = RINGP[ri];
       if (!m) {
         m = new THREE.Mesh(
           RINGM,
           new THREE.MeshBasicMaterial({
-            color: 0xffd8a0,
+            color: 0xffb070,
             transparent: true,
             depthWrite: false,
             blending: THREE.AdditiveBlending,
@@ -252,7 +288,7 @@ function drawFlashes(dt) {
       const r = 0.6 + f.s * 1.5 * Math.sqrt(p);
       m.position.set(f.x / TS, f.h - 0.45, f.y / TS);
       m.scale.set(r, 1, r);
-      m.material.opacity = 0.7 * (1 - p);
+      m.material.opacity = 0.55 * (1 - p) * (1 - p);
       m.visible = true;
       ri++;
     }
@@ -357,6 +393,21 @@ export function syncFx() {
       _o.updateMatrix();
       fxM.setMatrixAt(n, _o.matrix);
       fxM.setColorAt(n, colOf("#7f7f7f"));
+      /* v109: dust shed by the thrown stone */
+      for (let q = 1; q <= 3; q++) {
+        const pq = Math.max(0, p - q * 0.04);
+        smk(
+          (f.x1 + (f.x2 - f.x1) * pq) / TS,
+          f.h0 + (h1 - f.h0) * pq + Math.sin(pq * Math.PI) * 8,
+          (f.y1 + (f.y2 - f.y1) * pq) / TS,
+          0.3 + q * 0.12,
+          0.72,
+          0.66,
+          0.56,
+          0.3 - q * 0.07,
+          q * 2.1 + p * 2,
+        );
+      }
     } else if (f.k === "acid") {
       const x = f.x1 + (f.x2 - f.x1) * p,
         y = f.y1 + (f.y2 - f.y1) * p,
@@ -397,6 +448,22 @@ export function syncFx() {
       _o.updateMatrix();
       fxM.setMatrixAt(n, _o.matrix);
       fxM.setColorAt(n, colOf("#2a2a2e"));
+      /* v109: a hot spark on the ball and a grey trail of smoke behind it */
+      glow(x / TS, h, y / TS, 0.3, 1, 0.62, 0.25, 0.45);
+      for (let q = 1; q <= 4; q++) {
+        const pq = Math.max(0, p - q * 0.035);
+        smk(
+          (f.x1 + (f.x2 - f.x1) * pq) / TS,
+          f.h0 + (h1 - f.h0) * pq + Math.sin(pq * Math.PI) * ar,
+          (f.y1 + (f.y2 - f.y1) * pq) / TS,
+          0.16 + q * 0.07,
+          0.62,
+          0.6,
+          0.58,
+          0.34 - q * 0.06,
+          q * 1.7 + p * 3,
+        );
+      }
     } else if (f.k === "bolt") {
       const x = f.x1 + (f.x2 - f.x1) * p,
         y = f.y1 + (f.y2 - f.y1) * p,
@@ -450,13 +517,26 @@ export function syncFx() {
       }
       if (p < 0.18) glow(f.x1 / TS, h0, f.y1 / TS, 0.45, 1, 0.8, 0.45, (1 - p / 0.18) * 0.55);
     } else {
-      const r = 0.18 + p * 0.5;
-      _o.position.set(f.x2 / TS, gh(f.x2 / TS, f.y2 / TS) + 0.45, f.y2 / TS);
+      /* a blow landing (v109): a small bright core, a warm halo and four sparks thrown out, instead of a growing cube */
+      const hx = f.x2 / TS,
+        hz = f.y2 / TS,
+        hy = gh(hx, hz) + 0.45 * FXK,
+        a = 1 - p,
+        r = 0.08 + p * 0.22;
+      _o.position.set(hx, hy, hz);
       _o.rotation.set(p * 3, p * 4, 0);
       _o.scale.set(r, r, r);
       _o.updateMatrix();
       fxM.setMatrixAt(n, _o.matrix);
       fxM.setColorAt(n, colOf(p < 0.5 ? "#ffffff" : "#ffd060"));
+      glow(hx, hy, hz, 0.22 + p * 0.5, 1, 0.95, 0.8, a * 0.75);
+      glow(hx, hy, hz, 0.5 + p * 0.6, 1, 0.62, 0.25, a * 0.3);
+      const sd = (f.x2 * 13 + f.y2 * 7) % 6.28;
+      for (let q = 0; q < 4; q++) {
+        const an = sd + q * 1.571,
+          d = 0.15 + p * 0.65;
+        glow(hx + Math.cos(an) * d, hy + p * 0.35 - p * p * 0.6, hz + Math.sin(an) * d, 0.09, 1, 0.82, 0.45, a * 0.8);
+      }
     }
     n++;
   }

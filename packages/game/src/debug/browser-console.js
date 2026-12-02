@@ -11,6 +11,7 @@ import { PKL } from "../rendering/live-site-preview.js";
 import { islandBridge, islandGate } from "../world/island.js";
 import { seasonalEvent } from "../core/seasonal-events.js";
 import { litAt } from "../gameplay/light-state.js";
+import { vflash } from "../rendering/effects.js";
 import {
   baseTrait,
   BASES,
@@ -461,6 +462,7 @@ export function installBrowserConsole() {
     matV: { get: () => matV },
     mkU: { get: () => mkU },
     litAt: { get: () => litAt },
+    vflash: { get: () => vflash },
     seasonalEvent: { get: () => seasonalEvent },
     mode: {
       get: () => sessionState.mode,

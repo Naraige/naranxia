@@ -615,6 +615,7 @@ export function drawSettings(UW, UH, fh, back) {
         /* Fullscreen is not available in this window. */
       }
     });
+    tog(l, "Glow of fire and light", qpref("glow", window.innerWidth > 700), (v) => qset("glow", v));
     tog(l, "Colour-blind mode", cbOn(), (v) => {
       cbSet(v);
       applyCB();

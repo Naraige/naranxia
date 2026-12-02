@@ -2663,4 +2663,15 @@ export const NL = {
     'De instellingen zijn opnieuw gegroepeerd en de optie "Volledig" van het koningspaneel werkt.',
   "New bestiary entries and King lines, and many translations corrected.":
     "Nieuwe bestiariumregels en zinnen van de koning, en veel vertalingen verbeterd.",
+  "Glow of fire and light": "Gloed van vuur en licht",
+  "A brighter, richer look: glowing fire and light, warm light at night and stronger effects.":
+    "Een helderder, rijker beeld: gloeiend vuur en licht, warm licht in de nacht en sterkere effecten.",
+  'Fire, lamps, magic and blasts now glow (option "Glow of fire and light" in the settings).':
+    'Vuur, lampen, magie en explosies gloeien nu (optie "Gloed van vuur en licht" in de instellingen).',
+  "Lamps and torches cast warm pools of light on the ground at night, and the moon lights the land in blue.":
+    "'s Nachts werpen lampen en fakkels warme lichtplekken op de grond, en de maan verlicht het land in blauw.",
+  "Blasts come in layers: a fireball, sparks thrown out and rising smoke.":
+    "Explosies bestaan uit lagen: een vuurbal, rondvliegende vonken en opstijgende rook.",
+  "Blows land with a flash and sparks; cannon balls trail smoke and thrown stones shed dust.":
+    "Klappen landen met een flits en vonken; kanonskogels trekken rook achter zich aan en geworpen stenen strooien stof.",
 };
