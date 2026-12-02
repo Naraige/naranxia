@@ -2,6 +2,15 @@
 
 All notable changes to Naranxia, newest first. Generated from the GitHub releases by `tools/changelog.py`.
 
+## v109 (2026-12-02)
+
+A brighter, richer look: glowing fire and light, warm light at night and stronger effects.
+
+- Fire, lamps, magic and blasts now glow (option "Glow of fire and light" in the settings).
+- Lamps and torches cast warm pools of light on the ground at night, and the moon lights the land in blue.
+- Blasts come in layers: a fireball, sparks thrown out and rising smoke.
+- Blows land with a flash and sparks; cannon balls trail smoke and thrown stones shed dust.
+
 ## v108 (2026-12-02)
 
 The whole studio at work: sounds, smarter traps, new icons and many fixes.
