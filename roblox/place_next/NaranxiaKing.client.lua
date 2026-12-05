@@ -128,6 +128,7 @@ RunS.RenderStepped:Connect(function(dt)
 				AIMR = 16
 				local okc, CL = pcall(require, game.ReplicatedStorage:WaitForChild("NaranxiaClasses"))
 				local c = okc and type(CL) == "table" and CL.CLASSES and CL.CLASSES[AIMC]
+				AIMM = not (c and c.base and c.base.range and c.base.range >= 100) -- melee turns to the nearest one all round (a child hit from behind hits back)
 				if c and c.base and c.base.range then AIMR = (c.base.range >= 100) and (c.base.range * 0.1 + 8) or (c.base.range * 0.1 + 13) end
 			end
 			local fx, fz = -math.sin(yaw), -math.cos(yaw)
@@ -137,7 +138,7 @@ RunS.RenderStepped:Connect(function(dt)
 					local q = z:GetPivot().Position
 					local dx, dz = q.X - tp.X, q.Z - tp.Z
 					local d2 = dx * dx + dz * dz
-					if d2 < bd and math.abs(q.Y - tp.Y) < 24 and (d2 < 49 or dx * fx + dz * fz > 0.2 * math.sqrt(d2)) then
+					if d2 < bd and math.abs(q.Y - tp.Y) < 24 and (AIMM or d2 < 49 or dx * fx + dz * fz > 0.2 * math.sqrt(d2)) then
 						bd = d2
 						AIMZ, AIMYAW = z, math.atan2(-dx, -dz)
 					end
