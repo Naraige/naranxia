@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Every tick wrote TickMs and every P_* attribute (about 20 SetAttribute and 20 string joins, replicated to all clients) even when the shown value had not moved. They are now written only when the rounded value changes, with the names built once. The values the test tools read are the same.",
+ "test": "Studio: workspace TickMs and P_* still update during a wave; the Network stats show less replication traffic from workspace attributes.",
+ "edits": [
+  {
+   "old": "local acc = 0\nlocal idleSync = 0",
+   "new": "local acc = 0\nlocal idleSync = 0\n-- CHANGEONLY: last written cost values and their attribute names\nlocal PLASTV, PNAMES = {}, {}"
+  },
+  {
+   "old": "\t\tworkspace:SetAttribute(\"TickMs\", math.floor(TICKW * 10) / 10)\n\t\tfor k, v in pairs(PROF) do workspace:SetAttribute(\"P_\" .. k, math.floor(v * 10) / 10) end",
+   "new": "\t\t-- CHANGEONLY: the cost attributes are written only when their shown value changes\n\t\tlocal tms = math.floor(TICKW * 10) / 10\n\t\tif tms ~= PLASTV[1] then PLASTV[1] = tms workspace:SetAttribute(\"TickMs\", tms) end\n\t\tfor k, v in pairs(PROF) do\n\t\t\tlocal r = math.floor(v * 10) / 10\n\t\t\tif PLASTV[k] ~= r then\n\t\t\t\tPLASTV[k] = r\n\t\t\t\tlocal n = PNAMES[k]\n\t\t\t\tif not n then n = \"P_\" .. k PNAMES[k] = n end\n\t\t\t\tworkspace:SetAttribute(n, r)\n\t\t\tend\n\t\tend"
+  }
+ ]
+}

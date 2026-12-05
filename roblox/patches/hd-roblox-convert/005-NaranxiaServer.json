@@ -33,7 +33,7 @@
   },
   {
    "old": "\tkxp += a\n",
-   "new": "\tkxp += a\n\tif kLevel() > l0 then local K = theKing and theKing() if K then K.hp = math.min(K.max, K.hp + K.d.hp * 0.25); K.m:SetAttribute(\"HP\", math.floor(K.hp)) end end -- game: a level heals 25 %\n"
+   "new": "\tkxp += a\n\tif kLevel() > l0 then for _, K in pairs(units) do if K.t == \"king\" and K.team == \"player\" then K.hp = math.min(K.max, K.hp + K.d.hp * 0.25); K.m:SetAttribute(\"HP\", math.floor(K.hp)) break end end end -- game: a level heals 25 %\n"
   }
  ]
 }

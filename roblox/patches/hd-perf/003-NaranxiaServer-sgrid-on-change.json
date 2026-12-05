@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaServer",
+ "why": "blockedBy rebuilt the whole structure grid (new tables for every cell) ten times a second even when no building had changed. It is now rebuilt only when addStruct adds one (SGEN); removed buildings were already skipped by the structs[s.id] check. A new wall now blocks at once instead of up to 0.1 s later.",
+ "test": "Place a wall in front of the horde: they stop at it and strike it, as before. P_Z at wave 20 drops (no rebuild spikes).",
+ "edits": [
+  {
+   "old": "\tstructs[id] = s\n\treturn s",
+   "new": "\tstructs[id] = s\n\tSGEN = (SGEN or 0) + 1\n\treturn s"
+  },
+  {
+   "old": "local function blockedBy(u, nx, nz)\n\tlocal now = os.clock()\n\tif now - SGRIDT > 0.1 then SGRIDT = now sgridBuild() end",
+   "new": "local function blockedBy(u, nx, nz)\n\t-- SGEN: the grid is rebuilt only when a building was added (removed ones are skipped below), not ten times a second\n\tif (SGEN or 0) ~= SGRIDT then SGRIDT = SGEN or 0 sgridBuild() end"
+  }
+ ]
+}

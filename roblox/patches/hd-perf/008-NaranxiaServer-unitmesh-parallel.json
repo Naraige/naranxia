@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaServer",
+ "why": "The title army waits on 69 meshes built one after the other, each waiting twice on the asset service (CreateDataModelContentAsync, CreateMeshPartAsync): about 100 ms each, so ~7 s, and the island generation waits on them (TITLEFIRST, up to 8 s). The meshes of a title type are now built at the same time and laid in the same order with the same attributes; the other types keep one mesh per frame after the island. A failed mesh still fails its whole type, as before.",
+ "test": "Start a server: the title army shows; compare UM_king / UM_brute minus UM_decode (expected ~7 s -> ~1.5 to 2.5 s) and MapGenStatus starts that much earlier.",
+ "edits": [
+  {
+   "old": "\t\t\tfor i, m in ipairs(d.meshes) do\n\t\t\t\tlocal mp = buildMesh(m.g)\n\t\t\t\tmp.Name = m.name",
+   "new": "\t\t\t-- MESHPAR: the meshes of a title type are built at the same time (each waits on the asset service), then laid in order\n\t\t\tlocal built = table.create(#d.meshes)\n\t\t\tif FIRST[t] then\n\t\t\t\tlocal left, me, bad = #d.meshes, coroutine.running(), nil\n\t\t\t\tfor i, m in ipairs(d.meshes) do\n\t\t\t\t\ttask.spawn(function()\n\t\t\t\t\t\tlocal okM, r = pcall(buildMesh, m.g)\n\t\t\t\t\t\tif okM then built[i] = r else bad = bad or r end\n\t\t\t\t\t\tleft -= 1\n\t\t\t\t\t\tif left == 0 and coroutine.status(me) == \"suspended\" then task.spawn(me) end\n\t\t\t\t\tend)\n\t\t\t\tend\n\t\t\t\tif left > 0 then coroutine.yield() end\n\t\t\t\tif bad then error(bad) end\n\t\t\telse\n\t\t\t\tfor i, m in ipairs(d.meshes) do built[i] = buildMesh(m.g) task.wait() end\n\t\t\tend\n\t\t\tfor i, m in ipairs(d.meshes) do\n\t\t\t\tlocal mp = built[i]\n\t\t\t\tmp.Name = m.name"
+  },
+  {
+   "old": "\t\t\t\tmp.Parent = f\n\t\t\t\tif not FIRST[t] then task.wait() end",
+   "new": "\t\t\t\tmp.Parent = f"
+  }
+ ]
+}

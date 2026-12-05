@@ -1,7 +1,7 @@
 {
  "script": "NaranxiaTitle",
- "why": "The language button cycles English, Français, Español, Deutsch, Italiano, Português, Nederlands, Polski, Türkçe with the game's flags; the Language row of the settings does the same.",
- "test": "Title: click the English button: it shows the French flag and Français, the menu turns French (Jouer, Options...); rejoin: Français is kept.",
+ "why": "The language button cycles English, Français, Español, Deutsch, Italiano, Português, Nederlands, Polski, Türkçe with the game's flags; the settings' Language row does the same.",
+ "test": "Title: click the English button: French flag and Français, the menu turns French (Jouer, Options...); rejoin: Français is kept.",
  "edits": [
   {
    "old": "local CFG = require(NX:WaitForChild(\"Config\"))",
@@ -9,7 +9,7 @@
   },
   {
    "old": "local lang = pixButton(UDim2.new(1, -168, 1, -72), 132, \"English\", nil, function() end)",
-   "new": "-- the language button (game: flag and name, cycles the 9 languages); its name stays in its own language\nlocal langL, langF\nlocal lang = pixButton(UDim2.new(1, -168, 1, -72), 132, \"English\", nil, function() LG.set((LG.lang + 1) % #LG.LANGS) end)\nlangL = lang:FindFirstChildOfClass(\"TextLabel\")\nlangL:SetAttribute(\"NoL\", true); langL.Position = UDim2.new(0, 40, 0, 0); langL.Size = UDim2.new(1, -46, 1, 0)\nlangF = IC.label(lang, \"flag_gb\", UDim2.new(0, 8, 0.5, -12), UDim2.new(0, 26, 0, 24))\nlocal function langShow() langL.Text = LG.name() IC.set(langF, \"flag_\" .. LG.flag()) end\nLG.Changed:Connect(langShow)\nlangShow()"
+   "new": "-- the language button (game: flag and name, cycles the 9 languages); its name stays in its own language\nlocal lang = pixButton(UDim2.new(1, -168, 1, -72), 132, \"English\", nil, function() LG.set((LG.lang + 1) % #LG.LANGS) end)\nlocal langL = lang:FindFirstChildOfClass(\"TextLabel\")\nlangL:SetAttribute(\"NoL\", true); langL.Position = UDim2.new(0, 40, 0, 0); langL.Size = UDim2.new(1, -46, 1, 0)\nlocal langF = IC.label(lang, \"flag_gb\", UDim2.new(0, 8, 0.5, -12), UDim2.new(0, 26, 0, 24))\nlocal function langShow() langL.Text = LG.name() IC.set(langF, \"flag_\" .. LG.flag()) end\nLG.Changed:Connect(langShow)\nlangShow()"
   },
   {
    "old": "\t\t\t\t\ttext(row, UDim2.new(0.5, 0, 0, 0), UDim2.new(0.5, -18, 1, 0), r[2], 18, YEL, BODY, Enum.TextXAlignment.Right)",

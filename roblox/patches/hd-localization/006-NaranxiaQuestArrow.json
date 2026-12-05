@@ -1,6 +1,6 @@
 {
  "script": "NaranxiaQuestArrow",
- "why": "The arrow found the Build / Train tab by its text; translated tabs no longer match, so it reads the English text NaranxiaLang keeps.",
+ "why": "The arrow found the Build / Train tab by its shown text; translated tabs no longer match, so it reads the English text NaranxiaLang keeps.",
  "test": "Français, quest 3 (build a farm): the yellow arrow still bounces over the Construire tab.",
  "edits": [
   {

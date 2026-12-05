@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaServer",
+ "why": "The flow field (buildFlow, about 194k steps when a kingdom is founded) and flowStep (every horde walker, every tick) built new offset tables on each call: about 1M table allocations per flow build and 9 per zombie per tick. The offsets are now built once; same order, same result.",
+ "test": "Found a kingdom: P_flow is not shown but the horde still walks round the cliffs to the castle; at wave 20 compare P_Z before/after (expected -10 to -20 %).",
+ "edits": [
+  {
+   "old": "local function fkey(i, j) return (i + FR) * (2 * FR + 1) + (j + FR) end",
+   "new": "-- FLOWNB: neighbour offsets built once (they were new tables on every step), same order as before\nlocal FLOW4 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }\nlocal FLOW8 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }\nlocal function fkey(i, j) return (i + FR) * (2 * FR + 1) + (j + FR) end"
+  },
+  {
+   "old": "\t\tfor _, o in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do\n\t\t\tlocal a, b = i + o[1], j + o[2]",
+   "new": "\t\tfor _, o in ipairs(FLOW4) do\n\t\t\tlocal a, b = i + o[1], j + o[2]"
+  },
+  {
+   "old": "\tfor _, o in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }) do",
+   "new": "\tfor _, o in ipairs(FLOW8) do"
+  }
+ ]
+}

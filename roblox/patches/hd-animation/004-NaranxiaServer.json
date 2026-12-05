@@ -1,0 +1,23 @@
+{
+ "script": "NaranxiaServer",
+ "why": "The animation needs what the game's animUnit reads: walking (u.walk), the peasant's job, whether he is working at the node, and whether he carries a load. Sent as unit attributes W, Job, Work, Carry, only on change (no per-tick replication).",
+ "test": "In Play, select a peasant model under workspace.Game.Units: attributes W toggles as he walks/stops, Job = w/s/g/f, Work true while chopping at a tree, Carry = w while walking back with wood.",
+ "edits": [
+  {
+   "old": "local function updatePeasant(u, dt)\n",
+   "new": "local function updatePeasant(u, dt)\n\tu.wk = false -- working at the node this tick (for the Work attribute)\n"
+  },
+  {
+   "old": "\t\tu.work += dt * (done.tools and 1.25 or 1)\n",
+   "new": "\t\tu.wk = true\n\t\tu.work += dt * (done.tools and 1.25 or 1)\n"
+  },
+  {
+   "old": "\t\t\telseif u.t == \"peasant\" then updatePeasant(u, dt) else updateSoldier(u, dt, Z) end\n\t\t\tif u.x ~= ox or u.z ~= oz or u.face ~= of then place(u) end\n",
+   "new": "\t\t\telseif u.t == \"peasant\" then updatePeasant(u, dt) else updateSoldier(u, dt, Z) end\n\t\t\tif u.x ~= ox or u.z ~= oz or u.face ~= of then place(u) end\n\t\t\t-- what the unit meshes animate from (unit-animation.js u.walk, u.job, u.work, u.carry), sent only when it changes\n\t\t\tlocal mv = u.x ~= ox or u.z ~= oz\n\t\t\tif mv ~= u.aW then u.aW = mv; u.m:SetAttribute(\"W\", mv) end\n\t\t\tif u.t == \"peasant\" then\n\t\t\t\tif u.job ~= u.aJ then u.aJ = u.job; u.m:SetAttribute(\"Job\", u.job or \"\") end\n\t\t\t\tlocal wk = u.wk == true\n\t\t\t\tif wk ~= u.aWk then u.aWk = wk; u.m:SetAttribute(\"Work\", wk) end\n\t\t\t\tlocal cr = ((u.carry or 0) > 0) and (u.ctype or \"x\") or \"\"\n\t\t\t\tif cr ~= u.aC then u.aC = cr; u.m:SetAttribute(\"Carry\", cr) end\n\t\t\tend\n"
+  },
+  {
+   "old": "\t\t\tif not guard then updateZombie(u, dt, P) end\n\t\t\tif units[u.id] and (u.x ~= ox or u.z ~= oz or u.face ~= of) then place(u) end\n",
+   "new": "\t\t\tif not guard then updateZombie(u, dt, P) end\n\t\t\tif units[u.id] and (u.x ~= ox or u.z ~= oz or u.face ~= of) then place(u) end\n\t\t\t-- walking flag for the unit meshes (u.walk), sent only when it changes\n\t\t\tif units[u.id] then local mv = u.x ~= ox or u.z ~= oz if mv ~= u.aW then u.aW = mv; u.m:SetAttribute(\"W\", mv) end end\n"
+  }
+ ]
+}

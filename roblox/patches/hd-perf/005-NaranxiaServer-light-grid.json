@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaServer",
+ "why": "At deep night veilBars calls litAt up to 15 times per step of every man, and litAt looped over every light (one per building): about 150k distance tests per tick with 100 men and 100 buildings. The lights are now bucketed in 32-stud cells whenever LITL is remade (4 times a second); litAt reads one cell. Same answer (any light whose circle holds the point).",
+ "test": "Night wave with many buildings: men still stop at the edge of the light, wolves still avoid it, men outside still take damage. P_P at deep night drops sharply (expected -50 % or more).",
+ "edits": [
+  {
+   "old": "function litAt(x, z)\n\tfor _, l in ipairs(LITL) do local dx, dz = x - l[1], z - l[2] if dx * dx + dz * dz < l[3] * l[3] then return true end end\n\treturn false\nend",
+   "new": "-- LIGHTGRID: the lights are bucketed in 32-stud cells each time LITL is remade, so \"is this spot lit\" reads one cell, not every light\nLGRID, LGRIDSRC = {}, nil\nlocal function lgridBuild()\n\tLGRID = {}\n\tfor _, l in ipairs(LITL) do\n\t\tlocal r = l[3]\n\t\tfor i = math.floor((l[1] - r) / 32), math.floor((l[1] + r) / 32) do\n\t\t\tfor j = math.floor((l[2] - r) / 32), math.floor((l[2] + r) / 32) do\n\t\t\t\tlocal k = i * 65536 + j\n\t\t\t\tlocal cl = LGRID[k]\n\t\t\t\tif not cl then cl = {} LGRID[k] = cl end\n\t\t\t\tcl[#cl + 1] = l\n\t\t\tend\n\t\tend\n\tend\n\tLGRIDSRC = LITL\nend\nfunction litAt(x, z)\n\tif LGRIDSRC ~= LITL then lgridBuild() end\n\tlocal cl = LGRID[math.floor(x / 32) * 65536 + math.floor(z / 32)]\n\tif not cl then return false end\n\tfor _, l in ipairs(cl) do local dx, dz = x - l[1], z - l[2] if dx * dx + dz * dz < l[3] * l[3] then return true end end\n\treturn false\nend"
+  }
+ ]
+}

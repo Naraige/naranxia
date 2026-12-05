@@ -1,0 +1,23 @@
+{
+ "script": "NaranxiaServer",
+ "why": "spdMul -> pathMul built a \"x,z\" string for every step of every unit (moveToward, 10 times a second). A numeric mirror of the path table (PTHN) answers the same question without strings; PTH stays as it was for everything else.",
+ "test": "Lay a building, let a peasant walk the path: he is still 1.7x faster on it (2.2x on stone). P_P and P_Z drop a little at wave 20.",
+ "edits": [
+  {
+   "old": "\tPTH = {}",
+   "new": "\tPTH = {}; PTHN = {}"
+  },
+  {
+   "old": "PTH = {}\nlocal pathFolder",
+   "new": "PTH = {}\n-- PATHNUM: the same paths keyed by a number (tile x, tile z), so the speed check of every step builds no string\nPTHN = {}\nlocal function tileNum(x, z) return (math.floor(x / 4) + 32768) * 65536 + (math.floor(z / 4) + 32768) end\nlocal pathFolder"
+  },
+  {
+   "old": "\tlocal v = PTH[tileKey(x, z)]",
+   "new": "\tlocal v = PTHN[tileNum(x, z)]"
+  },
+  {
+   "old": "\t\t\t\tPTH[k] = stone",
+   "new": "\t\t\t\tPTH[k] = stone; PTHN[tileNum(x, z)] = stone"
+  }
+ ]
+}

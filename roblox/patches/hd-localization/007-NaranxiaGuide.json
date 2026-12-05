@@ -1,7 +1,7 @@
 {
  "script": "NaranxiaGuide",
  "why": "The caption replaced King Naraige before display, so no translation matched; NaranxiaLang puts the player's name in after translating (game: crown in L()).",
- "test": "Guide in Deutsch: captions are German and name König <your name>.",
+ "test": "Guide in Deutsch: captions are German and name the King after you.",
  "edits": [
   {
    "old": "cap.Text = (t < 1.5) and \"\" or txt:gsub(\"King Naraige\", \"King \" .. lp.DisplayName)",

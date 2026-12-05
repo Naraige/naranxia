@@ -1,0 +1,23 @@
+{
+ "script": "NaranxiaClient",
+ "why": "Selecting units and giving orders sound like the game (desktop.js: select, order, sword on an attack order), through NaranxiaSound's _G.NxSnd.",
+ "test": "Box-select units: one select tick; right-click ground: order; right-click a zombie: sword.",
+ "edits": [
+  {
+   "old": "Cmd:FireServer(\"attack\", ids, m:GetAttribute(\"Id\"))",
+   "new": "Cmd:FireServer(\"attack\", ids, m:GetAttribute(\"Id\")); if _G.NxSnd then _G.NxSnd(\"sword\") end"
+  },
+  {
+   "old": "Cmd:FireServer(\"gather\", ids, m:GetAttribute(\"Id\"))",
+   "new": "Cmd:FireServer(\"gather\", ids, m:GetAttribute(\"Id\")); if _G.NxSnd then _G.NxSnd(\"order\") end"
+  },
+  {
+   "old": "Cmd:FireServer(\"move\", ids, h.Position.X, h.Position.Z)",
+   "new": "Cmd:FireServer(\"move\", ids, h.Position.X, h.Position.Z); if _G.NxSnd then _G.NxSnd(\"order\") end"
+  },
+  {
+   "old": "\tselected[#selected + 1] = m\n",
+   "new": "\tselected[#selected + 1] = m\n\tif _G.NxSnd then _G.NxSnd(\"select\") end\n"
+  }
+ ]
+}

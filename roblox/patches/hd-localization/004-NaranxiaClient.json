@@ -1,7 +1,7 @@
 {
  "script": "NaranxiaClient",
  "why": "Server messages arrive as a key plus values: the toast fills them in English and NaranxiaLang translates the label.",
- "test": "Sell 50 wood at the market: the toast reads 'Sold 50 wood for N gold' in English, 'Vendu 50 bois pour N or' in Français.",
+ "test": "Sell 50 wood at the market: 'Sold 50 wood for N gold' in English, 'Vendu 50 bois pour N or' in Français.",
  "edits": [
   {
    "old": "local lp = Players.LocalPlayer\nlocal cam = workspace.CurrentCamera",

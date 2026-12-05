@@ -1,0 +1,47 @@
+{
+ "script": "NaranxiaServer",
+ "why": "wildTick runs every frame (60 Hz) and each deer, wolf and crow called nearestUnit two to four times, each a pairs() over every unit (horde included), with a new closure each call: with 20 animals and 500 units about 1.5M iterations a second. nearestUnit now walks PLIST, the men of the kingdom (rebuilt each tick in the order of the units, new men appended by spawnUnit, dead skipped), and the filters are made once.",
+ "test": "Night with wolves and a wave with crows: wolves still hunt peasants, deer still flee and are brought down, crows still harass. Measure P_wild (added) before/after: expected -70 to -85 %.",
+ "edits": [
+  {
+   "old": "local function nearestUnit(x, z, r, filter)\n\tlocal best, bd = nil, r * r\n\tfor _, u in pairs(units) do\n\t\tif u.team == \"player\" and (not filter or filter(u)) then",
+   "new": "-- WILDLIST: the animals look only through the kingdom's men (PLIST, kept by the tick and spawnUnit), not every unit, sixty times a second\nPLIST = PLIST or {}\nlocal isArcher = function(v) return v.t == \"archer\" end\nlocal isPeasant = function(v) return v.t == \"peasant\" end\nlocal notPeasant = function(v) return v.t ~= \"peasant\" end\nlocal WCNT = { deer = 0, wolf = 0, crow = 0, hunt = 0 }\nlocal function nearestUnit(x, z, r, filter)\n\tlocal best, bd = nil, r * r\n\tfor _, u in ipairs(PLIST) do\n\t\tif u.team == \"player\" and units[u.id] and (not filter or filter(u)) then"
+  },
+  {
+   "old": "\tlocal cnt = { deer = 0, wolf = 0, crow = 0, hunt = 0 }",
+   "new": "\tlocal cnt = WCNT\n\tcnt.deer, cnt.wolf, cnt.crow, cnt.hunt = 0, 0, 0, 0"
+  },
+  {
+   "old": "\t\t\t\tlocal hunter = nearestUnit(w.x, w.z, 28, function(v) return v.t == \"archer\" end)\n\t\t\t\tlocal melee = nearestUnit(w.x, w.z, 8.8, function(v) return v.t ~= \"peasant\" end)",
+   "new": "\t\t\t\tlocal hunter = nearestUnit(w.x, w.z, 28, isArcher)\n\t\t\t\tlocal melee = nearestUnit(w.x, w.z, 8.8, notPeasant)"
+  },
+  {
+   "old": "\t\t\tlocal u = nearestUnit(w.x, w.z, 200, function(v) return v.t == \"peasant\" end) or nearestUnit(w.x, w.z, 200)",
+   "new": "\t\t\tlocal u = nearestUnit(w.x, w.z, 200, isPeasant) or nearestUnit(w.x, w.z, 200)"
+  },
+  {
+   "old": "\t\t\tlocal s2 = nearestUnit(w.x, w.z, 6, function(v) return v.t ~= \"peasant\" end)",
+   "new": "\t\t\tlocal s2 = nearestUnit(w.x, w.z, 6, notPeasant)"
+  },
+  {
+   "old": "\t\t\t\tlocal u = nearestUnit(w.x, w.z, 400, function(v) return v.t == \"peasant\" end) or nearestUnit(w.x, w.z, 400)",
+   "new": "\t\t\t\tlocal u = nearestUnit(w.x, w.z, 400, isPeasant) or nearestUnit(w.x, w.z, 400)"
+  },
+  {
+   "old": "\t\t\t\tlocal a = nearestUnit(w.x, w.z, 28, function(v) return v.t == \"archer\" end) or nearestUnit(w.x, w.z, 6, function(v) return v.t ~= \"peasant\" end)",
+   "new": "\t\t\t\tlocal a = nearestUnit(w.x, w.z, 28, isArcher) or nearestUnit(w.x, w.z, 6, notPeasant)"
+  },
+  {
+   "old": "RunService.Heartbeat:Connect(function() if State:GetAttribute(\"Started\") then local ok, e = pcall(wildTick) if not ok then warn(\"wild: \" .. tostring(e)) end end end)",
+   "new": "RunService.Heartbeat:Connect(function() if State:GetAttribute(\"Started\") then local t0 = os.clock() local ok, e = pcall(wildTick) PROFT(\"wild\", t0) if not ok then warn(\"wild: \" .. tostring(e)) end end end)"
+  },
+  {
+   "old": "\tm:PivotTo(CFrame.new(x, u.y, z))\n\tm.Parent = FU\n\tunits[id] = u",
+   "new": "\tm:PivotTo(CFrame.new(x, u.y, z))\n\tm.Parent = FU\n\tunits[id] = u\n\tif team ~= \"zombie\" and PLIST then PLIST[#PLIST + 1] = u end"
+  },
+  {
+   "old": "\tPROFT(\"Z\", tZ)",
+   "new": "\tPROFT(\"Z\", tZ)\n\t-- PLIST: the kingdom's men in the units' order, for the animals between two ticks\n\tif PLIST then table.clear(PLIST) for _, u in pairs(units) do if u.team ~= \"zombie\" then PLIST[#PLIST + 1] = u end end end"
+  }
+ ]
+}
