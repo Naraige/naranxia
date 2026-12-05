@@ -28,7 +28,7 @@
    "new": "\t-- one pass over the kingdom for the economy: wells, mills, huts, taverns, bakeries, houses and the King (lists reused, not rebuilt)\n\tECO.tavern, ECO.bakery, ECO.houses = 0, 0, 0\n\ttable.clear(ECO.wells) table.clear(ECO.mills) table.clear(ECO.foresters)\n\tfor _, s in pairs(structs) do\n\t\tif s.built >= 1 then\n\t\t\tlocal t = s.t\n\t\t\tif t == \"well\" then ECO.wells[#ECO.wells + 1] = s elseif t == \"mill\" then ECO.mills[#ECO.mills + 1] = s\n\t\t\telseif t == \"forester\" then ECO.foresters[#ECO.foresters + 1] = s elseif t == \"tavern\" then ECO.tavern += 1\n\t\t\telseif t == \"bakery\" then ECO.bakery += 1 elseif t == \"house\" then ECO.houses += 1 end\n\t\tend\n\tend\n\tif started then res.f += ECO.houses * dt / 60 end\n\tKINGNOW = nil\n\tfor _, u in pairs(units) do if u.t == \"king\" and u.team == \"player\" then KINGNOW = u break end end"
   },
   {
-   "old": "\t\t\t\ts.pt += dt\n\t\t\t\tif s.pt >= d.every then\n\t\t\t\t\ts.pt = 0\n\t\t\t\t\tlocal mul = 1\n\t\t\t\t\tif s.t == \"farm\" then mul = (done.harvest and 1.5 or 1) * (1 + 0.25 * math.min(wells, 2)) end\n\t\t\t\t\tgain(d.prod, mul)\n\t\t\t\tend\n\t\t\tend",
+   "old": "\t\t\tif d.prod then\n\t\t\t\ts.pt += dt\n\t\t\t\tif s.pt >= d.every then\n\t\t\t\t\ts.pt = 0\n\t\t\t\t\tlocal mul = 1\n\t\t\t\t\tif s.t == \"farm\" then mul = (done.harvest and 1.5 or 1) * (1 + 0.25 * math.min(wells, 2)) end\n\t\t\t\t\tgain(d.prod, mul)\n\t\t\t\tend\n\t\t\tend",
    "new": "\t\t\tlocal pf = PROD[s.t]\n\t\t\tif pf then pf(s, dt)\n\t\t\telseif d.prod then\n\t\t\t\ts.pt += dt\n\t\t\t\tif s.pt >= d.every then\n\t\t\t\t\ts.pt = 0\n\t\t\t\t\tgain(d.prod, 1)\n\t\t\t\tend\n\t\t\tend"
   },
   {

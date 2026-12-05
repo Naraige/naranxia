@@ -49,8 +49,8 @@ end
 K.box = box
 
 -- the root: 1280 px x 720 px tall design space, scaled to the screen height (game: UIS 2 at 1280 x 720)
-function K.root(gui)
-	local f = new("Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, Name = "UIRoot" }, gui)
+function K.root(gui, cls)
+	local f = new(cls or "Frame", { BackgroundTransparency = 1, BorderSizePixel = 0, Name = "UIRoot" }, gui)
 	local sc = new("UIScale", {}, f)
 	local function fit()
 		local a = gui.AbsoluteSize
