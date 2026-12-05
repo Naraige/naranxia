@@ -1,0 +1,1045 @@
+--!nocheck
+-- Naranxia (Roblox port): client. RTS camera, HUD, build menu, selection and orders.
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local RS = game:GetService("ReplicatedStorage")
+local NX = RS:WaitForChild("Naranxia")
+local CFG = require(NX:WaitForChild("Config"))
+local Cmd, Fx, State = NX:WaitForChild("Cmd"), NX:WaitForChild("Fx"), NX:WaitForChild("State")
+local lp = Players.LocalPlayer
+local cam = workspace.CurrentCamera
+local GF = workspace:WaitForChild("Game")
+local FU, FS, FN = GF:WaitForChild("Units"), GF:WaitForChild("Structures"), GF:WaitForChild("Nodes")
+
+-- Exact unit skins: a local copy of each unit is painted with the game's pixel textures (EditableImage),
+-- follows the server unit smoothly, swings its limbs when walking and strikes when the server unit attacks.
+task.spawn(function()
+	local AssetService = game:GetService("AssetService")
+	local HSv = game:GetService("HttpService")
+	local RunS = game:GetService("RunService")
+	if game.ReplicatedStorage:WaitForChild("Naranxia"):WaitForChild("UnitTpl", 40) then return end
+	local sv = game.ReplicatedStorage:WaitForChild("Naranxia"):WaitForChild("UnitSkins", 60)
+	if not sv then return end
+	local SK = HSv:JSONDecode(sv.Value)
+	local A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+	local IDX = {}
+	for i = 1, 64 do IDX[A:byte(i)] = i - 1 end
+	local FLIPX = { Front = true, Back = true, Right = true, Left = true, Top = false, Bottom = false }
+	local cache, pals = {}, {}
+	local EDIT_OK = true
+	local function pal(t)
+		if pals[t] then return pals[t] end
+		local p, s = {}, SK[t].pal
+		for i = 0, 62 do p[i + 1] = { tonumber(s:sub(i * 6 + 1, i * 6 + 2), 16), tonumber(s:sub(i * 6 + 3, i * 6 + 4), 16), tonumber(s:sub(i * 6 + 5, i * 6 + 6), 16) } end
+		pals[t] = p
+		return p
+	end
+	local function image(t, key, nm)
+		if not EDIT_OK then return false end
+		local id = t .. "/" .. key .. "/" .. nm
+		if cache[id] ~= nil then return cache[id] end
+		local f = SK[t].parts[key].faces and SK[t].parts[key].faces[nm]
+		if not f then cache[id] = false return false end
+		local w, h, str = f[1], f[2], f[3]
+		local z = math.max(1, math.floor(96 / math.max(w, h)))
+		local W, H = w * z, h * z
+		local ok, img = pcall(function() return AssetService:CreateEditableImage({ Size = Vector2.new(W, H) }) end)
+		if not ok or not img then
+			if EDIT_OK then warn("Naranxia skins need Game Settings > Security > Allow Mesh / Image APIs") end
+			EDIT_OK = false
+			cache[id] = false
+			return false
+		end
+		local P = pal(t)
+		local buf = buffer.create(W * H * 4)
+		for y = 0, H - 1 do
+			local sy = math.floor(y / z)
+			for x = 0, W - 1 do
+				local sx = math.floor(x / z)
+				if FLIPX[nm] then sx = w - 1 - sx end
+				local v = IDX[str:byte(sy * w + sx + 1)]
+				if v > 0 then
+					local c = P[v]
+					local o = (y * W + x) * 4
+					buffer.writeu8(buf, o, c[1]); buffer.writeu8(buf, o + 1, c[2]); buffer.writeu8(buf, o + 2, c[3]); buffer.writeu8(buf, o + 3, 255)
+				end
+			end
+		end
+		img:WritePixelsBuffer(Vector2.zero, Vector2.new(W, H), buf)
+		cache[id] = img
+		return img
+	end
+	local function decorate(part, t, key)
+		local any = false
+		for _, nm in ipairs({ "Front", "Back", "Left", "Right", "Top", "Bottom" }) do
+			local img = image(t, key, nm)
+			if img then
+				local d = Instance.new("Decal")
+				d.Face = Enum.NormalId[nm]
+				local ok = pcall(function() d.ColorMapContent = Content.fromObject(img) end)
+				if not ok then pcall(function() d.TextureContent = Content.fromObject(img) end) end
+				d.Parent = part
+				any = true
+			end
+		end
+		return any
+	end
+	local VIS = Instance.new("Folder")
+	VIS.Name = "NaranxiaUnitLooks"
+	VIS.Parent = workspace
+	local SWING = { Arm = -1, ArmL = 1, Legs = 1, LegL = -1, Shield = 1 }
+	local rigs = {}
+	local function rig(m)
+		if rigs[m] or not m:IsA("Model") or not m.Parent then return end
+		local t = m:GetAttribute("Type")
+		local body = m:FindFirstChild("Body")
+		if not t or not SK[t] or not body or not EDIT_OK then return end
+		local look = Instance.new("Model")
+		look.Name = t
+		local r = { m = m, body = body, look = look, parts = {}, cf = body.CFrame, last = body.Position, amp = 0, ph = math.random() * 6, atk = m:GetAttribute("Atk") or 0, hit = 0 }
+		for _, p in ipairs(m:GetChildren()) do
+			if p:IsA("BasePart") then
+				local key = p:GetAttribute("Skin")
+				if key then
+					local q = Instance.new("Part")
+					q.Anchored = true; q.CanCollide = false; q.CanQuery = false; q.CanTouch = false
+					q.Size = p.Size; q.Transparency = 1; q.Name = p.Name
+					if decorate(q, t, key) then
+						q.Parent = look
+						table.insert(r.parts, { q = q, rest = body.CFrame:ToObjectSpace(p.CFrame), s = SWING[p.Name], h = p.Size.Y, arm = (p.Name == "Arm") })
+					end
+				end
+				p.LocalTransparencyModifier = 1
+				for _, d in ipairs(p:GetChildren()) do if d:IsA("Decal") then d.Transparency = 1 end end
+			end
+		end
+		if #r.parts == 0 then
+			look:Destroy()
+			for _, p in ipairs(m:GetChildren()) do if p:IsA("BasePart") then p.LocalTransparencyModifier = 0 end end
+			return
+		end
+		look.Parent = VIS
+		rigs[m] = r
+		m.AncestryChanged:Connect(function()
+			if not m:IsDescendantOf(workspace) then look:Destroy() rigs[m] = nil end
+		end)
+	end
+	local frameN = 0
+	RunS.RenderStepped:Connect(function(dt)
+		frameN += 1
+		local dt0 = dt
+		local camPos = workspace.CurrentCamera.CFrame.Position
+		for m, r in pairs(rigs) do
+			dt = dt0
+			-- level of detail: far units are hidden, middle ones move four times less often and without limbs
+			local d = (r.body.Position - camPos).Magnitude
+			local far = d > 420
+			if far ~= r.hidden then r.hidden = far; r.look.Parent = far and nil or VIS end
+			if far then continue end
+			local mid = d > 170
+			if mid and (frameN + (r.slot or 0)) % 4 ~= 0 then continue end
+			if not r.slot then r.slot = math.random(0, 3) end
+			if mid then dt = dt * 4 end
+			local target = r.body.CFrame
+			local jump = (target.Position - r.cf.Position).Magnitude
+			if jump > 24 then r.cf = target else r.cf = r.cf:Lerp(target, 1 - math.exp(-dt * 10)) end
+			local bp = r.cf.Position
+			local v = (Vector3.new(bp.X, 0, bp.Z) - Vector3.new(r.last.X, 0, r.last.Z)).Magnitude / math.max(dt, 1e-3)
+			r.last = bp
+			r.amp += ((v > 0.6 and 1 or 0) - r.amp) * math.min(1, dt * 8)
+			r.ph += dt * (6 + math.min(v, 12) * 0.5)
+			local atk = m:GetAttribute("Atk") or 0
+			if atk ~= r.atk then r.atk = atk; r.hit = 1 end
+			r.hit = math.max(0, r.hit - dt * 3.5)
+			local a = math.sin(r.ph) * 0.7 * r.amp
+			local strike = math.sin(r.hit * math.pi) * 1.6
+			for _, l in ipairs(r.parts) do
+				local ang = 0
+				if l.s then ang = a * l.s end
+				if l.arm then ang -= strike end
+				if ang ~= 0 then
+					local top = CFrame.new(0, l.h / 2, 0)
+					l.q.CFrame = r.cf * l.rest * top * CFrame.Angles(ang, 0, 0) * top:Inverse()
+				else
+					l.q.CFrame = r.cf * l.rest
+				end
+			end
+		end
+	end)
+	local Units = workspace:WaitForChild("Game"):WaitForChild("Units")
+	local function watch(m)
+		if m:IsA("Model") and m:GetAttribute("Type") then task.delay(0.1, rig, m) end
+	end
+	for _, m in ipairs(Units:GetDescendants()) do watch(m) end
+	Units.DescendantAdded:Connect(watch)
+end)
+
+-- ===== HUD =====
+local gui = Instance.new("ScreenGui")
+gui.Name = "NaranxiaHUD"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = lp:WaitForChild("PlayerGui")
+local GOLD = Color3.fromRGB(232, 196, 90)
+local function frame(parent, pos, size, col, tr)
+	local f = Instance.new("Frame")
+	f.Position, f.Size = pos, size
+	f.BackgroundColor3 = col or Color3.fromRGB(27, 30, 38) -- GAME_LOOK
+	f.BackgroundTransparency = tr or 0.06
+	do local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(196, 158, 76); st.Thickness = 2; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = f end
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = f
+	return f
+end
+local function label(parent, pos, size, text, ts, col, align)
+	local l = Instance.new("TextLabel")
+	l.Position, l.Size = pos, size
+	l.BackgroundTransparency = 1
+	l.Text = text
+	l.TextColor3 = col or Color3.new(1, 1, 1)
+	l.Font = Enum.Font.BuilderSansBold
+	l.TextSize = ts or 16
+	l.TextXAlignment = align or Enum.TextXAlignment.Center
+	l.TextWrapped = true
+	l.Parent = parent
+	return l
+end
+local function button(parent, pos, size, text, ts, col)
+	local b = Instance.new("TextButton")
+	b.Position, b.Size = pos, size
+	b.BackgroundColor3 = col or Color3.fromRGB(44, 48, 60)
+	b.AutoButtonColor = true
+	b.Text = text
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = ts or 14
+	b.TextWrapped = true
+	b.BorderSizePixel = 0
+	b.Parent = parent
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = b
+	local s = Instance.new("UIStroke"); s.Color = GOLD; s.Transparency = 0.5; s.Parent = b
+	return b
+end
+
+-- HUD_V2: the game's top bar
+local top = frame(gui, UDim2.new(0, 6, 0, 6), UDim2.new(1, -12, 0, 44))
+do
+	local flag = Instance.new("Frame"); flag.Position = UDim2.new(0, 10, 0, 6); flag.Size = UDim2.new(0, 18, 0, 32); flag.BorderSizePixel = 0
+	flag.BackgroundColor3 = Color3.fromRGB(56, 92, 190); flag.Parent = top
+	local cross = Instance.new("Frame"); cross.Position = UDim2.new(0, 7, 0, 0); cross.Size = UDim2.new(0, 4, 1, 0); cross.BorderSizePixel = 0; cross.BackgroundColor3 = Color3.fromRGB(232, 196, 90); cross.Parent = flag
+end
+local kingL = label(top, UDim2.new(0, 36, 0, 0), UDim2.new(0, 150, 1, 0), lp.DisplayName, 19, Color3.new(1, 1, 1), Enum.TextXAlignment.Left)
+kingL.TextTruncate = Enum.TextTruncate.AtEnd
+local resL = { Text = "" }
+-- RESICONS: the game's stock icons (gold bar, plank crate, stone block, bread, population), 8x8 pixel maps
+local RESIC = {
+	g = { pal = { Color3.fromRGB(255, 224, 90), Color3.fromRGB(200, 150, 40), Color3.fromRGB(255, 248, 190) }, px = { "........", "........", "..3111..", ".311112.", "31111122", "11111222", ".222222.", "........" } },
+	w = { pal = { Color3.fromRGB(214, 160, 96), Color3.fromRGB(150, 100, 56), Color3.fromRGB(240, 196, 130) }, px = { "........", ".333333.", "31111112", "12222221", "11111112", "12222221", "11111112", ".222222." } },
+	s = { pal = { Color3.fromRGB(190, 196, 210), Color3.fromRGB(120, 126, 140), Color3.fromRGB(232, 236, 244) }, px = { "........", ".333333.", "31111112", "31121112", "31111212", "31211112", "12222222", "........" } },
+	f = { pal = { Color3.fromRGB(226, 170, 80), Color3.fromRGB(160, 104, 40), Color3.fromRGB(250, 220, 150) }, px = { "........", "........", "..3333..", ".311112.", "31313132", "11111112", ".222222.", "........" } },
+	p = { pal = { Color3.fromRGB(216, 196, 160), Color3.fromRGB(140, 120, 90), Color3.fromRGB(80, 60, 40) }, px = { "..1111..", "..1331..", "..1111..", "...11...", ".111111.", "1.1111.1", "..1..1..", ".22..22." } },
+}
+local function pixIcon(parent, key, x, y, sz)
+	local d = RESIC[key]
+	local holder = Instance.new("Frame"); holder.BackgroundTransparency = 1; holder.Position = UDim2.new(0, x, 0, y); holder.Size = UDim2.new(0, sz, 0, sz); holder.Parent = parent
+	local p = sz / 8
+	for r = 1, 8 do
+		local row = d.px[r]
+		for c = 1, 8 do
+			local ch = row:sub(c, c)
+			if ch ~= "." then
+				local f = Instance.new("Frame"); f.BorderSizePixel = 0; f.BackgroundColor3 = d.pal[tonumber(ch)]
+				f.Position = UDim2.new(0, math.floor((c - 1) * p), 0, math.floor((r - 1) * p)); f.Size = UDim2.new(0, math.ceil(p), 0, math.ceil(p)); f.Parent = holder
+			end
+		end
+	end
+	return holder
+end
+local ICONS = require(game.ReplicatedStorage:WaitForChild("NaranxiaIcons"))
+-- the game's stock row (ui/hud.js): gold, wood, stone, food, the castle's hearts, population, zombies alive, zombies slain, with its own icons
+local RESROW = Instance.new("Frame"); RESROW.BackgroundTransparency = 1; RESROW.Position = UDim2.new(0, 168, 0, 0); RESROW.Size = UDim2.new(0, 620, 1, 0); RESROW.Parent = top
+do local ly = Instance.new("UIListLayout"); ly.FillDirection = Enum.FillDirection.Horizontal; ly.VerticalAlignment = Enum.VerticalAlignment.Center; ly.Padding = UDim.new(0, 12); ly.SortOrder = Enum.SortOrder.LayoutOrder; ly.Parent = RESROW end
+local RESL = {}
+local HEARTS = {}
+do
+	local cols = { g = Color3.fromRGB(255, 210, 60), w = Color3.fromRGB(232, 178, 122), s = Color3.fromRGB(212, 218, 230), f = Color3.fromRGB(242, 193, 78), p = Color3.fromRGB(242, 226, 192), z = Color3.fromRGB(196, 238, 152), k = Color3.fromRGB(251, 240, 220) }
+	local ic = { g = "coin", w = "wood", s = "stone", f = "food", p = "bed", z = "skull", k = "sword" }
+	for n, k in ipairs({ "g", "w", "s", "f", "h", "p", "z", "k" }) do
+		local it = Instance.new("Frame"); it.BackgroundTransparency = 1; it.AutomaticSize = Enum.AutomaticSize.X; it.Size = UDim2.new(0, 0, 1, 0); it.LayoutOrder = n; it.Parent = RESROW
+		if k == "h" then
+			for i = 1, 5 do HEARTS[i] = ICONS.label(it, "heart", UDim2.new(0, (i - 1) * 16, 0.5, -8), UDim2.new(0, 16, 0, 16)) end
+			it.AutomaticSize = Enum.AutomaticSize.None; it.Size = UDim2.new(0, 80, 1, 0)
+		else
+			ICONS.label(it, ic[k], UDim2.new(0, 0, 0.5, -11), UDim2.new(0, 22, 0, 22))
+			local l = label(it, UDim2.new(0, 26, 0, 0), UDim2.new(0, 0, 1, 0), "0", 20, cols[k], Enum.TextXAlignment.Left)
+			l.AutomaticSize = Enum.AutomaticSize.X
+			RESL[k] = l
+		end
+	end
+end
+local function heartsUpd()
+	local c = workspace:FindFirstChild("Game") and workspace.Game:FindFirstChild("Structures") and workspace.Game.Structures:FindFirstChild("castle")
+	local f = 1
+	if c then local hp, mx = c:GetAttribute("HP"), c:GetAttribute("MaxHP") if hp and mx and mx > 0 then f = math.clamp(hp / mx, 0, 1) end end
+	for i = 1, 5 do HEARTS[i].ImageTransparency = (f * 5 >= i - 0.5) and 0 or 0.75 end
+end
+local function shortN(v) local a = math.abs(v) if a >= 1e6 then return string.format(a >= 1e7 and "%.0fM" or "%.1fM", v / 1e6) elseif a >= 1e4 then return string.format(a >= 1e5 and "%.0fk" or "%.1fk", v / 1e3) end return tostring(v) end
+local MIDROW = Instance.new("Frame"); MIDROW.BackgroundTransparency = 1; MIDROW.Position = UDim2.new(0, 650, 0, 0); MIDROW.Size = UDim2.new(1, -650 - 290, 1, 0); MIDROW.Parent = top
+local mlay = Instance.new("UIListLayout"); mlay.FillDirection = Enum.FillDirection.Horizontal; mlay.Padding = UDim.new(0, 22); mlay.VerticalAlignment = Enum.VerticalAlignment.Center; mlay.HorizontalAlignment = Enum.HorizontalAlignment.Center; mlay.SortOrder = Enum.SortOrder.LayoutOrder; mlay.Parent = MIDROW
+local waveL = label(MIDROW, UDim2.new(), UDim2.new(0, 0, 1, 0), "", 19, Color3.fromRGB(196, 168, 255)); waveL.AutomaticSize = Enum.AutomaticSize.X; waveL.LayoutOrder = 1
+local timerL = label(MIDROW, UDim2.new(), UDim2.new(0, 0, 1, 0), "", 18, Color3.new(1, 1, 1), Enum.TextXAlignment.Left); timerL.AutomaticSize = Enum.AutomaticSize.X; timerL.LayoutOrder = 2
+local seasonL = label(MIDROW, UDim2.new(), UDim2.new(0, 0, 1, 0), "", 19, Color3.fromRGB(140, 220, 120)); seasonL.AutomaticSize = Enum.AutomaticSize.X; seasonL.LayoutOrder = 3
+do
+	local SEAS, SEASC, WXN = { "Spring", "Summer", "Autumn", "Winter" }, { Color3.fromRGB(155, 224, 122), Color3.fromRGB(255, 216, 106), Color3.fromRGB(255, 154, 74), Color3.fromRGB(191, 228, 255) }, { "", "Rain", "Fog", "Snow" }
+	local function upd()
+		local si, w = (State:GetAttribute("Season") or 0) + 1, State:GetAttribute("Weather") or 0
+		seasonL.Text = SEAS[si] .. ((w > 0) and (" - " .. WXN[w + 1]) or "")
+		seasonL.TextColor3 = SEASC[si]
+	end
+	State:GetAttributeChangedSignal("Season"):Connect(upd)
+	State:GetAttributeChangedSignal("Weather"):Connect(upd)
+	upd()
+end
+local function topIcon(i, ic, fn, w)
+	w = w or 36
+	local b = button(top, UDim2.new(1, -40 * i - 2, 0, 5), UDim2.new(0, w, 0, 34), "", 14, Color3.fromRGB(34, 40, 64))
+	b.MouseButton1Click:Connect(fn)
+	local l = ic and ICONS.label(b, ic, UDim2.new(0.5, -11, 0.5, -11), UDim2.new(0, 22, 0, 22))
+	return b, l
+end
+topIcon(1, "menu", function() lp:SetAttribute("OpenGameMenu", true) end)
+topIcon(2, "army", function() lp:SetAttribute("OpenGuide", true) end)
+topIcon(3, "gear", function() lp:SetAttribute("OpenSettings", true) end)
+local pauseB, pauseI = topIcon(4, "pause", function() Cmd:FireServer("pause") end)
+local MUTED = false
+local sndB, sndI
+sndB, sndI = topIcon(5, "sound", function()
+	MUTED = not MUTED
+	game:GetService("SoundService"):SetAttribute("Muted", MUTED)
+	lp:SetAttribute("Sound", not MUTED)
+	for _, g in ipairs(game:GetService("SoundService"):GetChildren()) do if g:IsA("SoundGroup") then g.Volume = MUTED and 0 or 1 end end
+	ICONS.set(sndI, MUTED and "mute" or "sound")
+end)
+local spdB = topIcon(6, nil, function() Cmd:FireServer("speed") end)
+spdB.Font = Enum.Font.BuilderSansBold; spdB.TextSize = 20
+local function spdUpd()
+	local sp = State:GetAttribute("Speed") or 1
+	spdB.Text = "x" .. sp
+	spdB.TextColor3 = sp > 1 and Color3.fromRGB(255, 210, 60) or Color3.new(1, 1, 1)
+	ICONS.set(pauseI, State:GetAttribute("Paused") and "play" or "pause")
+end
+State:GetAttributeChangedSignal("Speed"):Connect(spdUpd)
+State:GetAttributeChangedSignal("Paused"):Connect(spdUpd)
+spdUpd()
+local helpB
+local wv = Instance.new("Frame"); wv.BackgroundTransparency = 1; wv.Position = UDim2.new(0.5, -140, 0, 52); wv.Size = UDim2.new(0, 280, 0, 26); wv.Parent = gui
+local callB = button(wv, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "Call the wave", 15, Color3.fromRGB(34, 40, 64))
+callB.MouseButton1Click:Connect(function() Cmd:FireServer("callwave") end)
+
+local ban = label(gui, UDim2.new(0.5, -400, 0, 156), UDim2.new(0, 800, 0, 50), "", 40, GOLD)
+ban.TextStrokeTransparency = 0.3
+local ban2 = label(gui, UDim2.new(0.5, -400, 0, 204), UDim2.new(0, 800, 0, 30), "", 20)
+ban2.TextStrokeTransparency = 0.4
+local toast = label(gui, UDim2.new(0.5, -300, 1, -210), UDim2.new(0, 600, 0, 26), "", 18, Color3.fromRGB(255, 230, 160))
+toast.TextStrokeTransparency = 0.3
+local banT, toastT = 0, 0
+local function showBanner(a, b) ban.Text, ban2.Text = a or "", b or ""; banT = 6 end
+local function showToast(a) toast.Text = a; toastT = 3 end
+
+-- build bar
+local bar = frame(gui, UDim2.new(0, 8, 1, -128), UDim2.new(0, 640, 0, 120))
+local list = Instance.new("ScrollingFrame")
+list.Position, list.Size = UDim2.new(0, 6, 0, 6), UDim2.new(1, -12, 1, -12)
+list.BackgroundTransparency = 1; list.BorderSizePixel = 0; list.ScrollBarThickness = 6
+list.ScrollingDirection = Enum.ScrollingDirection.X; list.AutomaticCanvasSize = Enum.AutomaticSize.X; list.CanvasSize = UDim2.new(0, 0, 0, 0)
+list.Parent = bar
+local lay = Instance.new("UIListLayout"); lay.FillDirection = Enum.FillDirection.Horizontal; lay.Padding = UDim.new(0, 6); lay.Parent = list
+local placing, placeRot, ghost
+local function stopPlacing() placing = nil; if ghost then ghost:Destroy(); ghost = nil end end
+for i, t in ipairs(CFG.BUILD_ORDER) do
+	local d = CFG.BUILD[t]
+	-- the game's build card (ui/build-menu.js): a cream card with the building's own icon and its cost in stock icons
+	local b = button(list, UDim2.new(), UDim2.new(0, 84, 1, -12), "", 13, Color3.fromRGB(222, 206, 170))
+	b.LayoutOrder = i
+	do
+		local st = b:FindFirstChildWhichIsA("UIStroke") if st then st.Color = Color3.fromRGB(120, 96, 56) st.Transparency = 0 st.Thickness = 2 end
+		local inner = Instance.new("Frame"); inner.BackgroundColor3 = Color3.fromRGB(196, 178, 140); inner.BorderSizePixel = 0; inner.Position = UDim2.new(0, 5, 0, 5); inner.Size = UDim2.new(1, -10, 1, -30); inner.Parent = b
+		local nm = label(inner, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), d.name or t, 13, Color3.fromRGB(60, 44, 24))
+		local il = ICONS.label(inner, t, UDim2.new(0.1, 0, 0.06, 0), UDim2.new(0.8, 0, 0.88, 0))
+		task.spawn(function() if ICONS.content(t) then nm.Visible = false else il:Destroy() end end)
+		label(b, UDim2.new(0, 4, 0, 2), UDim2.new(0, 14, 0, 12), tostring(i), 11, Color3.fromRGB(80, 60, 30), Enum.TextXAlignment.Left)
+		local row = Instance.new("Frame"); row.BackgroundTransparency = 1; row.Position = UDim2.new(0, 4, 1, -22); row.Size = UDim2.new(1, -8, 0, 18); row.Parent = b
+		local ly = Instance.new("UIListLayout"); ly.FillDirection = Enum.FillDirection.Horizontal; ly.Padding = UDim.new(0, 3); ly.VerticalAlignment = Enum.VerticalAlignment.Center; ly.HorizontalAlignment = Enum.HorizontalAlignment.Center; ly.SortOrder = Enum.SortOrder.LayoutOrder; ly.Parent = row
+		local ord = 0
+		for _, k in ipairs({ "g", "w", "s", "f" }) do
+			local v = (d.cost or {})[k]
+			if v and v > 0 then
+				ord += 1
+				local ic = ICONS.label(row, ({ g = "coin", w = "wood", s = "stone", f = "food" })[k], UDim2.new(), UDim2.new(0, 12, 0, 12)); ic.LayoutOrder = ord
+				ord += 1
+				local l = label(row, UDim2.new(), UDim2.new(0, 0, 1, 0), tostring(v), 11, Color3.fromRGB(70, 50, 26)); l.AutomaticSize = Enum.AutomaticSize.X; l.LayoutOrder = ord
+			end
+		end
+	end
+	b.MouseButton1Click:Connect(function()
+		stopPlacing()
+		placing = t
+		placeRot = 0
+		local S = d.size * 4
+		ghost = Instance.new("Part")
+		ghost.Anchored = true; ghost.CanCollide = false; ghost.CanQuery = false; ghost.CastShadow = false
+		ghost.Size = Vector3.new(S, 6, S); ghost.Transparency = 0.55; ghost.Color = Color3.fromRGB(90, 220, 90)
+		ghost.Material = Enum.Material.SmoothPlastic
+		ghost.Parent = workspace
+		showToast(d.name .. ": " .. (d.desc or "") .. "  (left click to place, R to turn, right click to cancel)")
+	end)
+end
+
+-- traps (Defense in the game): spikes, tar, net
+local TRAPS = { { "terra_raise", "Raise", "free", "Raise the ground one block" }, { "terra_lower", "Lower", "free", "Take back a raised block" }, { "spikes", "Spikes", "10g 15w", "Zombies on it are hurt until it breaks" }, { "tar", "Tar", "5g 10w", "Slows the zombies that cross it" }, { "net", "Net", "4g 12w", "Holds a zombie for a moment" } }
+for i, tr in ipairs(TRAPS) do
+	local b = button(list, UDim2.new(), UDim2.new(0, 96, 1, -12), tr[2] .. "\n\n" .. tr[3], 13, Color3.fromRGB(70, 58, 52))
+	b.LayoutOrder = 1000 + i
+	b.MouseButton1Click:Connect(function()
+		stopPlacing()
+		placing = (tr[1]:sub(1, 6) == "terra_") and tr[1] or ("trap_" .. tr[1])
+		placeRot = 0
+		ghost = Instance.new("Part")
+		ghost.Anchored = true; ghost.CanCollide = false; ghost.CanQuery = false; ghost.CastShadow = false
+		ghost.Size = Vector3.new(4, 1, 4); ghost.Transparency = 0.5; ghost.Color = Color3.fromRGB(220, 160, 90)
+		ghost.Material = Enum.Material.SmoothPlastic
+		ghost.Parent = workspace
+		showToast(tr[2] .. ": " .. tr[4] .. "  (left click to place, Shift to place more, right click to cancel)")
+	end)
+end
+
+-- tabs of the bottom panel, as in the game: Train, Build, Command
+local tabLists = { Build = list }
+local function mkList()
+	local l = Instance.new("ScrollingFrame")
+	l.Position, l.Size = list.Position, list.Size
+	l.BackgroundTransparency = 1; l.BorderSizePixel = 0; l.ScrollBarThickness = 6
+	l.ScrollingDirection = Enum.ScrollingDirection.X; l.AutomaticCanvasSize = Enum.AutomaticSize.X; l.CanvasSize = UDim2.new()
+	l.Visible = false; l.Parent = bar
+	local ly = Instance.new("UIListLayout"); ly.FillDirection = Enum.FillDirection.Horizontal; ly.Padding = UDim.new(0, 6); ly.Parent = l
+	return l
+end
+tabLists.Train = mkList()
+tabLists.Command = mkList()
+for i, t in ipairs(CFG.TRAIN_ORDER) do
+	local d = CFG.UNITS[t]
+	-- TRAINCARD: the game's card: the unit itself, its cost with stock icons
+	local b = button(tabLists.Train, UDim2.new(), UDim2.new(0, 84, 1, -12), "", 13, Color3.fromRGB(222, 206, 170))
+	b.LayoutOrder = i
+	do
+		local st = b:FindFirstChildWhichIsA("UIStroke") if st then st.Color = Color3.fromRGB(120, 96, 56) st.Transparency = 0 st.Thickness = 2 end
+		local inner = Instance.new("Frame"); inner.BackgroundColor3 = Color3.fromRGB(196, 178, 140); inner.BorderSizePixel = 0; inner.Position = UDim2.new(0, 5, 0, 5); inner.Size = UDim2.new(1, -10, 1, -30); inner.Parent = b
+		local vp = Instance.new("ViewportFrame"); vp.BackgroundTransparency = 1; vp.Size = UDim2.fromScale(1, 1); vp.Ambient = Color3.fromRGB(235, 235, 235); vp.LightColor = Color3.fromRGB(255, 255, 255); vp.LightDirection = Vector3.new(0.3, -1, 0.6); vp.Parent = inner
+		local vc = Instance.new("Camera"); vc.FieldOfView = 30; vc.Parent = vp; vp.CurrentCamera = vc
+		local nm = label(inner, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), d.name or t, 13, Color3.fromRGB(60, 44, 24))
+		-- the game's card shows the unit's own pixel icon (ui/icons.js IC.<type>)
+		do
+			local il = ICONS.label(inner, t, UDim2.new(0.08, 0, 0.04, 0), UDim2.new(0.84, 0, 0.92, 0))
+			task.spawn(function() if ICONS.content(t) then nm.Visible = false vp:Destroy() else il:Destroy() end end)
+		end
+		local hk = label(b, UDim2.new(0, 4, 0, 2), UDim2.new(0, 14, 0, 12), tostring(i), 11, Color3.fromRGB(80, 60, 30), Enum.TextXAlignment.Left)
+		TCARDS = TCARDS or {}
+		table.insert(TCARDS, { b = b, at = d.at, hk = hk })
+		local row = Instance.new("Frame"); row.BackgroundTransparency = 1; row.Position = UDim2.new(0, 4, 1, -22); row.Size = UDim2.new(1, -8, 0, 18); row.Parent = b
+		local ly = Instance.new("UIListLayout"); ly.FillDirection = Enum.FillDirection.Horizontal; ly.Padding = UDim.new(0, 3); ly.VerticalAlignment = Enum.VerticalAlignment.Center; ly.HorizontalAlignment = Enum.HorizontalAlignment.Center; ly.SortOrder = Enum.SortOrder.LayoutOrder; ly.Parent = row
+		local ord = 0
+		for _, k in ipairs({ "g", "w", "s", "f" }) do
+			local v = (d.cost or {})[k]
+			if v and v > 0 then
+				ord += 1
+				local ic = ICONS.label(row, ({ g = "coin", w = "wood", s = "stone", f = "food" })[k], UDim2.new(), UDim2.new(0, 12, 0, 12)); ic.LayoutOrder = ord
+				ord += 1
+				local l = label(row, UDim2.new(), UDim2.new(0, 0, 1, 0), tostring(v), 11, Color3.fromRGB(70, 50, 26)); l.AutomaticSize = Enum.AutomaticSize.X; l.LayoutOrder = ord
+			end
+		end
+		-- the unit model: a copy of one of the kingdom's own looks once one exists
+		task.spawn(function()
+			while vp.Parent do
+				local looks = workspace:FindFirstChild("NaranxiaUnitLooks")
+				local src
+				if looks then for _, m in ipairs(looks:GetChildren()) do if m:IsA("Model") and (m:GetAttribute("Type") == t or m.Name == t) then src = m break end end end
+				if src then
+					local ok, cl = pcall(function() local a = src.Archivable src.Archivable = true local x = src:Clone() src.Archivable = a return x end)
+					if ok and cl then
+						for _, x in ipairs(cl:GetDescendants()) do if x:IsA("BillboardGui") or x:IsA("Script") or x:IsA("LocalScript") or x:IsA("Sound") then x:Destroy() end end
+						cl:PivotTo(CFrame.new())
+						cl.Parent = vp
+						local cf, sz = cl:GetBoundingBox()
+						-- the head and shoulders, turned to face the viewer (game: head icons)
+						local head = cf.Position + Vector3.new(0, sz.Y * 0.28, 0)
+						local h = math.max(sz.Y * 0.5, 1)
+						local fwd = -cl:GetPivot().LookVector
+						vc.CFrame = CFrame.lookAt(head + (fwd + Vector3.new(0.45, 0.25, 0)).Unit * h * 2.6, head)
+						nm.Visible = false
+						break
+					end
+				end
+				task.wait(2)
+			end
+		end)
+	end
+	b.MouseButton1Click:Connect(function()
+		local best
+		for _, m in ipairs(FS:GetChildren()) do
+			if m:GetAttribute("Type") == d.at and (m:GetAttribute("Built") or 0) >= 1 then
+				if not best or #(m:GetAttribute("Queue") or "") < #(best:GetAttribute("Queue") or "") then best = m end
+			end
+		end
+		if best then Cmd:FireServer("train", best:GetAttribute("Id"), t) else showToast("Build a " .. ((CFG.BUILD[d.at] and CFG.BUILD[d.at].name) or d.at):lower() .. " first") end
+	end)
+end
+-- the Train bar lists what the kingdom's buildings can train (game: only units of standing buildings)
+task.spawn(function()
+	while true do
+		local have = {}
+		for _, m in ipairs(FS:GetChildren()) do if (m:GetAttribute("Built") or 0) >= 1 then have[m:GetAttribute("Type")] = true end end
+		local n = 0
+		local only = SELBTYPE
+		if only then local any = false for _, tc in ipairs(TCARDS or {}) do if tc.at == only then any = true end end if not any then only = nil end end
+		for _, tc in ipairs(TCARDS or {}) do
+			local on = have[tc.at] == true and (not only or tc.at == only)
+			tc.b.Visible = on
+			if on then n += 1 tc.hk.Text = tostring(n) end
+		end
+		task.wait(only ~= LASTONLY and 0.05 or 0.3)
+		LASTONLY = only
+	end
+end)
+local CMDS = {
+	{ "Army", function()
+		clearSelFn()
+		for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Team") == "player" and m:GetAttribute("Type") ~= "peasant" then addSelFn(m) end end
+	end },
+	{ "Peasants", function()
+		clearSelFn()
+		for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Team") == "player" and m:GetAttribute("Type") == "peasant" then addSelFn(m) end end
+	end },
+	{ "King", function()
+		clearSelFn()
+		for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Team") == "player" and m:GetAttribute("Type") == "king" then addSelFn(m) end end
+	end },
+	{ "Call the wave", function() Cmd:FireServer("callwave") end },
+}
+for i, cdef in ipairs(CMDS) do
+	local b = button(tabLists.Command, UDim2.new(), UDim2.new(0, 112, 1, -12), cdef[1], 14, Color3.fromRGB(58, 62, 76))
+	b.LayoutOrder = i
+	b.MouseButton1Click:Connect(function() if clearSelFn then cdef[2]() end end)
+end
+local tabBtns = {}
+local function showTab(name)
+	for k, l in pairs(tabLists) do l.Visible = (k == name) end
+	lp:SetAttribute("KingCam", name ~= "Build")
+	for k, b in pairs(tabBtns) do b.BackgroundColor3 = (k == name) and Color3.fromRGB(40, 46, 70) or Color3.fromRGB(24, 26, 34); b.TextColor3 = (k == name) and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 160) end
+end
+for i, name in ipairs({ "Train", "Build", "Command" }) do
+	local b = button(gui, UDim2.new(0, 14 + (i - 1) * 140, 1, -160), UDim2.new(0, 134, 0, 30), name, 15, Color3.fromRGB(24, 26, 34))
+	b.Font = Enum.Font.Arcade
+	-- TABICONS: each tab has its icon, like the game's tab strip
+	b.Text = "     " .. name
+	pixIcon(b, ({ Train = "p", Build = "w", Command = "s" })[name], 10, 8, 14)
+	tabBtns[name] = b
+	b.MouseButton1Click:Connect(function() showTab(name) end)
+end
+local TABORDER, curTab = { "Train", "Build", "Command" }, "Train"
+do
+	local pg = button(gui, UDim2.new(0, 14 + 3 * 140, 1, -156), UDim2.new(0, 50, 0, 22), "PgDn", 12, Color3.fromRGB(40, 46, 70))
+	PGDNB = pg
+	pg.Font = Enum.Font.Arcade
+	local function nextTab() local i = table.find(TABORDER, curTab) or 1 curTab = TABORDER[i % 3 + 1] showTab(curTab) end
+	pg.MouseButton1Click:Connect(nextTab)
+	UIS.InputBegan:Connect(function(io, gp) if not gp and io.KeyCode == Enum.KeyCode.PageDown and not lp:GetAttribute("Title") then nextTab() end end)
+	for _, n in ipairs(TABORDER) do tabBtns[n].MouseButton1Click:Connect(function() curTab = n end) end
+end
+showTab("Train")
+-- a selected building that trains: Train shows its units and the Build tab steps aside (game: Former / Commandement)
+do
+	local last
+	game:GetService("RunService").Heartbeat:Connect(function()
+		local t = SELBTYPE
+		local trains = false
+		if t then for _, ut in ipairs(CFG.TRAIN_ORDER) do if CFG.UNITS[ut].at == t then trains = true break end end end
+		local key = trains and t or nil
+		if key == last then return end
+		last = key
+		local bb = tabBtns.Build
+		if key then
+			bb.Visible = false
+			tabBtns.Command.Position = UDim2.new(0, 14 + 140, 1, -160)
+			if PGDNB then PGDNB.Position = UDim2.new(0, 14 + 2 * 140, 1, -156) end
+			curTab = "Train" showTab("Train")
+		else
+			bb.Visible = true
+			tabBtns.Command.Position = UDim2.new(0, 14 + 2 * 140, 1, -160)
+			if PGDNB then PGDNB.Position = UDim2.new(0, 14 + 3 * 140, 1, -156) end
+		end
+	end)
+end
+
+-- selection panel
+local panel = frame(gui, UDim2.new(0, 660, 1, -262), UDim2.new(0, 330, 0, 252))
+local pTitle = label(panel, UDim2.new(0, 10, 0, 6), UDim2.new(1, -20, 0, 24), "", 18, GOLD, Enum.TextXAlignment.Left)
+local pInfo = label(panel, UDim2.new(0, 10, 0, 30), UDim2.new(1, -20, 0, 44), "", 14, Color3.new(1, 1, 1), Enum.TextXAlignment.Left)
+pInfo.TextYAlignment = Enum.TextYAlignment.Top
+local pBtns = Instance.new("Frame"); pBtns.Position, pBtns.Size = UDim2.new(0, 8, 0, 78), UDim2.new(1, -16, 1, -86); pBtns.BackgroundTransparency = 1; pBtns.Parent = panel
+local grid = Instance.new("UIGridLayout"); grid.CellSize = UDim2.new(0, 101, 0, 32); grid.CellPadding = UDim2.new(0, 4, 0, 4); grid.Parent = pBtns
+panel.Visible = false
+
+local over = frame(gui, UDim2.new(0.5, -200, 0.5, 170), UDim2.new(0, 400, 0, 70), Color3.fromRGB(40, 10, 14), 0.1)
+local restartB = button(over, UDim2.new(0, 20, 0, 14), UDim2.new(1, -40, 1, -28), "Play again", 20, Color3.fromRGB(150, 40, 50))
+restartB.MouseButton1Click:Connect(function() Cmd:FireServer("restart") end)
+over.Visible = false
+
+-- HELPSTRIP: the game's hint strip, top centre under the King's orders
+local help = label(gui, UDim2.new(0, 372, 0, 138), UDim2.new(0, 0, 0, 28), "Keys walk the King, left click to strike, hold right click to turn the view. Build menu: top view", 15, Color3.fromRGB(235, 235, 235))
+help.AutomaticSize = Enum.AutomaticSize.X
+help.BackgroundTransparency = 0.25; help.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+do local p = Instance.new("UIPadding") p.PaddingLeft = UDim.new(0, 14) p.PaddingRight = UDim.new(0, 14) p.Parent = help end
+help.TextStrokeTransparency = 1
+-- the game says it once, for 7 s, the first time the King's view opens (input/king-view.js), then the strip goes
+help.Text = "Keys walk the King, left click strikes, right-drag turns the view. Build menu: view from above"
+help.Visible = false
+do
+	local told = false
+	local function tell()
+		if told or not lp:GetAttribute("KingCam") or lp:GetAttribute("Title") or lp:GetAttribute("Picking") or lp:GetAttribute("Help") == false then return end
+		told = true
+		help.Visible = true
+		task.delay(7, function() help.Visible = false end)
+	end
+	lp:GetAttributeChangedSignal("KingCam"):Connect(tell)
+	lp:GetAttributeChangedSignal("Title"):Connect(tell)
+	lp:GetAttributeChangedSignal("Picking"):Connect(tell)
+end
+
+-- ===== camera =====
+while not State:GetAttribute("Ready") do
+	ban.Text = State:GetAttribute("Banner") or "Loading..."
+	task.wait(0.2)
+end
+local cp = State:GetAttribute("CastlePos") or Vector3.new()
+local focus = Vector3.new(cp.X, cp.Y, cp.Z + 60)
+local yaw, pitch, dist = 0, math.rad(55), 150
+State:GetAttributeChangedSignal("CastlePos"):Connect(function() local p = State:GetAttribute("CastlePos") if p then focus = Vector3.new(p.X, p.Y, p.Z + 60) end end)
+cam.CameraType = Enum.CameraType.Scriptable
+UIS.InputChanged:Connect(function(io, gpe)
+	if io.UserInputType == Enum.UserInputType.MouseWheel and not gpe then dist = math.clamp(dist * (io.Position.Z > 0 and 0.88 or 1.14), 14, 520) end
+end)
+
+-- ===== selection =====
+local selected = {}
+local boxes = {}
+local function clearSel()
+	for _, b in pairs(boxes) do b:Destroy() end
+	selected, boxes = {}, {}
+end
+local addSel
+clearSelFn = function() clearSel() end
+addSelFn = function(m) addSel(m) end
+function addSel(m)
+	if boxes[m] then return end
+	selected[#selected + 1] = m
+	local sb = Instance.new("SelectionBox")
+	sb.Adornee = m
+	sb.LineThickness = 0.08
+	sb.Color3 = (m:GetAttribute("Kind") == "Building") and GOLD or Color3.fromRGB(90, 255, 120)
+	sb.SurfaceTransparency = 1
+	sb.Parent = gui
+	boxes[m] = sb
+end
+local function modelOf(inst)
+	while inst and inst.Parent do
+		if inst.Parent == FU or inst.Parent == FS or inst.Parent == FN then return inst end
+		inst = inst.Parent
+	end
+end
+local rayP = RaycastParams.new()
+rayP.FilterType = Enum.RaycastFilterType.Exclude
+local function mouseHit()
+	local m = UIS:GetMouseLocation()
+	local r = cam:ViewportPointToRay(m.X, m.Y)
+	rayP.FilterDescendantsInstances = { ghost }
+	return workspace:Raycast(r.Origin, r.Direction * 3000, rayP)
+end
+local selRect = Instance.new("Frame")
+selRect.BackgroundColor3 = Color3.fromRGB(90, 255, 120); selRect.BackgroundTransparency = 0.8; selRect.BorderSizePixel = 0; selRect.Visible = false
+local SELGUI = Instance.new("ScreenGui"); SELGUI.Name = "NaranxiaSel"; SELGUI.ResetOnSpawn = false; SELGUI.IgnoreGuiInset = true; SELGUI.DisplayOrder = 5; SELGUI.Parent = lp:WaitForChild("PlayerGui")
+selRect.Parent = SELGUI
+local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(90, 255, 120); st.Parent = selRect
+local dragStart
+
+local function myUnits(sel)
+	local ids = {}
+	for _, m in ipairs(sel) do
+		if m.Parent and m:GetAttribute("Kind") == "Unit" and m:GetAttribute("Team") == "player" then ids[#ids + 1] = m:GetAttribute("Id") end
+	end
+	return ids
+end
+
+UIS.InputBegan:Connect(function(io, gpe)
+	if gpe then return end
+	if lp:GetAttribute("Dragon") and (io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.MouseButton2) then return end
+	if io.UserInputType == Enum.UserInputType.MouseButton1 then
+		if placing then
+			local h = mouseHit()
+			if h then
+				local p = h.Position
+				if placing:sub(1, 6) == "terra_" then Cmd:FireServer("terra", placing:sub(7), p.X, p.Z) elseif placing:sub(1, 5) == "trap_" then Cmd:FireServer("trap", placing:sub(6), p.X, p.Z) else Cmd:FireServer("build", placing, math.floor(p.X / 4 + 0.5) * 4, math.floor(p.Z / 4 + 0.5) * 4, placeRot) end
+				if not UIS:IsKeyDown(Enum.KeyCode.LeftShift) then stopPlacing() end
+			end
+			return
+		end
+		dragStart = UIS:GetMouseLocation()
+	elseif io.UserInputType == Enum.UserInputType.MouseButton2 then
+		if placing then stopPlacing(); return end
+		local ids = myUnits(selected)
+		if #ids == 0 then return end
+		local h = mouseHit()
+		if not h then return end
+		local m = modelOf(h.Instance)
+		if m and m:GetAttribute("Kind") == "Unit" and m:GetAttribute("Team") == "zombie" then
+			Cmd:FireServer("attack", ids, m:GetAttribute("Id"))
+		elseif m and m:GetAttribute("Kind") == "Node" then
+			Cmd:FireServer("gather", ids, m:GetAttribute("Id"))
+			showToast("Peasants sent to gather " .. CFG.RES_NAMES[m:GetAttribute("Res")]:lower())
+		else
+			Cmd:FireServer("move", ids, h.Position.X, h.Position.Z)
+		end
+	elseif io.KeyCode == Enum.KeyCode.R and placing then
+		placeRot = (placeRot + 1) % 4
+	elseif io.KeyCode == Enum.KeyCode.Escape then
+		stopPlacing(); clearSel()
+	end
+end)
+UIS.InputEnded:Connect(function(io)
+	if io.UserInputType ~= Enum.UserInputType.MouseButton1 or not dragStart then return end
+	local a, b = dragStart, UIS:GetMouseLocation()
+	dragStart = nil
+	selRect.Visible = false
+	local shift = UIS:IsKeyDown(Enum.KeyCode.LeftShift)
+	if (a - b).Magnitude > 6 then
+		if not shift then clearSel() end
+		local x0, x1, y0, y1 = math.min(a.X, b.X), math.max(a.X, b.X), math.min(a.Y, b.Y), math.max(a.Y, b.Y)
+		for _, m in ipairs(FU:GetChildren()) do
+			if m:GetAttribute("Team") == "player" and m:IsA("Model") then
+				local v, on = cam:WorldToViewportPoint(m:GetPivot().Position + Vector3.new(0, 3, 0))
+				if on and v.X >= x0 and v.X <= x1 and v.Y >= y0 and v.Y <= y1 then addSel(m) end
+			end
+		end
+	else
+		local h = mouseHit()
+		local m = h and modelOf(h.Instance)
+		if not shift then clearSel() end
+		if m and (m:GetAttribute("Kind") == "Building" or (m:GetAttribute("Kind") == "Unit" and m:GetAttribute("Team") == "player")) then addSel(m) end
+	end
+end)
+
+-- ===== panel contents =====
+local panelKey = ""
+local function clearBtns() for _, c in ipairs(pBtns:GetChildren()) do if c:IsA("GuiButton") then c:Destroy() end end end
+-- UNITCARD: the game's detail card (ui/unit-card.js): name, role tag, rows with the real numbers, a line of flavour
+local CROLE = { knight = "Front line", spearman = "Line holder", dog = "Pack hunter", archer = "Ranged", peasant = "Worker", bannerman = "Support", captain = "Commander", cannon = "Siege", king = "Royal", guard = "Royal guard", scout = "Scout", engineer = "Builder",
+	castle = "Stronghold", barracks = "Troops", tower = "Defense", wall = "Defense", gate = "Defense", house = "Housing", farm = "Food", storage = "Supplies", market = "Trade", academy = "Research", keep = "Stronghold" }
+local CFLAV = { knight = "He holds the wall so the others do not have to.", spearman = "A long spear and good neighbours: the big ones stop here.", dog = "Three noses, twelve legs, and no fear of the dark.",
+	archer = "Patient eyes and a steady hand: the horde never reaches the wall twice.", peasant = "Without his axe and his plough the bastion would starve before dawn.", bannerman = "Where his banner stands, the line remembers it is not alone.",
+	captain = "Soldiers fight harder when someone is shouting orders.", cannon = "Slow and loud. The horde hears it coming too late.", king = "The last light of Naranxia walks at the front.", guard = "A halberd, a vow, and no plans to retreat.",
+	castle = "The last light of humanity. If it falls, the night wins.", barracks = "The drills never stop here, day or night.", tower = "It sees the horde long before the horde sees it.", wall = "Cheap, ugly, and it works.",
+	gate = "A door that only opens for the living.", house = "Every new roof is six more reasons to hold.", farm = "Bread is a weapon too.", storage = "Full barrels hold better than empty hopes.",
+	market = "Everything has a price, even at the end of the world.", academy = "Scholars who still believe in tomorrow." }
+RESIC.heart = { pal = { Color3.fromRGB(230, 60, 70), Color3.fromRGB(150, 30, 40), Color3.fromRGB(255, 170, 170) }, px = { "........", ".11..11.", "13111111", "11111111", "11111112", ".111112.", "..1112..", "...12..." } }
+RESIC.sword = { pal = { Color3.fromRGB(220, 226, 236), Color3.fromRGB(140, 100, 50), Color3.fromRGB(240, 200, 80) }, px = { "......11", ".....111", "....111.", "3..111..", ".3111...", "..33....", ".2.3....", "2......." } }
+RESIC.range = { pal = { Color3.fromRGB(190, 140, 80), Color3.fromRGB(230, 230, 230), Color3.fromRGB(120, 80, 40) }, px = { ".11.....", "1..1....", "1...1..2", ".1...12.", "..1.12..", "...12...", "..2.1...", ".2...11." } }
+RESIC.speed = { pal = { Color3.fromRGB(150, 220, 255), Color3.fromRGB(90, 160, 210), Color3.fromRGB(255, 255, 255) }, px = { "........", "1...1...", ".1...1..", "..1...1.", "..1...1.", ".1...1..", "1...1...", "........" } }
+RESIC.clock = { pal = { Color3.fromRGB(240, 220, 160), Color3.fromRGB(120, 90, 50), Color3.fromRGB(60, 40, 20) }, px = { "..2222..", ".211112.", "21113112", "21113112", "21133312", "21111112", ".211112.", "..2222.." } }
+RESIC.hammer = { pal = { Color3.fromRGB(170, 176, 190), Color3.fromRGB(140, 100, 50), Color3.fromRGB(90, 96, 110) }, px = { ".1111...", ".11113..", ".1111...", "...2....", "....2...", ".....2..", "......2.", "........" } }
+local ucard = frame(gui, UDim2.new(1, -308, 0, 176), UDim2.new(0, 300, 0, 10), Color3.fromRGB(26, 24, 30), 0.06)
+ucard.AutomaticSize = Enum.AutomaticSize.Y
+ucard.Visible = false
+do local s = ucard:FindFirstChildWhichIsA("UIStroke") if s then s.Color = Color3.fromRGB(200, 160, 70) s.Transparency = 0.1 s.Thickness = 2 end end
+local ucl = Instance.new("UIListLayout"); ucl.SortOrder = Enum.SortOrder.LayoutOrder; ucl.Padding = UDim.new(0, 0); ucl.Parent = ucard
+local ucp = Instance.new("UIPadding"); ucp.PaddingLeft = UDim.new(0, 12); ucp.PaddingRight = UDim.new(0, 12); ucp.PaddingTop = UDim.new(0, 8); ucp.PaddingBottom = UDim.new(0, 10); ucp.Parent = ucard
+local UCDIAM = Instance.new("Folder")
+for _, y in ipairs({ 0, 1 }) do
+	local d = Instance.new("Frame"); d.Name = "Diamond"; d.BackgroundColor3 = Color3.fromRGB(26, 24, 30); d.BorderSizePixel = 0
+	d.AnchorPoint = Vector2.new(0.5, 0.5); d.Position = UDim2.new(1, -158, 0, 0); d.Size = UDim2.new(0, 11, 0, 11); d.Rotation = 45; d.ZIndex = 5; d.Visible = false; d.Parent = gui
+	local s = Instance.new("UIStroke"); s.Color = Color3.fromRGB(240, 205, 115); s.Thickness = 1.5; s.Parent = d
+	d:SetAttribute("Y", y)
+end
+game:GetService("RunService").RenderStepped:Connect(function()
+	for _, d in ipairs(gui:GetChildren()) do
+		if d.Name == "Diamond" then
+			d.Visible = ucard.Visible
+			if ucard.Visible then
+				local p, s = ucard.AbsolutePosition - gui.AbsolutePosition, ucard.AbsoluteSize
+				d.Position = UDim2.new(0, p.X + s.X / 2, 0, p.Y + s.Y * d:GetAttribute("Y"))
+			end
+		end
+	end
+end)
+local ucKey = ""
+function UNITCARD()
+	local first = selected[1]
+	SELBTYPE = (first and #selected == 1 and first:GetAttribute("Kind") == "Building" and (first:GetAttribute("Built") or 0) >= 1) and first:GetAttribute("Type") or nil
+	if not first or lp:GetAttribute("Title") then ucard.Visible = false ucKey = "" return end
+	local t = first:GetAttribute("Type")
+	local isB = first:GetAttribute("Kind") == "Building"
+	for _, o in ipairs(selected) do if o:GetAttribute("Type") ~= t then ucard.Visible = false ucKey = "" return end end
+	local d = isB and CFG.BUILD[t] or CFG.UNITS[t]
+	if not d then ucard.Visible = false return end
+	local rows = {}
+	if isB then
+		local built = first:GetAttribute("Built") or 1
+		table.insert(rows, { "heart", "Health", math.ceil(first:GetAttribute("HP") or 0) .. " / " .. math.floor(first:GetAttribute("MaxHP") or 0) })
+		if built < 1 then table.insert(rows, { "hammer", "Construction", math.floor(built * 100) .. " %" })
+		elseif d.bt then table.insert(rows, { "hammer", "Build time", d.bt .. " s" }) end
+		if t == "tower" then table.insert(rows, { "range", "Garrison", "2 archers" }) end
+		if d.cost and next(d.cost) then table.insert(rows, { "g", "Cost", d.cost }) end
+	else
+		table.insert(rows, { "heart", "Health", tostring(d.hp) })
+		if d.dmg then table.insert(rows, { "sword", "Damage", d.dmg .. " (every " .. d.cdt .. " s)" }) end
+		if d.rng then table.insert(rows, { "range", "Range", math.floor(d.rng * 10 + 0.5) / 10 .. (d.rng <= 2.5 and " (melee)" or " (ranged)") }) end
+		if d.spd then table.insert(rows, { "speed", "Speed", tostring(d.spd) }) end
+		if d.train then table.insert(rows, { "clock", "Training", d.train .. " s" }) elseif d.cost and next(d.cost) then table.insert(rows, { "g", "Cost", d.cost }) end
+	end
+	local key = t .. #selected
+	for _, r in ipairs(rows) do key ..= "|" .. (type(r[3]) == "string" and r[3] or "c") end
+	ucard.Visible = true
+	if key == ucKey then return end
+	ucKey = key
+	for _, ch in ipairs(ucard:GetChildren()) do if ch:IsA("GuiObject") then ch:Destroy() end end
+	local o = 0
+	local function nx() o += 1 return o end
+	local hd = Instance.new("Frame"); hd.BackgroundTransparency = 1; hd.Size = UDim2.new(1, 0, 0, 30); hd.LayoutOrder = nx(); hd.Parent = ucard
+	local tl = label(hd, UDim2.new(), UDim2.new(1, -40, 1, 0), d.name or t, 24, Color3.fromRGB(255, 200, 80), Enum.TextXAlignment.Left)
+	tl.Font = Enum.Font.Arcade
+	if #selected > 1 then label(hd, UDim2.new(1, -40, 0, 0), UDim2.new(0, 40, 1, 0), "×" .. #selected, 16, Color3.fromRGB(255, 224, 138), Enum.TextXAlignment.Right) end
+	if CROLE[t] then
+		local rr = Instance.new("Frame"); rr.BackgroundTransparency = 1; rr.Size = UDim2.new(1, 0, 0, 24); rr.LayoutOrder = nx(); rr.Parent = ucard
+		local tag = label(rr, UDim2.new(0, 0, 0, 2), UDim2.new(0, 0, 0, 18), string.upper(CROLE[t]), 11, Color3.fromRGB(240, 205, 115))
+		tag.AutomaticSize = Enum.AutomaticSize.X; tag.Font = Enum.Font.GothamBold
+		local p = Instance.new("UIPadding"); p.PaddingLeft = UDim.new(0, 8); p.PaddingRight = UDim.new(0, 8); p.Parent = tag
+		local s = Instance.new("UIStroke"); s.Color = Color3.fromRGB(240, 205, 115); s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s.Transparency = 0.15; s.Parent = tag
+		local cr = Instance.new("UICorner"); cr.CornerRadius = UDim.new(0, 3); cr.Parent = tag
+	end
+	local orn = Instance.new("Frame"); orn.BackgroundTransparency = 1; orn.Size = UDim2.new(1, 0, 0, 10); orn.LayoutOrder = nx(); orn.Parent = ucard
+	do
+		local ln = Instance.new("Frame"); ln.BackgroundColor3 = Color3.fromRGB(200, 160, 70); ln.BackgroundTransparency = 0.35; ln.BorderSizePixel = 0; ln.AnchorPoint = Vector2.new(0.5, 0.5); ln.Position = UDim2.fromScale(0.5, 0.5); ln.Size = UDim2.new(0.8, 0, 0, 1); ln.Parent = orn
+		local dm = Instance.new("Frame"); dm.BackgroundColor3 = Color3.fromRGB(240, 205, 115); dm.BorderSizePixel = 0; dm.AnchorPoint = Vector2.new(0.5, 0.5); dm.Position = UDim2.fromScale(0.5, 0.5); dm.Size = UDim2.new(0, 7, 0, 7); dm.Rotation = 45; dm.Parent = orn
+		for _, x in ipairs({ 0.1, 0.9 }) do local t = Instance.new("Frame"); t.BackgroundColor3 = Color3.fromRGB(200, 160, 70); t.BorderSizePixel = 0; t.AnchorPoint = Vector2.new(0.5, 0.5); t.Position = UDim2.fromScale(x, 0.5); t.Size = UDim2.new(0, 4, 0, 4); t.Rotation = 45; t.Parent = orn end
+	end
+	local gap = Instance.new("Frame"); gap.BackgroundTransparency = 1; gap.Size = UDim2.new(1, 0, 0, 6); gap.LayoutOrder = nx(); gap.Parent = ucard
+	for i, r in ipairs(rows) do
+		local row = Instance.new("Frame"); row.Size = UDim2.new(1, 0, 0, 24); row.BorderSizePixel = 0; row.LayoutOrder = nx()
+		row.BackgroundColor3 = Color3.new(1, 1, 1); row.BackgroundTransparency = (i % 2 == 1) and 0.96 or 1; row.Parent = ucard
+		pixIcon(row, r[1], 4, 5, 14)
+		label(row, UDim2.new(0, 26, 0, 0), UDim2.new(0.45, 0, 1, 0), r[2], 14, Color3.fromRGB(201, 191, 168), Enum.TextXAlignment.Left)
+		if type(r[3]) == "table" then
+			local cf = Instance.new("Frame"); cf.BackgroundTransparency = 1; cf.Position = UDim2.new(0.42, 0, 0, 0); cf.Size = UDim2.new(0.58, -4, 1, 0); cf.Parent = row
+			local ly = Instance.new("UIListLayout"); ly.FillDirection = Enum.FillDirection.Horizontal; ly.HorizontalAlignment = Enum.HorizontalAlignment.Right; ly.VerticalAlignment = Enum.VerticalAlignment.Center; ly.Padding = UDim.new(0, 4); ly.SortOrder = Enum.SortOrder.LayoutOrder; ly.Parent = cf
+			local oo = 0
+			for _, k in ipairs({ "g", "w", "s", "f" }) do
+				local v = r[3][k]
+				if v and v > 0 then
+					oo += 1 local ic = pixIcon(cf, k, 0, 0, 13) ic.LayoutOrder = oo
+					oo += 1 local l = label(cf, UDim2.new(), UDim2.new(0, 0, 1, 0), tostring(v), 14, Color3.fromRGB(255, 241, 200)) l.AutomaticSize = Enum.AutomaticSize.X l.LayoutOrder = oo
+				end
+			end
+		else
+			label(row, UDim2.new(0.4, 0, 0, 0), UDim2.new(0.6, -6, 1, 0), r[3], 14, Color3.fromRGB(255, 241, 200), Enum.TextXAlignment.Right)
+		end
+	end
+	if CFLAV[t] then
+		local g2 = Instance.new("Frame"); g2.BackgroundTransparency = 1; g2.Size = UDim2.new(1, 0, 0, 8); g2.LayoutOrder = nx(); g2.Parent = ucard
+		local fl = label(ucard, UDim2.new(), UDim2.new(1, 0, 0, 0), (CFLAV[t]:gsub("Naranxia", "Naranxia")), 13, Color3.fromRGB(216, 207, 184), Enum.TextXAlignment.Left)
+		fl.AutomaticSize = Enum.AutomaticSize.Y; fl.TextWrapped = true; fl.Font = Enum.Font.SourceSansItalic; fl.TextSize = 16; fl.LayoutOrder = nx()
+	end
+end
+local function refreshPanel()
+	for i = #selected, 1, -1 do
+		if not selected[i].Parent then if boxes[selected[i]] then boxes[selected[i]]:Destroy(); boxes[selected[i]] = nil end; table.remove(selected, i) end
+	end
+	if #selected == 0 then panel.Visible = false; panelKey = ""; return end
+	panel.Visible = true
+	local first = selected[1]
+	if first:GetAttribute("Kind") == "Building" and #selected == 1 then
+		local t = first:GetAttribute("Type")
+		local d = CFG.BUILD[t]
+		local built = first:GetAttribute("Built") or 1
+		pTitle.Text = d.name
+		local q = first:GetAttribute("Queue") or ""
+		local info = ""
+		if q ~= "" then info = info .. "\nTraining: " .. q:gsub(",", ", ") .. "  (" .. math.floor((first:GetAttribute("Progress") or 0) * 100) .. " %)" end
+		if t == "academy" then
+			local r = State:GetAttribute("Researching") or ""
+			if r ~= "" then info = info .. "\nResearching " .. CFG.RESEARCH[r].name .. " " .. math.floor((State:GetAttribute("ResearchT") or 0) / CFG.RESEARCH[r].t * 100) .. " %" end
+		end
+		if d.desc then info = info .. (info ~= "" and "\n" or "") .. d.desc end
+		info = info:gsub("^\n", "")
+		pInfo.Text = info
+		local key = "b" .. first:GetAttribute("Id") .. ":" .. built .. ":" .. tostring(first:GetAttribute("Up")) .. tostring(first:GetAttribute("Cat")) .. tostring(first:GetAttribute("Tier")) .. tostring(State:GetAttribute("MktV")) .. ":" .. (State:GetAttribute("Done") or "") .. (State:GetAttribute("Researching") or "")
+		if key == panelKey then return end
+		panelKey = key
+		clearBtns()
+		if built >= 1 then
+			for _, ut in ipairs(CFG.TRAIN_ORDER) do
+				local ud = CFG.UNITS[ut]
+				if ud.at == t then
+					local b = button(pBtns, UDim2.new(), UDim2.new(), ud.name .. "  " .. CFG.costText(ud.cost), 12)
+					b.MouseButton1Click:Connect(function() Cmd:FireServer("train", first:GetAttribute("Id"), ut) end)
+				end
+			end
+			if (first:GetAttribute("Tier") or 1) == 0 and ("," .. (State:GetAttribute("Done") or "") .. ","):find(",masonry,", 1, true) then
+				local b = button(pBtns, UDim2.new(), UDim2.new(), "Upgrade to stone", 11, Color3.fromRGB(110, 110, 120))
+				b.MouseButton1Click:Connect(function() Cmd:FireServer("upgrade", first:GetAttribute("Id")) end)
+			end
+			if t == "wall" and not first:GetAttribute("Cat") then
+				local b = button(pBtns, UDim2.new(), UDim2.new(), "Wall catapult  60w 40s", 11, Color3.fromRGB(90, 70, 40))
+				b.MouseButton1Click:Connect(function() Cmd:FireServer("tup", first:GetAttribute("Id"), 4) end)
+			end
+			if t == "tower" and not first:GetAttribute("Up") then
+				for k, nm in ipairs({ "Reach +8", "Faster volleys", "Fire arrows" }) do
+					local b = button(pBtns, UDim2.new(), UDim2.new(), nm .. "  80g 60w", 11, Color3.fromRGB(90, 70, 40))
+					b.MouseButton1Click:Connect(function() Cmd:FireServer("tup", first:GetAttribute("Id"), k) end)
+				end
+			end
+			if t == "academy" then
+				local doneS = "," .. (State:GetAttribute("Done") or "") .. ","
+				for _, rk in ipairs(CFG.RESEARCH_ORDER) do
+					local r = CFG.RESEARCH[rk]
+					if not doneS:find("," .. rk .. ",", 1, true) and (not r.pre or doneS:find("," .. r.pre .. ",", 1, true)) then
+						local b = button(pBtns, UDim2.new(), UDim2.new(), r.name .. "  " .. CFG.costText(r.cost), 11, Color3.fromRGB(50, 70, 110))
+						b.MouseButton1Click:Connect(function() Cmd:FireServer("research", rk) end)
+						b.MouseEnter:Connect(function() showToast(r.name .. ": " .. r.desc) end)
+					end
+				end
+			elseif t == "market" then
+				local RN = { w = "wood", s = "stone", f = "food" }
+				for _, r in ipairs({ "w", "s", "f" }) do
+					local b = button(pBtns, UDim2.new(), UDim2.new(), "Sell 50 " .. RN[r] .. "\n+" .. (State:GetAttribute("MktSell_" .. r) or "?") .. " gold", 11, Color3.fromRGB(70, 90, 50))
+					b.MouseButton1Click:Connect(function() Cmd:FireServer("mkt", "sell" .. r) end)
+				end
+				for _, r in ipairs({ "w", "s", "f" }) do
+					local b = button(pBtns, UDim2.new(), UDim2.new(), "Buy 50 " .. RN[r] .. "\n" .. (State:GetAttribute("MktBuy_" .. r) or "?") .. " gold", 11, Color3.fromRGB(90, 76, 40))
+					b.MouseButton1Click:Connect(function() Cmd:FireServer("mkt", "buy" .. r) end)
+				end
+				for _, x in ipairs({ { "ws", "w", "s" }, { "sw", "s", "w" } }) do
+					local b = button(pBtns, UDim2.new(), UDim2.new(), "50 " .. RN[x[2] ] .. " -> " .. (State:GetAttribute("MktX_" .. x[1]) or "?") .. " " .. RN[x[3] ], 11, Color3.fromRGB(60, 70, 90))
+					b.MouseButton1Click:Connect(function() Cmd:FireServer("mkt", "x" .. x[1]) end)
+				end
+			end
+		end
+		if t ~= "castle" then
+			local b = button(pBtns, UDim2.new(), UDim2.new(), "Demolish", 12, Color3.fromRGB(110, 40, 40))
+			b.MouseButton1Click:Connect(function() Cmd:FireServer("demolish", first:GetAttribute("Id")); clearSel() end)
+		end
+	else
+		local counts, order = {}, {}
+		local hp, mhp = 0, 0
+		for _, m in ipairs(selected) do
+			if m:GetAttribute("Kind") == "Unit" then
+				local t = m:GetAttribute("Type")
+				if not counts[t] then counts[t] = 0; order[#order + 1] = t end
+				counts[t] += 1
+				hp += m:GetAttribute("HP") or 0; mhp += m:GetAttribute("MaxHP") or 0
+			end
+		end
+		local parts = {}
+		for _, t in ipairs(order) do parts[#parts + 1] = counts[t] .. " " .. CFG.UNITS[t].name end
+		pTitle.Text = #selected == 1 and CFG.UNITS[order[1] or "peasant"].name or (#selected .. " units")
+		pInfo.Text = table.concat(parts, ", ") .. "\nHealth " .. math.floor(hp) .. " / " .. math.floor(mhp) .. "\nRight click: move, attack a zombie, or send peasants to a tree, a rock or a gold vein"
+		if panelKey ~= "units" then panelKey = "units"; clearBtns() end
+	end
+end
+
+-- ===== effects =====
+Fx.OnClientEvent:Connect(function(kind, a, b)
+	if kind == "arrow" then
+		local p = Instance.new("Part")
+		p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CastShadow = false
+		p.Size = Vector3.new(0.25, 0.25, 2.4); p.Color = Color3.fromRGB(90, 60, 40); p.Material = Enum.Material.SmoothPlastic
+		p.CFrame = CFrame.lookAt(a, b)
+		p.Parent = workspace
+		local t = math.clamp((b - a).Magnitude / 140, 0.08, 0.6)
+		TweenService:Create(p, TweenInfo.new(t, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(b, b + (b - a).Unit) }):Play()
+		task.delay(t, function() p:Destroy() end)
+	elseif kind == "msg" then showToast(a)
+	elseif kind == "banner" then showBanner(a, b) end
+end)
+showBanner(State:GetAttribute("Banner") or "", State:GetAttribute("Banner2") or "")
+
+-- ===== frame loop =====
+local acc = 0
+RunService.RenderStepped:Connect(function(dt)
+	local spd = dist * 1.1 * dt
+	local fwd = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
+	local right = Vector3.new(math.cos(yaw), 0, -math.sin(yaw))
+	if not UIS:GetFocusedTextBox() then
+		if lp:GetAttribute("KingCam") then spd = 0 end
+		if UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up) then focus += fwd * spd end
+		if UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down) then focus -= fwd * spd end
+		if UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right) then focus += right * spd end
+		if UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left) then focus -= right * spd end
+		if UIS:IsKeyDown(Enum.KeyCode.Q) then yaw += 1.6 * dt end
+		if UIS:IsKeyDown(Enum.KeyCode.E) then yaw -= 1.6 * dt end
+	end
+	if lp:GetAttribute("Title") then yaw += dt * 0.06 end
+	local off = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)) * dist
+	if not lp:GetAttribute("Dragon") and not lp:GetAttribute("Title") and not lp:GetAttribute("KingCam") and not lp:GetAttribute("Picking") then
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.FieldOfView = 42
+		cam.CFrame = CFrame.lookAt(focus + off, focus)
+	end
+	if dragStart then
+		local a, b = dragStart, UIS:GetMouseLocation()
+		if (a - b).Magnitude > 6 then
+			selRect.Visible = true
+			selRect.Position = UDim2.new(0, math.min(a.X, b.X), 0, math.min(a.Y, b.Y))
+			selRect.Size = UDim2.new(0, math.abs(a.X - b.X), 0, math.abs(a.Y - b.Y))
+		end
+	end
+	if ghost and placing then
+		local h = mouseHit()
+		if h then
+			local p = h.Position
+			ghost.CFrame = CFrame.new(math.floor(p.X / 4 + 0.5) * 4, p.Y + 3, math.floor(p.Z / 4 + 0.5) * 4) * CFrame.Angles(0, placeRot * math.pi / 2, 0)
+			local ok = modelOf(h.Instance) == nil and h.Instance:IsDescendantOf(workspace:FindFirstChild("VoxelWorld") or workspace)
+			ghost.Color = ok and Color3.fromRGB(90, 220, 90) or Color3.fromRGB(230, 70, 60)
+		end
+	end
+	if banT > 0 then banT -= dt; if banT <= 0 then ban.Text, ban2.Text = "", "" end end
+	if toastT > 0 then toastT -= dt; if toastT <= 0 then toast.Text = "" end end
+	acc += dt
+	if acc >= 0.2 then
+		acc = 0
+		local g, w, s, f = State:GetAttribute("G") or 0, State:GetAttribute("W") or 0, State:GetAttribute("S") or 0, State:GetAttribute("F") or 0
+		RESL.g.Text = shortN(g) RESL.w.Text = shortN(w) RESL.s.Text = shortN(s) RESL.f.Text = shortN(math.floor(f)) do local pu, pc = State:GetAttribute("Pop") or 0, State:GetAttribute("PopMax") or 0 RESL.p.Text = pu .. "/" .. pc RESL.p.TextColor3 = pu >= pc and Color3.fromRGB(255, 138, 122) or (pu >= pc * 0.9 and Color3.fromRGB(255, 179, 92) or Color3.fromRGB(242, 226, 192)) end
+		RESL.z.Text = tostring(State:GetAttribute("Zombies") or 0) RESL.k.Text = tostring(State:GetAttribute("Kills") or 0) pcall(heartsUpd)
+		local ph = State:GetAttribute("Phase")
+		local tm = State:GetAttribute("Timer") or 0
+		if ph == "rest" then
+			waveL.Text = "Wave " .. (State:GetAttribute("Wave") or 0)
+			timerL.Text = string.format("Next %d:%02d", tm // 60, tm % 60)
+			timerL.TextColor3 = (tm < 10 and math.floor(os.clock() * 3) % 2 == 1) and Color3.fromRGB(255, 138, 138) or Color3.new(1, 1, 1)
+			local wn = State:GetAttribute("Wave") or 0
+			callB.Visible = wn >= 1 and tm >= 30
+			callB.Text = "Call the wave: +" .. math.floor((10 + wn * 4) * math.max(1, tm / 200) + 0.5) .. " gold"
+		elseif ph == "wave" then
+			waveL.Text = "Wave " .. (State:GetAttribute("Wave") or 0)
+			local night = (State:GetAttribute("Night") or 0) >= 0.5
+			timerL.Text = night and "Night" or "Horde"
+			timerL.TextColor3 = night and Color3.fromRGB(159, 180, 255) or Color3.fromRGB(255, 179, 138)
+			callB.Visible = false
+		else
+			waveL.Text = "Defeat"
+			timerL.Text = (State:GetAttribute("Kills") or 0) .. " dead slain"
+			callB.Visible = false
+		end
+		over.Visible = ph == "over"
+		refreshPanel() pcall(UNITCARD)
+	end
+end)

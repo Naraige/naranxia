@@ -1,0 +1,113 @@
+-- NaranxiaIntro: the game's launch cards (index.html, styles/boot.css): Hammerdawn Studio presents (the sun rises, the rays pop,
+-- the hammer swings and strikes, the name comes up), then the curtain opens on the title.
+-- A click, Enter, Space or Escape skips them.
+local Players = game:GetService("Players")
+local TS = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local lp = Players.LocalPlayer
+local gui = Instance.new("ScreenGui")
+gui.Name = "NaranxiaIntro"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true; gui.DisplayOrder = 100
+gui.Parent = lp:WaitForChild("PlayerGui")
+local function new(c, p, parent) local o = Instance.new(c) for k, v in pairs(p) do o[k] = v end o.Parent = parent return o end
+local function tw(o, t, props, style, dir, delay)
+	local tween = TS:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out, 0, false, delay or 0), props)
+	tween:Play()
+	return tween
+end
+local DARK = Color3.fromRGB(11, 16, 32)
+local back = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = DARK, BorderSizePixel = 0 }, gui)
+new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(130, 130, 140)), Rotation = 90 }, back)
+
+-- card 1: the studio
+local c1 = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
+-- the warm light behind the mark: soft rings, each a little more see-through outward
+local glow = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(700, 700), BackgroundTransparency = 1 }, c1)
+local GLOWR = {}
+for i = 1, 10 do
+	local f = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(i / 10, i / 10), BackgroundColor3 = Color3.fromRGB(240, 160, 50), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, glow)
+	new("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
+	GLOWR[i] = f
+end
+-- the mark: a 40 x 28 pixel picture
+local PX = 7.5
+local mark = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(40 * PX, 28 * PX), BackgroundTransparency = 1 }, c1)
+local function layer(name) return new("Frame", { Name = name, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, mark) end
+local function rects(parent, list, col)
+	for _, r in ipairs(list) do
+		new("Frame", { Position = UDim2.fromOffset(r[1] * PX, r[2] * PX), Size = UDim2.fromOffset(r[3] * PX, r[4] * PX), BackgroundColor3 = r[5] or col, BorderSizePixel = 0 }, parent)
+	end
+end
+local GOLD = Color3.fromRGB(240, 194, 74)
+local sun = layer("Sun")
+rects(sun, { { 10, 22, 20, 1 }, { 10, 21, 20, 1 }, { 10, 20, 20, 1 }, { 11, 19, 18, 1 }, { 11, 18, 18, 1 }, { 12, 17, 16, 1 }, { 12, 16, 16, 1 }, { 13, 15, 14, 1 }, { 15, 14, 10, 1 }, { 17, 13, 6, 1 } }, GOLD)
+local RAYS = {
+	{ { 31, 17, 2, 2 }, { 32, 17, 2, 2 }, { 33, 16, 2, 2 }, { 34, 16, 2, 2 } },
+	{ { 27, 12, 2, 2 }, { 28, 11, 2, 2 }, { 28, 10, 2, 2 }, { 29, 9, 2, 2 } },
+	{ { 11, 12, 2, 2 }, { 10, 11, 2, 2 }, { 10, 10, 2, 2 }, { 9, 9, 2, 2 } },
+	{ { 7, 17, 2, 2 }, { 6, 17, 2, 2 }, { 5, 16, 2, 2 }, { 4, 16, 2, 2 } },
+}
+local rays = {}
+for i, rl in ipairs(RAYS) do local l = layer("Ray" .. i) rects(l, rl, GOLD) rays[i] = l end
+local base = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(20 * PX, 23 * PX), Size = UDim2.fromOffset(0, PX), BackgroundColor3 = Color3.fromRGB(255, 240, 160), BorderSizePixel = 0 }, mark)
+-- the hammer swings about the foot of its handle (50 %, 82 %)
+-- the hammer swings about the foot of its handle (50 %, 82 %): a frame twice its height, centred there, turns
+local hpar = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(20 * PX, 23 * PX), Size = UDim2.fromOffset(14 * PX, 40 * PX), BackgroundTransparency = 1, Rotation = -70 }, mark)
+rects(hpar, { { 6, 5, 2, 15, Color3.fromRGB(154, 106, 53) }, { 7, 5, 1, 15, Color3.fromRGB(110, 72, 32) }, { 0, 0, 14, 5, Color3.fromRGB(232, 237, 245) }, { 0, 4, 14, 1, Color3.fromRGB(154, 166, 189) }, { 12, 0, 2, 5, Color3.fromRGB(154, 166, 189) } })
+local name = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 28 * PX / 2 + 18), Size = UDim2.fromOffset(700, 40), BackgroundTransparency = 1, Text = "H A M M E R D A W N   S T U D I O", Font = Enum.Font.Arcade, TextSize = 32, TextColor3 = Color3.fromRGB(240, 205, 115), TextStrokeColor3 = Color3.fromRGB(42, 22, 6), TextStrokeTransparency = 0, TextTransparency = 1 }, c1)
+local pres = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 28 * PX / 2 + 66), Size = UDim2.fromOffset(500, 20), BackgroundTransparency = 1, Text = "P R E S E N T S", Font = Enum.Font.GothamMedium, TextSize = 14, TextColor3 = Color3.fromRGB(170, 180, 204), TextTransparency = 1 }, c1)
+
+-- hide everything that is not ready while the cards play
+for _, r in ipairs(rays) do for _, f in ipairs(r:GetChildren()) do f.BackgroundTransparency = 1 end end
+for _, f in ipairs(sun:GetChildren()) do f.BackgroundTransparency = 1 end
+for _, f in ipairs(hpar:GetChildren()) do f.BackgroundTransparency = 1 end
+sun.Position = UDim2.fromScale(0, 0.16)
+
+local skipped = false
+local function finish()
+	if gui.Parent == nil then return end
+	for _, d in ipairs(gui:GetDescendants()) do
+		if d:IsA("Frame") then tw(d, 0.9, { BackgroundTransparency = 1 }) end
+		if d:IsA("TextLabel") then tw(d, 0.6, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
+	end
+	tw(back, 0.9, { BackgroundTransparency = 1 }).Completed:Connect(function() gui:Destroy() end)
+end
+local clicks = 0
+UIS.InputBegan:Connect(function(io)
+	if skipped then return end
+	local k = io.KeyCode
+	if k == Enum.KeyCode.Escape or k == Enum.KeyCode.Return or k == Enum.KeyCode.Space then skipped = true finish()
+	elseif io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
+		clicks += 1
+		if clicks >= 1 then skipped = true finish() end
+	end
+end)
+
+task.wait(0.4)
+-- the sun rises, the base grows, the rays pop, the hammer swings and strikes
+for _, f in ipairs(GLOWR) do tw(f, 1.2, { BackgroundTransparency = 0.9 }, nil, nil, 0.9) end
+tw(base, 0.6, { Size = UDim2.fromOffset(34 * PX, PX) }, nil, nil, 0.05)
+tw(sun, 0.8, { Position = UDim2.fromScale(0, 0) }, nil, nil, 0.15)
+for _, f in ipairs(sun:GetChildren()) do tw(f, 0.8, { BackgroundTransparency = 0 }, nil, nil, 0.15) end
+for i, r in ipairs(rays) do
+	local d = ({ 0.7, 0.8, 0.8, 0.9 })[i]
+	for _, f in ipairs(r:GetChildren()) do tw(f, 0.35, { BackgroundTransparency = 0 }, nil, nil, d) end
+end
+for _, f in ipairs(hpar:GetChildren()) do tw(f, 0.05, { BackgroundTransparency = 0 }, nil, nil, 0.35) end
+tw(hpar, 0.55, { Rotation = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.35)
+task.delay(0.9, function()
+	if skipped then return end
+	tw(mark, 0.1, { Position = UDim2.new(0.5, 0, 0.42, 4) }).Completed:Connect(function() tw(mark, 0.25, { Position = UDim2.fromScale(0.5, 0.42) }) end)
+end)
+tw(name, 1, { TextTransparency = 0 }, nil, nil, 0.55)
+tw(pres, 1, { TextTransparency = 0 }, nil, nil, 0.85)
+task.wait(2.4)
+if skipped then return end
+-- card 1 fades, card 2 plays
+for _, d in ipairs(c1:GetDescendants()) do
+	if d:IsA("Frame") then tw(d, 0.44, { BackgroundTransparency = 1 }) end
+	if d:IsA("TextLabel") then tw(d, 0.44, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
+end
+task.wait(0.44)
+if skipped then return end
+skipped = true
+finish()
