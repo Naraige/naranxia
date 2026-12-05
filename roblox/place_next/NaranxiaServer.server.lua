@@ -1917,7 +1917,11 @@ end
 local function laneSpawn(a)
 	local dx, dz = math.cos(a), math.sin(a)
 	local last
-	for dd = 40, 1800, 8 do
+	-- HEROMODE: the portals open near the castle (176 studs, half a minute's walk for the dead), not at the island's edge: nobody waits
+	-- three minutes for a wave any more. Measured from the castle, wherever the steward founded it.
+	local CX, CZ = CX, CZ
+	if HEROMODE and castle then CX, CZ = castle.x, castle.z end
+	for dd = 40, (HEROMODE and 176 or 1800), 8 do
 		local x, z = CX + dx * dd, CZ + dz * dd
 		if FLOWREADY then
 			local i, j = fcell(x, z)
