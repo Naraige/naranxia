@@ -228,6 +228,7 @@ end
 
 -- the choice: a player attribute (the server keeps it in a DataStore and sets it back on the next visit)
 function M.set(i, quiet)
+	i = 0 -- English only
 	i = math.clamp(math.floor(tonumber(i) or 0), 0, #M.LANGS - 1)
 	if i == M.lang and quiet then return end
 	M.lang = i
@@ -238,6 +239,7 @@ end
 
 -- start once per client: the table from Naranxia.I18N, the saved choice, else the Roblox locale (game: the browser language)
 function M.start()
+	do return end -- English only: nothing to translate or watch
 	if M.started then return end
 	M.started = true
 	task.spawn(function()

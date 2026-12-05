@@ -19,7 +19,7 @@ local GVER = "v109"
 -- the languages (NaranxiaLang, required at the top: cycles the 9 languages, names kept in their own language)
 local function langName() return LG and LG.name() or "English" end
 local function langFlag() return LG and LG.flag() or "gb" end
-local function langNext() if LG then LG.set((LG.lang + 1) % #LG.LANGS) end end
+local function langNext() end -- English only
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "NaranxiaTitle"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true; gui.DisplayOrder = 50

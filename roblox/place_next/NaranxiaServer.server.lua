@@ -421,47 +421,7 @@ do
 end
 local U, B = CFG.UNITS, CFG.BUILD
 
--- I18N: the game's translations of the texts the place shows (roblox/data/i18n.json), cut into StringValues at UTF-8 boundaries for NaranxiaLang
-task.spawn(function()
-	local ok, body = pcall(function() return HS:GetAsync("https://raw.githubusercontent.com/Naraige/naranxia/4884bbfd251e93fa7255271bc291ba9ecabb1f3e/roblox/data/i18n.json") end)
-	if not ok then warn("Naranxia translations not loaded: " .. tostring(body)) return end
-	local f = Instance.new("Folder"); f.Name = "I18N"
-	local n, i, CH = 0, 1, 60000
-	while i <= #body do
-		local j = math.min(#body, i + CH - 1)
-		while j < #body and body:byte(j + 1) >= 0x80 and body:byte(j + 1) < 0xC0 do j += 1 end
-		n += 1
-		local v = Instance.new("StringValue"); v.Name = tostring(n); v.Value = body:sub(i, j); v.Parent = f
-		i = j + 1
-	end
-	f:SetAttribute("N", n); f.Parent = NX
-	-- the language button's flags join the HUD icons (same 32 x 32 RLE as icons_rle.json, drawn from the game's drawFlag)
-	local okD, d = pcall(function() return HS:JSONDecode(body) end)
-	local icons = okD and d.flags and NX:WaitForChild("Icons", 120)
-	if icons then for code, rle in pairs(d.flags) do local s = Instance.new("StringValue"); s.Name = "flag_" .. code; s.Value = rle; s.Parent = icons end end
-end)
--- LANG: each player's language (0 English .. 8 Turkish, game order) kept between visits; NaranxiaLang reads the player attribute "Lang"
-LStore = nil
-pcall(function() LStore = game:GetService("DataStoreService"):GetDataStore("NaranxiaLang") end)
-LSAVE = {}
-function langLoad(plr)
-	if LStore then
-		local ok, v = pcall(function() return LStore:GetAsync("u" .. plr.UserId) end)
-		if ok and type(v) == "number" and plr:GetAttribute("Lang") == nil then plr:SetAttribute("Lang", v) end
-	end
-	plr:SetAttribute("LangLoaded", true)
-end
-Players.PlayerAdded:Connect(langLoad)
-for _, plr in ipairs(Players:GetPlayers()) do task.spawn(langLoad, plr) end
-Cmd.OnServerEvent:Connect(function(plr, op, a)
-	if op ~= "lang" or type(a) ~= "number" or a ~= a then return end
-	plr:SetAttribute("Lang", math.clamp(math.floor(a), 0, 8))
-	-- at most one DataStore write per player every 6 s (cycling the button writes once)
-	if LStore and not LSAVE[plr] then
-		LSAVE[plr] = true
-		task.delay(6, function() LSAVE[plr] = nil pcall(function() LStore:SetAsync("u" .. plr.UserId, plr:GetAttribute("Lang")) end) end)
-	end
-end)
+-- (the game is in English only: no translation table is loaded, no language is stored)
 State:SetAttribute("Ready", false)
 State:SetAttribute("Phase", "loading")
 State:SetAttribute("Banner", "Generating the island...")
