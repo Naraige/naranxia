@@ -1,0 +1,37 @@
+{
+ "script": "NaranxiaKids",
+ "edits": [
+  {
+   "old": "local ICONS = require(RS:WaitForChild(\"NaranxiaIcons\"))\n",
+   "new": "local ICONS = require(RS:WaitForChild(\"NaranxiaIcons\"))\n-- hd-lobby2: the pixel icon set (NaranxiaIconSet) when it is there; the game's old icons stay as the fallback\nlocal ICS\ndo\n\tlocal m = RS:WaitForChild(\"NaranxiaIconSet\", 10)\n\tif m then\n\t\tlocal ok, v = pcall(require, m)\n\t\tif ok and type(v) == \"table\" and type(v.label) == \"function\" then ICS = v end\n\tend\nend\nlocal function ico(parent, id, pos, size, old)\n\tif ICS and ICS.has(id) then return ICS.label(parent, id, pos, size) end\n\treturn ICONS.label(parent, old or id, pos, size)\nend\nlocal function icoSet(l, id, old)\n\tif l.ClassName == \"Frame\" then if ICS.has(id) then ICS.set(l, id) end\n\telse ICONS.set(l, old or id) end\nend\n"
+  },
+  {
+   "old": "ICONS.label(top, \"castle\", UDim2.new(0, 160, 0, 6), UDim2.new(0, 36, 0, 36))",
+   "new": "ico(top, \"castle\", UDim2.new(0, 160, 0, 6), UDim2.new(0, 36, 0, 36))"
+  },
+  {
+   "old": "local timeI = ICONS.label(top, \"clock\", ",
+   "new": "local timeI = ico(top, \"clock\", "
+  },
+  {
+   "old": "ICONS.label(top, \"sword\", UDim2.new(0, 534, 0, 10)",
+   "new": "ico(top, \"sword\", UDim2.new(0, 534, 0, 10)"
+  },
+  {
+   "old": "local cardI = ICONS.label(card, \"knight\", ",
+   "new": "local cardI = ico(card, \"knight\", "
+  },
+  {
+   "old": "\tICONS.set(cardI, CICON[id] or \"knight\")\n",
+   "new": "\ticoSet(cardI, id, CICON[id] or \"knight\")\n"
+  },
+  {
+   "old": "\tcardI.ImageTransparency = ok and 0 or 0.6\n",
+   "new": "\tif cardI.ClassName == \"Frame\" then ICS.fade(cardI, ok and 0 or 0.6) else cardI.ImageTransparency = ok and 0 or 0.6 end\n"
+  },
+  {
+   "old": "if icon ~= timeIcon then timeIcon = icon ICONS.set(timeI, icon) end",
+   "new": "if icon ~= timeIcon then timeIcon = icon icoSet(timeI, icon == \"skull\" and \"zombie\" or icon, icon) end"
+  }
+ ]
+}

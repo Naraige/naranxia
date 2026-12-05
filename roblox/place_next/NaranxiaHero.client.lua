@@ -51,8 +51,15 @@ lifeT.Size = UDim2.new(1, 0, 1, 0); lifeT.BackgroundTransparency = 1; lifeT.Font
 lifeT.TextColor3 = Color3.new(1, 1, 1); lifeT.TextStrokeTransparency = 0.3; lifeT.Text = ""; lifeT.Parent = lifeBg
 -- KIDS: a heart in the bar instead of words
 pcall(function()
-	local ic = require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaIcons", 10)).label(lifeBg, "heart", UDim2.new(0, 4, 0.5, -10), UDim2.new(0, 20, 0, 20))
-	ic.ZIndex = 2
+	-- hd-lobby2: the heart of the pixel icon set when it is there
+	local RS0 = game:GetService("ReplicatedStorage")
+	local okS, S = pcall(function() return require(RS0:WaitForChild("NaranxiaIconSet", 5)) end)
+	if okS and type(S) == "table" and S.has("heart") then
+		S.draw(lifeBg, "heart", { pos = UDim2.new(0, 4, 0.5, -10), size = UDim2.new(0, 20, 0, 20), z = 2 })
+	else
+		local ic = require(RS0:WaitForChild("NaranxiaIcons", 10)).label(lifeBg, "heart", UDim2.new(0, 4, 0.5, -10), UDim2.new(0, 20, 0, 20))
+		ic.ZIndex = 2
+	end
 end)
 
 -- the view is always the hero's: the old top view of the Build tab is gone (other scripts still read this attribute)
@@ -111,7 +118,7 @@ while true do
 		end
 		set(info, "Text", it)
 		set(mid, "Text", mt)
-		set(play, "Visible", not inGame and (ses == "idle" or ses == "run") and (lp:GetAttribute("HeroId") or 0) ~= 0)
+		set(play, "Visible", not inGame and (ses == "idle" or ses == "run") and (lp:GetAttribute("HeroId") or 0) ~= 0 and not lp:GetAttribute("HeroMenu")) -- hd-lobby2: not under an altar's panel
 		set(playS, "Scale", (play.Visible and math.floor(os.clock() * 1.6) % 2 == 0) and 1.05 or 1)
 		local m = inGame and hero() or nil
 		set(lifeBg, "Visible", m ~= nil)

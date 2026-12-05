@@ -1,0 +1,7 @@
+parts 869 (budget 900), collide 11, shadow 296, neon 59, not anchored 0, can query 15, task.wait calls 14, orphans 0
+other instances: {'BillboardGui': 5, 'Fire': 17, 'Frame': 111, 'Model': 17, 'ParticleEmitter': 4, 'PointLight': 15, 'SurfaceGui': 22, 'TextLabel': 11}
+signs: ['PLAY', 'Walk in!', 'Armoury', '', 'Skill wheel', '', 'Wardrobe', '', 'Pass', '', 'HEROES WANTED']
+per chunk: {'(core)': 160, 'PortalSwirl': 11, 'Towers': 40, 'Gate': 18, 'Banners': 24, 'Torches': 45, 'Throne': 44, 'Armoury': 36, 'SkillWheel': 20, 'WheelCrystal': 5, 'Wardrobe': 28, 'Pass': 25, 'NorthYard': 50, 'SouthYard': 83, 'Green': 108, 'Meadow': 98, 'Horizon': 74}
+farthest part centre from the lobby centre: 236 studs
+things standing inside the walk: 15 [('NaranxiaLobby/Green/', -2.9, 0.6, 25.2), ('NaranxiaLobby/Green/', 23.0, 0.6, 10.2), ('NaranxiaLobby/Green/', -20.7, 0.6, 7.3), ('NaranxiaLobby/Green/', 16.8, 0.6, 4.3), ('NaranxiaLobby/Green/', -26.2, 0.6, 1.4), ('NaranxiaLobby/Green/', -44.1, 1.2, -18.8), ('NaranxiaLobby/Green/', 44.3, 1.2, -11.7), ('NaranxiaLobby/Green/', -43.7, 0.6, 2.7), ('NaranxiaLobby/Green/', -43.7, 1.2, 2.7), ('NaranxiaLobby/Green/', 44.1, 1.2, -0.3), ('NaranxiaLobby/Green/', 43.8, 0.6, 9.4), ('NaranxiaLobby/Green/', 43.8, 1.2, 9.4)]
+drawn

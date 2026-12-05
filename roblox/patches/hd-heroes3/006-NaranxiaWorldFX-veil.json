@@ -1,0 +1,13 @@
+{
+ "script": "NaranxiaWorldFX",
+ "edits": [
+  {
+   "old": "\tLighting.Brightness = day.bri * sk\n\tLighting.Ambient = scaled(day.amb, hk)\n\tlocal out = scaled(day.out, hk)",
+   "new": "\t-- HEROES3 VEIL (game light-state.js, veil.js): while the night is deep the unlit ground is under the dark veil. Seen from the ground:\n\t-- real darkness (the sky's light falls by 70 %, the moon by half), so the buildings' lights and the heroes' torches are pools of\n\t-- light, and a near wall of purple-black fog. NaranxiaHeroFX adds the mist, the torches and the wider pools. Only on the battlefield.\n\tlocal vk = (lpw:GetAttribute(\"InGame\") == true) and math.clamp((nv - 0.5) / 0.3, 0, 1) or 0\n\tLighting.Brightness = day.bri * sk * (1 - 0.5 * vk)\n\tLighting.Ambient = scaled(day.amb, hk * (1 - 0.7 * vk))\n\tlocal out = scaled(day.out, hk * (1 - 0.7 * vk))"
+  },
+  {
+   "old": "\tLighting.FogStart = (d * 0.55 + 6) * 4 * ff\n\tLighting.FogEnd = (d * 1.9 + 38) * 4 * ff",
+   "new": "\tLighting.FogStart = (d * 0.55 + 6) * 4 * ff\n\tLighting.FogEnd = (d * 1.9 + 38) * 4 * ff\n\tif vk > 0 then\n\t\t-- the veil's wall: 150 studs round a hero on foot (a little more than the castle's light), farther for a dragon in the air\n\t\tlocal far = lpw:GetAttribute(\"Dragon\") and 440 or 150\n\t\tLighting.FogColor = sky:Lerp(Color3.fromRGB(16, 10, 30), 0.85 * vk)\n\t\tLighting.FogStart = Lighting.FogStart + (math.min(Lighting.FogStart, far * 0.2) - Lighting.FogStart) * vk\n\t\tLighting.FogEnd = Lighting.FogEnd + (math.min(Lighting.FogEnd, far) - Lighting.FogEnd) * vk\n\tend"
+  }
+ ]
+}

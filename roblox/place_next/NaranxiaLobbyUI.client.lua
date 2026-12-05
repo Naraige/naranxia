@@ -1,7 +1,8 @@
 --!nocheck
 -- NaranxiaLobbyUI: the four stations of the lobby ("Heroes of the bastion", lots 2 to 6): Armoury (the classes), Skill wheel,
--- Wardrobe (looks only) and Pass. A screen opens when the hero walks up to its stand, from the button row at the bottom of the
--- lobby, or with the keys 1 to 4; Backspace or the X closes it. Everything is read from the player's attribute "Profile" (JSON)
+-- Wardrobe (looks only) and Pass. hd-lobby2: a screen opens only at its altar. Walking up shows a prompt over it (the E key and
+-- "Open"; a click or a tap on the altar or on its marker works too); a step away, Backspace, Escape, the X or a click beside the panel
+-- closes it. The screens are panels of about 70 % of the window over a soft veil: the yard stays in sight around them. Everything is read from the player's attribute "Profile" (JSON)
 -- and from the modules NaranxiaClasses and NaranxiaCatalog; the screen is drawn again when the profile changes.
 -- It sends: "class", "node", "respec", "equip", "buy", "passclaim". A refusal comes back as the Fx "msg" and is shown on the screen.
 -- While a screen is open the player's attribute HeroMenu holds its name (NaranxiaKing stops the walk, NaranxiaClient leaves Backspace).
@@ -21,6 +22,20 @@ local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local GOOD, BAD, DIM = hex("8fe08a"), hex("ff9a8a"), K.KC.dim
 local SCOL = { hex("ee7a52"), hex("6fcf78"), hex("6fa4f4") } -- the three sectors of the wheel
 local CAT -- NaranxiaCatalog once it is there
+-- hd-lobby2: the pixel icon set (NaranxiaIconSet); without it the screens fall back on letters
+local ICS
+do
+	local m = RS:WaitForChild("NaranxiaIconSet", 10)
+	if m then
+		local ok, v = pcall(require, m)
+		if ok and type(v) == "table" and type(v.draw) == "function" then ICS = v end
+	end
+end
+-- an icon in the kit's design units (nil when the set or the icon is missing)
+local function icon(p, id, x, y, s, z, badge)
+	if not ICS or not ICS.has(id) then return nil end
+	return ICS.draw(p, id, { pos = K.U2(x, y), size = K.U2(s, s), z = z, badge = badge })
+end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "NaranxiaLobbyUI"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true; gui.DisplayOrder = 40; gui.Enabled = false
@@ -158,93 +173,82 @@ end
 local function buildArmoury(h, b, p)
 	local cur = classOf(p)
 	local sel = (V.cls and C.CLASSES[V.cls]) and V.cls or cur
-	local cw = math.floor(math.min(118, b.w * 0.21))
-	local ch = math.floor((b.h - 16) / 5)
-	for i = 1, #C.ORDER do
+	-- hd-lobby2: one row of classes, a tile each: its icon, a padlock on the ones still closed, a green line under the one in use
+	local n = #C.ORDER
+	local tw = math.floor((b.w - (n - 1) * 4) / n)
+	local th = math.min(tw, 44)
+	for i = 1, n do
 		local id = C.ORDER[i]
-		local c = C.CLASSES[id]
 		local lock = lockLine(p, id)
-		local x, y = b.x + ((i - 1) % 2) * (cw + 4), b.y + math.floor((i - 1) / 2) * (ch + 4)
-		local cd = K.card(h, x, y, cw, ch, { on = id == sel, dim = lock ~= nil, fn = function() V.cls = id build() end })
-		px(cd, c.name, 7, 11, 10, lock and hex("9aa3b4") or (id == cur and K.KC.gold or K.KC.txt), { max = cw - (lock and 26 or 14) })
+		local cd = K.card(h, b.x + (i - 1) * (tw + 4), b.y, tw, th, { on = id == sel, dim = lock ~= nil, fn = function() V.cls = id build() end })
+		local s = math.min(tw, th) - 10
+		local ic = icon(cd, id, (tw - s) / 2, (th - s) / 2, s, 2)
+		if not ic then px(cd, string.sub(C.CLASSES[id].name, 1, 3), tw / 2, th / 2, 9, K.KC.txt, { al = "center", max = tw - 4 }) end
 		if lock then
-			K.lock(cd, cw - 11, 11, 11, hex("9aa3b4"))
-			txt(cd, lock, 7, 22, 0.85, BAD, { w = cw - 12, fit = true })
-		else
-			local lv = levelOf(p, id)
-			local _, tier = C.tierFor(lv)
-			txt(cd, "Level " .. lv .. "  " .. tier.name, 7, 22, 0.85, K.KC.sec, { w = cw - 12, fit = true })
+			if ic then ICS.fade(ic, 0.55) end
+			if not icon(cd, "lock", tw - 15, th - 15, 13, 3) then K.lock(cd, tw - 8, th - 8, 10, hex("c8cedb")) end
+		elseif id == cur then
+			K.R(cd, 4, th - 4, tw - 8, 2, GOOD)
 		end
-		txt(cd, id == cur and "In use" or (string.match(c.role or "", "^([^:]+):") or ""), 7, 34, 0.8, id == cur and GOOD or DIM, { w = cw - 12, fit = true })
 	end
-	-- the chosen card in full
+	-- the class looked at: a big icon, its name and level, what it does
 	local c = C.CLASSES[sel]
-	local dx, dw = b.x + 2 * cw + 12, b.w - 2 * cw - 12
-	K.kitCard(h, dx, b.y, dw, b.h)
-	local x0, w0, y = dx + 10, dw - 20, b.y + 6
+	local y = b.y + th + 12
 	local lv = levelOf(p, sel)
 	local _, tier = C.tierFor(lv)
-	px(h, c.name, x0, y + 9, 15, K.KC.gold, { max = w0 * 0.55 })
-	px(h, "Level " .. lv, x0 + w0, y + 5, 9, K.KC.txt, { al = "right", max = w0 * 0.42 })
-	px(h, tier.name, x0 + w0, y + 16, 8, K.KC.sec, { al = "right", max = w0 * 0.42, sh = false })
-	y = y + 24
-	K.para(h, c.role or "", x0, y, w0, 22, 0.9, K.KC.txt)
-	y = y + 24
-	do
-		local xp, need = xpOf(p, sel) - C.xpFor(lv), C.xpToNext(lv)
-		K.bar(h, x0, y, w0, 5, need > 0 and xp / need or 1, hex("6fa4f4"))
-		txt(h, need > 0 and (xp .. " / " .. need .. " xp to level " .. (lv + 1)) or "Highest level", x0, y + 7, 0.8, DIM, { w = w0 })
-	end
-	y = y + 20
-	K.section(h, x0, y, w0, "Base stats")
-	y = y + 14
+	local big = icon(h, sel, b.x + 4, y, 56, 2)
+	local x0 = b.x + (big and 72 or 4)
+	local w0 = b.w - (x0 - b.x)
+	px(h, c.name, x0, y + 9, 16, K.KC.gold, { max = w0 * 0.6 })
+	px(h, "Level " .. lv, b.x + b.w, y + 7, 10, K.KC.txt, { al = "right", max = w0 * 0.36 })
+	txt(h, tier.name, b.x + b.w, y + 16, 0.95, K.KC.sec, { al = "right", w = w0 * 0.36 })
+	K.para(h, c.role or "", x0, y + 24, w0, 34, 1.05, K.KC.txt)
+	y = y + 66
+	-- three bars on the left, the three paths of the class on the right
+	local half = math.floor(b.w / 2) - 8
 	local mx, bs = statMax(), c.base
-	local lw = 62
-	local rows = { { "Health", bs.hp or 0, mx.hp, hex("6fcf78") }, { "Damage", bs.damage or 0, mx.damage, hex("ee7a52") },
-		{ "Hits a second", 1 / math.max(0.05, bs.period or 1), mx.rate, hex("f0cd73") }, { "Reach", bs.range or 0, mx.range, hex("6fa4f4") },
-		{ "Speed", bs.speed or 0, mx.speed, hex("c49af0") } }
+	local rows = { { "hp", "Health", (bs.hp or 0) / mx.hp, hex("6fcf78") }, { "damage", "Damage", (bs.damage or 0) / mx.damage, hex("ee7a52") },
+		{ "speed", "Speed", (bs.speed or 0) / mx.speed, hex("c49af0") } }
 	for i = 1, #rows do
 		local r = rows[i]
-		txt(h, r[1], x0, y, 0.82, K.KC.txt, { w = lw, fit = true })
-		K.bar(h, x0 + lw + 4, y + 2, w0 - lw - 34, 6, r[2] / r[3], r[4])
-		txt(h, num(r[2]), x0 + w0, y, 0.82, K.KC.gold, { al = "right", w = 28 })
-		y = y + 11
+		local yy = y + (i - 1) * 16
+		local ic = icon(h, r[1], b.x + 2, yy, 13, 2)
+		txt(h, r[2], b.x + (ic and 19 or 2), yy + 2, 1, K.KC.txt, { w = 56, fit = true })
+		K.bar(h, b.x + 78, yy + 3, half - 80, 8, r[3], r[4])
 	end
-	y = y + 2
-	K.section(h, x0, y, w0, "Specialisations")
-	y = y + 14
-	local room = b.y + b.h - 34 - y
-	local sh = math.max(13, math.min(24, math.floor(room / 3)))
 	for i = 1, #c.specOrder do
 		local sp = c.specs[c.specOrder[i]]
-		K.R(h, x0, y + 1, 3, sh - 3, SCOL[i])
-		px(h, sp.name, x0 + 8, y + 6, 9, SCOL[i], { max = w0 * 0.4 })
-		txt(h, sp.weapon.name, x0 + w0, y + 1, 0.85, K.KC.txt, { al = "right", w = w0 * 0.52, fit = true })
-		if sh >= 22 then txt(h, sp.fantasy or "", x0 + 8, y + 12, 0.78, DIM, { w = w0 - 10, trunc = true }) end
-		y = y + sh
+		local yy = y + (i - 1) * 16
+		local sx = b.x + half + 16
+		K.R(h, sx, yy + 1, 3, 12, SCOL[i])
+		px(h, sp.name, sx + 8, yy + 7, 9, SCOL[i], { max = half * 0.5 })
+		txt(h, sp.weapon.name, b.x + b.w, yy + 2, 0.9, K.KC.txt, { al = "right", w = half * 0.46, fit = true })
 	end
-	-- choose, or what opens the class
-	local by, bw = b.y + b.h - 30, math.min(150, w0 * 0.5)
-	local lock, why = lockLine(p, sel)
+	-- one action: choose it, or what opens it
+	local bw, bh = math.min(220, b.w * 0.6), 30
+	local bx, by = b.x + (b.w - bw) / 2, b.y + b.h - bh - 2
+	local lock = lockLine(p, sel)
+	local note, nc
 	if sel == cur then
-		K.plate(h, x0 + w0 - bw, by, bw, 24, "In use", "ok", nil, {})
-		txt(h, "This is the unit you take into the battle", x0, by + 7, 0.85, GOOD, { w = w0 - bw - 6, fit = true })
+		K.plate(h, bx, by, bw, bh, "In use", "ok", nil, {})
+		note, nc = "This is the unit you take into the battle", GOOD
 	elseif not lock then
-		K.bevelBtn(h, x0 + w0 - bw, by, bw, 24, "Choose", "go", function() say("") send("class", sel) end, {})
-		txt(h, "Weapon: " .. c.weapon.name, x0, by + 7, 0.85, K.KC.txt, { w = w0 - bw - 6, fit = true })
+		K.bevelBtn(h, bx, by, bw, bh, "Choose", "go", function() say("") send("class", sel) end, {})
+		note, nc = "Weapon: " .. c.weapon.name, K.KC.txt
 	elseif lock == "Gamepass" then
 		local gid = C.GAMEPASS[c.unlock.key or sel] or 0
 		if gid ~= 0 then
-			K.bevelBtn(h, x0 + w0 - bw, by, bw, 24, "Buy", "gold", function() buyPass(gid) end, {})
-			txt(h, "Gamepass class", x0, by + 7, 0.9, K.KC.gold, { w = w0 - bw - 6, fit = true })
+			K.bevelBtn(h, bx, by, bw, bh, "Buy", "gold", function() buyPass(gid) end, {})
+			note, nc = "Gamepass class", K.KC.gold
 		else
-			K.plate(h, x0 + w0 - bw, by, bw, 24, "Gamepass", "off", nil, { dis = true })
-			txt(h, "Gamepass class: not on sale yet", x0, by + 7, 0.85, BAD, { w = w0 - bw - 6, fit = true })
+			K.plate(h, bx, by, bw, bh, "Gamepass", "off", nil, { dis = true })
+			note, nc = "Gamepass class: not on sale yet", BAD
 		end
 	else
-		K.plate(h, x0 + w0 - bw, by, bw, 24, lock, "off", nil, { dis = true })
-		txt(h, "Your account level: " .. accOf(p) .. " (the levels of all your classes)", x0, by + 7, 0.85, BAD, { w = w0 - bw - 6, fit = true })
+		K.plate(h, bx, by, bw, bh, lock, "off", nil, { dis = true })
+		note, nc = "Your account level: " .. accOf(p) .. " (the levels of all your classes)", BAD
 	end
+	txt(h, note, b.x + b.w / 2, by - 14, 0.95, nc, { al = "center", w = b.w, fit = true })
 end
 
 -- ============================================================ SKILL WHEEL ============================================================
@@ -259,6 +263,12 @@ local function abbr(node)
 	local s = string.upper(string.sub(string.gsub(ab and ab.name or e.key, "%s", ""), 1, 3))
 	if e.up then return string.sub(s, 1, 2) .. "+" end
 	return s
+end
+-- the icon of a node: its ability or its stat, with a small plus when it makes an ability stronger
+local function nodeIcon(node)
+	if not ICS then return nil end
+	local e = node.effect
+	return ICS.forNode(e.key, e.up and C.ABILITIES[e.key] ~= nil)
 end
 local function specIndex(c, node) return node.spec ~= "core" and c.specs[node.spec].index or 0 end
 -- the reason a node cannot be taken, in words
@@ -306,13 +316,26 @@ local function buildWheel(h, b, p)
 	local spent, per = C.pointsSpent(cid, taken)
 	local left = C.pointsFor(lv) - spent
 	local lay = C.wheelLayout(cid)
-	local D = math.floor(math.min(b.h, b.w - 236))
-	local sw = math.floor((b.w - D) / 2 - 6)
+	-- hd-lobby2: no boxes around the sides. A wide panel has the class on the left, the wheel, the skill on the right;
+	-- a tall one has the wheel over the two.
+	local tall = b.w - 228 < b.h * 0.8
+	local D, sw, sh, lx, ly, rx, ry, wx, wy
+	if tall then
+		sh = 112
+		D = math.floor(math.min(b.w, b.h - sh - 6))
+		sw = math.floor((b.w - 10) / 2)
+		wx, wy = b.x + math.floor((b.w - D) / 2), b.y
+		lx, ly, rx, ry = b.x, b.y + b.h - sh, b.x + b.w - sw, b.y + b.h - sh
+	else
+		D = math.floor(math.min(b.h, b.w - 228))
+		sw = math.floor((b.w - D) / 2 - 8)
+		sh = b.h
+		wx, wy = b.x + sw + 8, b.y + math.floor((b.h - D) / 2)
+		lx, ly, rx, ry = b.x, b.y, b.x + b.w - sw, b.y
+	end
 	local Rr = D / 2 - 11
 	local k = Rr / 112
-	-- ---- left: the class and what the build gives ----
-	local lx = b.x
-	K.kitCard(h, lx, b.y, sw, b.h)
+	-- ---- the class: arrows to look at another, its level, the points left, Auto ----
 	local function turn(d)
 		local i = 1
 		for j = 1, #C.ORDER do if C.ORDER[j] == cid then i = j end end
@@ -320,22 +343,26 @@ local function buildWheel(h, b, p)
 		V.node, V.hover = nil, nil
 		build()
 	end
-	K.plate(h, lx + 5, b.y + 5, 18, 18, "<", "rest", function() turn(-1) end, { pix = true })
-	K.plate(h, lx + sw - 23, b.y + 5, 18, 18, ">", "rest", function() turn(1) end, { pix = true })
-	px(h, c.name, lx + sw / 2, b.y + 14, 11, K.KC.gold, { al = "center", max = sw - 52 })
+	K.plate(h, lx, ly + 2, 18, 20, "<", "rest", function() turn(-1) end, { pix = true })
+	K.plate(h, lx + sw - 18, ly + 2, 18, 20, ">", "rest", function() turn(1) end, { pix = true })
+	local ci = icon(h, cid, lx + sw / 2 - 11, ly + 1, 22, 2)
+	local y = ly + (ci and 26 or 4)
+	px(h, c.name, lx + sw / 2, y + 6, 11, K.KC.gold, { al = "center", max = sw - 4 })
 	local _, tier = C.tierFor(lv)
-	txt(h, "Level " .. lv .. "  " .. tier.name, lx + sw / 2, b.y + 27, 0.9, K.KC.txt, { al = "center", w = sw - 10, fit = true })
-	px(h, "Points left: " .. math.max(0, left), lx + sw / 2, b.y + 46, 10, left > 0 and GOOD or K.KC.sec, { al = "center", max = sw - 12 })
+	txt(h, "Level " .. lv .. "  " .. tier.name, lx + sw / 2, y + 14, 0.9, K.KC.txt, { al = "center", w = sw, fit = true })
 	local lockT = lockLine(p, cid)
-	if lockT then txt(h, "Class locked: " .. lockT, lx + sw / 2, b.y + 54, 0.82, BAD, { al = "center", w = sw - 10, fit = true }) end
+	if lockT then
+		txt(h, "Locked: " .. lockT, lx + sw / 2, y + 27, 0.9, BAD, { al = "center", w = sw, fit = true })
+	else
+		px(h, "Points: " .. math.max(0, left), lx + sw / 2, y + 33, 12, left > 0 and GOOD or K.KC.sec, { al = "center", max = sw - 4 })
+	end
+	y = y + 44
 	-- KIDS: "Auto" spends every free point on a build that works: the sector already started (the one mainSpec names, else the one with
 	-- the most nodes, else the first), ring by ring in the wheel's order, then the other sectors while points are left. Each node is
 	-- checked with canTake on the set as it grows and sent as a "node" op, 12 a second, in that order.
-	local AY = 0
 	if left > 0 and not lockT then
-		AY = 28
 		local busy = V.autoT ~= nil and os.clock() < V.autoT
-		K.bevelBtn(h, lx + 8, b.y + 58, sw - 16, 24, busy and "..." or "Auto", "go", function()
+		K.bevelBtn(h, lx + 2, y, sw - 4, 28, busy and "..." or "Auto", "go", function()
 			local have, plan, free = {}, {}, left
 			for id in pairs(taken) do have[id] = true end
 			local first = C.mainSpec(cid, have)
@@ -373,83 +400,49 @@ local function buildWheel(h, b, p)
 			say("")
 			build()
 		end, { dis = busy })
+		y = y + 34
 	end
-	local sbox = K.box(h, lx, b.y + 64 + AY, sw, b.h - 64 - AY)
-	local function drawSummary(preview)
-		sbox:ClearAllChildren()
-		local st0 = C.statsFor(cid, lv, taken)
-		local st1 = st0
-		if preview then
-			local t2 = {}
-			for id in pairs(taken) do t2[id] = true end
-			t2[preview] = true
-			st1 = C.statsFor(cid, lv, t2)
-		end
-		local y = 0
-		K.section(sbox, 7, y, sw - 14, "Weapon")
-		y = y + 14
-		local wcol = st1.spec and SCOL[c.specs[st1.spec].index] or K.KC.txt
-		txt(sbox, st1.weapon.name, 8, y, 0.92, wcol, { w = sw - 16, fit = true })
-		y = y + 11
-		txt(sbox, st1.spec and c.specs[st1.spec].name or "No specialisation yet", 8, y, 0.8, DIM, { w = sw - 16, fit = true })
-		y = y + 14
-		K.section(sbox, 7, y, sw - 14, "Build")
-		y = y + 14
-		local a, bb = summary(st0), summary(st1)
-		local byName = {}
-		for i = 1, #a do byName[a[i][1]] = a[i] end
-		for i = 1, #bb do
-			if y + 11 > b.h - 64 - AY - 4 then break end
-			local r = bb[i]
-			local was = byName[r[1]]
-			local v0 = was and was[2] or 0
-			txt(sbox, r[1], 8, y, 0.8, K.KC.txt, { w = sw * 0.56, fit = true })
-			if math.abs(r[2] - v0) > 0.004 then
-				txt(sbox, num(v0) .. " > " .. num(r[2]) .. r[3], sw - 8, y, 0.8, GOOD, { al = "right", w = sw * 0.5, fit = true })
-			else
-				txt(sbox, num(r[2]) .. r[3], sw - 8, y, 0.8, K.KC.gold, { al = "right", w = sw * 0.4 })
-			end
+	-- the three paths and how many skills of each are held
+	for i = 1, #c.specOrder do
+		if y + 10 <= ly + sh then
+			local sp = c.specs[c.specOrder[i]]
+			K.R(h, lx + 2, y + 2, 6, 6, SCOL[i])
+			txt(h, sp.name, lx + 12, y, 0.9, SCOL[i], { w = sw - 40, fit = true })
+			txt(h, tostring(per[sp.id] or 0), lx + sw - 2, y, 0.9, K.KC.txt, { al = "right", w = 24 })
 			y = y + 11
 		end
 	end
-	-- ---- right: the node under the pointer (or the one clicked) ----
-	local rx = b.x + b.w - sw
-	K.kitCard(h, rx, b.y, sw, b.h)
-	local nbox = K.box(h, rx, b.y, sw, b.h - 62)
+	-- ---- the skill under the pointer (or the one clicked): its icon, its name, what it does, what it costs ----
+	local nh = sh - 28
+	local nbox = K.box(h, rx, ry, sw, nh)
 	local function drawNode(id)
 		nbox:ClearAllChildren()
 		local node = id and c.nodes[id]
 		if not node then
-			K.para(nbox, "Click a glowing skill to learn it. Or press Auto!", 8, 8, sw - 16, 60, 0.95, K.KC.txt)
-			K.para(nbox, "1 level = 1 point.", 8, 72, sw - 16, 80, 0.85, DIM)
+			K.para(nbox, "Click a glowing skill to learn it. Or press Auto!", 2, 4, sw - 4, math.min(60, nh - 24), 1, K.KC.txt)
+			K.para(nbox, "1 level = 1 point.", 2, math.min(66, nh - 20), sw - 4, 20, 0.9, DIM)
 			return
 		end
 		local si = specIndex(c, node)
 		local col = si > 0 and SCOL[si] or K.KC.gold
-		K.para(nbox, node.name, 8, 6, sw - 16, 26, 1.05, col, { font = K.BODYB })
+		local iid, badge = nodeIcon(node)
+		local ic = iid and icon(nbox, iid, 2, 2, 24, 2, badge)
+		K.para(nbox, node.name, ic and 30 or 2, 2, sw - (ic and 32 or 4), 26, 1.05, col, { font = K.BODYB })
 		local kind = node.ring == 0 and "Core" or (c.specs[node.spec].name .. "  ring " .. node.ring)
 		if node.ultimate then kind = c.specs[node.spec].name .. "  ultimate" elseif node.mastery then kind = c.specs[node.spec].name .. "  weapon mastery" end
-		txt(nbox, kind, 8, 34, 0.82, DIM, { w = sw - 16, fit = true })
-		K.para(nbox, node.text or "", 8, 47, sw - 16, b.h - 62 - 47 - 40, 0.9, K.KC.txt)
-		local y = b.h - 62 - 38
-		txt(nbox, "Cost: " .. node.cost .. (node.cost == 1 and " point" or " points"), 8, y, 0.85, K.KC.sec, { w = sw - 16 })
+		txt(nbox, kind, 2, 30, 0.85, DIM, { w = sw - 4, fit = true })
+		K.para(nbox, node.text or "", 2, 42, sw - 4, math.max(10, nh - 42 - 38), 0.95, K.KC.txt)
+		local yy = nh - 36
+		txt(nbox, "Cost: " .. node.cost .. (node.cost == 1 and " point" or " points"), 2, yy, 0.85, K.KC.sec, { w = sw - 4 })
 		local ok, reason = C.canTake(cid, taken, id, left)
 		local line, lc = "Click to take", K.KC.gold
 		if taken[id] then line, lc = "Taken", GOOD elseif not ok then line, lc = whyNot(c, taken, node, reason), BAD end
-		K.para(nbox, line, 8, y + 11, sw - 16, 26, 0.85, lc)
+		K.para(nbox, line, 2, yy + 11, sw - 4, 24, 0.85, lc)
 	end
-	-- the three sectors and Reset
+	-- Reset: free, asked twice
 	do
-		local y = b.y + b.h - 60
-		for i = 1, #c.specOrder do
-			local sp = c.specs[c.specOrder[i]]
-			K.R(h, rx + 8, y + 2, 6, 6, SCOL[i])
-			txt(h, sp.name, rx + 18, y, 0.82, SCOL[i], { w = sw - 50, fit = true })
-			txt(h, tostring(per[sp.id] or 0), rx + sw - 8, y, 0.82, K.KC.txt, { al = "right", w = 24 })
-			y = y + 10
-		end
 		local ask = V.resetT and os.clock() - V.resetT < 3 and V.resetC == cid
-		K.bevelBtn(h, rx + 8, b.y + b.h - 28, sw - 16, 22, ask and "Confirm" or "Reset", ask and "red" or "dark", function()
+		K.bevelBtn(h, rx + 2, ry + sh - 24, sw - 4, 22, ask and "Confirm" or "Reset", ask and "red" or "dark", function()
 			if spent == 0 then say("Nothing to reset") return end
 			if ask then
 				V.resetT, V.pend, V.node = nil, {}, nil
@@ -465,7 +458,7 @@ local function buildWheel(h, b, p)
 		end, { dis = spent == 0 })
 	end
 	-- ---- the wheel ----
-	local wb = K.box(h, b.x + sw + 6, b.y + math.floor((b.h - D) / 2), D, D)
+	local wb = K.box(h, wx, wy, D, D)
 	local cx, cy = D / 2, D / 2
 	-- the layout's angles with radii a little wider for the inner rings, so that no two nodes touch at this size
 	local RING_R = { [0] = 0, 0.31, 0.51, 0.715, 0.92 }
@@ -535,22 +528,27 @@ local function buildWheel(h, b, p)
 			K.new("UICorner", { CornerRadius = UDim.new(0.5, 0) }, o3)
 			K.new("UIStroke", { ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Thickness = 2, Color = WHITE }, o3)
 		end
-		local lab = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = abbr(node), FontFace = K.BODYB, TextScaled = true, ZIndex = 5,
-			TextColor3 = has and WHITE or (can and hex("ffe9a8") or hex("7d8698")) }, btn)
-		K.new("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 9 }, lab)
-		K.new("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 2) }, lab)
+		-- hd-lobby2: the node shows its icon; the three letters stay for a node without one
+		local iid, badge = nodeIcon(node)
+		local ic = iid and ICS.draw(btn, iid, { pos = UDim2.fromScale(0.14, 0.14), size = UDim2.fromScale(0.72, 0.72), z = 5, badge = badge })
+		if ic then
+			if not has and not can then ICS.fade(ic, 0.6) end
+		else
+			local lab = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = abbr(node), FontFace = K.BODYB, TextScaled = true, ZIndex = 5,
+				TextColor3 = has and WHITE or (can and hex("ffe9a8") or hex("7d8698")) }, btn)
+			K.new("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 9 }, lab)
+			K.new("UIPadding", { PaddingLeft = UDim.new(0, 2), PaddingRight = UDim.new(0, 2) }, lab)
+		end
 		btn.MouseEnter:Connect(function()
 			V.hover = id
 			st.Thickness = 3.5
 			drawNode(id)
-			drawSummary(can and id or nil)
 		end)
 		btn.MouseLeave:Connect(function()
 			if V.hover ~= id then return end
 			V.hover = nil
 			st.Thickness = (has or can) and 2.5 or 1.5
 			drawNode(V.node)
-			drawSummary(nil)
 		end)
 		btn.MouseButton1Click:Connect(function()
 			V.node = id
@@ -565,7 +563,6 @@ local function buildWheel(h, b, p)
 		end)
 	end
 	drawNode(V.node)
-	drawSummary(nil)
 end
 
 -- ============================================================ WARDROBE ============================================================
@@ -749,7 +746,12 @@ local function buildPass(h, b, p)
 				local cd = K.card(sf, x, yy, cw, rh, { on = can, dim = not reached or (ti == 2 and not prem) })
 				local sq = K.R(cd, 7, 6, 14, 14, col)
 				K.new("UIStroke", { Color = BLACK, Transparency = 0.4, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, sq)
-				if mark then K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = mark, FontFace = K.BODYB, TextSize = 18, TextColor3 = hex("2a1804") }, sq) end
+				-- hd-lobby2: coins and classes wear their icon
+				local r0 = tbl(tbl(P.tiers[i])[track])
+				local rid = (r0.kind == "coins" and "coin") or (r0.kind == "class" and r0.id) or nil
+				local ric = rid and ICS and ICS.has(rid) and ICS.draw(sq, rid, { z = 2 })
+				if ric then sq.BackgroundTransparency = 1 end
+				if mark and not ric then K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = mark, FontFace = K.BODYB, TextSize = 18, TextColor3 = hex("2a1804") }, sq) end
 				txt(cd, sub, 25, 8, 0.8, DIM, { w = cw - 30, fit = true })
 				K.para(cd, name, 7, 23, cw - 12, rh - 23 - 26, 0.92, K.KC.txt, { font = K.BODYS })
 				local bx, bw, byy = 5, cw - 10, rh - 24
@@ -799,12 +801,29 @@ function build()
 	if holder then holder:Destroy() end
 	local UW, UH = root:GetAttribute("UW") or 640, root:GetAttribute("UH") or 360
 	holder = K.box(root, 0, 0, UW, UH)
-	holder.Active = true
+	-- hd-lobby2: a soft veil (the yard stays in sight; a click on it closes) and a panel of about 70 % of the window
+	local veil = K.new("TextButton", { Size = K.U2(UW, UH), BackgroundColor3 = BLACK, BackgroundTransparency = 0.6, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, holder)
+	veil.MouseButton1Click:Connect(close)
+	local pw = math.floor(math.min(UW - 20, 560, math.max(400, UW * 0.8)))
+	local ph = math.floor(math.min(UH - 20, UH * 0.84))
+	local x0, y0 = math.floor((UW - pw) / 2), math.floor((UH - ph) / 2) - 2
+	V.panelEnd = y0 + ph
+	K.new("TextButton", { Position = K.U2(x0, y0), Size = K.U2(pw, ph), BackgroundColor3 = hex("0c1019"), BackgroundTransparency = 0.07, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, holder)
+	K.kitFrame(holder, x0, y0, pw, ph, true, 0.9)
 	local p = profile()
-	local b = K.screen(holder, UW, UH, { title = TITLE[OPEN], close = close, fh = 20, maxW = math.min(UW - 48, 700), veil = K.KC.bg, veilA = 0.94, ver = "LOBBY" })
-	-- top right: the account and the purse, then what the server answered
-	px(holder, "Account level " .. accOf(p) .. "   Coins " .. coinsOf(p), b.x + b.w - 26, 27, 8, K.KC.sec, { al = "right", max = b.w * 0.36, sh = false })
-	statusL = txt(holder, (os.clock() - STATUST < 6) and STATUS or "", b.x + b.w - 26, 36, 0.9, BAD, { al = "right", w = b.w * 0.38, fit = true })
+	local m = 16
+	-- the station's icon and name, the purse and the account level, the X
+	local ti = icon(holder, OPEN, x0 + m, y0 + 9, 24, 2)
+	K.goldTitle(holder, TITLE[OPEN], x0 + m + (ti and 30 or 0), y0 + 10, 20, "left", pw * 0.45)
+	K.closeBtn(holder, x0 + pw - m - 18, y0 + 10, 18, close)
+	local rx = x0 + pw - m - 28
+	px(holder, tostring(coinsOf(p)), rx, y0 + 19, 10, K.KC.gold, { al = "right", max = 46 })
+	if not icon(holder, "coin", rx - 62, y0 + 12, 14, 2) then txt(holder, "Coins", rx - 50, y0 + 14, 0.85, K.KC.sec, { al = "right", w = 40 }) end
+	txt(holder, "Account level " .. accOf(p), rx - 68, y0 + 14, 0.9, K.KC.sec, { al = "right", w = 110, fit = true })
+	K.R(holder, x0 + m, y0 + 40, pw - 2 * m, 1, K.KC.goldD, 0.32)
+	local b = { x = x0 + m, y = y0 + 48, w = pw - 2 * m, h = ph - 48 - 26 }
+	-- what the server answered, under the content
+	statusL = txt(holder, (os.clock() - STATUST < 6) and STATUS or "", x0 + pw / 2, y0 + ph - 20, 0.95, BAD, { al = "center", w = pw - 2 * m, fit = true })
 	local ok, err = pcall(function()
 		if OPEN == "armoury" then buildArmoury(holder, b, p)
 		elseif OPEN == "wheel" then buildWheel(holder, b, p)
@@ -815,7 +834,7 @@ function build()
 		warn("NaranxiaLobbyUI: " .. tostring(err))
 		soon(holder, b, "This screen could not be drawn: " .. tostring(err))
 	end
-	K.footer(holder, UW, UH, { { "Bksp", "Close" }, { "1", "Armoury" }, { "2", "Skills" }, { "3", "Wardrobe" }, { "4", "Pass" } })
+	K.footer(holder, UW, UH, { { "Bksp", "Close" } }, { band = false, cy = math.min(UH - 8, (V.panelEnd or UH) + 11) })
 end
 local function canLobby()
 	return lp:GetAttribute("Title") ~= true and lp:GetAttribute("InGame") ~= true and (lp:GetAttribute("HeroId") or 0) ~= 0 and State:GetAttribute("Session") ~= "over"
@@ -868,60 +887,164 @@ task.spawn(function()
 end)
 
 -- ============================================================ keys ============================================================
-local NUMKEY = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3, [Enum.KeyCode.Four] = 4,
-	[Enum.KeyCode.KeypadOne] = 1, [Enum.KeyCode.KeypadTwo] = 2, [Enum.KeyCode.KeypadThree] = 3, [Enum.KeyCode.KeypadFour] = 4 }
+-- hd-lobby2: no key opens a screen from afar (the keys 1 to 4 and the button row are gone). E opens the altar the hero stands at;
+-- Backspace, Escape or a step away (a walk key) closes.
+local NEAR -- the altar the hero is at, or nil
+local WALK = { [Enum.KeyCode.W] = true, [Enum.KeyCode.A] = true, [Enum.KeyCode.S] = true, [Enum.KeyCode.D] = true, [Enum.KeyCode.Up] = true, [Enum.KeyCode.Down] = true,
+	[Enum.KeyCode.Left] = true, [Enum.KeyCode.Right] = true }
+local NP -- the player's own keys (NaranxiaPrefs), when the module is there
+task.spawn(function()
+	local m = RS:WaitForChild("NaranxiaPrefs", 20)
+	if not m then return end
+	local ok, v = pcall(require, m)
+	if ok and type(v) == "table" and type(v.combos) == "function" and type(v.key) == "function" then NP = v end
+end)
+local function walkKey(kc)
+	if WALK[kc] then return true end
+	if not NP then return false end
+	local ok, hit = pcall(function()
+		for _, a in ipairs({ "up", "down", "left", "right" }) do
+			for _, c in ipairs(NP.combos(NP.key(a))) do if c[1] == kc then return true end end
+		end
+		return false
+	end)
+	return ok and hit == true
+end
+local function menuUp()
+	local g = lp.PlayerGui:FindFirstChild("NaranxiaGameMenu")
+	local s = lp.PlayerGui:FindFirstChild("NaranxiaSettings")
+	return (g and g.Enabled) or (s and s.Enabled) or false
+end
 UIS.InputBegan:Connect(function(io, gpe)
 	if UIS:GetFocusedTextBox() then return end
 	if io.KeyCode == Enum.KeyCode.Backspace or io.KeyCode == Enum.KeyCode.Escape then
 		if OPEN then close() end
 		return
 	end
-	if gpe then return end
-	local n = NUMKEY[io.KeyCode]
-	if n and canLobby() then
-		local g = lp.PlayerGui:FindFirstChild("NaranxiaGameMenu")
-		local s = lp.PlayerGui:FindFirstChild("NaranxiaSettings")
-		if (g and g.Enabled) or (s and s.Enabled) then return end
-		if OPEN == SCREENS[n] then close() else open(SCREENS[n]) end
+	if OPEN then
+		if walkKey(io.KeyCode) then close() end
+		return
 	end
+	if gpe then return end
+	if io.KeyCode == Enum.KeyCode.E and NEAR and canLobby() and not menuUp() then open(NEAR) end
 end)
 
--- ============================================================ the lobby's button row ============================================================
-local bar = Instance.new("ScreenGui")
-bar.Name = "NaranxiaLobbyBar"; bar.ResetOnSpawn = false; bar.IgnoreGuiInset = false; bar.DisplayOrder = 5; bar.Enabled = false
-bar.Parent = lp.PlayerGui
-local row = Instance.new("Frame")
-row.AnchorPoint = Vector2.new(0.5, 1); row.Position = UDim2.new(0.5, 0, 1, -8); row.Size = UDim2.new(0, 716, 0, 44); row.BackgroundTransparency = 1; row.Parent = bar
-do
-	local names = { "Armoury", "Skills", "Wardrobe", "Pass" }
-	for i = 1, 4 do
-		local bt = Instance.new("TextButton")
-		bt.Position = UDim2.new((i - 1) * 0.25, 4, 0, 0); bt.Size = UDim2.new(0.25, -8, 1, 0)
-		bt.BackgroundColor3 = Color3.fromRGB(34, 40, 64); bt.BorderSizePixel = 0
-		bt.Font = Enum.Font.Arcade; bt.TextSize = 22; bt.TextColor3 = WHITE; bt.Text = names[i]
-		bt.Parent = row
-		K.skinPlate(bt, "rest")
-		-- its key, small in the corner
-		local kl = Instance.new("TextLabel")
-		kl.Position = UDim2.new(0, 6, 0, 3); kl.Size = UDim2.new(0, 16, 0, 16); kl.BackgroundTransparency = 1; kl.FontFace = K.BODYB; kl.TextSize = 14
-		kl.TextColor3 = K.KC.gold; kl.Text = tostring(i); kl.ZIndex = 3; kl.Parent = bt
-		bt.MouseButton1Click:Connect(function() open(SCREENS[i]) end)
-	end
-	local function fit() row.Size = UDim2.new(0, math.min(716, bar.AbsoluteSize.X - 16), 0, 44) end
-	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	fit()
-end
-
--- ============================================================ the four stands ============================================================
--- the stands are built by the server (NaranxiaBastion): a block that carries a sign with the stand's name. They are found by that name;
--- until they are, the places of the plan are used (the lobby's centre is 2400, 300, 0).
-local STAND = { armoury = Vector3.new(2400 - 44, 300, -14), wheel = Vector3.new(2400 + 44, 300, -14), wardrobe = Vector3.new(2400 - 44, 300, 16), pass = Vector3.new(2400 + 44, 300, 16) }
+-- ============================================================ the four altars ============================================================
+-- The altars are built by the server (NaranxiaLobby): each has a part that carries a sign with its name, found here by that name,
+-- and an unseen box "AltarHit" (attribute Altar) that a click finds. Until they are found the places of the plan are used (the
+-- lobby's centre is 2400, 300, 0). Over each altar this script hangs a marker: its icon and its name, the same size on the screen
+-- from anywhere in the yard. At the altar the marker grows a prompt: the E key and "Open" ("Tap to open" on a touch screen).
+local STAND = { armoury = Vector3.new(2400 - 50, 313, -14), wheel = Vector3.new(2400 + 50, 313, -14), wardrobe = Vector3.new(2400 - 50, 313, 16), pass = Vector3.new(2400 + 50, 313, 16) }
 local SIGN = { ["armoury"] = "armoury", ["skill wheel"] = "wheel", ["skills"] = "wheel", ["wardrobe"] = "wardrobe", ["pass"] = "pass" }
+local REACH = 16 -- studs (on the ground) from an altar's sign within which its screen opens
+local TOUCH = UIS.TouchEnabled == true and UIS.KeyboardEnabled ~= true
+local HITS = {} -- the boxes a click finds
+local MARK = {} -- key -> the marker's parts
 local LOBBYM
+local function tryOpen(key)
+	if OPEN or not canLobby() or menuUp() then return end
+	if NEAR == key then open(key) return end
+	-- too far: the marker says so for a moment
+	local mk = MARK[key]
+	if mk then mk.tipT = os.clock() + 2.5 end
+end
+local function marker(key, part)
+	local mk = MARK[key]
+	if mk then mk.gui.Adornee = part return end
+	local g = K.new("BillboardGui", { Name = "NaranxiaAltar_" .. key, Adornee = part, Size = UDim2.fromOffset(190, 150), StudsOffset = Vector3.new(0, 3, 0), AlwaysOnTop = true,
+		MaxDistance = 400, LightInfluence = 0, Active = true, ResetOnSpawn = false, Enabled = false }, lp.PlayerGui)
+	local hit = K.new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, g)
+	local tile = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(64, 64), BackgroundColor3 = hex("101624"),
+		BackgroundTransparency = 0.1, BorderSizePixel = 0 }, g)
+	K.new("UICorner", { CornerRadius = UDim.new(0, 8) }, tile)
+	local rim = K.new("UIStroke", { Color = K.KC.gold, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, tile)
+	local sc = K.new("UIScale", {}, tile)
+	local ic = ICS and ICS.has(key) and ICS.draw(tile, key, { pos = UDim2.fromScale(0.1, 0.1), size = UDim2.fromScale(0.8, 0.8), z = 2 })
+	if not ic then
+		K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = string.sub(TITLE[key], 1, 1), FontFace = K.PIX, TextSize = 34, TextColor3 = K.KC.gold }, tile)
+	end
+	K.new("TextLabel", { Position = UDim2.new(0, 0, 0, 76), Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Text = TITLE[key], FontFace = K.PIX, TextSize = 16,
+		TextColor3 = K.KC.gold, TextStrokeColor3 = BLACK, TextStrokeTransparency = 0 }, g)
+	local prompt = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 104), Size = UDim2.fromOffset(160, 40), BackgroundColor3 = hex("101624"),
+		BackgroundTransparency = 0.1, BorderSizePixel = 0, Visible = false }, g)
+	K.new("UICorner", { CornerRadius = UDim.new(0, 6) }, prompt)
+	K.new("UIStroke", { Color = K.KC.gold, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, prompt)
+	local chip = K.new("TextLabel", { Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = hex("2a4370"), BorderSizePixel = 0, Text = "E", FontFace = K.PIX,
+		TextSize = 18, TextColor3 = WHITE }, prompt)
+	K.new("UICorner", { CornerRadius = UDim.new(0, 4) }, chip)
+	K.new("UIStroke", { Color = K.KC.gold, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, chip)
+	local word = K.new("TextLabel", { Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -48, 1, 0), BackgroundTransparency = 1, Text = "Open", FontFace = K.PIX, TextSize = 18,
+		TextColor3 = WHITE, TextScaled = true }, prompt)
+	K.new("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 9 }, word)
+	mk = { gui = g, sc = sc, rim = rim, prompt = prompt, chip = chip, word = word, tipT = 0, state = "" }
+	MARK[key] = mk
+	hit.MouseButton1Click:Connect(function() tryOpen(key) end)
+end
+-- the markers follow what the hero does: hidden outside the lobby and under a panel, a prompt at the altar he stands at
+local function showMarks(can)
+	local now = os.clock()
+	local beat = math.floor(now * 2.5) % 2 == 0
+	for key, mk in pairs(MARK) do
+		local on = can and not OPEN
+		if mk.gui.Enabled ~= on then mk.gui.Enabled = on end
+		if on then
+			local near = NEAR == key
+			local st = near and "near" or ((now < mk.tipT) and "tip" or "")
+			if st ~= mk.state then
+				mk.state = st
+				local chip = near and not TOUCH
+				mk.prompt.Visible = st ~= ""
+				mk.chip.Visible = chip
+				mk.word.Text = near and (TOUCH and "Tap to open" or "Open") or "Walk here!"
+				mk.word.Position = UDim2.fromOffset(chip and 42 or 6, 0)
+				mk.word.Size = UDim2.new(1, chip and -48 or -12, 1, 0)
+				mk.rim.Color = near and WHITE or K.KC.gold
+			end
+			local s = near and (beat and 1.16 or 1.06) or 1
+			if mk.sc.Scale ~= s then mk.sc.Scale = s end
+		end
+	end
+end
+-- what the server's lobby turns by itself on this client: the portal's swirl, the crystal of the skill wheel (models with the attribute Spin)
+local SPIN, SPUN, SPINALL = {}, {}, false
+local function scanSpin(L)
+	for _, m in ipairs(L:GetDescendants()) do
+		if m:IsA("Model") and not SPUN[m] and type(m:GetAttribute("Spin")) == "number" then
+			local pivot = m:FindFirstChild("Pivot")
+			if pivot and pivot:IsA("BasePart") then
+				SPUN[m] = true
+				local s = { pivot = pivot, cf = pivot.CFrame, spin = m:GetAttribute("Spin"), axis = m:GetAttribute("Axis"), bob = tonumber(m:GetAttribute("Bob")) or 0, parts = {} }
+				for _, q in ipairs(m:GetDescendants()) do
+					if q:IsA("BasePart") and q ~= pivot then s.parts[#s.parts + 1] = { q, pivot.CFrame:ToObjectSpace(q.CFrame) } end
+				end
+				SPIN[#SPIN + 1] = s
+			end
+		end
+	end
+	if L:GetAttribute("Built") == true then SPINALL = true end
+end
+game:GetService("RunService").RenderStepped:Connect(function()
+	if #SPIN == 0 or lp:GetAttribute("InGame") == true or lp:GetAttribute("Title") == true then return end
+	local t = os.clock()
+	for i = 1, #SPIN do
+		local s = SPIN[i]
+		if s.pivot.Parent then
+			local a = t * s.spin
+			local base = s.cf * ((s.axis == "Z") and CFrame.Angles(0, 0, a) or CFrame.Angles(0, a, 0))
+			if s.bob ~= 0 then base = base + Vector3.new(0, math.sin(t * 1.3) * s.bob, 0) end
+			for j = 1, #s.parts do s.parts[j][1].CFrame = base * s.parts[j][2] end
+		end
+	end
+end)
 local function findStands()
 	local L = workspace:FindFirstChild("NaranxiaLobby")
-	if not L or L == LOBBYM then return end
+	if not L then return end
+	if L == LOBBYM then
+		if not SPINALL then pcall(scanSpin, L) end
+		return
+	end
 	local n = 0
+	HITS, SPIN, SPUN, SPINALL = {}, {}, {}, false
 	for _, g in ipairs(L:GetDescendants()) do
 		if g:IsA("BillboardGui") and g.Parent and g.Parent:IsA("BasePart") then
 			local labs = {}
@@ -931,14 +1054,34 @@ local function findStands()
 			if key then
 				n = n + 1
 				STAND[key] = g.Parent.Position
-				local i = 1
-				for j = 1, 4 do if SCREENS[j] == key then i = j end end
-				if labs[2] and (labs[2].Text == "Soon" or labs[2].Text == "") then labs[2].Text = "Walk up or press " .. i end
+				if labs[2] and labs[2].Text == "Soon" then labs[2].Text = "" end
+				-- the marker takes the sign's place
+				local ok, err = pcall(marker, key, g.Parent)
+				if ok then g.Enabled = false else warn("NaranxiaLobbyUI marker: " .. tostring(err)) end
 			end
+		elseif g:IsA("BasePart") and g.Name == "AltarHit" then
+			HITS[#HITS + 1] = g
 		end
 	end
 	if n >= 4 then LOBBYM = L end
+	pcall(scanSpin, L)
 end
+-- a click or a tap on an altar (its unseen box) opens it like E does
+local clickRay = RaycastParams.new()
+clickRay.FilterType = Enum.RaycastFilterType.Include
+UIS.InputBegan:Connect(function(io, gpe)
+	if gpe or OPEN then return end
+	if io.UserInputType ~= Enum.UserInputType.MouseButton1 and io.UserInputType ~= Enum.UserInputType.Touch then return end
+	if #HITS == 0 or not canLobby() then return end
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	-- the pointer's place is given without the top inset, which is what ScreenPointToRay wants
+	local ray = cam:ScreenPointToRay(io.Position.X, io.Position.Y)
+	clickRay.FilterDescendantsInstances = HITS
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 400, clickRay)
+	local key = hit and hit.Instance and hit.Instance:GetAttribute("Altar")
+	if type(key) == "string" and TITLE[key] then tryOpen(key) end
+end)
 local Units = workspace:WaitForChild("Game"):WaitForChild("Units")
 local HM, HID = nil, 0
 local function hero()
@@ -949,33 +1092,28 @@ local function hero()
 	for _, m in ipairs(Units:GetChildren()) do if m:GetAttribute("Id") == id then HM, HID = m, id return m end end
 	return nil
 end
-local AWAY = false -- he has stood away from every stand since he came to the lobby
-local at -- the stand the hero is at (a screen opens when he arrives, not while he stays)
+local at -- the stand the hero is at (NEAR is what the keys and the markers read)
 local tick = 0
 while true do
 	task.wait(0.2)
 	tick = tick + 1
 	local can = canLobby()
-	if bar.Enabled ~= (can and not OPEN) then bar.Enabled = can and not OPEN end
 	if OPEN and not can then close() end
+	at = nil
 	if can then
 		if tick % 10 == 1 then findStands() end
 		local m = hero()
-		local now
 		if m then
 			local pos = m:GetPivot().Position
+			local best = REACH * REACH
 			for key, sp in pairs(STAND) do
-				if math.abs(pos.X - sp.X) < 9 and math.abs(pos.Z - sp.Z) < 8 and math.abs(pos.Y - sp.Y) < 30 then now = key end
+				local d = (pos.X - sp.X) ^ 2 + (pos.Z - sp.Z) ^ 2
+				if d < best and math.abs(pos.Y - sp.Y) < 40 then at, best = key, d end
 			end
+			-- a screen stays open only at its altar (the walk is held while it is open: this is for a hero moved by the server)
+			if OPEN and STAND[OPEN] and (pos.X - STAND[OPEN].X) ^ 2 + (pos.Z - STAND[OPEN].Z) ^ 2 > (REACH + 10) ^ 2 then close() end
 		end
-		-- a screen opens when he walks up to a stand, never because he appeared beside one
-		if m and not now then AWAY = true end
-		if now ~= at then
-			at = now
-			if now and not OPEN and AWAY then open(now) end
-		end
-	else
-		at = nil
-		AWAY = false
 	end
+	NEAR = at
+	showMarks(can)
 end

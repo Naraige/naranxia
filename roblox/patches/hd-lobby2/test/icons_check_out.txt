@@ -1,0 +1,4 @@
+literal ids in the scripts: 8 (castle, clock, coin, heart, knight, lock, sword, zombie)
+from NaranxiaClasses: 10 classes, 32 ability keys, 29 stat keys, 460 node effects (61 distinct keys)
+icons in the set never asked for: arrow, plus, skull, star
+OK: every id exists (86 icons in the set)

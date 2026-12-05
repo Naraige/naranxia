@@ -1,0 +1,13 @@
+{
+ "script": "NaranxiaHero",
+ "edits": [
+  {
+   "old": "\tlocal ic = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"NaranxiaIcons\", 10)).label(lifeBg, \"heart\", UDim2.new(0, 4, 0.5, -10), UDim2.new(0, 20, 0, 20))\n\tic.ZIndex = 2\n",
+   "new": "\t-- hd-lobby2: the heart of the pixel icon set when it is there\n\tlocal RS0 = game:GetService(\"ReplicatedStorage\")\n\tlocal okS, S = pcall(function() return require(RS0:WaitForChild(\"NaranxiaIconSet\", 5)) end)\n\tif okS and type(S) == \"table\" and S.has(\"heart\") then\n\t\tS.draw(lifeBg, \"heart\", { pos = UDim2.new(0, 4, 0.5, -10), size = UDim2.new(0, 20, 0, 20), z = 2 })\n\telse\n\t\tlocal ic = require(RS0:WaitForChild(\"NaranxiaIcons\", 10)).label(lifeBg, \"heart\", UDim2.new(0, 4, 0.5, -10), UDim2.new(0, 20, 0, 20))\n\t\tic.ZIndex = 2\n\tend\n"
+  },
+  {
+   "old": "\t\tset(play, \"Visible\", not inGame and (ses == \"idle\" or ses == \"run\") and (lp:GetAttribute(\"HeroId\") or 0) ~= 0)",
+   "new": "\t\tset(play, \"Visible\", not inGame and (ses == \"idle\" or ses == \"run\") and (lp:GetAttribute(\"HeroId\") or 0) ~= 0 and not lp:GetAttribute(\"HeroMenu\")) -- hd-lobby2: not under an altar's panel"
+  }
+ ]
+}

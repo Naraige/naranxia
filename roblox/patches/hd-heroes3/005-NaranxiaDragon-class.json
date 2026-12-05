@@ -1,0 +1,33 @@
+{
+ "script": "NaranxiaDragon",
+ "edits": [
+  {
+   "old": "local function myDragon() for _, m in ipairs(G:GetChildren()) do if m:GetAttribute(\"Kind\") == \"Dragon\" and m:GetAttribute(\"Rider\") == lp.Name then return m end end end",
+   "new": "-- HEROES3: a class dragon lives among the units' models (Game.Units); the kingdom's own dragon in Game.\n-- DRS: every dragon streamed in. MY: the player's own, looked for five times a second at most while it is not there.\nlocal DRS = {}\nlocal function watchD(m) if m:IsA(\"Model\") and m:GetAttribute(\"Kind\") == \"Dragon\" then DRS[m] = true end end\nfor _, m in ipairs(G:GetChildren()) do watchD(m) end\nG.ChildAdded:Connect(function(m) task.wait() watchD(m) end)\ntask.spawn(function()\n\tlocal U = G:WaitForChild(\"Units\")\n\tfor _, m in ipairs(U:GetChildren()) do watchD(m) end\n\tU.ChildAdded:Connect(function(m) task.wait() watchD(m) end)\nend)\nlocal MY, MYT = nil, 0\nlocal function myDragon()\n\tif MY and MY:IsDescendantOf(G) then return MY end\n\tMY = nil\n\tlocal c = os.clock()\n\tif c - MYT < 0.2 then return nil end\n\tMYT = c\n\tfor m in pairs(DRS) do if m:IsDescendantOf(G) and m:GetAttribute(\"Rider\") == lp.Name then MY = m return m end end\n\treturn nil\nend"
+  },
+  {
+   "old": "\tfor _, m in ipairs(G:GetChildren()) do\n\t\tif m:GetAttribute(\"Kind\") == \"Dragon\" then\n\t\t\tlocal f = fireFor(m)",
+   "new": "\tfor m in pairs(DRS) do\n\t\tif not m:IsDescendantOf(G) then\n\t\t\tif not m:IsDescendantOf(game) then DRS[m] = nil end\n\t\telse\n\t\t\tlocal f = fireFor(m)"
+  },
+  {
+   "old": "\tfor m, f in pairs(fires) do if not m.Parent then f.e.Rate = 0; f.e2.Rate = 0; f.L.Brightness = 0 end end",
+   "new": "\tfor m, f in pairs(fires) do\n\t\tif not m.Parent then\n\t\t\tf.e.Rate = 0; f.e2.Rate = 0; f.L.Brightness = 0\n\t\t\tif not DRS[m] then f.a:Destroy(); f.b:Destroy(); fires[m] = nil end\n\t\tend\n\tend"
+  },
+  {
+   "old": "local pos, yaw, pitch = nil, 0, math.rad(25)",
+   "new": "local pos, yaw, pitch = nil, 0, math.rad(25)\nlocal ringN, ringT = -1, 0 -- RINGRACE: the ring to take (the dragon's attribute \"Ring\", 0 = no race) and when the rings were last dressed"
+  },
+  {
+   "old": "\tlocal now = os.clock()\n\tlocal hp, mx = m:GetAttribute(\"HP\") or 0, m:GetAttribute(\"MaxHP\") or 1",
+   "new": "\tlocal now = os.clock()\n\t-- RINGRACE: the ring to take shines, the others are faint (twice a second: the rings may stream in after the race began)\n\tlocal rn = m:GetAttribute(\"Ring\") or 0\n\tif rn ~= ringN or now - ringT > 0.5 then\n\t\tringN, ringT = rn, now\n\t\tlocal R = G:FindFirstChild(\"Rings\")\n\t\tif R then\n\t\t\tfor _, r in ipairs(R:GetChildren()) do\n\t\t\t\tlocal tr = (r:GetAttribute(\"N\") == rn) and 0 or (rn == 0 and 0.85 or 0.6)\n\t\t\t\tfor _, p in ipairs(r:GetChildren()) do\n\t\t\t\t\tif p:IsA(\"BasePart\") and p.Transparency ~= tr then p.Transparency = tr end\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\tend\n\tlocal hp, mx = m:GetAttribute(\"HP\") or 0, m:GetAttribute(\"MaxHP\") or 1"
+  },
+  {
+   "old": "\tinfo.Text = (lp:GetAttribute(\"DStage\") or \"Dragon\") .. \"  Lv \" .. (lp:GetAttribute(\"DLvl\") or 1) .. \"  \" .. math.floor(hp) .. \"/\" .. mx .. \"   \" .. (lp:GetAttribute(\"DRank\") or \"\") .. \"   gold \" .. (lp:GetAttribute(\"DGold\") or 0) .. \"   Skills [B]\"",
+   "new": "\tinfo.Text = (lp:GetAttribute(\"DStage\") or \"Dragon\") .. \"  Lv \" .. (lp:GetAttribute(\"DLvl\") or 1) .. \"  \" .. math.floor(hp) .. \"/\" .. mx .. \"   \" .. (lp:GetAttribute(\"DRank\") or \"\") .. \"   gold \" .. (lp:GetAttribute(\"DGold\") or 0) .. \"   Skills [B]\"\n\t\t.. ((rn > 0) and (\"   Ring \" .. rn .. \"/5\") or \"\") .. (m:GetAttribute(\"Landed\") and \"   Landed\" or \"\")"
+  },
+  {
+   "old": "\ttt.Text = \"Dragon - \" .. (lp:GetAttribute(\"DStage\") or \"\") .. \" - level \" .. lv .. \" - xp \" .. (lp:GetAttribute(\"DXP\") or 0) .. \"/\" .. (lp:GetAttribute(\"DNext\") or 0) .. \" - gold \" .. gold",
+   "new": "\ttt.Text = \"Dragon - \" .. (lp:GetAttribute(\"DStage\") or \"\") .. \" - level \" .. lv .. \" - dragon gold \" .. gold .. \" (earned each wave)\""
+  }
+ ]
+}

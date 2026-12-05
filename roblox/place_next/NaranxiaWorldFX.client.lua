@@ -165,9 +165,13 @@ RunS.RenderStepped:Connect(function(dt)
 	local hk = (0.34 + 0.28 * sm) / 0.62 * (1 - 0.32 * wRain - 0.12 * wFog - 0.04 * wSnow)
 	local sk = (0.12 + 0.66 * sm) / 0.78 * (1 - 0.5 * wRain - 0.3 * wFog)
 	Lighting.ClockTime = day.clock
-	Lighting.Brightness = day.bri * sk
-	Lighting.Ambient = scaled(day.amb, hk)
-	local out = scaled(day.out, hk)
+	-- HEROES3 VEIL (game light-state.js, veil.js): while the night is deep the unlit ground is under the dark veil. Seen from the ground:
+	-- real darkness (the sky's light falls by 70 %, the moon by half), so the buildings' lights and the heroes' torches are pools of
+	-- light, and a near wall of purple-black fog. NaranxiaHeroFX adds the mist, the torches and the wider pools. Only on the battlefield.
+	local vk = (lpw:GetAttribute("InGame") == true) and math.clamp((nv - 0.5) / 0.3, 0, 1) or 0
+	Lighting.Brightness = day.bri * sk * (1 - 0.5 * vk)
+	Lighting.Ambient = scaled(day.amb, hk * (1 - 0.7 * vk))
+	local out = scaled(day.out, hk * (1 - 0.7 * vk))
 	Lighting.OutdoorAmbient = Color3.new(math.min(1, out.R * tr), math.min(1, out.G * tg), math.min(1, out.B * tb))
 	local top = day.top:Lerp(SUNU, dusk * 0.7):Lerp(MOON, nv * 0.75)
 	Lighting.ColorShift_Top = Color3.new(math.min(1, top.R * tr), math.min(1, top.G * tg), math.min(1, top.B * tb))
@@ -204,6 +208,13 @@ RunS.RenderStepped:Connect(function(dt)
 	local ff = 1 - 0.5 * wFog - 0.22 * wRain - 0.3 * wSnow
 	Lighting.FogStart = (d * 0.55 + 6) * 4 * ff
 	Lighting.FogEnd = (d * 1.9 + 38) * 4 * ff
+	if vk > 0 then
+		-- the veil's wall: 150 studs round a hero on foot (a little more than the castle's light), farther for a dragon in the air
+		local far = lpw:GetAttribute("Dragon") and 440 or 150
+		Lighting.FogColor = sky:Lerp(Color3.fromRGB(16, 10, 30), 0.85 * vk)
+		Lighting.FogStart = Lighting.FogStart + (math.min(Lighting.FogStart, far * 0.2) - Lighting.FogStart) * vk
+		Lighting.FogEnd = Lighting.FogEnd + (math.min(Lighting.FogEnd, far) - Lighting.FogEnd) * vk
+	end
 	-- the site picker looks from far above: the game's picker fog (site-picker.js: 260..1100 tiles), not the ground view's
 	if lpw:GetAttribute("Picking") then Lighting.FogStart = 260 * 4; Lighting.FogEnd = 1100 * 4 end
 	-- the lobby is a closed courtyard far from the island: no ground haze there

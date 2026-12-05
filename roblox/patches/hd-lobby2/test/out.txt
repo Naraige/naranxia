@@ -1,0 +1,20 @@
+icon set: 86 icons; 10 classes, 32 abilities, 29 stats, 460 wheel nodes all have one
+altars: 4 markers, 4 opened with E at their altar only, closed by W / own key / Backspace / distance, far click hints
+1280x720 full armoury: 646 instances, 12 hovers, 12 clicks
+1280x720 full wheel: 731 instances, 50 hovers, 51 clicks
+1280x720 full wardrobe: 1200 instances, 21 hovers, 14 clicks
+1280x720 full pass: 4870 instances, 61 hovers, 25 clicks
+1234x838 full armoury: 646 instances, 12 hovers, 12 clicks
+1234x838 full wheel: 731 instances, 50 hovers, 51 clicks
+1234x838 full wardrobe: 1200 instances, 21 hovers, 14 clicks
+1234x838 full pass: 4870 instances, 61 hovers, 25 clicks
+1920x1080 full armoury: 646 instances, 12 hovers, 12 clicks
+1920x1080 full wheel: 731 instances, 50 hovers, 51 clicks
+1920x1080 full wardrobe: 1200 instances, 21 hovers, 14 clicks
+1920x1080 full pass: 4870 instances, 61 hovers, 25 clicks
+800x900 full armoury: 646 instances, 12 hovers, 12 clicks
+800x900 full wheel: 731 instances, 50 hovers, 51 clicks
+800x900 full wardrobe: 1200 instances, 21 hovers, 14 clicks
+800x900 full pass: 4870 instances, 61 hovers, 25 clicks
+ids asked of the set by the scripts: 75; asked and missing: none
+no warning

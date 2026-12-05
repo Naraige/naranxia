@@ -1,0 +1,8 @@
+OK   NaranxiaLobbyUI.client.lua                   tokens  14855  top-level locals 105
+OK   NaranxiaKids.client.lua                      tokens   5366  top-level locals 97
+OK   NaranxiaBattleHUD.client.lua                 tokens   3614  top-level locals 43
+OK   NaranxiaHero.client.lua                      tokens   1763  top-level locals 22
+OK   NaranxiaBastion.module.lua                   tokens   9305  top-level locals 60
+OK   NaranxiaLobby.module.lua                     tokens  11624  top-level locals 28
+OK   NaranxiaIconSet.module.lua                   tokens   2032  top-level locals 12
+OK   NaranxiaServer.server.lua                    tokens  71650  top-level locals 198

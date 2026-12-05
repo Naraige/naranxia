@@ -21,6 +21,23 @@ local Units = G:WaitForChild("Units")
 local K = require(RS:WaitForChild("NaranxiaUI"))
 local C = require(RS:WaitForChild("NaranxiaClasses"))
 local ICONS = require(RS:WaitForChild("NaranxiaIcons"))
+-- hd-lobby2: the pixel icon set (NaranxiaIconSet) when it is there; the game's old icons stay as the fallback
+local ICS
+do
+	local m = RS:WaitForChild("NaranxiaIconSet", 10)
+	if m then
+		local ok, v = pcall(require, m)
+		if ok and type(v) == "table" and type(v.label) == "function" then ICS = v end
+	end
+end
+local function ico(parent, id, pos, size, old)
+	if ICS and ICS.has(id) then return ICS.label(parent, id, pos, size) end
+	return ICONS.label(parent, old or id, pos, size)
+end
+local function icoSet(l, id, old)
+	if l.ClassName == "Frame" then if ICS.has(id) then ICS.set(l, id) end
+	else ICONS.set(l, old or id) end
+end
 local GOLD, WHITE, BLACK = K.KC.gold, Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local RED, GREEN, ORANGE = Color3.fromRGB(232, 80, 66), Color3.fromRGB(96, 208, 96), Color3.fromRGB(240, 170, 60)
 local DARK = Color3.fromRGB(12, 17, 26)
@@ -42,14 +59,14 @@ local layer = new("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparenc
 local top = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(0, 620, 0, 48), BackgroundTransparency = 1, Visible = false }, gui)
 local topS = new("UIScale", {}, top)
 local waveL = text(top, UDim2.new(0, 0, 0, 0), UDim2.new(0, 150, 1, 0), 20, Color3.fromRGB(206, 182, 255), "Right")
-ICONS.label(top, "castle", UDim2.new(0, 160, 0, 6), UDim2.new(0, 36, 0, 36))
+ico(top, "castle", UDim2.new(0, 160, 0, 6), UDim2.new(0, 36, 0, 36))
 local barBg = new("Frame", { Position = UDim2.new(0, 202, 0, 11), Size = UDim2.new(0, 230, 0, 26), BackgroundColor3 = Color3.fromRGB(6, 8, 13), BackgroundTransparency = 0.1, BorderSizePixel = 0 }, top)
 local barRim = new("UIStroke", { Color = GOLD, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, barBg)
 local barFill = new("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = GREEN, BorderSizePixel = 0 }, barBg)
 new("Frame", { Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = WHITE, BackgroundTransparency = 0.82, BorderSizePixel = 0 }, barBg)
-local timeI = ICONS.label(top, "clock", UDim2.new(0, 444, 0, 10), UDim2.new(0, 28, 0, 28))
+local timeI = ico(top, "clock", UDim2.new(0, 444, 0, 10), UDim2.new(0, 28, 0, 28))
 local timeL = text(top, UDim2.new(0, 476, 0, 0), UDim2.new(0, 56, 1, 0), 20, WHITE, "Left")
-ICONS.label(top, "sword", UDim2.new(0, 534, 0, 10), UDim2.new(0, 28, 0, 28))
+ico(top, "sword", UDim2.new(0, 534, 0, 10), UDim2.new(0, 28, 0, 28))
 local killL = text(top, UDim2.new(0, 566, 0, 0), UDim2.new(0, 54, 1, 0), 20, Color3.fromRGB(251, 240, 220), "Left")
 local timeIcon = "clock"
 -- the last seconds before a wave, big in the upper middle
@@ -111,7 +128,7 @@ local card = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.
 local cardS = new("UIScale", {}, card)
 new("UICorner", { CornerRadius = UDim.new(0, 4) }, card)
 local cardRim = new("UIStroke", { Color = GOLD, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
-local cardI = ICONS.label(card, "knight", UDim2.new(0, 14, 0, 13), UDim2.new(0, 64, 0, 64))
+local cardI = ico(card, "knight", UDim2.new(0, 14, 0, 13), UDim2.new(0, 64, 0, 64))
 local cardN = text(card, UDim2.new(0, 90, 0, 12), UDim2.new(0, 196, 0, 34), 24, GOLD, "Left")
 cardN.TextScaled = true
 new("UITextSizeConstraint", { MaxTextSize = 24, MinTextSize = 10 }, cardN)
@@ -158,9 +175,9 @@ local function drawCard()
 	if key == cardKey then return end
 	cardKey = key
 	cardN.Text = string.upper(c.name)
-	ICONS.set(cardI, CICON[id] or "knight")
+	icoSet(cardI, id, CICON[id] or "knight")
 	cardLock.Visible = not ok
-	cardI.ImageTransparency = ok and 0 or 0.6
+	if cardI.ClassName == "Frame" then ICS.fade(cardI, ok and 0 or 0.6) else cardI.ImageTransparency = ok and 0 or 0.6 end
 	cardN.TextColor3 = ok and GOLD or Color3.fromRGB(154, 163, 180)
 	cardRim.Color = ok and GOLD or Color3.fromRGB(110, 116, 130)
 	if ok then
@@ -378,7 +395,7 @@ while true do
 		local tm = State:GetAttribute("Timer") or 0
 		set(waveL, "Text", "WAVE " .. math.max(1, (ph == "rest") and (w + 1) or w))
 		local icon = (ph == "wave") and "skull" or "clock"
-		if icon ~= timeIcon then timeIcon = icon ICONS.set(timeI, icon) end
+		if icon ~= timeIcon then timeIcon = icon icoSet(timeI, icon == "skull" and "zombie" or icon, icon) end
 		set(timeL, "Text", (ph == "wave") and tostring(State:GetAttribute("Zombies") or 0) or tostring(tm))
 		set(timeL, "TextColor3", (ph == "rest" and tm <= 10) and Color3.fromRGB(255, 150, 130) or WHITE)
 		set(bigL, "Text", (ph == "rest" and tm >= 1 and tm <= 5) and tostring(tm) or "")

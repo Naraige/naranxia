@@ -8,7 +8,27 @@ local NX = game.ReplicatedStorage:WaitForChild("Naranxia")
 local Cmd = NX:WaitForChild("Cmd")
 local G = workspace:WaitForChild("Game")
 local cam = workspace.CurrentCamera
-local function myDragon() for _, m in ipairs(G:GetChildren()) do if m:GetAttribute("Kind") == "Dragon" and m:GetAttribute("Rider") == lp.Name then return m end end end
+-- HEROES3: a class dragon lives among the units' models (Game.Units); the kingdom's own dragon in Game.
+-- DRS: every dragon streamed in. MY: the player's own, looked for five times a second at most while it is not there.
+local DRS = {}
+local function watchD(m) if m:IsA("Model") and m:GetAttribute("Kind") == "Dragon" then DRS[m] = true end end
+for _, m in ipairs(G:GetChildren()) do watchD(m) end
+G.ChildAdded:Connect(function(m) task.wait() watchD(m) end)
+task.spawn(function()
+	local U = G:WaitForChild("Units")
+	for _, m in ipairs(U:GetChildren()) do watchD(m) end
+	U.ChildAdded:Connect(function(m) task.wait() watchD(m) end)
+end)
+local MY, MYT = nil, 0
+local function myDragon()
+	if MY and MY:IsDescendantOf(G) then return MY end
+	MY = nil
+	local c = os.clock()
+	if c - MYT < 0.2 then return nil end
+	MYT = c
+	for m in pairs(DRS) do if m:IsDescendantOf(G) and m:GetAttribute("Rider") == lp.Name then MY = m return m end end
+	return nil
+end
 -- the breath of every dragon: a stream of fire parts from the snout to the aim
 local fires = {}
 local function fireFor(m)
@@ -30,8 +50,10 @@ local function fireFor(m)
 	return f
 end
 RunS.RenderStepped:Connect(function()
-	for _, m in ipairs(G:GetChildren()) do
-		if m:GetAttribute("Kind") == "Dragon" then
+	for m in pairs(DRS) do
+		if not m:IsDescendantOf(G) then
+			if not m:IsDescendantOf(game) then DRS[m] = nil end
+		else
 			local f = fireFor(m)
 			local on = m:GetAttribute("Breath") and m.Parent ~= nil
 			local snout = m:FindFirstChild("Snout")
@@ -42,7 +64,12 @@ RunS.RenderStepped:Connect(function()
 			else f.e.Rate = 0; f.e2.Rate = 0; f.L.Brightness = 0 end
 		end
 	end
-	for m, f in pairs(fires) do if not m.Parent then f.e.Rate = 0; f.e2.Rate = 0; f.L.Brightness = 0 end end
+	for m, f in pairs(fires) do
+		if not m.Parent then
+			f.e.Rate = 0; f.e2.Rate = 0; f.L.Brightness = 0
+			if not DRS[m] then f.a:Destroy(); f.b:Destroy(); fires[m] = nil end
+		end
+	end
 end)
 -- the rider's controls
 local hud = lp:WaitForChild("PlayerGui"):WaitForChild("NaranxiaHUD", 60)
@@ -53,6 +80,7 @@ local hpF = Instance.new("Frame"); hpF.Size = UDim2.new(1, 0, 1, 0); hpF.Backgro
 local info = Instance.new("TextLabel"); info.BackgroundTransparency = 1; info.Position = UDim2.new(0, 10, 0, 22); info.Size = UDim2.new(1, -20, 0, 28); info.Font = Enum.Font.BuilderSansMedium
 info.TextSize = 15; info.TextColor3 = Color3.new(1, 1, 1); info.Parent = bar
 local pos, yaw, pitch = nil, 0, math.rad(25)
+local ringN, ringT = -1, 0 -- RINGRACE: the ring to take (the dragon's attribute "Ring", 0 = no race) and when the rings were last dressed
 local breath, sendT = false, 0
 UIS.InputBegan:Connect(function(io, gpe)
 	if gpe or not lp:GetAttribute("Dragon") then return end
@@ -102,10 +130,25 @@ RunS.RenderStepped:Connect(function(dt)
 		pos = Vector3.new(pos.X, math.max(pos.Y, m:GetPivot().Position.Y - 0.5), pos.Z)
 	end
 	local now = os.clock()
+	-- RINGRACE: the ring to take shines, the others are faint (twice a second: the rings may stream in after the race began)
+	local rn = m:GetAttribute("Ring") or 0
+	if rn ~= ringN or now - ringT > 0.5 then
+		ringN, ringT = rn, now
+		local R = G:FindFirstChild("Rings")
+		if R then
+			for _, r in ipairs(R:GetChildren()) do
+				local tr = (r:GetAttribute("N") == rn) and 0 or (rn == 0 and 0.85 or 0.6)
+				for _, p in ipairs(r:GetChildren()) do
+					if p:IsA("BasePart") and p.Transparency ~= tr then p.Transparency = tr end
+				end
+			end
+		end
+	end
 	local hp, mx = m:GetAttribute("HP") or 0, m:GetAttribute("MaxHP") or 1
 	hpF.Size = UDim2.new(math.clamp(hp / mx, 0, 1), 0, 1, 0)
 	local function cd(k) local t = (m:GetAttribute(k) or 0) - workspace.DistributedGameTime return "" end
 	info.Text = (lp:GetAttribute("DStage") or "Dragon") .. "  Lv " .. (lp:GetAttribute("DLvl") or 1) .. "  " .. math.floor(hp) .. "/" .. mx .. "   " .. (lp:GetAttribute("DRank") or "") .. "   gold " .. (lp:GetAttribute("DGold") or 0) .. "   Skills [B]"
+		.. ((rn > 0) and ("   Ring " .. rn .. "/5") or "") .. (m:GetAttribute("Landed") and "   Landed" or "")
 end)
 
 -- DRTREE_UI: the dragon's skill tree (key B), bought with dragon gold earned at the end of each wave
@@ -140,7 +183,7 @@ RunS.Heartbeat:Connect(function()
 	if not tp.Visible then return end
 	local own = "," .. (lp:GetAttribute("DTree") or "") .. ","
 	local lv, gold = lp:GetAttribute("DLvl") or 1, lp:GetAttribute("DGold") or 0
-	tt.Text = "Dragon - " .. (lp:GetAttribute("DStage") or "") .. " - level " .. lv .. " - xp " .. (lp:GetAttribute("DXP") or 0) .. "/" .. (lp:GetAttribute("DNext") or 0) .. " - gold " .. gold
+	tt.Text = "Dragon - " .. (lp:GetAttribute("DStage") or "") .. " - level " .. lv .. " - dragon gold " .. gold .. " (earned each wave)"
 	for _, n in ipairs(TREE) do
 		local has = own:find("," .. n[1] .. ",", 1, true)
 		local can = not has and lv >= n[4] and gold >= n[3]

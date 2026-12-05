@@ -31,6 +31,11 @@ local COIN_WAVE, COIN_WAVE_N = 5, 1 -- coins at the end of a wave: 5 + its numbe
 local PASS_WAVE, PASS_WAVE_N = 10, 2 -- pass xp at the end of a wave: 10 + 2 x its number
 local COIN_END, PASS_END, COIN_KILLS = 2, 5, 20 -- when the castle falls: 2 coins and 5 pass xp a wave held, 1 coin per 20 kills
 local XP = C.XP_GAIN
+local DARK_K = 1.25 -- HEROES3: what a hero takes more from the dead while he stands outside the kingdom's lights at deep night (h.dark, NaranxiaSteward)
+local LOBBY_SCALE = 0.5 -- the size of a class dragon in the lobby (its wings span 13 studs)
+-- the rider's own skills (NaranxiaServer dragonSkill), first on the dragon's ability bar: their cooldowns are the game's
+local DRAB = { ddive = { name = "Dive", cd = 14, k = "dive" }, dball = { name = "Fireball", cd = 6, k = "ball" }, droar = { name = "Roar", cd = 18, k = "roar" } }
+local DRORD = { "ddive", "dball", "droar" }
 
 local HL -- NaranxiaBastion's list of hero records
 local ZONES = {} -- grounds and posts
@@ -74,6 +79,16 @@ local function abilityList(h)
 	local out = {}
 	local t = workspace:GetServerTimeNow()
 	local nw = now()
+	local dr = h.dr
+	if dr then
+		for i = 1, #DRORD do
+			local key = DRORD[i]
+			if key == "ddive" or (key == "dball" and (dr.ballN or 0) > 0) or (key == "droar" and (dr.roarN or 0) > 0) then
+				local left = (h.ab[key] or 0) - nw
+				out[#out + 1] = { key = key, name = DRAB[key].name, cd = DRAB[key].cd, ready = left > 0 and math.floor((t + left) * 10 + 0.5) / 10 or 0 }
+			end
+		end
+	end
 	for i = 1, #c.order do
 		local node = c.nodes[c.order[i]]
 		local key = node.effect.key
@@ -138,23 +153,99 @@ function K.equip(h, u, keep)
 	sset(m, "Weapon", weaponId(cls, st))
 	K.cos(h, u)
 end
--- a class dragon (the old rider's dragon, NaranxiaServer): life and fire from the class
+-- HEROES3: the Dragon class IS the rider's dragon of the game (NaranxiaServer: flight, held fire, fireball, roar, dive, claws, hunters,
+-- growth, the skill tree bought with dragon gold). Its level is the class level of the profile; what the class adds weighs on top:
+-- hpW (the kids' life factor and the wheel's life nodes), fireW (the wheel's damage and ability power), mendW (the same life factor and its regeneration).
 function K.dragon(h, d)
 	h.cls = "dragon"
 	h.ab = h.ab or {}
 	local lv = P.level(h.plr, "dragon")
 	local st = C.statsFor("dragon", lv, P.nodes(h.plr, "dragon"))
+	local st0 = C.statsFor("dragon", lv, {}) or st
 	h.st, h.lv = st, lv
 	d.hk = h
-	d.max = math.floor(st.hp * HP_K + 0.5)
-	d.hp = d.max
-	d.fireK = (st.damage / st.period) / 85 -- the held fire does the class's own damage a second (the rider's was 85)
-	d.radK, d.ballN, d.roarN, d.mendK = 1, 0, 0, 1 + st.regen / 5
+	d.lv = lv
+	d.hpW = HP_K * ((st0.hp > 0) and st.hp / st0.hp or 1)
+	d.fireW = ((st0.damage > 0) and st.damage / st0.damage or 1) * (1 + (st.ability_power or 0) / 100)
+	d.mendW = HP_K * (1 + st.regen / 5)
+	local fresh = not d.eq
+	d.eq = true
+	A.dragonApply(d) -- life (its share kept), fire, radius, ball, roar, lungs, size: the rider's own rules
+	if fresh then d.hp = d.max end
 	local m = d.m
+	sset(m, "MaxHP", d.max); sset(m, "HP", math.floor(d.hp))
 	sset(m, "Class", "dragon"); sset(m, "Spec", st.spec or ""); sset(m, "Lvl", lv); sset(m, "Tier", st.tier); sset(m, "Weapon", weaponId("dragon", st))
 	sset(m, "Owner", h.plr.UserId)
 	for i = 1, #CAT.SLOTS do sset(m, "Cos_" .. CAT.SLOTS[i], P.cos(h.plr, CAT.SLOTS[i])) end
 	publishAbilities(h)
+end
+-- a class dragon falls: back by the heroes' rule (3 s and half a second a wave, 12 at most); returns the delay to the server
+function K.dfell(d)
+	local h = d.hk
+	if not h then return nil end
+	h.fx0, h.fz0 = d.x, d.z
+	h.grdT, h.rageT, h.brT = nil, nil, nil
+	local t = math.min(12, 3 + 0.5 * A.wave()) * K.respawnK(h)
+	if h.plr.Parent then
+		h.plr:SetAttribute("HeroId", 0)
+		h.plr:SetAttribute("Respawn", workspace:GetServerTimeNow() + t)
+	end
+	return t
+end
+function K.drose(d)
+	local h = d.hk
+	if not h or not h.plr.Parent or h.dr ~= d then return end
+	h.plr:SetAttribute("Respawn", 0)
+	h.plr:SetAttribute("HeroId", d.id or 0)
+end
+-- a skill of the rider's tree was bought: its numbers and the ability bar again
+function K.dref(plr)
+	for i = 1, #HL do
+		local h = HL[i]
+		if h.plr == plr and h.dr then h.abJ = nil; K.dragon(h, h.dr) end
+	end
+end
+-- the body of the Dragon class in the lobby: the rider's dragon at half size over the hero's unit, which keeps only its box and his name
+-- (no Type: the clients draw no soldier). It perches when he stands and hovers when he walks; a Heartbeat moves the bodies that moved.
+local PERCH = {}
+function K.perch(h, u)
+	local ok, m = pcall(A.dragonBody)
+	if not ok or not m then return end
+	for _, p in ipairs(u.m:GetDescendants()) do if p:IsA("BasePart") then p.Transparency = 1 end end
+	u.m:SetAttribute("Type", nil)
+	m.Name = "LobbyDragon"
+	local tier = (h.st and h.st.tier) or 1
+	pcall(function() m:ScaleTo(LOBBY_SCALE * (({ 0.9, 1, 1.12 })[tier] or 1)) end)
+	m:PivotTo(CFrame.new(u.x, u.y + 2.3, u.z) * CFrame.Angles(0, u.face or 0, 0))
+	m.Parent = u.m
+	h.lb = { m = m, y = u.y + 2.3 }
+	if not table.find(PERCH, h) then PERCH[#PERCH + 1] = h end
+end
+local function perchStep()
+	for i = #PERCH, 1, -1 do
+		local h = PERCH[i]
+		local lb, u = h.lb, h.u
+		if not lb or not u or not lb.m.Parent or h.inGame then
+			if lb and not lb.m.Parent then h.lb = nil end
+			PERCH[i] = PERCH[#PERCH]
+			PERCH[#PERCH] = nil
+		else
+			local want = u.y + ((u.aW == true) and 4.8 or 2.3)
+			lb.y = lb.y + (want - lb.y) * 0.3
+			if lb.x ~= u.x or lb.z ~= u.z or lb.f ~= u.face or math.abs(lb.y - (lb.py or 0)) > 0.03 then
+				lb.x, lb.z, lb.f, lb.py = u.x, u.z, u.face, lb.y
+				lb.m:PivotTo(CFrame.new(u.x, lb.y, u.z) * CFrame.Angles(0, u.face or 0, 0))
+			end
+		end
+	end
+end
+-- the heroes' share of a chest, a camp, a ring race (NaranxiaSteward.loot, NaranxiaServer DRRACE)
+function K.reward(h, xp, coins, passXp) K.gainOf(h, xp, coins, passXp) end
+function K.drace(d, w)
+	local h = d.hk
+	if not h or not h.g then return end
+	K.gainOf(h, 30 + 5 * w, 10 + w, 5)
+	A.tell(h.plr, "Ring race won: +" .. (10 + w) .. " coins, +" .. (30 + 5 * w) .. " xp")
 end
 
 -- ===== the squad: soldiers who follow a hero (the server's own followers: u.cap and its slots) =====
@@ -248,6 +339,24 @@ local function hurt(h, z, dmg, weapon)
 		sset(u.m, "HP", math.floor(u.hp))
 	end
 	return dmg
+end
+-- what a class dragon's fire does to one of the dead (NaranxiaServer DRHIT). quiet: the held breath, many small burns a second:
+-- no number on the screen until the body falls
+function K.dhit(h, z, dmg, quiet)
+	if not h.st then A.damageUnit(z, dmg) return end
+	if not quiet then hurt(h, z, dmg, false) return end
+	local st = h.st
+	if st.vs_big > 0 and (z.boss or z.t == "brute") then dmg = dmg * (1 + st.vs_big / 100) end
+	if st.burn > 0 then z.burnT = 3; z.burnD = math.max(z.burnD or 0, st.burn) end
+	z.lastH, z.lastHT = h, now()
+	z.bq = (z.bq or 0) + dmg
+	A.damageUnit(z, dmg)
+	if not A.units()[z.id] then
+		local hf = h.hf
+		if not hf then hf = {}; h.hf = hf end
+		local n = #hf
+		if n < 60 then hf[n + 1], hf[n + 2], hf[n + 3], hf[n + 4], hf[n + 5] = math.floor(z.x), math.floor(z.y or 0), math.floor(z.z), math.floor(z.bq + 0.5), 1 end
+	end
 end
 -- the body a hero looks at: the nearest of the dead in a cone before him within `range` studs
 local function aimAt(b, range)
@@ -359,6 +468,7 @@ function K.take(u, dmg)
 	if h and h.st then
 		dmg = dmg * (1 - h.st.armor / 100)
 		if h.grdT and h.grdT > nw then dmg = dmg * h.grdK end
+		if h.dark then dmg = dmg * DARK_K end -- HEROES3: the veil's soft rule for a hero
 	end
 	if u.shd then
 		if u.shT > nw and u.shd > 0 then
@@ -399,6 +509,7 @@ local function gain(h, xp, coins, passXp)
 	local g = h.g
 	if not g then return end
 	if xp > 0 then
+		if h.dr and h.dr.xpK then xp = math.floor(xp * h.dr.xpK + 0.5) end -- the rider's Bond skills: +10 % xp each
 		local l0, l1 = P.addXp(h.plr, h.cls, xp)
 		g.xp = g.xp + xp
 		if l1 > l0 then
@@ -409,6 +520,7 @@ local function gain(h, xp, coins, passXp)
 	if coins > 0 then P.addCoins(h.plr, coins); g.coins = g.coins + coins end
 	if passXp > 0 then P.addPassXp(h.plr, passXp); g.passXp = g.passXp + passXp end
 end
+K.gainOf = gain
 -- life given back by a hero: 1 xp per 100
 local function healed(h, amount)
 	h.hq = (h.hq or 0) + amount
@@ -866,6 +978,10 @@ function AB.squad(h, b, a, nw)
 	for _ = 1, n do squadUnit(h, u, a.unit or "knight", h.st.squad and h.st.squad.power or 0, a.dur > 0 and a.dur or 30) end
 	ring(b.x, b.y, b.z, "cry")
 end
+-- HEROES3: the rider's dive, fireball and roar (keys 1 to 3 of a class dragon, and V, F, G as before)
+function AB.ddive(h, b, a, nw) if not h.dr or not A.dragonSkill(h.plr, "dive") then return false end end
+function AB.dball(h, b, a, nw) if not h.dr or not A.dragonSkill(h.plr, "ball") then return false end end
+function AB.droar(h, b, a, nw) if not h.dr or not A.dragonSkill(h.plr, "roar") then return false end end
 K.IMPLEMENTED = AB
 
 -- "hskill", key from the client; `face` (optional, radians) is the way he looks when he uses it
@@ -875,7 +991,7 @@ function K.skill(h, key, face)
 	if not st or not b or not h.inGame or type(key) ~= "string" then return end
 	if h.u and not A.units()[h.u.id] then return end
 	if h.dr and (h.dr.downT or 0) > 0 then return end
-	local a = st.abilities[key]
+	local a = st.abilities[key] or (h.dr and DRAB[key])
 	local f = AB[key]
 	if not a or not f then return end
 	local nw = now()
@@ -1025,6 +1141,16 @@ end
 
 function K.init(api, bastion, profile, list)
 	A, B, P, HL = api, bastion, profile, list
+	-- HEROES3: the lobby's dragon bodies follow their heroes ten times a second
+	local acc = 0
+	game:GetService("RunService").Heartbeat:Connect(function(dt)
+		if #PERCH == 0 then return end
+		acc = acc + dt
+		if acc < 0.1 then return end
+		acc = 0
+		local ok, e = pcall(perchStep)
+		if not ok then warn("NaranxiaHeroKit perch: " .. tostring(e)) end
+	end)
 end
 
 return K

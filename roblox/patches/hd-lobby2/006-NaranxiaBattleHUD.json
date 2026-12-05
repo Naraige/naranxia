@@ -1,0 +1,21 @@
+{
+ "script": "NaranxiaBattleHUD",
+ "edits": [
+  {
+   "old": "\tfire = \"torch\", breath = \"torch\" }\nlocal function buildAbilities()",
+   "new": "\tfire = \"torch\", breath = \"torch\" }\n-- hd-lobby2: the pixel icon set has an icon for every ability key (NaranxiaIconSet); the kit's icons and the letters stay as fallbacks\nlocal ICS\ndo\n\tlocal m = game:GetService(\"ReplicatedStorage\"):WaitForChild(\"NaranxiaIconSet\", 10)\n\tif m then\n\t\tlocal ok, v = pcall(require, m)\n\t\tif ok and type(v) == \"table\" and type(v.draw) == \"function\" then ICS = v end\n\tend\nend\nlocal function fadeFace(f, t)\n\tif f.ClassName == \"ImageLabel\" then f.ImageTransparency = t\n\telseif f.ClassName == \"Frame\" then if ICS then ICS.fade(f, t) end\n\telse f.TextTransparency = t end\nend\nlocal function buildAbilities()"
+  },
+  {
+   "old": "\t\tif ABICON[a.key] then face = K.icon(btn, ABICON[a.key], d * 0.19, d * 0.19, d * 0.62)",
+   "new": "\t\tif ICS and ICS.has(a.key) then face = ICS.draw(btn, a.key, { pos = K.U2(d * 0.15, d * 0.15), size = K.U2(d * 0.7, d * 0.7), z = 2 })\n\t\telseif ABICON[a.key] then face = K.icon(btn, ABICON[a.key], d * 0.19, d * 0.19, d * 0.62)"
+  },
+  {
+   "old": "\t\t\t\tif sl.face.ClassName == \"ImageLabel\" then sl.face.ImageTransparency = 0.75 else sl.face.TextTransparency = 0.75 end",
+   "new": "\t\t\t\tfadeFace(sl.face, 0.75)"
+  },
+  {
+   "old": "\t\t\tif sl.face.ClassName == \"ImageLabel\" then sl.face.ImageTransparency = 0 else sl.face.TextTransparency = 0 end",
+   "new": "\t\t\tfadeFace(sl.face, 0)"
+  }
+ ]
+}

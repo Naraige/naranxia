@@ -1,0 +1,149 @@
+{
+ "script": "NaranxiaServer",
+ "edits": [
+  {
+   "old": "\t\t\tif u.team == \"player\" and not u.gar and (u.lt or u.t == \"bannerman\" or u.t == \"captain\") then LITL[#LITL + 1] = { u.x, u.z, u.lt or ((u.t == \"bannerman\") and 22 or 18) } end",
+   "new": "\t\t\t-- HEROES3: every hero carries a torch (16 studs at least): a child is never blind and the men who escort him walk in his light.\n\t\t\t-- The 4th field marks a hero's own light (LITK leaves it out)\n\t\t\tif u.team == \"player\" and not u.gar and (u.lt or u.owner or u.t == \"bannerman\" or u.t == \"captain\") then\n\t\t\t\tLITL[#LITL + 1] = { u.x, u.z, (u.owner and math.max(u.lt or 0, 16)) or u.lt or ((u.t == \"bannerman\") and 22 or 18), u.owner and true or nil }\n\t\t\tend"
+  },
+  {
+   "old": "\t\tif HLIT then for _, l in ipairs(HLIT) do LITL[#LITL + 1] = l end end",
+   "new": "\t\tif HLIT then for _, l in ipairs(HLIT) do LITL[#LITL + 1] = l end end\n\t\t-- HEROES3: a class dragon glows over the ground it flies\n\t\tfor _, d in ipairs(dragons or {}) do if d.cls and d.downT <= 0 then LITL[#LITL + 1] = { d.x, d.z, 20, true } end end"
+  },
+  {
+   "old": "\t\t\tif u.team == \"player\" and not u.gar and u.t ~= \"bannerman\" and u.t ~= \"captain\" and not u.lt and not litAt(u.x, u.z) then damageUnit(",
+   "new": "\t\t\tif u.team == \"player\" and not u.gar and not u.owner and u.t ~= \"bannerman\" and u.t ~= \"captain\" and not u.lt and not litAt(u.x, u.z) then damageUnit("
+  },
+  {
+   "old": "function veilBars(u, nx, nz, tx, tz)",
+   "new": "-- HEROES3: lit by the kingdom (a building, a bannerman, a planted standard), a hero's own torch aside: the soft rule of the veil for the\n-- heroes (NaranxiaSteward, NaranxiaHeroKit.take) and where the steward's battle line may stand at night\nfunction LITK(x, z)\n\tlitAt(x, z)\n\tlocal cl = LGRID[math.floor(x / 32) * 65536 + math.floor(z / 32)]\n\tif not cl then return false end\n\tfor _, l in ipairs(cl) do if not l[4] then local dx, dz = x - l[1], z - l[2] if dx * dx + dz * dz < l[3] * l[3] then return true end end end\n\treturn false\nend\nfunction veilBars(u, nx, nz, tx, tz)"
+  },
+  {
+   "old": "msg(\"Night falls - the horde is coming. Keep your soldiers in the light!\")",
+   "new": "msg(HEROMODE and \"Night falls - the horde is coming. Stay near the lights!\" or \"Night falls - the horde is coming. Keep your soldiers in the light!\")"
+  },
+  {
+   "old": "\tlocal p = drProg(plr)\n\tlocal l = drLvl(p.xp)\n\tlocal ids = {}",
+   "new": "\tlocal p = drProg(plr)\n\tlocal l = p.lv or drLvl(p.xp) -- HEROES3: p.lv is the Dragon class level of his profile (set while he flies as that class)\n\tlocal ids = {}"
+  },
+  {
+   "old": "\tif drLvl(p.xp) < n[6] then Fx:FireClient(plr, \"msg\", \"Needs dragon level \" .. n[6]) return end",
+   "new": "\tif (p.lv or drLvl(p.xp)) < n[6] then Fx:FireClient(plr, \"msg\", \"Needs dragon level \" .. n[6]) return end"
+  },
+  {
+   "old": "\tlocal p = drProg(d.plr)\n\tlocal l = drLvl(p.xp)\n\tlocal g = drCount(p, \"grow\")",
+   "new": "\tlocal p = drProg(d.plr)\n\tlocal l = d.lv or drLvl(p.xp)\n\tlocal g = drCount(p, \"grow\")"
+  },
+  {
+   "old": "\td.max = math.floor((220 + 25 * (l - 1)) * (1 + 0.1 * g))",
+   "new": "\t-- HEROES3: hpW, fireW, mendW are what the class adds (NaranxiaHeroKit.dragon: the kids' life factor and the wheel's nodes)\n\td.max = math.floor((220 + 25 * (l - 1)) * (1 + 0.1 * g) * (d.hpW or 1))"
+  },
+  {
+   "old": "\td.fireK = 1 + 0.3 * drCount(p, \"fire\")",
+   "new": "\td.fireK = (1 + 0.3 * drCount(p, \"fire\")) * (d.fireW or 1)\n\td.xpK = 1 + 0.1 * drCount(p, \"bond\")"
+  },
+  {
+   "old": "\td.mendK = 1 + 0.3 * drCount(p, \"lungs\")",
+   "new": "\td.mendK = (1 + 0.3 * drCount(p, \"lungs\")) * (d.mendW or 1)"
+  },
+  {
+   "old": "\t\tif d.plr and d.plr.Parent and not d.cls then -- a Dragon-class hero's progress is his profile's (NaranxiaProfile), not the old rider's",
+   "new": "\t\tif d.plr and d.plr.Parent then -- HEROES3: a class dragon earns the rider's renown and dragon gold too; its xp and level are its profile's"
+  },
+  {
+   "old": "\t\t\tp.xp += (k * 2 + (10 + w * 5)) * (1 + 0.1 * drCount(p, \"bond\"))",
+   "new": "\t\t\tif not d.cls then p.xp += (k * 2 + (10 + w * 5)) * (1 + 0.1 * drCount(p, \"bond\")) end"
+  },
+  {
+   "old": "local function newDragon(plr)",
+   "new": "-- HEROES3: what a dragon's fire, ball or dive does to one of the dead. A class dragon's damage is its hero's (NaranxiaHeroKit.dhit: the\n-- kill, its xp, the numbers on his screen); the kingdom's own dragon strikes as before\nfunction DRHIT(z, d, dmg, quiet)\n\tz.lastDragon = d\n\tz.lastBy = \"dragon\"\n\tif d.hk and BASTION and BASTION.dhit then BASTION.dhit(d.hk, z, dmg, quiet) else damageUnit(z, dmg) end\nend\n-- what a dragon takes: a class dragon as a hero does (HDMG: armour, guard, wards, shields)\nfunction DRHURT(d, dmg)\n\tif d.cls and HDMG then dmg = HDMG(d, dmg) end\n\td.hp -= dmg\n\td.hurtT = os.clock()\nend\nfunction DRNEAR(x, z)\n\tlocal best, bd = nil, math.huge\n\tfor _, d in ipairs(dragons) do if d.downT <= 0 then local q = (d.x - x) ^ 2 + (d.z - z) ^ 2 if q < bd then best, bd = d, q end end end\n\treturn best\nend\n-- RINGRACE (game dragon.js race, #197): after each wave five rings hang in the sky round the castle, placed from the wave's number alone.\n-- A ridden dragon that takes them in order within 60 s of the first wins gold for the kingdom (and its hero's reward); one race a wave,\n-- gone when the next horde walks. d.rc: { rings taken, seconds left }, d.rw: the wave already raced\nRACE = { w = -1, rings = {} }\nfunction DRRINGS()\n\tif RACE.f then RACE.f:Destroy() end\n\tRACE.w = wave\n\ttable.clear(RACE.rings)\n\tlocal f = Instance.new(\"Folder\"); f.Name = \"Rings\"\n\tfor i = 0, 4 do\n\t\tlocal a, r = wave * 2.4 + i * 1.3, 4 * (15 + 6 * (i % 2))\n\t\tlocal x, z = castle.x + math.cos(a) * r, castle.z + math.sin(a) * r\n\t\tlocal p = Vector3.new(x, math.max(groundY(x, z) or castle.y, castle.y) + 46 + 8 * (i % 3), z)\n\t\tRACE.rings[i + 1] = p\n\t\tlocal m = Instance.new(\"Model\"); m.Name = \"Ring\" .. (i + 1)\n\t\t-- eight gold bars, the ring's face turned along the way round the castle\n\t\tlocal cf = CFrame.lookAt(p, p + Vector3.new(-math.sin(a), 0, math.cos(a)))\n\t\tfor k = 0, 7 do\n\t\t\tlocal b = Instance.new(\"Part\")\n\t\t\tb.Anchored = true; b.CanCollide = false; b.CanQuery = false; b.CanTouch = false; b.CastShadow = false\n\t\t\tb.Material = Enum.Material.Neon; b.Color = Color3.fromRGB(255, 210, 60); b.Transparency = 0.5\n\t\t\tb.Size = Vector3.new(1.2, 10, 1.2)\n\t\t\tb.CFrame = cf * CFrame.Angles(0, 0, k * math.pi / 4) * CFrame.new(12, 0, 0)\n\t\t\tb.Parent = m\n\t\tend\n\t\tm:SetAttribute(\"Kind\", \"Ring\"); m:SetAttribute(\"N\", i + 1)\n\t\tm.Parent = f\n\tend\n\tf.Parent = workspace:FindFirstChild(\"Game\") or workspace\n\tRACE.f = f\nend\nfunction DRRACE(d, dt)\n\tif not (wave >= 1 and phase == \"rest\") then\n\t\td.rc = nil\n\t\tASET(d.m, \"Ring\", 0)\n\t\treturn\n\tend\n\tif RACE.w ~= wave or not RACE.f then DRRINGS() end\n\tif not d.rc then\n\t\tif d.rw == wave then return end\n\t\td.rw = wave\n\t\td.rc = { 0, 60 }\n\t\tASET(d.m, \"Ring\", 1)\n\t\tFx:FireClient(d.plr, \"msg\", \"Ring race: fly through the five gold rings in the sky\")\n\t\treturn\n\tend\n\tlocal rc = d.rc\n\tif rc[1] > 0 then rc[2] -= dt end\n\tif rc[2] <= 0 then\n\t\td.rc = nil\n\t\tASET(d.m, \"Ring\", 0)\n\t\tFx:FireClient(d.plr, \"msg\", \"The race is lost: too slow\")\n\t\treturn\n\tend\n\tlocal g = RACE.rings[rc[1] + 1]\n\tif g and (d.x - g.X) ^ 2 + (d.z - g.Z) ^ 2 < 16 * 16 and math.abs(d.y - g.Y) < 16 then\n\t\trc[1] += 1\n\t\tFx:FireAllClients(\"ring\", g, \"charge\"); sfx(\"coin\", g)\n\t\tif rc[1] >= 5 then\n\t\t\td.rc = nil\n\t\t\tASET(d.m, \"Ring\", 0)\n\t\t\tlocal gold = 60 + 10 * math.min(24, wave)\n\t\t\tres.g += gold\n\t\t\tsfx(\"fanfare\")\n\t\t\tFx:FireClient(d.plr, \"banner\", \"RING RACE WON\", \"+\" .. gold .. \" gold for the kingdom\")\n\t\t\tif BASTION and BASTION.drace then pcall(BASTION.drace, d, wave) end\n\t\telse ASET(d.m, \"Ring\", rc[1] + 1) end\n\tend\nend\nlocal function newDragon(plr, cls)"
+  },
+  {
+   "old": "\td.m.Parent = workspace:FindFirstChild(\"Game\") or workspace\n\tdragons[#dragons + 1] = d\n\treturn d",
+   "new": "\t-- HEROES3: a class dragon is its player's hero: its model lives among the units' with an Id, so every hero HUD finds it (HeroId)\n\tif cls then\n\t\td.cls, d.id = true, newId()\n\t\td.m:SetAttribute(\"Id\", d.id)\n\t\td.m.Parent = FU\n\telse d.m.Parent = workspace:FindFirstChild(\"Game\") or workspace end\n\tdragons[#dragons + 1] = d\n\treturn d"
+  },
+  {
+   "old": "\t\t\td.x, d.z, d.y = pos.X, pos.Z, math.clamp(pos.Y, lowOk and (g + 6) or math.max(g + 20, top), g + 180)",
+   "new": "\t\t\t-- HEROES3 (landing, as in the game): the dragon may fly low and stand on the ground (the claws reach it under 24 studs, it mends\n\t\t\t-- three times faster landed by its castle); its floor is the ground, or the roof of the building under it\n\t\t\td.x, d.z, d.y = pos.X, pos.Z, math.clamp(pos.Y, math.max(g + 5, top), g + 180)"
+  },
+  {
+   "old": "function dragonSkill(plr, k)\n\tfor _, d in ipairs(dragons) do\n\t\tif d.plr == plr and d.downT <= 0 then\n\t\t\tlocal c = os.clock()\n\t\t\tif k == \"ball\" and d.ball <= c and d.aim and d.ballN > 0 then\n\t\t\t\td.ball = c + DRAGON.ballCool\n\t\t\t\tlocal a = d.aim\n\t\t\t\tFx:FireAllClients(\"ring\", a, \"charge\")\n\t\t\t\tsfx(\"dragonball\", Vector3.new(d.x, d.y, d.z)); task.delay(0.7, sfx, \"boom\", a)\n\t\t\t\tlocal br, bd = 16 * (1 + 0.25 * (d.ballN - 1)), 120 * (1 + 0.35 * (d.ballN - 1))\n\t\t\t\ttask.delay(0.7, function() for _, z in pairs(units) do if z.team == \"zombie\" and (z.x - a.X) ^ 2 + (z.z - a.Z) ^ 2 < br * br then z.lastDragon = d; damageUnit(z, bd) end end end)\n\t\t\telseif k == \"roar\" and d.roar <= c and d.roarN > 0 then\n\t\t\t\td.roar = c + DRAGON.roarCool\n\t\t\t\tFx:FireAllClients(\"ring\", Vector3.new(d.x, d.y, d.z), \"cry\"); sfx(\"dragonroar\", Vector3.new(d.x, d.y, d.z))\n\t\t\t\tfor _, z in pairs(units) do if z.team == \"zombie\" and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.roarRad ^ 2 then z.rslT = c + 5 + d.roarN end end\n\t\t\telseif k == \"dive\" and d.dive <= c then\n\t\t\t\td.dive = c + DRAGON.diveCool\n\t\t\t\tlocal g = groundY(d.x, d.z) or castle.y\n\t\t\t\td.y = g + 6\n\t\t\t\td.lowT = c + 2\n\t\t\t\tFx:FireAllClients(\"ring\", Vector3.new(d.x, g, d.z), \"stomp\"); sfx(\"boom\", Vector3.new(d.x, g, d.z))\n\t\t\t\tlocal n = 0\n\t\t\t\tfor _, z in pairs(units) do if z.team == \"zombie\" and n < 60 and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.diveR ^ 2 then n += 1; z.lastDragon = d; damageUnit(z, DRAGON.diveDmg) end end\n\t\t\tend\n\t\tend\n\tend\nend\n",
+   "new": "function dragonSkill(plr, k)\n\t-- HEROES3: true when the skill was used (NaranxiaHeroKit keeps its cooldown for the hero HUD); the damage goes through DRHIT, over\n\t-- the tick's grid of the dead instead of every unit\n\tfor _, d in ipairs(dragons) do\n\t\tif d.plr == plr and d.downT <= 0 then\n\t\t\tlocal c = os.clock()\n\t\t\tif k == \"ball\" and d.ball <= c and d.aim and d.ballN > 0 then\n\t\t\t\td.ball = c + DRAGON.ballCool\n\t\t\t\tlocal a = d.aim\n\t\t\t\tFx:FireAllClients(\"ring\", a, \"charge\")\n\t\t\t\tFx:FireAllClients(\"arrow\", Vector3.new(d.x, d.y, d.z), a, \"bomb\")\n\t\t\t\tsfx(\"dragonball\", Vector3.new(d.x, d.y, d.z)); task.delay(0.7, sfx, \"boom\", a)\n\t\t\t\tlocal br, bd = 16 * (1 + 0.25 * (d.ballN - 1)), 120 * (1 + 0.35 * (d.ballN - 1)) * (d.fireW or 1)\n\t\t\t\ttask.delay(0.7, function()\n\t\t\t\t\tif not table.find(dragons, d) then return end\n\t\t\t\t\tfor _, z in ipairs(table.clone(GRIDBOX(ZG, a.X, a.Z, br))) do\n\t\t\t\t\t\tif units[z.id] and (z.x - a.X) ^ 2 + (z.z - a.Z) ^ 2 < br * br then DRHIT(z, d, bd) end\n\t\t\t\t\tend\n\t\t\t\tend)\n\t\t\t\treturn true\n\t\t\telseif k == \"roar\" and d.roar <= c and d.roarN > 0 then\n\t\t\t\td.roar = c + DRAGON.roarCool\n\t\t\t\tFx:FireAllClients(\"ring\", Vector3.new(d.x, d.y, d.z), \"cry\"); sfx(\"dragonroar\", Vector3.new(d.x, d.y, d.z))\n\t\t\t\tfor _, z in pairs(units) do if z.team == \"zombie\" and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.roarRad ^ 2 then z.rslT = c + 5 + d.roarN end end\n\t\t\t\treturn true\n\t\t\telseif k == \"dive\" and d.dive <= c then\n\t\t\t\td.dive = c + DRAGON.diveCool\n\t\t\t\tlocal g = groundY(d.x, d.z) or castle.y\n\t\t\t\td.y = g + 6\n\t\t\t\td.lowT = c + 2\n\t\t\t\tFx:FireAllClients(\"ring\", Vector3.new(d.x, g, d.z), \"stomp\"); sfx(\"boom\", Vector3.new(d.x, g, d.z))\n\t\t\t\t-- the game's dive: 260, 3 % more a wave, sixty bodies at most\n\t\t\t\tlocal n, dd = 0, DRAGON.diveDmg * (1 + 0.03 * wave) * (d.fireW or 1)\n\t\t\t\tfor _, z in ipairs(table.clone(GRIDBOX(ZG, d.x, d.z, DRAGON.diveR))) do\n\t\t\t\t\tif n < 60 and units[z.id] and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.diveR ^ 2 then n += 1; DRHIT(z, d, dd) end\n\t\t\t\tend\n\t\t\t\treturn true\n\t\t\tend\n\t\tend\n\tend\n\treturn false\nend\n"
+  },
+  {
+   "old": "\tif not castle or not structs[castle.id] then return end\n\t-- the solo dragon hatches at wave 10 when nobody rides one",
+   "new": "\tif not castle or not structs[castle.id] then return end\n\tif RACE.f and (phase ~= \"rest\" or RACE.w ~= wave) then RACE.f:Destroy(); RACE.f = nil; RACE.w = -1 end -- the rings go when the horde walks\n\t-- the solo dragon hatches at wave 10 when nobody rides one"
+  },
+  {
+   "old": "\t\t\tif d.downT <= 0 then d.hp = d.max; d.x, d.z, d.y = castle.x, castle.z + castle.half + 20, castle.y + 80; d.m.Parent = workspace:FindFirstChild(\"Game\") or workspace end",
+   "new": "\t\t\tif d.downT <= 0 then\n\t\t\t\td.hp = d.max; d.x, d.z, d.y = castle.x, castle.z + castle.half + 20, castle.y + 80\n\t\t\t\td.m:PivotTo(CFrame.new(d.x, d.y, d.z) * CFrame.Angles(0, d.face, 0))\n\t\t\t\td.m.Parent = d.cls and FU or (workspace:FindFirstChild(\"Game\") or workspace)\n\t\t\t\tif d.cls and BASTION and BASTION.drose then pcall(BASTION.drose, d) end -- HEROES3: his hero stands again (HeroId, Respawn)\n\t\t\tend"
+  },
+  {
+   "old": "\t\t\t\tif units[z.id] and (z.x - d.aim.X) ^ 2 + (z.z - d.aim.Z) ^ 2 < rr ^ 2 then z.lastDragon = d; damageUnit(z, DRAGON.dps * d.fireK * dt) end",
+   "new": "\t\t\t\tif units[z.id] and (z.x - d.aim.X) ^ 2 + (z.z - d.aim.Z) ^ 2 < rr ^ 2 then DRHIT(z, d, DRAGON.dps * d.fireK * dt, true) end"
+  },
+  {
+   "old": "\t\t\tif n > 0 then d.hp -= DRAGON.claw * (1 + 0.03 * wave) * dt; d.hurtT = c end",
+   "new": "\t\t\tif n > 0 then DRHURT(d, DRAGON.claw * (1 + 0.03 * wave) * dt) end"
+  },
+  {
+   "old": "\t\t\td.downT = DRAGON.down\n\t\t\td.m.Parent = nil\n\t\t\tmsg(\"The dragon falls - it will fly again in \" .. DRAGON.down .. \" s\")",
+   "new": "\t\t\t-- HEROES3: a class dragon falls and rises by the heroes' rules (NaranxiaHeroKit.dfell: the delay, the countdown on his screen)\n\t\t\tlocal hd = d.cls and BASTION and BASTION.dfell and BASTION.dfell(d)\n\t\t\td.downT = hd or DRAGON.down\n\t\t\td.m.Parent = nil\n\t\t\td.breath, d.rc = false, nil\n\t\t\tif not hd then msg(\"The dragon falls - it will fly again in \" .. DRAGON.down .. \" s\") end"
+  },
+  {
+   "old": "\t\t\tASET(d.m, \"CdBall\", d.ball); ASET(d.m, \"CdRoar\", d.roar); ASET(d.m, \"CdDive\", d.dive)",
+   "new": "\t\t\tASET(d.m, \"CdBall\", d.ball); ASET(d.m, \"CdRoar\", d.roar); ASET(d.m, \"CdDive\", d.dive)\n\t\t\tif d.cls then ASET(d.m, \"Landed\", d.y - g < 8); DRRACE(d, dt) end"
+  },
+  {
+   "old": "\t\t\t\t\ttx, tz, ty = rider.x, rider.z, rider.y\n\t\t\t\t\tif (rider.x - w.x) ^ 2 + (rider.z - w.z) ^ 2 + (rider.y - w.y) ^ 2 < 10.4 ^ 2 then rider.hp -= 8 * dt; rider.hurtT = c end",
+   "new": "\t\t\t\t\tlocal rider = DRNEAR(w.x, w.z) or rider -- HEROES3: several dragons fly at once\n\t\t\t\t\ttx, tz, ty = rider.x, rider.z, rider.y\n\t\t\t\t\tif (rider.x - w.x) ^ 2 + (rider.z - w.z) ^ 2 + (rider.y - w.y) ^ 2 < 10.4 ^ 2 then DRHURT(rider, 8 * dt) end"
+  },
+  {
+   "old": "\t\tlocal x, y, z = freeSpot(270, 470)",
+   "new": "\t\tlocal x, y, z = freeSpot(HEROMODE and 150 or 270, HEROMODE and 320 or 470) -- HEROES3: a hero walks there between two waves"
+  },
+  {
+   "old": "\t\tlocal x, y, z = freeSpot(120, 440)",
+   "new": "\t\tlocal x, y, z = freeSpot(HEROMODE and 90 or 120, HEROMODE and 280 or 440)"
+  },
+  {
+   "old": "\t\t\t\tif u.team == \"player\" and (u.x - r.x) ^ 2 + (u.z - r.z) ^ 2 < 10 * 10 then\n\t\t\t\t\tr.done = true",
+   "new": "\t\t\t\tif u.team == \"player\" and (u.owner or not HEROMODE) and (u.x - r.x) ^ 2 + (u.z - r.z) ^ 2 < 10 * 10 then\n\t\t\t\t\tr.done = true\n\t\t\t\t\tr.m:SetAttribute(\"Done\", true)\n\t\t\t\t\tif BASTION and BASTION.loot then pcall(BASTION.loot, \"chest\", r.x, r.z, r.d) end -- HEROES3: coins and xp to the heroes there"
+  },
+  {
+   "old": "\t\t\t\tmsg(\"Dead camp cleared: +\" .. g .. \" gold\")",
+   "new": "\t\t\t\tmsg(\"Dead camp cleared: +\" .. g .. \" gold\")\n\t\t\t\tc.m:SetAttribute(\"Done\", true)\n\t\t\t\tif BASTION and BASTION.loot then pcall(BASTION.loot, \"camp\", c.x, c.z, c.d) end"
+  },
+  {
+   "old": "\tif evCur then evQ[#evQ + 1] = e else e.exp = workspace:GetServerTimeNow() + EV_TTL; evCur = e; evShow() end",
+   "new": "\tif evCur then evQ[#evQ + 1] = e else e.exp = workspace:GetServerTimeNow() + EV_TTL; evCur = e; if not HEROMODE then evShow() end end"
+  },
+  {
+   "old": "\tif evCur and workspace:GetServerTimeNow() > evCur.exp then resolveEvent(evCur.i, 0) end",
+   "new": "\t-- HEROES3: no vote in the heroes' game: the first choice at once\n\tif evCur and HEROMODE then\n\t\tif evCur.k == \"car\" and BASTION and BASTION.loot and castle then pcall(BASTION.loot, \"caravan\", castle.x, castle.z, 0) end\n\t\tresolveEvent(evCur.i, 0)\n\tend\n\tif evCur and workspace:GetServerTimeNow() > evCur.exp then resolveEvent(evCur.i, 0) end"
+  },
+  {
+   "old": "\tif not K then Fx:FireClient(plr, \"msg\", \"The King has fallen\") return end",
+   "new": "\tif not K then if plr then Fx:FireClient(plr, \"msg\", \"The King has fallen\") end return end"
+  },
+  {
+   "old": "\t\tif n == 0 then Fx:FireClient(plr, \"msg\", \"No idle peasant near the King\") return end",
+   "new": "\t\tif n == 0 then if plr then Fx:FireClient(plr, \"msg\", \"No idle peasant near the King\") end return end"
+  },
+  {
+   "old": "\t\tFx:FireClient(plr, \"msg\", \"Call to arms! \" .. n .. \" peasants take up spears for a minute\")",
+   "new": "\t\tif plr then Fx:FireClient(plr, \"msg\", \"Call to arms! \" .. n .. \" peasants take up spears for a minute\") end"
+  },
+  {
+   "old": "\t\tif (op == \"dg\" or op == \"dgs\") and plr:GetAttribute(\"Dragon\") then\n\t\t\tif op == \"dg\" then dragonInput(plr, a, b, c) else dragonSkill(plr, a) end\n\t\t\treturn\n\t\tend",
+   "new": "\t\t-- HEROES3: its skills go through the hero kit (cooldowns on the hero HUD), and the rider's skill tree is bought as before (\"dbuy\")\n\t\tif (op == \"dg\" or op == \"dgs\" or op == \"dbuy\") and plr:GetAttribute(\"Dragon\") then\n\t\t\tif op == \"dg\" then dragonInput(plr, a, b, c)\n\t\t\telseif op == \"dbuy\" then\n\t\t\t\tif type(a) == \"string\" then drBuy(plr, a); if BASTION.dref then BASTION.dref(plr) end end\n\t\t\telse BASTION.cmd(plr, \"hskill\", (a == \"ball\" and \"dball\") or (a == \"roar\" and \"droar\") or \"ddive\") end\n\t\t\treturn\n\t\tend"
+  },
+  {
+   "old": "\t\tsetLights = function(t) HLIT = t end,",
+   "new": "\t\tsetLights = function(t) HLIT = t end,\n\t\t-- HEROES3: what the steward's AI (NaranxiaSteward) and the class dragon (NaranxiaHeroKit) need\n\t\tmen = function() return PLIST end,\n\t\tfolder = function() return FU end,\n\t\tlit = function(x, z) return litAt(x, z) end,\n\t\tlitK = function(x, z) return LITK(x, z) end,\n\t\tnight = function() return nightLv end,\n\t\tfeats = function() return camps, ruins end,\n\t\tkingSkill = function(k) return pcall(useSkill, nil, k) end,\n\t\tkingBanner = function() return pcall(armyOrder, \"banner\") end,\n\t\tkingTalent = function(b) return pcall(kingTalent, b) end,\n\t\t-- the next research the kingdom can pay, in a fixed order (the players' old \"research\" op: one at a time, an academy, the\n\t\t-- prerequisite, the exclusive pairs: steel, fire arrows and tools are the steward's choices)\n\t\tresearch = function()\n\t\t\tlocal RE = CFG.RESEARCH\n\t\t\tif researching or not RE then return false end\n\t\t\tlocal has = false\n\t\t\tfor _, s in pairs(structs) do if s.t == \"academy\" and s.built >= 1 then has = true break end end\n\t\t\tif not has then return false end\n\t\t\tfor _, k in ipairs({ \"iron\", \"fletch\", \"plate\", \"drill\", \"steel\", \"tools\", \"logi\", \"bastion\", \"fire\", \"era\" }) do\n\t\t\t\tlocal r = RE[k]\n\t\t\t\tif r and not done[k] and (not r.pre or done[r.pre] or (k == \"era\" and done.mail)) and afford(r.cost) then\n\t\t\t\t\tlocal shut = false\n\t\t\t\t\tfor _, p in ipairs((CFG.RULES and CFG.RULES.RXOR) or {}) do\n\t\t\t\t\t\tlocal o = (p[1] == k and p[2]) or (p[2] == k and p[1]) or nil\n\t\t\t\t\t\tif o and done[o] then shut = true end\n\t\t\t\t\tend\n\t\t\t\t\tif not shut then\n\t\t\t\t\t\tpay(r.cost)\n\t\t\t\t\t\tresearching, researchT = k, 0\n\t\t\t\t\t\tmsg(\"The scholars begin: \" .. r.name)\n\t\t\t\t\t\treturn true\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\tend\n\t\t\treturn false\n\t\tend,\n\t\t-- the first tower without an upgrade takes one (reach, faster volleys, fire arrows in turn: the old \"tup\" op, 80 gold and 60 wood)\n\t\ttowerUp = function()\n\t\t\tfor _, st in pairs(structs) do\n\t\t\t\tif st.t == \"tower\" and st.built >= 1 and not st.up then\n\t\t\t\t\tif not afford({ g = 80, w = 60 }) then return false end\n\t\t\t\t\tpay({ g = 80, w = 60 })\n\t\t\t\t\tSTWUP = (STWUP or 0) % 3 + 1\n\t\t\t\t\tst.up = STWUP\n\t\t\t\t\tst.m:SetAttribute(\"Up\", st.up)\n\t\t\t\t\treturn true\n\t\t\t\tend\n\t\t\tend\n\t\t\treturn false\n\t\tend,\n\t\t-- a catapult on a wall piece, four at most (the old \"tup\" 4: 60 wood and 40 stone)\n\t\twallCat = function()\n\t\t\tlocal n, pick = 0, nil\n\t\t\tfor _, st in pairs(structs) do\n\t\t\t\tif st.t == \"wall\" and st.built >= 1 and not st.tmp then\n\t\t\t\t\tif st.cat then n += 1 elseif not pick then pick = st end\n\t\t\t\tend\n\t\t\tend\n\t\t\tif n >= 4 or not pick or not afford({ w = 60, s = 40 }) then return false end\n\t\t\tpay({ w = 60, s = 40 })\n\t\t\tpick.cat = true\n\t\t\tpick.m:SetAttribute(\"Cat\", true)\n\t\t\treturn true\n\t\tend,\n\t\t-- a trap (spikes, tar, net) laid by the steward, ten at most on the map\n\t\ttrap = function(k, x, z)\n\t\t\tif not TRAPDEF[k] or #traps >= 10 or not afford(TRAPDEF[k].cost) then return false end\n\t\t\tlocal n = #traps\n\t\t\tpcall(placeTrap, nil, k, x, z)\n\t\t\treturn #traps > n\n\t\tend,\n\t\t-- one free peasant goes to mend the first damaged building nobody mends (the old repair order; he pays as he mends)\n\t\trepair = function()\n\t\t\tlocal busy = {}\n\t\t\tfor _, u in pairs(units) do if u.job == \"r\" and u.rb then busy[u.rb] = true end end\n\t\t\tfor _, s in pairs(structs) do\n\t\t\t\tif s.built >= 1 and not s.tmp and s.hp < s.max * 0.85 and not busy[s.id] then\n\t\t\t\t\tlocal best, bd = nil, 1e18\n\t\t\t\t\tfor _, u in pairs(units) do\n\t\t\t\t\t\tif u.t == \"peasant\" and u.team == \"player\" and (u.carry or 0) == 0 and not u.order and u.job ~= \"f\" and u.job ~= \"r\" then\n\t\t\t\t\t\t\tlocal d2 = (u.x - s.x) ^ 2 + (u.z - s.z) ^ 2\n\t\t\t\t\t\t\tif d2 < bd then best, bd = u, d2 end\n\t\t\t\t\t\tend\n\t\t\t\t\tend\n\t\t\t\t\tif best then best.pjob = best.job; best.job, best.rb, best.rk, best.node, best.work = \"r\", s.id, true, nil, 0 end\n\t\t\t\t\treturn best ~= nil\n\t\t\t\tend\n\t\t\tend\n\t\t\treturn false\n\t\tend,\n\t\t-- the rider's dragon as a body for the lobby, his skills, and his old progress applied with the class level (d.lv)\n\t\tdragonBody = function() return dragonModel(Color3.fromRGB(176, 40, 36)) end,\n\t\tdragonSkill = dragonSkill,\n\t\tdragonApply = function(d)\n\t\t\tlocal p = drProg(d.plr)\n\t\t\tp.lv = d.lv\n\t\t\tdrSync(d.plr)\n\t\t\tdrApply(d)\n\t\tend,"
+  },
+  {
+   "old": "\t\t\tlocal d = newDragon(plr)\n\t\t\td.cls = true\n\t\t\tplr:SetAttribute(\"Dragon\", true)",
+   "new": "\t\t\tlocal d = newDragon(plr, true)\n\t\t\tplr:SetAttribute(\"Dragon\", true)"
+  }
+ ]
+}

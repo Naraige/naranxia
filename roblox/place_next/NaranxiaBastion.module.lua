@@ -11,6 +11,7 @@ local SSS = game:GetService("ServerScriptService")
 local CLS = require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaClasses"))
 local PROF = require(SSS:WaitForChild("NaranxiaProfile"))
 local KIT = require(SSS:WaitForChild("NaranxiaHeroKit"))
+local STW = require(SSS:WaitForChild("NaranxiaSteward")) -- hd-heroes3: the army, the King, the villagers and the works of the kingdom run themselves
 
 local M = {
 	kingH = nil, -- the hero who wears the crown in this battle (King class): the kingdom's own King stands down while he does
@@ -142,6 +143,21 @@ local function buildLobby()
 	L.Parent = workspace
 end
 
+-- hd-lobby2: the courtyard is built by the module NaranxiaLobby (ServerScriptService): same place, same walk, same portal and stands.
+-- The plain yard above stays as the fallback when the module is missing or fails.
+local function buildLobby2()
+	local ok, e = pcall(function()
+		local mod = require(SSS:WaitForChild("NaranxiaLobby", 5))
+		local _, label = mod.build(LOBBY)
+		if not label then error("no portal label") end
+		portalL = label
+	end)
+	if not ok then
+		warn("NaranxiaBastion lobby2: " .. tostring(e))
+		buildLobby()
+	end
+end
+
 -- where the n-th hero stands when he comes to the lobby: rows before the portal, on the gate side
 local slotN = 0
 local function slotPos()
@@ -179,6 +195,7 @@ local function makeUnit(h, x, z)
 	end
 	h.u = u
 	KIT.equip(h, u)
+	if cls == "dragon" then KIT.perch(h, u) end -- hd-heroes3: in the lobby the Dragon class is a dragon (half size, perched or hovering)
 	h.plr:SetAttribute("HeroId", u.id)
 	h.plr:SetAttribute("Respawn", 0)
 	return u
@@ -293,9 +310,11 @@ local function enter(h)
 			A.units()[u.id] = nil
 			u.m:Destroy()
 			h.u = nil
-			h.plr:SetAttribute("HeroId", 0)
 			h.dr = d
 			KIT.dragon(h, d)
+			-- hd-heroes3: the dragon is his hero (its model carries the Id): life bar, kills and abilities of the hero HUD work for it
+			h.plr:SetAttribute("HeroId", d.id or 0)
+			h.plr:SetAttribute("Respawn", 0)
 			h.inGame = true
 			M.count += 1
 			h.plr:SetAttribute("InGame", true)
@@ -511,6 +530,7 @@ function M.horde(Z)
 		if d < bd then best, bd = z, d end
 	end
 	local v = nil
+	M.near, M.nearD = best, bd -- hd-heroes3: the steward's army reads them
 	if best then v = Vector3.new(math.floor(best.x / 8 + 0.5) * 8, 0, math.floor(best.z / 8 + 0.5) * 8) end
 	if State:GetAttribute("Horde") ~= v then State:SetAttribute("Horde", v) end
 end
@@ -586,8 +606,8 @@ end
 -- ===== the steward: the kingdom runs itself (peasants, a fixed plan of buildings as the waves pass, soldiers within the population) =====
 -- { from which wave, building, bearing in degrees (90 is the door side, kept clear) }
 local PLAN = {
-	{ 0, "house", 200 }, { 0, "farm", 330 }, { 1, "barracks", 20 }, { 1, "house", 240 }, { 2, "farm", 300 }, { 2, "storage", 160 },
-	{ 3, "house", 270 }, { 3, "tower", 60 }, { 4, "farm", 180 }, { 4, "tower", 120 }, { 5, "house", 140 }, { 5, "market", 350 },
+	{ 0, "house", 200 }, { 0, "farm", 330 }, { 1, "barracks", 20 }, { 1, "house", 240 }, { 2, "farm", 300 }, { 2, "storage", 160 }, { 2, "lamppost", 55 }, { 2, "lamppost", 125 },
+	{ 3, "house", 270 }, { 3, "tower", 60 }, { 4, "farm", 180 }, { 4, "tower", 120 }, { 5, "house", 140 }, { 5, "sanctuary", 350 }, { 5, "lamppost", 215 }, { 5, "lamppost", 325 },
 	{ 6, "academy", 220 }, { 6, "house", 40 }, { 7, "farm", 250 }, { 8, "house", 310 }, { 9, "tower", 0 }, { 10, "house", 190 },
 	{ 11, "tower", 180 }, { 12, "house", 280 }, { 14, "house", 100 }, { 16, "house", 80 },
 }
@@ -689,8 +709,9 @@ local function steward()
 	local K = A.king()
 	if K and not K.owner and not K.stn then K.stn = "def"; K.gx, K.gz = K.x, K.z end
 	-- peasants first: the kingdom lives on them
-	local pop, popMax = A.pop(), A.popMax()
+	local pop, popMax = A.pop() + STW.sheltered(), A.popMax() -- (the villagers sheltered in the castle are out of the units' list)
 	local np, qp = countOf("peasant")
+	np += STW.sheltered()
 	local wantP = math.min(16, 5 + w)
 	if np < wantP and qp < 1 and pop + qp < popMax and trainAt("peasant") then return end
 	-- the plan's next building
@@ -720,6 +741,8 @@ local function steward()
 		local t = ({ "knight", "archer", "spearman" })[ns % 3 + 1]
 		if trainAt(t) or trainAt("knight") or trainAt("archer") then return end
 	end
+	-- hd-heroes3: research, tower upgrades, wall catapults, traps before the gates (what a player once ordered)
+	if STW.works(P, w) then return end
 	-- an archer with nothing to do climbs a tower or a wall that has room (the garrison rules are the server's)
 	A.garrison()
 end
@@ -734,6 +757,11 @@ local function slow()
 	do
 		local ok, e = pcall(KIT.tick)
 		if not ok then warn("NaranxiaBastion kit: " .. tostring(e)) end
+	end
+	-- hd-heroes3: the kingdom's own AI (army, King, villagers, goals)
+	do
+		local ok, e = pcall(STW.tick, slowN)
+		if not ok then warn("NaranxiaBastion steward AI: " .. tostring(e)) end
 	end
 	for i = #HL, 1, -1 do
 		local h = HL[i]
@@ -811,7 +839,7 @@ function M.init(api)
 	State:SetAttribute("Heroes", 0)
 	State:SetAttribute("LobbyAt", 0)
 	setSession("boot")
-	buildLobby()
+	buildLobby2()
 	-- hd-revamp2: the profile and the kit; the three calls NaranxiaServer makes into the kit (damageUnit, hitDmg, kill)
 	PROF.init({
 		tell = A.tell,
@@ -821,6 +849,10 @@ function M.init(api)
 	})
 	KIT.init(A, M, PROF, HL)
 	M.take, M.hit, M.zdead = KIT.take, KIT.hit, KIT.zdead
+	-- hd-heroes3: the class dragon's hooks (NaranxiaServer DRHIT, dragonTick, DRRACE, "dbuy") and the heroes' share of a chest or a camp
+	M.dhit, M.dfell, M.drose, M.drace, M.dref = KIT.dhit, KIT.dfell, KIT.drose, KIT.drace, KIT.dref
+	STW.init(A, M, KIT, PROF, HL)
+	M.loot = STW.loot
 	Players.PlayerRemoving:Connect(remove)
 	task.spawn(function()
 		local ok, e = pcall(foundKingdom)

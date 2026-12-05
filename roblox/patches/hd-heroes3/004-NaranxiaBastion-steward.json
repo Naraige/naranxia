@@ -1,0 +1,45 @@
+{
+ "script": "NaranxiaBastion",
+ "edits": [
+  {
+   "old": "local KIT = require(SSS:WaitForChild(\"NaranxiaHeroKit\"))\n",
+   "new": "local KIT = require(SSS:WaitForChild(\"NaranxiaHeroKit\"))\nlocal STW = require(SSS:WaitForChild(\"NaranxiaSteward\")) -- hd-heroes3: the army, the King, the villagers and the works of the kingdom run themselves\n"
+  },
+  {
+   "old": "\tKIT.equip(h, u)\n\th.plr:SetAttribute(\"HeroId\", u.id)",
+   "new": "\tKIT.equip(h, u)\n\tif cls == \"dragon\" then KIT.perch(h, u) end -- hd-heroes3: in the lobby the Dragon class is a dragon (half size, perched or hovering)\n\th.plr:SetAttribute(\"HeroId\", u.id)"
+  },
+  {
+   "old": "\t\t\th.plr:SetAttribute(\"HeroId\", 0)\n\t\t\th.dr = d\n\t\t\tKIT.dragon(h, d)",
+   "new": "\t\t\th.dr = d\n\t\t\tKIT.dragon(h, d)\n\t\t\t-- hd-heroes3: the dragon is his hero (its model carries the Id): life bar, kills and abilities of the hero HUD work for it\n\t\t\th.plr:SetAttribute(\"HeroId\", d.id or 0)\n\t\t\th.plr:SetAttribute(\"Respawn\", 0)"
+  },
+  {
+   "old": "\tlocal v = nil\n\tif best then v = Vector3.new(",
+   "new": "\tlocal v = nil\n\tM.near, M.nearD = best, bd -- hd-heroes3: the steward's army reads them\n\tif best then v = Vector3.new("
+  },
+  {
+   "old": "{ 2, \"farm\", 300 }, { 2, \"storage\", 160 },",
+   "new": "{ 2, \"farm\", 300 }, { 2, \"storage\", 160 }, { 2, \"lamppost\", 55 }, { 2, \"lamppost\", 125 },"
+  },
+  {
+   "old": "{ 5, \"market\", 350 },",
+   "new": "{ 5, \"sanctuary\", 350 }, { 5, \"lamppost\", 215 }, { 5, \"lamppost\", 325 },"
+  },
+  {
+   "old": "\tlocal pop, popMax = A.pop(), A.popMax()\n\tlocal np, qp = countOf(\"peasant\")",
+   "new": "\tlocal pop, popMax = A.pop() + STW.sheltered(), A.popMax() -- (the villagers sheltered in the castle are out of the units' list)\n\tlocal np, qp = countOf(\"peasant\")\n\tnp += STW.sheltered()"
+  },
+  {
+   "old": "\t-- an archer with nothing to do climbs a tower or a wall that has room (the garrison rules are the server's)\n\tA.garrison()",
+   "new": "\t-- hd-heroes3: research, tower upgrades, wall catapults, traps before the gates (what a player once ordered)\n\tif STW.works(P, w) then return end\n\t-- an archer with nothing to do climbs a tower or a wall that has room (the garrison rules are the server's)\n\tA.garrison()"
+  },
+  {
+   "old": "\t\tlocal ok, e = pcall(KIT.tick)\n\t\tif not ok then warn(\"NaranxiaBastion kit: \" .. tostring(e)) end\n\tend",
+   "new": "\t\tlocal ok, e = pcall(KIT.tick)\n\t\tif not ok then warn(\"NaranxiaBastion kit: \" .. tostring(e)) end\n\tend\n\t-- hd-heroes3: the kingdom's own AI (army, King, villagers, goals)\n\tdo\n\t\tlocal ok, e = pcall(STW.tick, slowN)\n\t\tif not ok then warn(\"NaranxiaBastion steward AI: \" .. tostring(e)) end\n\tend"
+  },
+  {
+   "old": "\tM.take, M.hit, M.zdead = KIT.take, KIT.hit, KIT.zdead\n",
+   "new": "\tM.take, M.hit, M.zdead = KIT.take, KIT.hit, KIT.zdead\n\t-- hd-heroes3: the class dragon's hooks (NaranxiaServer DRHIT, dragonTick, DRRACE, \"dbuy\") and the heroes' share of a chest or a camp\n\tM.dhit, M.dfell, M.drose, M.drace, M.dref = KIT.dhit, KIT.dfell, KIT.drose, KIT.drace, KIT.dref\n\tSTW.init(A, M, KIT, PROF, HL)\n\tM.loot = STW.loot\n"
+  }
+ ]
+}

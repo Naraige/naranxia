@@ -1,0 +1,7 @@
+NEW  001-NaranxiaIconSet.json -> ReplicatedStorage.NaranxiaIconSet (ModuleScript, 30291 chars)
+NEW  002-NaranxiaLobby.json -> ServerScriptService.NaranxiaLobby (ModuleScript, 34075 chars)
+OK   003-NaranxiaBastion.json (2 edits)
+OK   004-NaranxiaLobbyUI.json (13 edits)
+OK   005-NaranxiaKids.json (8 edits)
+OK   006-NaranxiaBattleHUD.json (4 edits)
+OK   007-NaranxiaHero.json (2 edits)

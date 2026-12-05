@@ -1,0 +1,13 @@
+{
+ "script": "NaranxiaBastion",
+ "edits": [
+  {
+   "old": "-- where the n-th hero stands when he comes to the lobby: rows before the portal, on the gate side\nlocal slotN = 0",
+   "new": "-- hd-lobby2: the courtyard is built by the module NaranxiaLobby (ServerScriptService): same place, same walk, same portal and stands.\n-- The plain yard above stays as the fallback when the module is missing or fails.\nlocal function buildLobby2()\n\tlocal ok, e = pcall(function()\n\t\tlocal mod = require(SSS:WaitForChild(\"NaranxiaLobby\", 5))\n\t\tlocal _, label = mod.build(LOBBY)\n\t\tif not label then error(\"no portal label\") end\n\t\tportalL = label\n\tend)\n\tif not ok then\n\t\twarn(\"NaranxiaBastion lobby2: \" .. tostring(e))\n\t\tbuildLobby()\n\tend\nend\n\n-- where the n-th hero stands when he comes to the lobby: rows before the portal, on the gate side\nlocal slotN = 0"
+  },
+  {
+   "old": "\tsetSession(\"boot\")\n\tbuildLobby()\n",
+   "new": "\tsetSession(\"boot\")\n\tbuildLobby2()\n"
+  }
+ ]
+}
