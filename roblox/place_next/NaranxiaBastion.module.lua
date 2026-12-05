@@ -250,7 +250,7 @@ local function castleSpot()
 	local c = A.castle()
 	if not c then return nil end
 	for _ = 1, 8 do
-		local x, z = c.x + math.random(-16, 16), c.z + c.half + 8 + math.random(0, 12)
+		local x, z = c.x + math.random(-26, 26), c.z + c.half + 20 + math.random(0, 16) -- clear of the King and his guard at the door
 		local y = A.groundY(x, z)
 		if y then return x, z, y end
 	end
@@ -351,7 +351,7 @@ end
 function M.cmd(plr, op, a, b, c, d)
 	local h = H[plr]
 	-- the profile's ops (NaranxiaProfile checks everything and answers a refusal with Fx "msg"); what changed is put on his hero
-	if op == "class" or op == "node" or op == "respec" or op == "equip" or op == "buy" or op == "passclaim" then
+	if op == "class" or op == "node" or op == "respec" or op == "equip" or op == "buy" or op == "passclaim" or op == "hxp" then
 		local what = PROF.op(plr, op, a, b)
 		if what and h then refresh(h, what) end
 		return

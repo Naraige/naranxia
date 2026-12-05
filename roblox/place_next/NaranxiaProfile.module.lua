@@ -357,6 +357,11 @@ function M.op(plr, op, a, b)
 	local rec = R[plr]
 	if not rec or not rec.loaded then tell(plr, "Your profile is still loading") return nil end
 	local p = rec.p
+	if op == "hxp" then -- Studio only: xp, coins and pass xp to test levels, the wheel and the pass
+		if not STUDIO then return nil end
+		M.addXp(plr, p.class, tonumber(a) or 0); M.addCoins(plr, 500); M.addPassXp(plr, 500)
+		return "build"
+	end
 	if op == "class" then
 		if type(a) ~= "string" or not C.CLASSES[a] then return nil end
 		if API and API.inLobby and not API.inLobby(plr) then tell(plr, "Choose your class in the lobby") return nil end

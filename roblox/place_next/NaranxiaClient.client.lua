@@ -301,7 +301,7 @@ local function shortN(v) local a = math.abs(v) if a >= 1e6 then return string.fo
 local MIDROW = Instance.new("Frame"); MIDROW.BackgroundTransparency = 1; MIDROW.Position = UDim2.new(0, 650, 0, 0); MIDROW.Size = UDim2.new(1, -650 - 290, 1, 0); MIDROW.Parent = top
 do -- the wave and timer row starts after the stock row, which grows with its numbers (no overlap)
 	local rl = RESROW:FindFirstChildOfClass("UIListLayout")
-	local function fit() local k = math.max(0.01, RESROW.AbsoluteSize.X / 620) local x = math.max(650, 168 + rl.AbsoluteContentSize.X / k + 24) MIDROW.Position = UDim2.new(0, x, 0, 0) MIDROW.Size = UDim2.new(1, -x - 290, 1, 0) end
+	local function fit() local k = math.max(0.01, RESROW.AbsoluteSize.X / 620) local x = math.max(650, 168 + rl.AbsoluteContentSize.X / k + 44) MIDROW.Position = UDim2.new(0, x, 0, 0) MIDROW.Size = UDim2.new(1, -x - 290, 1, 0) end
 	rl:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit) fit()
 end
 local mlay = Instance.new("UIListLayout"); mlay.FillDirection = Enum.FillDirection.Horizontal; mlay.Padding = UDim.new(0, 22); mlay.VerticalAlignment = Enum.VerticalAlignment.Center; mlay.HorizontalAlignment = Enum.HorizontalAlignment.Center; mlay.SortOrder = Enum.SortOrder.LayoutOrder; mlay.Parent = MIDROW
