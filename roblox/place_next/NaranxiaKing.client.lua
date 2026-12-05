@@ -54,7 +54,7 @@ local function tell()
 	told = true
 	local g = Instance.new("ScreenGui"); g.Name = "NaranxiaKingHint"; g.ResetOnSpawn = false; g.DisplayOrder = 5; g.Parent = lp:WaitForChild("PlayerGui")
 	local l = Instance.new("TextLabel")
-	l.AnchorPoint = Vector2.new(0.5, 0); l.Position = UDim2.new(0.5, 0, 0, 142); l.AutomaticSize = Enum.AutomaticSize.X; l.Size = UDim2.new(0, 0, 0, 30)
+	l.AnchorPoint = Vector2.new(0, 0); l.Position = UDim2.new(0, 376, 0, 152); -- right of the quest panel, as in the game l.AutomaticSize = Enum.AutomaticSize.X; l.Size = UDim2.new(0, 0, 0, 30)
 	l.BackgroundColor3 = Color3.fromRGB(18, 20, 28); l.BackgroundTransparency = 0.25; l.BorderSizePixel = 0
 	l.Font = Enum.Font.BuilderSansMedium; l.TextSize = 18; l.TextColor3 = Color3.new(1, 1, 1)
 	l.Text = "  Keys walk the King, left click strikes, right-drag turns the view. Build menu: view from above  "

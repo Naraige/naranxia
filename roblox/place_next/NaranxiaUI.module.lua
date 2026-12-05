@@ -831,7 +831,11 @@ function K.skinPlate(btn, kind)
 		lab = new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = btn.Text, TextSize = btn.TextSize, TextScaled = btn.TextScaled, TextWrapped = btn.TextWrapped,
 			FontFace = pix and K.PIX or K.BODY, TextColor3 = hex("eef2fa"), RichText = btn.RichText, ZIndex = 2, Name = "Label",
 			TextStrokeColor3 = BLACK, TextStrokeTransparency = 0.6 }, btn)
-		if pix then lab.TextSize = math.max(10, math.round(btn.TextSize * 0.8)) end
+		if pix then -- (readability) the pixel label fills the plate up to 1.1 x the asked size, smaller only when it would not fit
+			lab.TextScaled = true
+			new("UITextSizeConstraint", { MaxTextSize = math.max(11, math.round(btn.TextSize * 1.1)), MinTextSize = 8 }, lab)
+			new("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5), PaddingTop = UDim.new(0.2, 0), PaddingBottom = UDim.new(0.2, 0) }, lab)
+		end
 		btn.TextTransparency = 1
 		btn:GetPropertyChangedSignal("Text"):Connect(function() lab.Text = btn.Text end)
 		lab.TextColor3 = btn.TextColor3
