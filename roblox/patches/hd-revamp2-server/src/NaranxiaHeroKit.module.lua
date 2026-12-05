@@ -983,8 +983,10 @@ function K.waveEnd(w)
 	end
 end
 -- the castle fell: the last gains, the records, and each player's own results in his attribute "Results" (JSON)
+local resultsN = 0
 function K.results()
 	payKills()
+	resultsN = resultsN + 1 -- in the JSON, so two falls never write the same string
 	local waves = math.max(0, A.wave() - 1)
 	for i = #HL, 1, -1 do
 		local h = HL[i]
@@ -994,9 +996,10 @@ function K.results()
 			gain(h, 0, COIN_END * waves + math.floor(g.kills / COIN_KILLS), PASS_END * waves)
 			P.best(h.plr, waves, g.kills)
 			local ok, json = pcall(function()
-				return HttpService:JSONEncode({ waves = waves, kills = g.kills, xp = g.xp, levels = { from = g.lv0, to = P.level(h.plr, g.cls) }, coins = g.coins, passXp = g.passXp, class = g.cls })
+				return HttpService:JSONEncode({ waves = waves, kills = g.kills, xp = g.xp, levels = { from = g.lv0, to = P.level(h.plr, g.cls) }, coins = g.coins, passXp = g.passXp, class = g.cls, n = resultsN })
 			end)
-			if ok then sset(h.plr, "Results", json) end
+			-- cleared, then written: the attribute changes at every castle fall, even with the same numbers
+			if ok then h.plr:SetAttribute("Results", nil); h.plr:SetAttribute("Results", json) end
 			h.g = nil
 		end
 	end

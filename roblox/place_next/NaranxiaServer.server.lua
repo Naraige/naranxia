@@ -1210,6 +1210,7 @@ local function kill(u)
 	if u.team == "zombie" and GST then local k = (u.lastBy == "tower" or u.lastBy == "cannon") and "Towers and cannons" or (u.lastBy and U[u.lastBy] and U[u.lastBy].name) or "other"; GST.by[k] = (GST.by[k] or 0) + 1; GST.wave[wave] = (GST.wave[wave] or 0) + 1 end
 	if u.team == "zombie" then
 		kills += 1
+		if HDEAD then HDEAD(u) end -- HERO (NaranxiaHeroKit.zdead): the xp of the heroes who had a hand in it
 		if kingXpKill and phase ~= "rest" then pcall(kingXpKill, u) end
 		if u.lastDragon then u.lastDragon.k = (u.lastDragon.k or 0) + 1 end
 		if math.random(25) == 1 then res.g += 8 + math.round(wave * 1.5) end
@@ -1225,6 +1226,7 @@ local function damageUnit(u, dmg)
 	if u.t == "king" and KT_HAS and KT_HAS(5) then dmg *= 0.8 end
 	if u.statue then dmg *= 0.85 end
 	if u.team == "player" then dmg *= (done.plate and 0.78 or 1) * (done.mail and 0.85 or 1) * ((u.cryT and u.cryT > os.clock() and u.cryW) or 1) end
+	if HDMG then dmg = HDMG(u, dmg) end -- HERO (NaranxiaHeroKit.take): marks, wards, shields, a hero's armour and guard
 	u.hp -= dmg
 	u.m:SetAttribute("HP", math.max(0, math.floor(u.hp)))
 	if u.hp <= 0 then kill(u) end
@@ -1548,6 +1550,7 @@ function hitDmg(u, e, isS: boolean): number
 	if e.team == "player" then
 		if e.cb and e.cb > 0 then m *= 0.8 end
 		if e.pryT and e.pryT > os.clock() then m *= 0.15 end -- a parried blow (game combat.js pryT)
+		if e.hk and HHIT then m = HHIT(u, e, m) end -- HERO (NaranxiaHeroKit.hit): block and thorns
 	elseif not z and (wave // 4) % 4 == 3 then m *= 1.15 end
 	if u.t == "spearman" and (e.boss or e.t == "brute") then m *= ((CFG.RULES and CFG.RULES.SPEAR_BIG) or 1.6) end
 	if u.t == "knight" and not z then
@@ -2047,7 +2050,7 @@ local function endWave()
 	if DLY == 4 then res.g += 50 end
 	-- gentle difficulty (solo option): a wave with heavy losses makes the next one 15 % lighter
 	if ADPON and WAVELOSS >= 8 + wave then ADPW = wave + 1 msg("Heavy losses: the next wave will be lighter") end
-	local hasKing = false
+	local hasKing = (BASTION and BASTION.kingH ~= nil) or false -- HERO: a King-class hero wears the crown (even while he waits to rise): no heir
 	for _, u in pairs(units) do if u.t == "king" then hasKing = true end end
 	if not hasKing and castle and structs[castle.id] then
 		spawnUnit("king", castle.x, castle.z + castle.half + 6, "player")
@@ -2561,7 +2564,7 @@ function drApply(d)
 end
 function drWaveEnd(w)
 	for _, d in ipairs(dragons or {}) do
-		if d.plr and d.plr.Parent then
+		if d.plr and d.plr.Parent and not d.cls then -- a Dragon-class hero's progress is his profile's (NaranxiaProfile), not the old rider's
 			local p = drProg(d.plr)
 			local k = d.k or 0
 			d.k = 0
@@ -3148,6 +3151,8 @@ function spdMul(u)
 	if DLY == 2 and u.team == "zombie" then m *= 1.15 end -- rule of the day: swift dead
 	if u.chillT and u.chillT > c then m *= 0.6 end
 	if u.tarT and u.tarT > c then m *= 0.5 end
+	if u.hsT and u.hsT > c then m *= u.hsK end -- HERO: slowed by a hero (stat, tar, frost, roar)
+	if u.hfT and u.hfT > c then m *= u.hfK end -- HERO: haste, dash
 	if u.netT and u.netT > c then m = 0 end
 	return m
 end
@@ -3398,11 +3403,13 @@ function nightTick()
 		end
 		-- the bannerman (5.5 tiles) and the captain (4.5) carry their own light: a troop follows them through the night
 		for _, u in pairs(units) do
-			if u.team == "player" and not u.gar and (u.t == "bannerman" or u.t == "captain") then LITL[#LITL + 1] = { u.x, u.z, (u.t == "bannerman") and 22 or 18 } end
+			if u.team == "player" and not u.gar and (u.lt or u.t == "bannerman" or u.t == "captain") then LITL[#LITL + 1] = { u.x, u.z, u.lt or ((u.t == "bannerman") and 22 or 18) } end
 		end
+		-- HEROLIGHT: a hero with the light stat carries it (u.lt, studs); the standards heroes plant light their ground (HLIT)
+		if HLIT then for _, l in ipairs(HLIT) do LITL[#LITL + 1] = l end end
 		-- the darkness hurts the men caught outside the light
 		for _, u in pairs(units) do
-			if u.team == "player" and not u.gar and u.t ~= "bannerman" and u.t ~= "captain" and not litAt(u.x, u.z) then damageUnit(u, 2 * math.max(0.3, (u.d.hp or 30) * 0.01) * dt) end
+			if u.team == "player" and not u.gar and u.t ~= "bannerman" and u.t ~= "captain" and not u.lt and not litAt(u.x, u.z) then damageUnit(u, 2 * math.max(0.3, (u.d.hp or 30) * 0.01) * dt) end
 		end
 	end
 end
@@ -3579,7 +3586,7 @@ function skillTick()
 	local src = {}
 	for _, u in pairs(units) do u.aura = 1; u.cb = 0; if u.team == "player" and AUR[u.t] then src[#src + 1] = u end end
 	for _, a in ipairs(src) do
-		local R, bf = AUR[a.t][1], AUR[a.t][2]
+		local R, bf = a.auR or AUR[a.t][1], a.auP or AUR[a.t][2] -- HERO: a hero's aura has his own radius and power (aura_radius, aura_power)
 		for _, u in pairs(units) do
 			if u.team == "player" and (u.x - a.x) ^ 2 + (u.z - a.z) ^ 2 < R * R then u.aura = math.max(u.aura, bf); u.cb = (a.t == "captain") and 2 or math.max(u.cb, 1) end
 		end
@@ -3599,7 +3606,7 @@ function skillTick()
 		if u.t == "engineer" and u.team == "player" then
 			for _, st in pairs(structs) do
 				if st.built >= 1 and st.hp < st.max and math.abs(st.x - u.x) < st.half + 24 and math.abs(st.z - u.z) < st.half + 24 then
-					st.hp = math.min(st.max, st.hp + 12 * 0.25); st.m:SetAttribute("HP", math.floor(st.hp))
+					st.hp = math.min(st.max, st.hp + ((u.rpT and u.rpT > c and u.rpv) or 12) * 0.25); st.m:SetAttribute("HP", math.floor(st.hp))
 					break
 				end
 			end
@@ -3910,7 +3917,12 @@ CMDH = function(plr, op, a, b, c, d)
 	-- settings, the vote of an event and (in Studio) the test tools still pass. The stream's focus is the server's (the hero's spot).
 	if HEROMODE then
 		if not BASTION then return end
-		if op == "play" or op == "hdrive" or op == "hplay" or op == "hskill" or op == "hleave" then BASTION.cmd(plr, op, a, b, c, d) return end
+		if op == "play" or op == "hdrive" or op == "hplay" or op == "hskill" or op == "hleave" or HOPS[op] then BASTION.cmd(plr, op, a, b, c, d) return end
+		-- a Dragon-class hero flies the rider's dragon: its two ops pass ("dg" flight, aim and held fire; "dgs" the dive)
+		if (op == "dg" or op == "dgs") and plr:GetAttribute("Dragon") then
+			if op == "dg" then dragonInput(plr, a, b, c) else dragonSkill(plr, a) end
+			return
+		end
 		if op ~= "prefs" and op ~= "ev" and not (RunService:IsStudio() and (op == "test" or string.sub(op, 1, 3) == "dbg")) then return end
 	end
 	if op == "focus" then
@@ -4975,6 +4987,44 @@ if HEROMODE then
 		spawnUnit = spawnUnit, damageUnit = damageUnit, groundY = groundY, canPlace = canPlace, place = place,
 		afford = afford, pay = pay, pop = pop, popMax = popMax, hitDmg = hitDmg, arrow = arrow, banner = banner, msg = msg,
 		tell = function(plr, t) Fx:FireClient(plr, "msg", t) end,
+		-- hd-revamp2 (classes, abilities, profile): what NaranxiaHeroKit and NaranxiaProfile need of the simulation
+		fx = function(plr, ...) Fx:FireClient(plr, ...) end,
+		fxAll = function(...) Fx:FireAllClients(...) end,
+		sfx = sfx, buffMul = buffMul,
+		-- the kingdom's men inside a square (the tick's grid; the list is shared with zbox: copy it before the next call)
+		pbox = function(x, z, h) return GRIDBOX(PG, x, z, h) end,
+		znear = function(x, z, r) return GRIDNEAR(ZG, x, z, r, nil, true) end,
+		npcKing = function() for _, u in pairs(units) do if u.t == "king" and u.team == "player" and not u.owner then return u end end end,
+		setLights = function(t) HLIT = t end,
+		-- a wall piece that stands for a while (the King's Rampart, one piece): refused on a building or off the land
+		tempWall = function(x, z, rot, life, hp)
+			x, z = math.floor(x / 4 + 0.5) * 4, math.floor(z / 4 + 0.5) * 4
+			local y = groundY(x, z)
+			if not y or not B.wall then return false end
+			for _, s in pairs(structs) do if math.abs(s.x - x) < s.half + 2 and math.abs(s.z - z) < s.half + 2 then return false end end
+			local ok, st = pcall(addStruct, "wall", x, z, y, true, rot)
+			if not (ok and st) then return false end
+			st.tmp = true
+			if hp and hp > 0 then st.max = math.floor(hp); st.hp = st.max; st.m:SetAttribute("MaxHP", st.max); st.m:SetAttribute("HP", st.hp) end
+			tempWalls[#tempWalls + 1] = { s = st, t = os.clock() + life }
+			return true
+		end,
+		-- the Dragon class: the rider's dragon without the old role's own progress, one for each such hero
+		dragonNew = function(plr)
+			if not castle or structs[castle.id] ~= castle then return nil end
+			for _, d in ipairs(dragons) do if d.plr == plr then return d end end
+			local d = newDragon(plr)
+			d.cls = true
+			plr:SetAttribute("Dragon", true)
+			return d
+		end,
+		dragonDrop = function(plr)
+			for i = #dragons, 1, -1 do
+				local d = dragons[i]
+				if d.plr == plr then d.m:Destroy(); table.remove(dragons, i) end
+			end
+			if plr.Parent then plr:SetAttribute("Dragon", false) end
+		end,
 		-- the live dead inside a square (this tick's grid; the list is reused by the next call)
 		zbox = function(x, z, h) return GRIDBOX(ZG, x, z, h) end,
 		-- the player's stream follows his hero (lobby or map), not a camera spot sent by his client
@@ -5056,5 +5106,9 @@ if HEROMODE then
 	QOFF = true
 	State:SetAttribute("QuestsOn", false)
 	BASTION = require(SSS:WaitForChild("NaranxiaBastion"))
+	-- the profile's ops NaranxiaBastion takes besides the hero's own (CMDH)
+	HOPS = { class = true, node = true, respec = true, equip = true, buy = true, passclaim = true }
 	BASTION.init(BAPI)
+	-- the kit's three hooks: damageUnit, hitDmg, kill
+	HDMG, HHIT, HDEAD = BASTION.take, BASTION.hit, BASTION.zdead
 end

@@ -5,6 +5,7 @@ for _, id in ipairs(CAT.ORDER) do
 	local it = CAT.ITEMS[id]
 	assert(it.slot and CAT.SLOT_NAMES[it.slot], "slot of " .. id)
 	assert(it.name and it.text and it.look and it.unlock, id)
+	assert(type(it.look.color) == "string" and string.match(it.look.color, "^#%x%x%x%x%x%x$"), "look.color of " .. id)
 	local k = it.unlock.kind
 	assert(k == "start" or k == "account" or k == "pass" or k == "coins", id)
 	per[it.slot] = (per[it.slot] or 0) + 1

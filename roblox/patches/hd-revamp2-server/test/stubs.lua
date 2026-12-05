@@ -19,11 +19,24 @@ CFrame = { new = function(x, y, z) return { X = x, Y = y, Z = z } end }
 Color3 = { fromRGB = function(r, g, b) return { r, g, b } end, new = function(r, g, b) return { r, g, b } end }
 Enum = setmetatable({}, { __index = function(t, k) return setmetatable({}, { __index = function(_, k2) return k .. "." .. k2 end }) end })
 DELAYED = {}
+-- threads: task.spawn runs a coroutine until its first task.wait; pump() resumes every waiting thread once
+PARKED = {}
+local function go(co, ...)
+	local ok, e = coroutine.resume(co, ...)
+	if not ok then error(e, 0) end
+	if coroutine.status(co) ~= "dead" then PARKED[#PARKED + 1] = co end
+end
 task = {
-	spawn = function(f, ...) return f(...) end,
-	wait = function() end,
+	spawn = function(f, ...) go(coroutine.create(f), ...) end,
+	wait = function() if coroutine.isyieldable() then coroutine.yield() end end,
 	delay = function(t, f, ...) DELAYED[#DELAYED + 1] = { f, ... } end,
 }
+function pump(n)
+	for _ = 1, n or 1 do
+		local L = PARKED; PARKED = {}
+		for _, co in ipairs(L) do go(co) end
+	end
+end
 function runDelayed() local L = DELAYED; DELAYED = {}; for _, d in ipairs(L) do d[1](d[2], d[3]) end end
 -- a small JSON encoder (objects with string keys, arrays, numbers, strings, booleans)
 local function enc(v)

@@ -9,6 +9,7 @@
 --   banner: pattern = 0..15, the game's PATS (rendering/banner-art.js), laid in the kingdom's two colours on a cloth of 20 x 40 pixels.
 --   colors: pal = 1..16, the game's PAL (ui/kingdom-theme.js): primary and secondary of everything the hero wears.
 --   weapon: finish = pixel colours laid over the weapon the hero's specialisation carries (blade / head, grip, trim, gem; glow = neon gem).
+--   every item: color = "#rrggbb", the one colour a menu may show for it.
 --   trail: kind, col, every (seconds between two puffs), life (seconds), size (px). emote: pose (a NaranxiaPose key), dur, fx.
 local M = {}
 
@@ -24,8 +25,21 @@ local function coins(price) return { kind = "coins", price = price } end
 
 M.ITEMS = {}
 M.ORDER = {} -- every id, in the order the wardrobe shows them
+-- named colours as hex, for look.color (the one colour a menu shows for the item; kingdom colours shown as Azure)
+local HEX = { primary = "#3f6fd0", secondary = "#8ab4ff", dark = "#27447f", iron = "#8e98a4", gold = "#c9a227", leather = "#7a5a3a", wood = "#966e46", bone = "#e8e0c8", white = "#f0f4f8", black = "#1a1a20" }
+local function hexOf(c)
+	if type(c) ~= "string" then return nil end
+	if string.sub(c, 1, 1) == "#" then return c end
+	return HEX[c]
+end
+local SLOT_HEX = { helmet = HEX.iron, cape = HEX.primary, weapon = HEX.iron, banner = HEX.primary, trail = "#b8a888", emote = HEX.gold, colors = HEX.primary }
 local function item(id, name, text, unlock, look)
 	local slot = string.match(id, "^(%a+)%.")
+	-- look.color: a hex string on every item
+	if not look.color then
+		local f, cubes = look.finish, look.cubes
+		look.color = hexOf(look.primary) or hexOf(look.col) or (f and (hexOf(f.blade) or hexOf(f.trim))) or (cubes and cubes[#cubes] and hexOf(cubes[#cubes].col)) or SLOT_HEX[slot] or "#ffffff"
+	end
 	M.ITEMS[id] = { id = id, slot = slot, name = name, text = text, unlock = unlock, look = look }
 	M.ORDER[#M.ORDER + 1] = id
 end
