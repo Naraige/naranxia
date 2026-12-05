@@ -29,7 +29,7 @@ local WXR, WXF, WXS = Color3.fromHex("7d8996"), Color3.fromHex("b4bcc4"), Color3
 local SEAST = { { 1, 1.03, 0.98 }, { 1.05, 1.02, 0.93 }, { 1.12, 0.96, 0.82 }, { 0.9, 0.98, 1.12 } }
 -- the game's grade (post-processing.js): colour +8 %, a soft S-curve, warm light over cool shade; its glow, 0.3 by day and 1 by night
 local grade = Instance.new("ColorCorrectionEffect")
-grade.Name = "GameGrade"; grade.Saturation = 0.08; grade.Contrast = 0.16; grade.TintColor = Color3.fromRGB(255, 251, 242)
+grade.Name = "GameGrade"; grade.Saturation = -0.22; grade.Contrast = 0.04; -- matched by eye to the game's olive grass (Roblox lighting saturates the warm sun) grade.TintColor = Color3.fromRGB(255, 251, 242)
 grade.Parent = Lighting
 local glow = Instance.new("BloomEffect")
 glow.Name = "GameGlow"; glow.Size = 24; glow.Intensity = 0.18; glow.Threshold = 0.8
@@ -204,6 +204,8 @@ RunS.RenderStepped:Connect(function(dt)
 	local ff = 1 - 0.5 * wFog - 0.22 * wRain - 0.3 * wSnow
 	Lighting.FogStart = (d * 0.55 + 6) * 4 * ff
 	Lighting.FogEnd = (d * 1.9 + 38) * 4 * ff
+	-- the site picker looks from far above: the game's picker fog (site-picker.js: 260..1100 tiles), not the ground view's
+	if lpw:GetAttribute("Picking") then Lighting.FogStart = 260 * 4; Lighting.FogEnd = 1100 * 4 end
 	wx.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, 60, 0))
 	rain.Rate = (w == 1) and 900 or 0
 	snow.Rate = (w == 3) and 500 or 0
