@@ -112,7 +112,7 @@ local function bring(name, each)
 	for _, b in ipairs(f:GetChildren()) do
 		if b:IsA("BasePart") and b:GetAttribute("at") then
 			local c = b:Clone()
-			c.CFrame = CFrame.new(O + c:GetAttribute("at"))
+			c.CFrame = CFrame.new(O) -- the baked mesh keeps the title origin
 			if not (each and each(c) == false) and root.Parent then c.Parent = root end
 		end
 	end
@@ -445,7 +445,8 @@ task.spawn(function()
 		for _, kk in ipairs(kinds) do acc += kk[2] if roll <= acc then k = kk[1] break end end
 		local z = -12 - (R:NextNumber() ^ 0.62) * 130
 		local x = (R:NextNumber() * 2 - 1) * (26 + -z * 0.7)
-		if z >= -FAR0 and x * x + z * z < RING * RING then
+		-- (one point of view: a near man outside its field, sway included, is never seen and is not built)
+		if z >= -FAR0 and x * x + z * z < RING * RING and math.abs(x + 5) < (13 - z) * 0.86 + 3 then
 			local P0 = CFrame.new(W(x, 0, z)) * CFrame.Angles(0, math.pi, 0)
 			-- the server's posed model of the kind (TitleNear) and its two red specks, sized as place() sizes a man of the horde
 			local body = NF and NF:FindFirstChild(k)
@@ -454,7 +455,7 @@ task.spawn(function()
 				local H = { x = x, z = z, ph = R:NextNumber(0, 6.28), sp = R:NextNumber(0.7, 1.5), run = (k == "runner") and 1.6 or 1, i0 = #HP, n = 0, off = {} }
 				for _, src in ipairs({ body, NF:FindFirstChild(k .. "_eyes") }) do
 					local c = src:Clone()
-					local off = CFrame.new(src:GetAttribute("at") * S)
+					local off = CFrame.new() -- body and eyes keep the model origin (the feet)
 					c.Size = src.Size * S
 					c.CFrame = P0 * off
 					c.Parent = root
@@ -478,7 +479,7 @@ task.spawn(function()
 		for _, b in ipairs(hf:GetChildren()) do
 			if b:IsA("BasePart") and b:GetAttribute("at") then
 				local c = b:Clone()
-				c.CFrame = CFrame.new(O + c:GetAttribute("at"))
+				c.CFrame = CFrame.new(O) -- the baked mesh keeps the title origin
 				c.Parent = root
 				if c.Name == "Eyes" then table.insert(EYES, c) end
 			end
@@ -569,12 +570,9 @@ local AP, AC = {}, {}
 local function frame(dt)
 	if not lp:GetAttribute("Title") then return end
 	TT += dt; st += dt
-	local S = SHOTS[si]
-	local lock = NX:GetAttribute("TShot")
-	if lock then si = lock S = SHOTS[si] st = math.min(st, S.d * 0.5) end
-	if st >= S.d then st -= S.d si = si % #SHOTS + 1 S = SHOTS[si] if si == 5 then ARR.next = 0.3 end end
-	local fa = (st < 0.7) and (1 - st / 0.7) or ((st > S.d - 0.7) and ((st - (S.d - 0.7)) / 0.7) or 0)
-	fade.BackgroundTransparency = 1 - fa
+	-- one point of view only (the King asked): the game's first shot, its slow sway kept, no cuts and no fades
+	local S = SHOTS[NX:GetAttribute("TShot") or 1]
+	fade.BackgroundTransparency = 1
 	local p, l = S.f(st, TT)
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 42
@@ -603,10 +601,11 @@ local function frame(dt)
 			a.x += math.sin(TT * 0.4 + a.R.st.ph0) * dt * 0.03
 		end
 		local pos = W(a.x, 0, a.z)
-		-- men beyond 170 studs are posed every fourth frame
-		local far = (pos - camPos).Magnitude > 170
-		if not far or (hf + i) % 4 == 0 then
-			TIN.dt = far and dt * 4 or dt
+		-- men beyond 100 studs are posed every second frame, beyond 170 every fourth
+		local dd = (pos - camPos).Magnitude
+		local every = dd > 170 and 4 or dd > 100 and 2 or 1
+		if every == 1 or (hf + i) % every == 0 then
+			TIN.dt = dt * every
 			TIN.ty, TIN.wl, TIN.atk = a.ty, a.cap == true, a.atkT
 			Pose.solve(a.R, TIN)
 			if a.cap then Pose.capPose(a.R) else Pose.titlePose(a.R, a.pose, TT, a.atkT) end
@@ -631,8 +630,11 @@ local function frame(dt)
 	end
 	if #HP > 0 then workspace:BulkMoveTo(HP, HC, Enum.BulkMoveMode.FireCFrameChanged) end
 	-- the eyes pulse together (opacity 0.7 + 0.3 sin 2.1 t)
-	local et = 0.3 - 0.3 * math.sin(TT * 2.1)
-	for _, e in ipairs(EYES) do e.Transparency = et end
+	-- (set 15 times a second: one write per eye is the costly part, the pulse is slow)
+	if hf % 4 == 0 then
+		local et = 0.3 - 0.3 * math.sin(TT * 2.1)
+		for _, e in ipairs(EYES) do e.Transparency = et end
+	end
 	-- volleys: seven archers in ten loose together, each arrow on its arc (brought nearer past 40 tiles like the horde it falls on)
 	ARR.next -= dt
 	if ARR.next <= 0 then
