@@ -1516,6 +1516,27 @@ end
 local function updateSoldier(u, dt, Z)
 	local d = u.d
 	u.cd -= dt -- game: every unit's cooldown runs each tick (simulation.js)
+	-- ROYALGUARD: the King's two guards keep their posts beside and a little behind him (squads.js royalPost: 1.55 tiles aside, 1 tile back),
+	-- and leave them only to strike the dead close to them while the King is near
+	if u.t == "guard" and u.team == "player" and not u.order then
+		local K
+		for _, k in pairs(units) do if k.t == "king" and k.team == "player" then K = k break end end
+		if K then
+			local j = 0
+			for _, g in pairs(units) do if g ~= u and g.t == "guard" and g.team == "player" and g.id < u.id then j += 1 end end
+			local fx, fz = -math.sin(K.face or 0), -math.cos(K.face or 0)
+			local s = (j % 2 == 1) and 1 or -1
+			local row = j // 2
+			local side, back = 6.2 + row * 1.4, 4 + row * 4.8
+			local px, pz = K.x + fz * s * side - fx * back, K.z - fx * s * side - fz * back
+			local near = GRIDNEAR(ZG, u.x, u.z, 12)
+			if not (near and (u.x - K.x) ^ 2 + (u.z - K.z) ^ 2 < 24 * 24) then
+				u.target = nil
+				if (u.x - px) ^ 2 + (u.z - pz) ^ 2 > 2.25 then moveToward(u, px, pz, dt, 0.5) else u.face = K.face end
+				return
+			end
+		end
+	end
 	if u.order and not u.attackOrder then
 		if moveToward(u, u.order[1], u.order[2], dt, 1) then u.order = nil end
 		return
