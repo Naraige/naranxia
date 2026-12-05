@@ -206,6 +206,8 @@ RunS.RenderStepped:Connect(function(dt)
 	Lighting.FogEnd = (d * 1.9 + 38) * 4 * ff
 	-- the site picker looks from far above: the game's picker fog (site-picker.js: 260..1100 tiles), not the ground view's
 	if lpw:GetAttribute("Picking") then Lighting.FogStart = 260 * 4; Lighting.FogEnd = 1100 * 4 end
+	-- the lobby is a closed courtyard far from the island: no ground haze there
+	if not lpw:GetAttribute("InGame") and (lpw:GetAttribute("HeroId") or 0) ~= 0 then Lighting.FogStart = 600; Lighting.FogEnd = 6000 end
 	wx.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, 60, 0))
 	rain.Rate = (w == 1) and 900 or 0
 	snow.Rate = (w == 3) and 500 or 0

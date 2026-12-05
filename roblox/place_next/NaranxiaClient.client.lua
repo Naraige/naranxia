@@ -307,7 +307,7 @@ end
 local mlay = Instance.new("UIListLayout"); mlay.FillDirection = Enum.FillDirection.Horizontal; mlay.Padding = UDim.new(0, 22); mlay.VerticalAlignment = Enum.VerticalAlignment.Center; mlay.HorizontalAlignment = Enum.HorizontalAlignment.Center; mlay.SortOrder = Enum.SortOrder.LayoutOrder; mlay.Parent = MIDROW
 local waveL = label(MIDROW, UDim2.new(), UDim2.new(0, 0, 1, 0), "", 19, Color3.fromRGB(196, 168, 255)); waveL.AutomaticSize = Enum.AutomaticSize.X; waveL.LayoutOrder = 1
 local timerL = label(MIDROW, UDim2.new(), UDim2.new(0, 0, 1, 0), "", 18, Color3.new(1, 1, 1), Enum.TextXAlignment.Left); timerL.AutomaticSize = Enum.AutomaticSize.X; timerL.LayoutOrder = 2
-local seasonL = label(MIDROW, UDim2.new(), UDim2.new(0, 0, 1, 0), "", 19, Color3.fromRGB(140, 220, 120)); seasonL.AutomaticSize = Enum.AutomaticSize.X; seasonL.LayoutOrder = 3
+local seasonL = label(MIDROW, UDim2.new(), UDim2.new(0, 0, 1, 0), "", 19, Color3.fromRGB(140, 220, 120)); seasonL.AutomaticSize = Enum.AutomaticSize.X; seasonL.LayoutOrder = 3; seasonL.TextWrapped = false
 do
 	local SEAS, SEASC, WXN = { "Spring", "Summer", "Autumn", "Winter" }, { Color3.fromRGB(155, 224, 122), Color3.fromRGB(255, 216, 106), Color3.fromRGB(255, 154, 74), Color3.fromRGB(191, 228, 255) }, { "", "Rain", "Fog", "Snow" }
 	local function upd()

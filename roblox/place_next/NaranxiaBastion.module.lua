@@ -756,7 +756,7 @@ local function slow()
 		task.spawn(function()
 			for i = #HL, 1, -1 do local h = HL[i] if h then h.k = 0; toLobby(h) end end
 			A.setStarted(false)
-			local ok, e = pcall(A.regen, math.random(1, 4294967294))
+			local ok, e = pcall(A.regen, Random.new():NextInteger(1, 2147483646)) -- (math.random refuses a range over 2^31)
 			if not ok then warn("NaranxiaBastion regen: " .. tostring(e)) end
 			if A.phase() == "over" then A.restart() end -- the island could not be made again: the same one serves
 			local ok2, e2 = pcall(foundKingdom)

@@ -903,6 +903,7 @@ local function hero()
 	for _, m in ipairs(Units:GetChildren()) do if m:GetAttribute("Id") == id then HM, HID = m, id return m end end
 	return nil
 end
+local AWAY = false -- he has stood away from every stand since he came to the lobby
 local at -- the stand the hero is at (a screen opens when he arrives, not while he stays)
 local tick = 0
 while true do
@@ -921,11 +922,14 @@ while true do
 				if math.abs(pos.X - sp.X) < 9 and math.abs(pos.Z - sp.Z) < 8 and math.abs(pos.Y - sp.Y) < 30 then now = key end
 			end
 		end
+		-- a screen opens when he walks up to a stand, never because he appeared beside one
+		if m and not now then AWAY = true end
 		if now ~= at then
 			at = now
-			if now and not OPEN then open(now) end
+			if now and not OPEN and AWAY then open(now) end
 		end
 	else
 		at = nil
+		AWAY = false
 	end
 end
