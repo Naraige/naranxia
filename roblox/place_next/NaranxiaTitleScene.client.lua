@@ -9,6 +9,9 @@ local TS = game:GetService("TweenService")
 local lp = Players.LocalPlayer
 local NX = game:GetService("ReplicatedStorage"):WaitForChild("Naranxia")
 local cam = workspace.CurrentCamera
+-- LOADGATE: each of the 4 builds (land, props, army, horde) counts itself done; the launch card waits for all 4 before the menu shows
+local function TSDONE() lp:SetAttribute("TS_n", (lp:GetAttribute("TS_n") or 0) + 1) end
+lp:SetAttribute("TS_n", 0)
 if lp:GetAttribute("Title") == false then return end
 
 local T = 4 -- one tile of the game = 4 studs
@@ -129,6 +132,7 @@ task.spawn(function()
 		for x2 = -53.5, 53.5, 1 do column(x2, z2, 1, 0.5) end
 		if not root.Parent then return end
 	end
+	TSDONE()
 end)
 
 -- ===== the game's terrain props on that land (oaks, pines, birches, rocks, gold veins, bushes, flowers: the server's PropTpl) =====
@@ -189,6 +193,7 @@ task.spawn(function()
 			else put(pick(FLOWER), x, h, z, TZ) end
 		end
 	end
+	TSDONE()
 end)
 
 -- ===== the sky of the game's title (gradTex: a screen gradient, here mapped to the height on the walls as the camera sees them) =====
@@ -493,6 +498,7 @@ task.spawn(function()
 				if c.Name == "Eyes" then table.insert(EYES, c) end
 			end
 		end
+		TSDONE()
 	end)
 	-- pike blocks in reserve and the captain riding the front: their models come once the island is made
 	local sp = tf:WaitForChild("spearman", 90)
@@ -515,6 +521,7 @@ task.spawn(function()
 		local a = man("captain", -12, -7.6, math.pi / 2)
 		if a then a.cap = true end
 	end
+	TSDONE()
 end)
 
 -- ===== the light of a red sunset while the title is open =====

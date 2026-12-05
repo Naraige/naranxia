@@ -72,8 +72,9 @@ local function finish()
 	tw(back, 0.9, { BackgroundTransparency = 1 }).Completed:Connect(function() gui:Destroy() end)
 end
 local clicks = 0
+local READY = false -- the menu is shown only once everything behind it is built
 UIS.InputBegan:Connect(function(io)
-	if skipped then return end
+	if skipped or not READY then return end
 	local k = io.KeyCode
 	if k == Enum.KeyCode.Escape or k == Enum.KeyCode.Return or k == Enum.KeyCode.Space then skipped = true finish()
 	elseif io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.Touch then
@@ -109,5 +110,21 @@ for _, d in ipairs(c1:GetDescendants()) do
 end
 task.wait(0.44)
 if skipped then return end
+-- LOADGATE: hold the card until the title scene has built its land, props, army and horde (at most 90 s), with a loading line
+do
+	local lbl = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.8, 0), Size = UDim2.new(0, 400, 0, 24), BackgroundTransparency = 1, Font = Enum.Font.Arcade, TextSize = 16, TextColor3 = Color3.fromRGB(220, 200, 150), Text = "Loading..." }, gui)
+	local barB = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.8, 30), Size = UDim2.new(0, 300, 0, 6), BackgroundColor3 = Color3.fromRGB(40, 34, 30), BorderSizePixel = 0 }, gui)
+	local barF = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(240, 196, 64), BorderSizePixel = 0 }, barB)
+	local t0 = os.clock()
+	while os.clock() - t0 < 90 do
+		local n = lp:GetAttribute("TS_n") or 0
+		barF.Size = UDim2.new(math.clamp(n / 4, 0, 1), 0, 1, 0)
+		if n >= 4 or lp:GetAttribute("Title") == false then break end
+		task.wait(0.2)
+	end
+	barF.Size = UDim2.new(1, 0, 1, 0)
+	task.wait(0.6) -- one more moment for the first frames of the scene to draw
+end
+READY = true
 skipped = true
 finish()
