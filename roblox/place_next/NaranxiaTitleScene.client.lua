@@ -448,6 +448,8 @@ task.spawn(function()
 		end
 	end
 	-- the far horde: the server's blocks (TITLEBAKE), placed where it baked them
+	-- the menu does not wait for the far horde: it is far in the haze and joins the scene when its blocks are baked
+	TSDONE()
 	task.spawn(function()
 		local hf = NX:WaitForChild("TitleHorde", 120)
 		if not hf or not root.Parent then return end
@@ -459,7 +461,6 @@ task.spawn(function()
 				if c.Name == "Eyes" then table.insert(EYES, c) end
 			end
 		end
-		TSDONE()
 	end)
 	-- the reserve (third ranks, flank knights, pike blocks): the server's merged meshes (TITLEBAKE); its archers loose with the volleys
 	local rf = bring("TitleReserve")
