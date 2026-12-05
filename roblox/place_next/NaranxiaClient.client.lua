@@ -721,6 +721,8 @@ UIS.InputBegan:Connect(function(io, gpe)
 		dragStart = UIS:GetMouseLocation()
 	elseif io.UserInputType == Enum.UserInputType.MouseButton2 then
 		if placing then stopPlacing(); return end
+		RMB = { s = UIS:GetMouseLocation(), l = UIS:GetMouseLocation(), moved = false }
+		RMBORDER = function()
 		local ids = myUnits(selected)
 		if #ids == 0 then return end
 		local h = mouseHit()
@@ -733,6 +735,7 @@ UIS.InputBegan:Connect(function(io, gpe)
 			showToast("Peasants sent to gather " .. CFG.RES_NAMES[m:GetAttribute("Res")]:lower())
 		else
 			Cmd:FireServer("move", ids, h.Position.X, h.Position.Z); if _G.NxSnd then _G.NxSnd("order") end
+		end
 		end
 	elseif io.KeyCode == Enum.KeyCode.R and placing then
 		placeRot = (placeRot + 1) % 4
@@ -1067,5 +1070,26 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		over.Visible = ph == "over"
 		refreshPanel() pcall(UNITCARD)
+	end
+end)
+-- RIGHTDRAG: as in the game, a right drag turns the view and a right click without moving gives the order
+UIS.InputEnded:Connect(function(io)
+	if io.UserInputType == Enum.UserInputType.MouseButton2 and RMB then
+		local r = RMB
+		RMB = nil
+		if not r.moved and RMBORDER then RMBORDER() end
+		RMBORDER = nil
+	end
+end)
+RunService.RenderStepped:Connect(function()
+	if RMB and not lp:GetAttribute("KingCam") then
+		local m = UIS:GetMouseLocation()
+		if (m - RMB.s).Magnitude > 6 then RMB.moved = true end
+		if RMB.moved then
+			local d = m - RMB.l
+			yaw -= d.X * 0.006
+			pitch = math.clamp(pitch + d.Y * 0.004, math.rad(20), math.rad(85))
+		end
+		RMB.l = m
 	end
 end)

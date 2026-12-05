@@ -42,7 +42,7 @@ UIS.InputBegan:Connect(function(io, gpe)
 end)
 UIS.InputChanged:Connect(function(io, gpe)
 	if not active() then return end
-	if io.UserInputType == Enum.UserInputType.MouseMovement and UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+	if false then -- (the right drag is read every frame below)
 		yaw -= io.Delta.X * 0.006; pitch = math.clamp(pitch + io.Delta.Y * 0.004, math.rad(8), math.rad(70))
 	elseif io.UserInputType == Enum.UserInputType.MouseWheel and not gpe then
 		dist = math.clamp(dist * (io.Position.Z > 0 and 0.88 or 1.14), 14, 120)
@@ -63,6 +63,12 @@ local function tell()
 end
 RunS.RenderStepped:Connect(function(dt)
 	if not active() then return end
+	-- right drag turns and tilts the view (mouse position read every frame: works whatever the mouse is over)
+	if UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+		local m = UIS:GetMouseLocation()
+		if KLAST then local d = m - KLAST yaw -= d.X * 0.006; pitch = math.clamp(pitch + d.Y * 0.004, math.rad(8), math.rad(70)) end
+		KLAST = m
+	else KLAST = nil end
 	if not told and NX:WaitForChild("State"):GetAttribute("Founded") then tell() end
 	local m = king()
 	if not m then return end
