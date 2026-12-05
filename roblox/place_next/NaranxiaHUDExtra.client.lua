@@ -187,6 +187,9 @@ do
 	new("Frame", { Position = UDim2.new(0, 14, 0.5, -6), Size = UDim2.new(0, 16, 0, 12), BackgroundColor3 = Color3.fromRGB(214, 170, 100), BorderSizePixel = 0 }, mapB)
 end
 setMode("Base")
+-- HERO (revamp): no Base button (no view to bring home): Map takes the row
+baseB.Visible = false
+mapB.Position = UDim2.new(0, 0, 0, 40); mapB.Size = UDim2.new(0, 228, 0, 36)
 local pool, used = {}, 0
 local function dot(x, y, sz, col)
 	used += 1

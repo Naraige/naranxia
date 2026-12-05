@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaGameMenu",
+ "why": "The \"Save / Load\" row is gone (the heroes' game keeps no kingdom; the profile saves itself on the server). Quit to title no longer sends the old \"save\" op.",
+ "test": "Game menu (Backspace): Back to Game, Options, Guide, Sound, Quit to title. No Save / Load.",
+ "edits": [
+  {
+   "old": "\tlocal saveApi\n\tsaveApi = row({ label = \"Save / Load\", fn = function()\n\t\tsaveApi.label.Text = \"Saving...\"\n\t\tCmd:FireServer(\"save\")\n\t\ttask.delay(1.5, function() if saveApi.label.Parent then saveApi.label.Text = \"Save / Load\" end end)\n\tend })\n",
+   "new": ""
+  },
+  {
+   "old": "local function quit()\n\thide()\n\tCmd:FireServer(\"save\")\n",
+   "new": "local function quit()\n\thide()\n"
+  },
+  {
+   "old": "-- NaranxiaGameMenu: the game's \"Menu du jeu\" (ui/title-menu.js game menu): back, save, options, guide, sound, quit to title",
+   "new": "-- NaranxiaGameMenu: the game's \"Menu du jeu\" (ui/title-menu.js game menu): back, options, guide, sound, quit to title"
+  }
+ ]
+}

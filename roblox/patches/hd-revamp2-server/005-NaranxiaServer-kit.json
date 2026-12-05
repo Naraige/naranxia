@@ -1,0 +1,59 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Hooks for the classes: three calls into the kit (damage taken, a blow on a hero, a kill), hero slow / haste in spdMul, hero aura and light, the engineer's held repair, no heir while a King-class hero holds the crown, the Dragon class on the rider dragon, the new ops through CMDH, more of the api. No new top-level local.",
+ "test": "Studio console at start: no error from NaranxiaServer; `print(HDMG, HHIT, HDEAD, HOPS)` in the server command bar gives three functions and a table.",
+ "edits": [
+  {
+   "old": "\tif u.team == \"player\" then dmg *= (done.plate and 0.78 or 1) * (done.mail and 0.85 or 1) * ((u.cryT and u.cryT > os.clock() and u.cryW) or 1) end\n",
+   "new": "\tif u.team == \"player\" then dmg *= (done.plate and 0.78 or 1) * (done.mail and 0.85 or 1) * ((u.cryT and u.cryT > os.clock() and u.cryW) or 1) end\n\tif HDMG then dmg = HDMG(u, dmg) end -- HERO (NaranxiaHeroKit.take): marks, wards, shields, a hero's armour and guard\n"
+  },
+  {
+   "old": "\t\tif e.pryT and e.pryT > os.clock() then m *= 0.15 end -- a parried blow (game combat.js pryT)\n",
+   "new": "\t\tif e.pryT and e.pryT > os.clock() then m *= 0.15 end -- a parried blow (game combat.js pryT)\n\t\tif e.hk and HHIT then m = HHIT(u, e, m) end -- HERO (NaranxiaHeroKit.hit): block and thorns\n"
+  },
+  {
+   "old": "\t\tkills += 1\n\t\tif kingXpKill",
+   "new": "\t\tkills += 1\n\t\tif HDEAD then HDEAD(u) end -- HERO (NaranxiaHeroKit.zdead): the xp of the heroes who had a hand in it\n\t\tif kingXpKill"
+  },
+  {
+   "old": "\tif u.netT and u.netT > c then m = 0 end\n",
+   "new": "\tif u.hsT and u.hsT > c then m *= u.hsK end -- HERO: slowed by a hero (stat, tar, frost, roar)\n\tif u.hfT and u.hfT > c then m *= u.hfK end -- HERO: haste, dash\n\tif u.netT and u.netT > c then m = 0 end\n"
+  },
+  {
+   "old": "\t\tlocal R, bf = AUR[a.t][1], AUR[a.t][2]\n",
+   "new": "\t\tlocal R, bf = a.auR or AUR[a.t][1], a.auP or AUR[a.t][2] -- HERO: a hero's aura has his own radius and power (aura_radius, aura_power)\n"
+  },
+  {
+   "old": "st.hp + 12 * 0.25",
+   "new": "st.hp + ((u.rpT and u.rpT > c and u.rpv) or 12) * 0.25"
+  },
+  {
+   "old": "\t\t\tif u.team == \"player\" and not u.gar and (u.t == \"bannerman\" or u.t == \"captain\") then LITL[#LITL + 1] = { u.x, u.z, (u.t == \"bannerman\") and 22 or 18 } end\n\t\tend\n",
+   "new": "\t\t\tif u.team == \"player\" and not u.gar and (u.lt or u.t == \"bannerman\" or u.t == \"captain\") then LITL[#LITL + 1] = { u.x, u.z, u.lt or ((u.t == \"bannerman\") and 22 or 18) } end\n\t\tend\n\t\t-- HEROLIGHT: a hero with the light stat carries it (u.lt, studs); the standards heroes plant light their ground (HLIT)\n\t\tif HLIT then for _, l in ipairs(HLIT) do LITL[#LITL + 1] = l end end\n"
+  },
+  {
+   "old": "u.t ~= \"bannerman\" and u.t ~= \"captain\" and not litAt(u.x, u.z)",
+   "new": "u.t ~= \"bannerman\" and u.t ~= \"captain\" and not u.lt and not litAt(u.x, u.z)"
+  },
+  {
+   "old": "\tlocal hasKing = false\n",
+   "new": "\tlocal hasKing = (BASTION and BASTION.kingH ~= nil) or false -- HERO: a King-class hero wears the crown (even while he waits to rise): no heir\n"
+  },
+  {
+   "old": "\tfor _, d in ipairs(dragons or {}) do\n\t\tif d.plr and d.plr.Parent then\n\t\t\tlocal p = drProg(d.plr)\n\t\t\tlocal k = d.k or 0",
+   "new": "\tfor _, d in ipairs(dragons or {}) do\n\t\tif d.plr and d.plr.Parent and not d.cls then -- a Dragon-class hero's progress is his profile's (NaranxiaProfile), not the old rider's\n\t\t\tlocal p = drProg(d.plr)\n\t\t\tlocal k = d.k or 0"
+  },
+  {
+   "old": "\t\tif op == \"play\" or op == \"hdrive\" or op == \"hplay\" or op == \"hskill\" or op == \"hleave\" then BASTION.cmd(plr, op, a, b, c, d) return end\n",
+   "new": "\t\tif op == \"play\" or op == \"hdrive\" or op == \"hplay\" or op == \"hskill\" or op == \"hleave\" or HOPS[op] then BASTION.cmd(plr, op, a, b, c, d) return end\n\t\t-- a Dragon-class hero flies the rider's dragon: its two ops pass (\"dg\" flight, aim and held fire; \"dgs\" the dive)\n\t\tif (op == \"dg\" or op == \"dgs\") and plr:GetAttribute(\"Dragon\") then\n\t\t\tif op == \"dg\" then dragonInput(plr, a, b, c) else dragonSkill(plr, a) end\n\t\t\treturn\n\t\tend\n"
+  },
+  {
+   "old": "\t\ttell = function(plr, t) Fx:FireClient(plr, \"msg\", t) end,\n",
+   "new": "\t\ttell = function(plr, t) Fx:FireClient(plr, \"msg\", t) end,\n\t\t-- hd-revamp2 (classes, abilities, profile): what NaranxiaHeroKit and NaranxiaProfile need of the simulation\n\t\tfx = function(plr, ...) Fx:FireClient(plr, ...) end,\n\t\tfxAll = function(...) Fx:FireAllClients(...) end,\n\t\tsfx = sfx, buffMul = buffMul,\n\t\t-- the kingdom's men inside a square (the tick's grid; the list is shared with zbox: copy it before the next call)\n\t\tpbox = function(x, z, h) return GRIDBOX(PG, x, z, h) end,\n\t\tznear = function(x, z, r) return GRIDNEAR(ZG, x, z, r, nil, true) end,\n\t\tnpcKing = function() for _, u in pairs(units) do if u.t == \"king\" and u.team == \"player\" and not u.owner then return u end end end,\n\t\tsetLights = function(t) HLIT = t end,\n\t\t-- a wall piece that stands for a while (the King's Rampart, one piece): refused on a building or off the land\n\t\ttempWall = function(x, z, rot, life, hp)\n\t\t\tx, z = math.floor(x / 4 + 0.5) * 4, math.floor(z / 4 + 0.5) * 4\n\t\t\tlocal y = groundY(x, z)\n\t\t\tif not y or not B.wall then return false end\n\t\t\tfor _, s in pairs(structs) do if math.abs(s.x - x) < s.half + 2 and math.abs(s.z - z) < s.half + 2 then return false end end\n\t\t\tlocal ok, st = pcall(addStruct, \"wall\", x, z, y, true, rot)\n\t\t\tif not (ok and st) then return false end\n\t\t\tst.tmp = true\n\t\t\tif hp and hp > 0 then st.max = math.floor(hp); st.hp = st.max; st.m:SetAttribute(\"MaxHP\", st.max); st.m:SetAttribute(\"HP\", st.hp) end\n\t\t\ttempWalls[#tempWalls + 1] = { s = st, t = os.clock() + life }\n\t\t\treturn true\n\t\tend,\n\t\t-- the Dragon class: the rider's dragon without the old role's own progress, one for each such hero\n\t\tdragonNew = function(plr)\n\t\t\tif not castle or structs[castle.id] ~= castle then return nil end\n\t\t\tfor _, d in ipairs(dragons) do if d.plr == plr then return d end end\n\t\t\tlocal d = newDragon(plr)\n\t\t\td.cls = true\n\t\t\tplr:SetAttribute(\"Dragon\", true)\n\t\t\treturn d\n\t\tend,\n\t\tdragonDrop = function(plr)\n\t\t\tfor i = #dragons, 1, -1 do\n\t\t\t\tlocal d = dragons[i]\n\t\t\t\tif d.plr == plr then d.m:Destroy(); table.remove(dragons, i) end\n\t\t\tend\n\t\t\tif plr.Parent then plr:SetAttribute(\"Dragon\", false) end\n\t\tend,\n"
+  },
+  {
+   "old": "\tBASTION.init(BAPI)\n",
+   "new": "\t-- the profile's ops NaranxiaBastion takes besides the hero's own (CMDH)\n\tHOPS = { class = true, node = true, respec = true, equip = true, buy = true, passclaim = true }\n\tBASTION.init(BAPI)\n\t-- the kit's three hooks: damageUnit, hitDmg, kill\n\tHDMG, HHIT, HDEAD = BASTION.take, BASTION.hit, BASTION.zdead\n"
+  }
+ ]
+}

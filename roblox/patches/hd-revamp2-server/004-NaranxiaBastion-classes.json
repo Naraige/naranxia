@@ -1,0 +1,83 @@
+{
+ "script": "NaranxiaBastion",
+ "why": "Heroes use their class: body, numbers and looks from NaranxiaClasses / NaranxiaHeroKit, the profile ops, abilities on \"hskill\", King class (one crown), Dragon class (the rider dragon), revive, rewards and results.",
+ "test": "Studio, API access on: Play, lobby, \"class\" op to archer, portal: the hero shoots; kill -> Profile attribute xp grows within 2 s; castle falls -> Results attribute.",
+ "edits": [
+  {
+   "old": "local RunService = game:GetService(\"RunService\")\n\nlocal M = {",
+   "new": "local RunService = game:GetService(\"RunService\")\n-- hd-revamp2: the classes (NaranxiaClasses), the saved profile (NaranxiaProfile) and what makes a hero his class (NaranxiaHeroKit)\nlocal SSS = game:GetService(\"ServerScriptService\")\nlocal CLS = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"NaranxiaClasses\"))\nlocal PROF = require(SSS:WaitForChild(\"NaranxiaProfile\"))\nlocal KIT = require(SSS:WaitForChild(\"NaranxiaHeroKit\"))\n\nlocal M = {\n\tkingH = nil, -- the hero who wears the crown in this battle (King class): the kingdom's own King stands down while he does"
+  },
+  {
+   "old": "local function classOf(plr)\n\tlocal c = plr:GetAttribute(\"Class\")\n\tif type(c) ~= \"string\" or not HCLASS[c] or not A.U[c] then c = \"knight\" end\n\treturn c\nend\nlocal function makeUnit(h, x, z)\n\tlocal u = A.spawnUnit(classOf(h.plr), x, z, \"player\", HERO_HP)\n",
+   "new": "-- the body of a class: the unit of the game it is drawn as (mage and priest wear the envoy's robe; a dragon stands as a knight in the lobby)\nlocal function bodyOf(cls)\n\tlocal c = CLS.CLASSES[cls]\n\tlocal t = c and c.unit or \"knight\"\n\tif not A.U[t] then t = \"knight\" end\n\treturn t\nend\nlocal function makeUnit(h, x, z)\n\t-- h.cls: the class this unit is made for (the battle's, set by enter; else his profile's). Its numbers and looks are KIT.equip's.\n\tlocal cls = h.cls or PROF.classOf(h.plr)\n\th.cls = cls\n\tlocal u = A.spawnUnit(bodyOf(cls), x, z, \"player\", 1)\n"
+  },
+  {
+   "old": "\th.u = u\n\th.plr:SetAttribute(\"HeroId\", u.id)\n",
+   "new": "\th.u = u\n\tKIT.equip(h, u)\n\th.plr:SetAttribute(\"HeroId\", u.id)\n"
+  },
+  {
+   "old": "-- the hero stands in the lobby: out of the simulation's list (nothing there sees him), walked by lobbyStep below\nlocal function toLobby(h)\n\tif not h.plr.Parent then return end\n\tlocal sx, sz = slotPos()\n\tlocal x, z = LOBBY.X + sx, LOBBY.Z + sz\n\tlocal u = h.u\n\tif u and not u.m.Parent then u = nil end\n\tif not u then u = makeUnit(h, x, z) end\n\tA.units()[u.id] = nil\n",
+   "new": "-- what a hero holds in a battle goes when he leaves it: his squad and grounds, the crown, his dragon\nlocal function leaveBattle(h)\n\tKIT.leave(h)\n\tif M.kingH == h then\n\t\tM.kingH = nil\n\t\t-- the crown goes back to the kingdom's own King (while a battle runs he comes out of the castle, as an heir does)\n\t\tlocal c = A.castle()\n\t\tif c and M.session == \"run\" and A.phase() ~= \"over\" and not A.npcKing() then A.spawnUnit(\"king\", c.x, c.z + c.half + 6, \"player\") end\n\tend\n\tif h.dr then h.dr = nil; A.dragonDrop(h.plr) end\nend\n-- the hero stands in the lobby: out of the simulation's list (nothing there sees him), walked by lobbyStep below\nlocal function toLobby(h)\n\tif not h.plr.Parent then return end\n\tleaveBattle(h)\n\tlocal sx, sz = slotPos()\n\tlocal x, z = LOBBY.X + sx, LOBBY.Z + sz\n\tlocal u = h.u\n\tif u and not u.m.Parent then u = nil end\n\t-- in the lobby he wears the class of his profile (a second King fought as a knight; a dragon has no body there but a knight's)\n\tlocal cls = PROF.classOf(h.plr)\n\tif u and h.cls ~= cls then A.units()[u.id] = nil; u.m:Destroy(); u = nil end\n\th.cls = cls\n\tif not u then u = makeUnit(h, x, z) else KIT.equip(h, u) end\n\tA.units()[u.id] = nil\n"
+  },
+  {
+   "old": "-- a spot before the castle's door (the door side is +Z)\nlocal function castleSpot()",
+   "new": "-- his profile changed (NaranxiaProfile's ops, or its load): \"class\" a new body in the lobby, \"build\" new numbers, \"cos\" new looks\nlocal function refresh(h, what)\n\tlocal u = h.u\n\tif what == \"class\" then\n\t\tif not u or h.inGame or h.resp then return end\n\t\tlocal x, z, f = u.x, u.z, u.face\n\t\tA.units()[u.id] = nil\n\t\tu.m:Destroy()\n\t\th.cls = nil\n\t\tu = makeUnit(h, x, z)\n\t\tA.units()[u.id] = nil\n\t\tu.y, u.face = LOBBY.Y, f\n\t\tA.place(u)\n\t\tsetW(u, false)\n\t\tfocus(h, u)\n\telseif what == \"build\" then\n\t\tif h.dr then KIT.dragon(h, h.dr) else KIT.equip(h, u, true) end\n\telseif what == \"cos\" then\n\t\tif u then KIT.cos(h, u) end\n\tend\nend\n-- a spot before the castle's door (the door side is +Z)\nlocal function castleSpot()"
+  },
+  {
+   "old": "\tlocal x, z, y = castleSpot()\n\tif not x then return end\n\tu.x, u.z, u.y, u.face = x, z, y, 0 -- facing the castle, as the camera first looks\n",
+   "new": "\tlocal x, z, y = castleSpot()\n\tif not x then return end\n\t-- the class of this battle is his profile's; one King at a time (the first in), the others fight as knights\n\tlocal cls = PROF.classOf(h.plr)\n\tif cls == \"king\" and M.kingH and M.kingH ~= h then\n\t\tcls = \"knight\"\n\t\tA.tell(h.plr, M.kingH.plr.DisplayName .. \" already wears the crown: you fight as a knight\")\n\tend\n\tif cls == \"dragon\" then\n\t\t-- the Dragon class flies the rider's dragon of the old game (NaranxiaServer's dragon code): no unit on the ground\n\t\tlocal d = A.dragonNew(h.plr)\n\t\tif d then\n\t\t\th.cls = \"dragon\"\n\t\t\tA.units()[u.id] = nil\n\t\t\tu.m:Destroy()\n\t\t\th.u = nil\n\t\t\th.plr:SetAttribute(\"HeroId\", 0)\n\t\t\th.dr = d\n\t\t\tKIT.dragon(h, d)\n\t\t\th.inGame = true\n\t\t\tM.count += 1\n\t\t\th.plr:SetAttribute(\"InGame\", true)\n\t\t\th.fx, h.fz = d.x, d.z\n\t\t\tA.focus(h.plr, d.x, d.y, d.z)\n\t\t\tKIT.join(h)\n\t\t\tif M.session == \"idle\" then startBattle() end\n\t\t\tif M.count <= 12 then A.msg(h.plr.DisplayName .. \" joins the battle on dragon wings\") end\n\t\t\treturn\n\t\tend\n\t\tcls = \"knight\"\n\tend\n\tif h.cls ~= cls then\n\t\tA.units()[u.id] = nil\n\t\tu.m:Destroy()\n\t\th.cls = cls\n\t\tu = makeUnit(h, x, z)\n\tend\n\tif cls == \"king\" then\n\t\tM.kingH = h\n\t\tlocal K = A.npcKing()\n\t\tif K then A.units()[K.id] = nil; K.m:Destroy() end\n\tend\n\tu.x, u.z, u.y, u.face = x, z, y, 0 -- facing the castle, as the camera first looks\n"
+  },
+  {
+   "old": "\th.plr:SetAttribute(\"InGame\", true)\n\tfocus(h, u)\n\tif M.session == \"idle\" then startBattle() end\n",
+   "new": "\th.plr:SetAttribute(\"InGame\", true)\n\tfocus(h, u)\n\tKIT.join(h)\n\tif M.session == \"idle\" then startBattle() end\n"
+  },
+  {
+   "old": "\tlocal i = table.find(HL, h)\n\tif i then HL[i] = HL[#HL]; HL[#HL] = nil end\n\tif h.inGame then M.count -= 1 end\n",
+   "new": "\tlocal i = table.find(HL, h)\n\tif i then HL[i] = HL[#HL]; HL[#HL] = nil end\n\tleaveBattle(h)\n\tif h.inGame then M.count -= 1 end\n\th.inGame, h.g = false, nil\n"
+  },
+  {
+   "old": "function M.cmd(plr, op, a, b, c, d)\n\tlocal h = H[plr]\n",
+   "new": "function M.cmd(plr, op, a, b, c, d)\n\tlocal h = H[plr]\n\t-- the profile's ops (NaranxiaProfile checks everything and answers a refusal with Fx \"msg\"); what changed is put on his hero\n\tif op == \"class\" or op == \"node\" or op == \"respec\" or op == \"equip\" or op == \"buy\" or op == \"passclaim\" then\n\t\tlocal what = PROF.op(plr, op, a, b)\n\t\tif what and h then refresh(h, what) end\n\t\treturn\n\tend\n"
+  },
+  {
+   "old": "\t\t\tif now >= (h.pcd or 0) then h.pcd = now + 1.2; u.pryT = now + 0.5 end\n\t\tend\n",
+   "new": "\t\t\tif now >= (h.pcd or 0) then h.pcd = now + 1.2; u.pryT = now + 0.5 end\n\t\tend\n\t\t-- every other key is an ability of his class (NaranxiaClasses.ABILITIES); b = the way he looks, if the client sends it\n\t\tif a ~= \"parry\" then KIT.skill(h, a, b) end\n"
+  },
+  {
+   "old": "function M.strike(u)\n\tif (u.cd or 0) > 0 then return end\n",
+   "new": "function M.strike(u)\n\tif u.hk and u.hk.st then return KIT.strike(u) end -- his class's blow; below, lot 1's blow (kept for a hero without numbers)\n\tif (u.cd or 0) > 0 then return end\n"
+  },
+  {
+   "old": "\th.u = nil\n\tlocal d = math.min(30, 5 + A.wave())\n",
+   "new": "\th.u = nil\n\tKIT.fell(h, u)\n\tlocal d = math.min(30, 5 + A.wave()) * KIT.respawnK(h)\n"
+  },
+  {
+   "old": "-- the end of a wave: the realm's tribute keeps the steward building between two short rests\nfunction M.waveEnd(w)",
+   "new": "-- a fallen hero stands up where he fell with a share of his life (a priest's Revive, NaranxiaHeroKit)\nfunction M.revive(h, frac)\n\tif not h.resp or not h.inGame or h.u or M.session ~= \"run\" or A.phase() == \"over\" then return false end\n\tlocal x, z = h.fx0, h.fz0\n\tif not x or not A.groundY(x, z) then return false end\n\th.resp = nil\n\tlocal u = makeUnit(h, x, z)\n\tu.hp = math.max(1, u.max * frac)\n\tu.m:SetAttribute(\"HP\", math.floor(u.hp))\n\tfocus(h, u)\n\tKIT.rise(h)\n\treturn true\nend\n\n-- the end of a wave: the realm's tribute keeps the steward building between two short rests\nfunction M.waveEnd(w)"
+  },
+  {
+   "old": "\tif w >= 2 then r.s += 30 + 15 * w end\nend\n",
+   "new": "\tif w >= 2 then r.s += 30 + 15 * w end\n\t-- the heroes' share: xp, coins and pass xp\n\tlocal ok, e = pcall(KIT.waveEnd, w)\n\tif not ok then warn(\"NaranxiaBastion wave rewards: \" .. tostring(e)) end\nend\n"
+  },
+  {
+   "old": "\tlocal run = M.session == \"run\" and A.phase() ~= \"over\"\n\tfor i = #HL, 1, -1 do\n\t\tlocal h = HL[i]\n\t\tif not h.plr.Parent then remove(h.plr)",
+   "new": "\tlocal run = M.session == \"run\" and A.phase() ~= \"over\"\n\t-- the heroes' own step: xp of the kills, regeneration, breath, zones, squads (a fixed amount of work a hero)\n\tdo\n\t\tlocal ok, e = pcall(KIT.tick)\n\t\tif not ok then warn(\"NaranxiaBastion kit: \" .. tostring(e)) end\n\tend\n\tfor i = #HL, 1, -1 do\n\t\tlocal h = HL[i]\n\t\tif not h.plr.Parent then remove(h.plr)"
+  },
+  {
+   "old": "\t\t\t\t\tu = makeUnit(h, x, z)\n\t\t\t\t\tfocus(h, u)\n\t\t\t\telse toLobby(h) end",
+   "new": "\t\t\t\t\tu = makeUnit(h, x, z)\n\t\t\t\t\tfocus(h, u)\n\t\t\t\t\tKIT.rise(h)\n\t\t\t\telse toLobby(h) end"
+  },
+  {
+   "old": "\t\t\t\tif math.abs(u.x - h.fx) + math.abs(u.z - h.fz) > 24 then focus(h, u) end\n\t\t\tend\n",
+   "new": "\t\t\t\tif math.abs(u.x - h.fx) + math.abs(u.z - h.fz) > 24 then focus(h, u) end\n\t\t\telseif h.dr and h.inGame then\n\t\t\t\t-- a dragon hero: the world streams round his dragon\n\t\t\t\tlocal d = h.dr\n\t\t\t\tif math.abs(d.x - h.fx) + math.abs(d.z - h.fz) > 24 then h.fx, h.fz = d.x, d.z; A.focus(h.plr, d.x, d.y, d.z) end\n\t\t\tend\n"
+  },
+  {
+   "old": "\tif M.session == \"run\" and A.phase() == \"over\" then\n\t\tsetSession(\"over\")\n",
+   "new": "\tif M.session == \"run\" and A.phase() == \"over\" then\n\t\t-- each player's own results (attribute \"Results\") and the profiles' save, before the clients see the session end\n\t\tlocal okR, eR = pcall(KIT.results)\n\t\tif not okR then warn(\"NaranxiaBastion results: \" .. tostring(eR)) end\n\t\tsetSession(\"over\")\n"
+  },
+  {
+   "old": "\tbuildLobby()\n\tPlayers.PlayerRemoving:Connect(remove)\n",
+   "new": "\tbuildLobby()\n\t-- hd-revamp2: the profile and the kit; the three calls NaranxiaServer makes into the kit (damageUnit, hitDmg, kill)\n\tPROF.init({\n\t\ttell = A.tell,\n\t\tfx = A.fx,\n\t\tinLobby = function(plr) local h = H[plr] return h == nil or (not h.inGame and not h.resp) end,\n\t\tchanged = function(plr, what) local h = H[plr] if h then refresh(h, what) end end,\n\t})\n\tKIT.init(A, M, PROF, HL)\n\tM.take, M.hit, M.zdead = KIT.take, KIT.hit, KIT.zdead\n\tPlayers.PlayerRemoving:Connect(remove)\n"
+  }
+ ]
+}

@@ -926,7 +926,7 @@ help.BackgroundTransparency = 0.25; help.BackgroundColor3 = Color3.fromRGB(18, 1
 do local p = Instance.new("UIPadding") p.PaddingLeft = UDim.new(0, 14) p.PaddingRight = UDim.new(0, 14) p.Parent = help end
 help.TextStrokeTransparency = 1
 -- the game says it once, for 7 s, the first time the King's view opens (input/king-view.js), then the strip goes
-help.Text = "Keys walk your hero, left click strikes, right-drag turns the view. Step into the portal to join the battle"
+help.Text = "Keys walk your hero, left click strikes, right-drag turns the view, 1-9 use abilities. Lobby stands: keys 1-4"
 help.Visible = false
 do
 	local told = false
@@ -1559,7 +1559,8 @@ do
 		-- HERO: no RTS keys. Backspace puts the world map away, else opens the game menu; the world map and sound keys stay
 		if HERO then
 			if k == KC.Backspace then
-				if lp:GetAttribute("WorldMap") then lp:SetAttribute("WorldMap", false) else lp:SetAttribute("OpenGameMenu", true) end
+				if lp:GetAttribute("HeroMenu") then -- a lobby screen is open: it takes the key (NaranxiaLobbyUI)
+				elseif lp:GetAttribute("WorldMap") then lp:SetAttribute("WorldMap", false) else lp:SetAttribute("OpenGameMenu", true) end
 			else
 				local ha = NP.act(io)
 				if ha == "map" or ha == "sound" then act(ha) end

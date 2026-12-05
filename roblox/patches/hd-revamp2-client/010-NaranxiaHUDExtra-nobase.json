@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaHUDExtra",
+ "why": "The Base button under the minimap is hidden (there is no top view to bring home); Map takes the whole width.",
+ "test": "Under the minimap: the four zoom / turn plates and one wide Map button.",
+ "edits": [
+  {
+   "old": "setMode(\"Base\")\n",
+   "new": "setMode(\"Base\")\n-- HERO (revamp): no Base button (no view to bring home): Map takes the row\nbaseB.Visible = false\nmapB.Position = UDim2.new(0, 0, 0, 40); mapB.Size = UDim2.new(0, 228, 0, 36)\n"
+  }
+ ]
+}

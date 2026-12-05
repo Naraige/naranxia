@@ -1,4 +1,4 @@
--- NaranxiaGameMenu: the game's "Menu du jeu" (ui/title-menu.js game menu): back, save, options, guide, sound, quit to title
+-- NaranxiaGameMenu: the game's "Menu du jeu" (ui/title-menu.js game menu): back, options, guide, sound, quit to title
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local lp = Players.LocalPlayer
@@ -37,7 +37,6 @@ local function setSound(on)
 end
 local function quit()
 	hide()
-	Cmd:FireServer("save")
 	local ps = lp:FindFirstChild("PlayerScripts")
 	local old = ps and ps:FindFirstChild("NaranxiaTitle")
 	local tpl = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("NaranxiaTitle")
@@ -76,12 +75,6 @@ local function build()
 	end
 	section("Game")
 	row({ label = "Back to Game", fn = hide })
-	local saveApi
-	saveApi = row({ label = "Save / Load", fn = function()
-		saveApi.label.Text = "Saving..."
-		Cmd:FireServer("save")
-		task.delay(1.5, function() if saveApi.label.Parent then saveApi.label.Text = "Save / Load" end end)
-	end })
 	row({ label = "Options", fn = function() hide() lp:SetAttribute("OpenSettings", true) end })
 	row({ label = "Guide", fn = function() hide() lp:SetAttribute("OpenGuide", true) end })
 	section("Sound")

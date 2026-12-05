@@ -64,6 +64,13 @@ local function hero()
 end
 local function set(o, k, v) if o[k] ~= v then o[k] = v end end
 local CNAME = { knight = "Knight", archer = "Archer", spearman = "Spearman", bannerman = "Bannerman", captain = "Captain", engineer = "Engineer", scout = "Scout", king = "King" }
+-- the class names of the revamp (NaranxiaClasses), read once it is there
+task.spawn(function()
+	local cm = game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaClasses", 30)
+	if not cm then return end
+	local ok, C = pcall(require, cm)
+	if ok and type(C) == "table" and type(C.CLASSES) == "table" then for id, c in pairs(C.CLASSES) do CNAME[id] = c.name end end
+end)
 
 local askN = 0
 while true do
@@ -77,7 +84,8 @@ while true do
 		local n = State:GetAttribute("Heroes") or 0
 		local it, mt = "", ""
 		if ses == "over" then
-			it = "Back to the lobby in " .. math.max(0, math.ceil((State:GetAttribute("LobbyAt") or 0) - now)) .. " s"
+			-- the results panel (NaranxiaBattleHUD) carries the countdown when it is shown
+			it = lp:GetAttribute("ResultsShown") and "" or ("Back to the lobby in " .. math.max(0, math.ceil((State:GetAttribute("LobbyAt") or 0) - now)) .. " s")
 		elseif not inGame then
 			if ses == "idle" then it = "Step into the portal or press Play to start the battle"
 			elseif ses == "run" then
@@ -103,7 +111,7 @@ while true do
 			local f = math.clamp(hp / mx, 0, 1)
 			lifeFill.Size = UDim2.new(f, 0, 1, 0)
 			set(lifeFill, "BackgroundColor3", (f < 0.3) and Color3.fromRGB(220, 70, 60) or Color3.fromRGB(90, 200, 90))
-			local t = m:GetAttribute("Type") or ""
+			local t = lp:GetAttribute("Class") or m:GetAttribute("Type") or ""
 			set(lifeT, "Text", (CNAME[t] or t) .. "   " .. math.ceil(hp) .. " / " .. math.floor(mx) .. "   Kills " .. (lp:GetAttribute("Kills") or 0))
 		end
 	end

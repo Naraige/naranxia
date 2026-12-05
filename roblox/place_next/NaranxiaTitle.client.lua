@@ -38,13 +38,13 @@ local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Co
 new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.3, 0.9), NumberSequenceKeypoint.new(0.6, 0.86), NumberSequenceKeypoint.new(1, 0.28) }) }, shade)
 local root = K.root(gui, "CanvasGroup")
 
-local TIPS = { "Right-click a tree, a rock or gold: your peasants gather it", "Build a house in the Town menu to raise your population limit",
-	"Train a knight in the Train bar: knights fight the zombies", "Build walls or a tower in the Defense menu to hold the lanes",
-	"Try a spike trap in the Defense menu: zombies on it get hurt", "Zombies follow the red lines: the top bar counts down to the wave",
-	"Research Masonry at the Academy to build in stone" }
+local TIPS = { "Walk up to a stand in the lobby: Armoury, Skill wheel, Wardrobe, Pass", "Every class has its own level: one point for the skill wheel a level",
+	"Three specialisations a class, each with its own weapon: the wheel decides which one you carry", "Resetting the skill wheel is free in the lobby",
+	"Step into the portal to join the battle, even when it has begun", "When the castle falls, everyone goes back to the lobby with what he earned",
+	"A fallen hero rises again at the castle: the wait grows with the waves", "Keys 1 to 9 use your abilities in the battle" }
 local TIPN = (os.time() // 86400) % #TIPS + 1
-local MCSPL = { "Survive the night!", "Also try Co-op!", "Hold the line!", "100% blocky!", "Mind the swarm!", "Build towers!", "Zombies hate walls!", "Protect the castle!",
-	"Now with keeps!", "Gold! Wood! Stone!", "100x the swarm!", "Ten thousand zombies!", "Red eyes in the dark!", "The last bastion of humanity", "Rebel camps watch from afar", "Hold the last light" }
+local MCSPL = { "Survive the night!", "Pick your class!", "Hold the line!", "100% blocky!", "Mind the swarm!", "Spin the wheel!", "Zombies hate walls!", "Protect the castle!",
+	"Now with heroes!", "Ten classes!", "100x the swarm!", "Ten thousand zombies!", "Red eyes in the dark!", "The last bastion of humanity", "Rebel camps watch from afar", "Hold the last light" }
 local SEASC = { hex("9be07a"), hex("ffd86a"), hex("ff9a4a"), hex("bfe4ff") }
 local function pxW(t, S) return #t * S * 0.57 end
 
@@ -145,24 +145,10 @@ end
 local function openSettings() lp:SetAttribute("OpenSettings", true) end
 local function settingsOpen() local g = lp.PlayerGui:FindFirstChild("NaranxiaSettings") return g and g.Enabled end
 
--- the lobby (title-menu.js drawLobby): tip banner, logo and splash line, season card, leaderboard card, mode band and Play, compact key buttons
-local modes = { { "Solo", "solo" }, { "Co-op", "coop" }, { "Dragon", "dragon" } }
-local mi = (#Players:GetPlayers() > 1) and 2 or 1
+-- the lobby (title-menu.js drawLobby): tip banner, logo and splash line, season card, leaderboard card, Play, compact key buttons
 local play, playL
 local soundL
 local UI
--- the little pixel figures of the mode band (mode-select.js icon)
-local function modeIcon(p, id, cx, cy, u)
-	local function fig(x, y, body)
-		K.R(p, x - 3 * u, y - 1 * u, 6 * u, 15 * u, hex("1a0f08"))
-		K.R(p, x - 2 * u, y, 4 * u, 4 * u, hex("d9a46c"))
-		K.R(p, x - 2.5 * u, y + 4 * u, 5 * u, 8 * u, body)
-		K.R(p, x - 2.5 * u, y + 4 * u, 5 * u, u, Color3.new(1, 1, 1), 0.22)
-	end
-	if id == "coop" then fig(cx - 5 * u, cy - 7 * u, hex("2f6fd6")) fig(cx + 5 * u, cy - 7 * u, hex("d6932f"))
-	elseif id == "dragon" then fig(cx, cy - 7 * u, hex("3fa64a"))
-	else fig(cx, cy - 7 * u, hex("2f6fd6")) end
-end
 local start -- defined below
 local function build()
 	if UI then UI:Destroy() end
@@ -211,8 +197,7 @@ local function build()
 	-- bottom left: mode band, Play; bottom right: compact buttons flowed in rows
 	local pw = math.min(214, math.max(170, UW * 0.33))
 	local px, ph = m + 6, 40
-	local key = { { "Load game", "l", function() openPanel("Load game", { "Your kingdom lives on this server: when you come back, the castle and everything you built are still standing.", "Saves of the browser game cannot be opened here." }) end },
-		{ "Tutorial", "t", function() lp:SetAttribute("OpenGuide", true) end }, { "Options", "o", openSettings },
+	local key = { { "Options", "o", openSettings },
 		{ PREF.sound and "Sound: on" or "Sound: off", "", function() end, false, "sound" } } -- English only: no language button
 	local kh, kg = 20, 4
 	local avail = UW - m - 6 - (px + pw + 14)
@@ -233,28 +218,6 @@ local function build()
 		local room = kTop - 8 - (cy0 + ch2 + 6) - (rh + 15)
 		lbN = math.min(10, math.floor(room / lbR))
 		if lbN >= 3 then ch = ch2 else lbN = 0 end
-	end
-	-- (revamp: no mode band any more: Play sends every player to the lobby; the old band's code is kept unbuilt for lot 7)
-	if false then
-		local band = new("TextButton", { Position = K.U2(px, by), Size = K.U2(pw + 1, 19), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, UI)
-		K.R(band, 1, 2, pw, 17, Color3.new(0, 0, 0), 0.4)
-		local body = K.R(band, 0, 0, pw, 17, Color3.fromRGB(10, 12, 20), 0.88)
-		local gd = K.KC.goldD
-		K.R(band, 0, 0, pw, 1, gd, 0.8) K.R(band, 0, 16, pw, 1, gd, 0.8) K.R(band, 0, 0, 1, 17, gd, 0.8) K.R(band, pw - 1, 0, 1, 17, gd, 0.8)
-		local chw = math.min(pw * 0.45, math.ceil(pxW("Change", 9)) + 18)
-		K.R(band, pw - chw - 1, 3, 1, 11, gd, 0.5)
-		local ic = K.box(band, 0, 0, 0, 0)
-		modeIcon(ic, modes[mi][2], 11, 8.5, 0.8)
-		local ml = K.px(band, modes[mi][1], 22, 9, 10, hex("ffe39a"), { max = pw - chw - 28 })
-		local cl = K.px(band, "Change", pw - chw / 2, 9, 9, hex("b8c4d8"), { al = "center", max = chw - 6 })
-		band.MouseEnter:Connect(function() body.BackgroundColor3 = Color3.fromRGB(30, 36, 54) body.BackgroundTransparency = 0.05 cl.TextColor3 = Color3.new(1, 1, 1) end)
-		band.MouseLeave:Connect(function() body.BackgroundColor3 = Color3.fromRGB(10, 12, 20) body.BackgroundTransparency = 0.12 cl.TextColor3 = hex("b8c4d8") end)
-		band.MouseButton1Click:Connect(function()
-			mi = mi % #modes + 1
-			ml.Text = modes[mi][1]
-			ic:ClearAllChildren()
-			modeIcon(ic, modes[mi][2], 11, 8.5, 0.8)
-		end)
 	end
 	play, playL = K.bevelBtn(UI, px, py, pw, ph, "Play", "go", function() start() end, { sc = 1.05 })
 	-- compact buttons with key chips, right-aligned rows
@@ -327,14 +290,12 @@ function start()
 end
 UIS.InputBegan:Connect(function(io, gpe)
 	if gpe then return end
-	-- the title's keys (title-menu.js): Enter plays, L Load game, T Tutorial, O Options; Backspace closes a sub screen. In game the keys are NaranxiaClient's
+	-- the title's keys (title-menu.js): Enter plays, O Options; Backspace closes a sub screen. In game the keys are NaranxiaClient's
 	if settingsOpen() then return end
 	if io.KeyCode == Enum.KeyCode.Escape or io.KeyCode == Enum.KeyCode.Backspace then
 		if overlay then closeOverlay() end
 	elseif lp:GetAttribute("Title") then
 		if io.KeyCode == Enum.KeyCode.Return then start()
-		elseif io.KeyCode == Enum.KeyCode.T and not overlay then lp:SetAttribute("OpenGuide", true)
-		elseif io.KeyCode == Enum.KeyCode.L and not overlay then openPanel("Load game", { "Your kingdom lives on this server: when you come back, the castle and everything you built are still standing.", "Saves of the browser game cannot be opened here." })
 		elseif io.KeyCode == Enum.KeyCode.O and not overlay then openSettings()
 		end
 	end

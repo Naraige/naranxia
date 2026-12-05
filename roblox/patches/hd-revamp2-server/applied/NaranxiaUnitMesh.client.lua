@@ -1,0 +1,261 @@
+--!nocheck
+-- NaranxiaUnitMesh: every unit drawn with the game's own model (rendering/unit-instances.js buildUnitGroup): the Minecraft body,
+-- the gear, the weapon in the hand, the shield on the arm, capes and plumes. Built once per type as meshes (EditableMesh), copied
+-- for each unit, posed every frame from the server unit (walk swing, strike), far units hidden.
+local Players = game:GetService("Players")
+local RunS = game:GetService("RunService")
+local AS = game:GetService("AssetService")
+local HS = game:GetService("HttpService")
+local NX = game:GetService("ReplicatedStorage"):WaitForChild("Naranxia")
+local folder = NX:WaitForChild("UnitTpl", 120)
+if not folder then return end
+local Units = workspace:WaitForChild("Game"):WaitForChild("Units")
+
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local DEC = {}
+for i = 1, 64 do DEC[B64:byte(i)] = i - 1 end
+local function unb64(s)
+	s = s:gsub("[^%w%+/]", "")
+	local n = #s
+	local out = buffer.create(math.floor(n * 3 / 4) + 3)
+	local o = 0
+	for i = 1, n, 4 do
+		local a, b, c, d = DEC[s:byte(i)] or 0, DEC[s:byte(i + 1)] or 0, DEC[s:byte(i + 2) or 61] or 0, DEC[s:byte(i + 3) or 61] or 0
+		local v = a * 262144 + b * 4096 + c * 64 + d
+		buffer.writeu8(out, o, bit32.rshift(v, 16)); o += 1
+		if i + 2 <= n then buffer.writeu8(out, o, bit32.band(bit32.rshift(v, 8), 255)); o += 1 end
+		if i + 3 <= n then buffer.writeu8(out, o, bit32.band(v, 255)); o += 1 end
+	end
+	return out, o
+end
+
+local TPL = {}
+local function template(t)
+	if TPL[t] then return TPL[t] end
+	local f = folder:FindFirstChild(t)
+	if not f then return nil end
+	local T = { sc = f:GetAttribute("sc"), hip = f:GetAttribute("hip"), meshes = {} }
+	local list = f:GetChildren()
+	table.sort(list, function(x, y) return (x:GetAttribute("i") or 0) < (y:GetAttribute("i") or 0) end)
+	for _, mp in ipairs(list) do
+		local pos, rot, cc = mp:GetAttribute("pos"), mp:GetAttribute("rot"), mp:GetAttribute("c")
+		table.insert(T.meshes, { name = mp.Name, parent = mp:GetAttribute("parent"), pos = { pos.X, pos.Y, pos.Z }, rot = rot and { rot.X, rot.Y, rot.Z } or nil, hidden = mp:GetAttribute("hidden"), c = { cc.X, cc.Y, cc.Z }, mp = mp, size = mp.Size })
+	end
+	TPL[t] = T
+	return T
+end
+
+local VIS = workspace:FindFirstChild("NaranxiaUnitLooks") or Instance.new("Folder")
+VIS.Name = "NaranxiaUnitLooks"; VIS.Parent = workspace
+-- the game's animation, joint for joint (rendering/unit-animation.js animUnit), shared with the title army
+local Pose = require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaPose"))
+local lp = Players.LocalPlayer
+local State = NX:WaitForChild("State")
+local Structs = workspace.Game:WaitForChild("Structures", 30)
+
+-- puffs (effects.js puff): one hidden emitter moved to the spot and fired, for strokes of work and the poof of the dead
+local PUFF = Instance.new("Part")
+PUFF.Name = "NaranxiaPuff"; PUFF.Anchored = true; PUFF.CanCollide = false; PUFF.CanQuery = false; PUFF.CanTouch = false
+PUFF.Transparency = 1; PUFF.Size = Vector3.new(0.2, 0.2, 0.2); PUFF.Parent = VIS
+local PE = Instance.new("ParticleEmitter")
+PE.Rate = 0; PE.LightInfluence = 1; PE.Shape = Enum.ParticleEmitterShape.Sphere; PE.SpreadAngle = Vector2.new(180, 180)
+PE.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.7, 0.2), NumberSequenceKeypoint.new(1, 1) })
+PE.Parent = PUFF
+local function puff(pos, col, n, life, size, up, grav)
+	PUFF.CFrame = CFrame.new(pos)
+	PE.Color = ColorSequence.new(col)
+	PE.Lifetime = NumberRange.new(life * 0.7, life)
+	PE.Size = NumberSequence.new(size)
+	PE.Speed = NumberRange.new(up * 0.5, up)
+	PE.Acceleration = Vector3.new(0, grav, 0)
+	PE:Emit(n)
+end
+
+local rigs = {}
+local CORPSES = {}
+local nHi = 0
+-- Minecraft death (animCorpses): tip over sideways in 0.5 s, red, then a white poof at 1 s (green sparks for the dead)
+local function corpse(r)
+	local look = r.look
+	local list, rel = {}, {}
+	for _, p in ipairs(look:GetChildren()) do
+		if p:IsA("BasePart") and p.Transparency < 1 then list[#list + 1] = p; rel[#rel + 1] = r.cf:ToObjectSpace(p.CFrame) end
+	end
+	local hi
+	if nHi < 30 then
+		hi = Instance.new("Highlight")
+		hi.FillColor = Color3.fromRGB(255, 30, 30); hi.FillTransparency = 0.45; hi.OutlineTransparency = 1
+		hi.DepthMode = Enum.HighlightDepthMode.Occluded; hi.Parent = look
+		nHi += 1
+	end
+	table.insert(CORPSES, { look = look, list = list, rel = rel, cf = r.cf, t = 0, dir = (math.random() < 0.5) and 1 or -1, z = r.z, big = r.ty == "brute", hi = hi })
+	while #CORPSES > 48 do
+		local o = table.remove(CORPSES, 1)
+		if o.hi then nHi -= 1 end
+		o.look:Destroy()
+	end
+end
+
+local function rig(m)
+	if rigs[m] or not m:IsA("Model") or not m.Parent then return end
+	local t = m:GetAttribute("Type")
+	if not t then return end
+	local T = template(t)
+	if not m.Parent then return end
+	if not T then if T == nil then task.delay(3, rig, m) end return end
+	-- one tile = 4 studs; the game draws every unit at sc x UNITK (1.75), a touch of size per man (u.sv)
+	local S = 4 * (T.sc or 1.35) * 1.75 * (0.95 + math.random() * 0.1)
+	local look = Instance.new("Model")
+	look.Name = t
+	local r = { m = m, look = look, T = T, S = S, cf = m:GetPivot(), last = m:GetPivot().Position, ty = t, atkT = 0, hurtT = 0, hp = m:GetAttribute("HP") or 0 }
+	local pm = {}
+	for _, me in ipairs(T.meshes) do
+		local p = me.mp:Clone()
+		p.Size = me.size * S
+		p.Name = me.name
+		p.Transparency = me.hidden and 1 or 0
+		p.Parent = look
+		pm[me.name] = p
+	end
+	r.R = Pose.rig(T.meshes, S, pm, T.hip, tonumber(m:GetAttribute("Id")) or math.random(1, 999999), t == "king")
+	-- the server's own boxes are hidden here
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") then p.LocalTransparencyModifier = 1 elseif p:IsA("Decal") then p.Transparency = 1 end
+	end
+	-- what the server tells: a blow (Atk counter), a hit (HP down), walking, the peasant's job, work and load
+	local function read()
+		r.z = m:GetAttribute("Team") == "zombie"
+		r.mine = m:GetAttribute("Team") == "player"
+		r.boss = m:GetAttribute("Boss") == true
+		r.wA = m:GetAttribute("W")
+		r.job = m:GetAttribute("Job")
+		r.work = m:GetAttribute("Work") == true
+		r.carry = (m:GetAttribute("Carry") or "") ~= ""
+	end
+	read()
+	m.AttributeChanged:Connect(function(a)
+		if a == "Atk" then r.atkT = Pose.ATKT
+		elseif a == "HP" then
+			local hp = m:GetAttribute("HP") or 0
+			if hp < r.hp then r.hurtT = Pose.HURT end
+			r.hp = hp
+		else read() end
+	end)
+	look.Parent = VIS
+	rigs[m] = r
+	m.AncestryChanged:Connect(function()
+		if m:IsDescendantOf(workspace) or rigs[m] ~= r then return end
+		rigs[m] = nil
+		if r.hp <= 0 and not r.hidden then corpse(r) else look:Destroy() end
+	end)
+end
+
+-- after a beaten wave the men cheer for 3 s (waves.js cheer())
+local cheerT, lastPhase = 0, State:GetAttribute("Phase")
+State:GetAttributeChangedSignal("Phase"):Connect(function()
+	local ph = State:GetAttribute("Phase")
+	if lastPhase == "wave" and ph == "rest" then cheerT = 3 end
+	lastPhase = ph
+end)
+-- barracks of the player for the drills, refreshed every 2 s
+local BAR, barT = {}, 0
+local function barracks()
+	table.clear(BAR)
+	if not Structs then return end
+	for _, s in ipairs(Structs:GetChildren()) do
+		if s:GetAttribute("Type") == "barracks" and (s:GetAttribute("Built") or 0) >= 1 and (s:GetAttribute("HP") or 0) > 0 then BAR[#BAR + 1] = s:GetPivot().Position end
+	end
+end
+local KINGS = {}
+local IN = { dt = 0, clock = 0, ty = "", z = false, wl = false, atk = 0, hurt = 0, job = nil, work = false, carry = false, ttl = false, mine = false, cheer = false, kingBy = false, drill = false, calm = false, boss = false }
+
+local frameN = 0
+local parts, cfs = {}, {}
+RunS.RenderStepped:Connect(function(dt0)
+	frameN += 1
+	local clock = os.clock()
+	local camPos = workspace.CurrentCamera.CFrame.Position
+	table.clear(parts) table.clear(cfs)
+	cheerT = math.max(0, cheerT - dt0)
+	barT -= dt0
+	if barT <= 0 then barT = 2; barracks() end
+	local calm = lp:GetAttribute("ReduceMotion") == true
+	local peace = (State:GetAttribute("Zombies") or 0) == 0
+	-- the Kings walking this frame, for the salute
+	table.clear(KINGS)
+	for _, r in pairs(rigs) do if r.ty == "king" and r.mine and r.wl then KINGS[#KINGS + 1] = r.cf.Position end end
+	local camLook = workspace.CurrentCamera.CFrame.LookVector
+	-- OFFSCREEN: the cosine of the screen's half diagonal + 10 degrees
+	local vs = workspace.CurrentCamera.ViewportSize
+	local offC = math.cos(math.min(3, math.atan(math.tan(math.rad(workspace.CurrentCamera.FieldOfView) / 2) * math.sqrt(1 + (vs.X / math.max(1, vs.Y)) ^ 2)) + 0.17))
+	for m, r in pairs(rigs) do
+		local dt = dt0
+		local piv = m:GetPivot()
+		local rel = piv.Position - camPos
+		local d = rel.Magnitude
+		local far = d > 420
+		if far ~= r.hidden then r.hidden = far; r.look.Parent = far and nil or VIS end
+		r.atkT -= dt0; r.hurtT -= dt0
+		if far then continue end
+		-- units beyond 170 studs are posed every fourth frame
+		if not r.slot then r.slot = math.random(0, 7) end
+		-- BEHIND: men well behind the camera (over 107 degrees off the view, beyond 40 studs) are posed like the middle distance
+		-- OFFSCREEN / FAR: out of the view like the middle distance; beyond 300 studs every eighth frame
+		local mid = d > 170 or (d > 40 and rel:Dot(camLook) < offC * d)
+		local every = (d > 300) and 8 or 4
+		if mid and (frameN + r.slot) % every ~= 0 then continue end
+		if mid then dt *= every end
+		local jump = (piv.Position - r.cf.Position).Magnitude
+		if jump > 24 then r.cf = piv else r.cf = r.cf:Lerp(piv, 1 - math.exp(-dt * 10)) end
+		local bp = r.cf.Position
+		local v = (Vector3.new(bp.X, 0, bp.Z) - Vector3.new(r.last.X, 0, r.last.Z)).Magnitude / math.max(dt, 1e-3)
+		r.last = bp
+		-- walking: the server's W flag (u.walk), or the ground speed when the server does not send it
+		if r.wA ~= nil then r.wl = r.wA else r.wl = v > 0.6 end
+		IN.dt, IN.clock, IN.ty, IN.z, IN.wl, IN.atk, IN.hurt = dt, clock, r.ty, r.z, r.wl, r.atkT, r.hurtT
+		IN.job, IN.work, IN.carry, IN.mine, IN.boss, IN.calm = r.job, r.work, r.carry, r.mine, r.boss, calm
+		IN.cheer = cheerT > 0
+		local kb, dr = false, false
+		if r.mine and not r.wl and r.atkT <= 0 then
+			for _, kp in ipairs(KINGS) do if math.abs(kp.X - bp.X) < 12 and math.abs(kp.Z - bp.Z) < 12 then kb = true break end end
+			if peace and not kb then
+				for _, b in ipairs(BAR) do if math.abs(b.X - bp.X) < 56 and math.abs(b.Z - bp.Z) < 56 then dr = true break end end
+			end
+		end
+		IN.kingBy, IN.drill = kb, dr
+		Pose.solve(r.R, IN)
+		-- the stroke of work throws a puff before the man (18 px of the game = 1.8 studs)
+		if r.R.st.fx and d < 170 then
+			puff(bp + r.cf.LookVector * 1.8 + Vector3.new(0, 1, 0), Pose.CHOPC[r.job] or Color3.fromRGB(204, 204, 204), 3, 0.6, 0.5, 4, -6)
+		end
+		Pose.place(r.R, r.cf, parts, cfs)
+	end
+	-- the dead tip over, then vanish in a poof
+	for i = #CORPSES, 1, -1 do
+		local c = CORPSES[i]
+		c.t += dt0
+		local p = math.min(1, c.t / 0.5)
+		local e = p * p * (3 - 2 * p)
+		local base = c.cf * CFrame.Angles(0, 0, c.dir * 1.5708 * e)
+		for j, pt in ipairs(c.list) do parts[#parts + 1] = pt; cfs[#cfs + 1] = base * c.rel[j] end
+		if c.t > 1.0 then
+			local pos = c.cf.Position + Vector3.new(0, 1.4, 0)
+			puff(pos, Color3.fromRGB(239, 239, 239), c.big and 16 or 9, 0.85, c.big and 0.8 or 0.52, 6, 2.8)
+			puff(pos, Color3.fromRGB(189, 189, 189), c.big and 8 or 4, 0.7, 0.4, 4, 2)
+			if c.z then
+				puff(pos, Color3.fromRGB(184, 240, 64), 2, 1.4, 0.32, 9.6, -13.6)
+				puff(pos, Color3.fromRGB(240, 255, 96), 1, 1.4, 0.28, 10.4, -13.6)
+			end
+			if c.hi then nHi -= 1 end
+			c.look:Destroy()
+			table.remove(CORPSES, i)
+		end
+	end
+	if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+end)
+
+local function watch(m)
+	if m:IsA("Model") and m:GetAttribute("Type") and m.Parent == Units then task.spawn(rig, m) end
+end
+for _, m in ipairs(Units:GetChildren()) do watch(m) end
+Units.ChildAdded:Connect(function(m) task.wait(0.05) watch(m) end)

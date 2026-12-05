@@ -27,7 +27,7 @@ local function king()
 	KSCAN = c
 	for _, m in ipairs(G.Units:GetChildren()) do if m:GetAttribute("Id") == id then KM, KID = m, id return m end end
 end
-local function active() return not lp:GetAttribute("Title") and not lp:GetAttribute("Dragon") and (lp:GetAttribute("HeroId") or 0) ~= 0 end
+local function active() return not lp:GetAttribute("Title") and not lp:GetAttribute("Dragon") and (lp:GetAttribute("HeroId") or 0) ~= 0 and not lp:GetAttribute("HeroMenu") end
 local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include
 UIS.InputBegan:Connect(function(io, gpe)
 	if gpe or not active() then return end

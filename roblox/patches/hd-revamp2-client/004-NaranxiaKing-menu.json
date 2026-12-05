@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaKing",
+ "why": "While a lobby screen is open (player attribute HeroMenu) the keys do not walk the hero and the view does not turn: he stays at the stand, so closing does not open it again.",
+ "test": "Open the Armoury and press W: the hero does not move. Close: he walks again.",
+ "edits": [
+  {
+   "old": "local function active() return not lp:GetAttribute(\"Title\") and not lp:GetAttribute(\"Dragon\") and (lp:GetAttribute(\"HeroId\") or 0) ~= 0 end",
+   "new": "local function active() return not lp:GetAttribute(\"Title\") and not lp:GetAttribute(\"Dragon\") and (lp:GetAttribute(\"HeroId\") or 0) ~= 0 and not lp:GetAttribute(\"HeroMenu\") end"
+  }
+ ]
+}

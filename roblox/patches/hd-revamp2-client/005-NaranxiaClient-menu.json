@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaClient",
+ "why": "Backspace closes the open lobby screen (NaranxiaLobbyUI) and does not open the game menu at the same time. The first-time help line names the stations and the ability keys.",
+ "test": "With the Armoury open, Backspace only closes it. With nothing open, Backspace opens the game menu as before.",
+ "edits": [
+  {
+   "old": "if lp:GetAttribute(\"WorldMap\") then lp:SetAttribute(\"WorldMap\", false) else lp:SetAttribute(\"OpenGameMenu\", true) end\n\t\t\telse\n\t\t\t\tlocal ha = NP.act(io)",
+   "new": "if lp:GetAttribute(\"HeroMenu\") then -- a lobby screen is open: it takes the key (NaranxiaLobbyUI)\n\t\t\t\telseif lp:GetAttribute(\"WorldMap\") then lp:SetAttribute(\"WorldMap\", false) else lp:SetAttribute(\"OpenGameMenu\", true) end\n\t\t\telse\n\t\t\t\tlocal ha = NP.act(io)"
+  },
+  {
+   "old": "help.Text = \"Keys walk your hero, left click strikes, right-drag turns the view. Step into the portal to join the battle\"",
+   "new": "help.Text = \"Keys walk your hero, left click strikes, right-drag turns the view, 1-9 use abilities. Lobby stands: keys 1-4\""
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaHero",
+ "why": "The life bar names the class of the player (attribute Class, names from NaranxiaClasses) instead of the unit type; the \"Back to the lobby\" line leaves the countdown to the results panel when NaranxiaBattleHUD shows it.",
+ "test": "Life bar text starts with the class name (Mage, Priest...). When the castle falls only one countdown is on screen.",
+ "edits": [
+  {
+   "old": "local CNAME = { knight = \"Knight\", archer = \"Archer\", spearman = \"Spearman\", bannerman = \"Bannerman\", captain = \"Captain\", engineer = \"Engineer\", scout = \"Scout\", king = \"King\" }",
+   "new": "local CNAME = { knight = \"Knight\", archer = \"Archer\", spearman = \"Spearman\", bannerman = \"Bannerman\", captain = \"Captain\", engineer = \"Engineer\", scout = \"Scout\", king = \"King\" }\n-- the class names of the revamp (NaranxiaClasses), read once it is there\ntask.spawn(function()\n\tlocal cm = game:GetService(\"ReplicatedStorage\"):WaitForChild(\"NaranxiaClasses\", 30)\n\tif not cm then return end\n\tlocal ok, C = pcall(require, cm)\n\tif ok and type(C) == \"table\" and type(C.CLASSES) == \"table\" then for id, c in pairs(C.CLASSES) do CNAME[id] = c.name end end\nend)"
+  },
+  {
+   "old": "\t\t\tit = \"Back to the lobby in \" .. math.max(0, math.ceil((State:GetAttribute(\"LobbyAt\") or 0) - now)) .. \" s\"",
+   "new": "\t\t\t-- the results panel (NaranxiaBattleHUD) carries the countdown when it is shown\n\t\t\tit = lp:GetAttribute(\"ResultsShown\") and \"\" or (\"Back to the lobby in \" .. math.max(0, math.ceil((State:GetAttribute(\"LobbyAt\") or 0) - now)) .. \" s\")"
+  },
+  {
+   "old": "\t\t\tlocal t = m:GetAttribute(\"Type\") or \"\"\n",
+   "new": "\t\t\tlocal t = lp:GetAttribute(\"Class\") or m:GetAttribute(\"Type\") or \"\"\n"
+  }
+ ]
+}

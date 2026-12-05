@@ -1,0 +1,39 @@
+{
+ "script": "NaranxiaTitle",
+ "why": "Title screen without the RTS and co-op leftovers: no \"Load game\" and no \"Tutorial\" button (nor their keys L and T; the guide is still in the game menu), the splash \"Also try Co-op!\" and the builder splashes are replaced, the tips speak of the heroes' game, and the mode band's unbuilt code (modes, modeIcon, the \"if false\" block) is removed.",
+ "test": "Title: bottom right shows only Options and Sound; L and T do nothing; the tip banner speaks of the lobby and the classes; Play still opens the lobby.",
+ "edits": [
+  {
+   "old": "local TIPS = { \"Right-click a tree, a rock or gold: your peasants gather it\", \"Build a house in the Town menu to raise your population limit\",\n\t\"Train a knight in the Train bar: knights fight the zombies\", \"Build walls or a tower in the Defense menu to hold the lanes\",\n\t\"Try a spike trap in the Defense menu: zombies on it get hurt\", \"Zombies follow the red lines: the top bar counts down to the wave\",\n\t\"Research Masonry at the Academy to build in stone\" }\n",
+   "new": "local TIPS = { \"Walk up to a stand in the lobby: Armoury, Skill wheel, Wardrobe, Pass\", \"Every class has its own level: one point for the skill wheel a level\",\n\t\"Three specialisations a class, each with its own weapon: the wheel decides which one you carry\", \"Resetting the skill wheel is free in the lobby\",\n\t\"Step into the portal to join the battle, even when it has begun\", \"When the castle falls, everyone goes back to the lobby with what he earned\",\n\t\"A fallen hero rises again at the castle: the wait grows with the waves\", \"Keys 1 to 9 use your abilities in the battle\" }\n"
+  },
+  {
+   "old": "\"Survive the night!\", \"Also try Co-op!\", \"Hold the line!\", \"100% blocky!\", \"Mind the swarm!\", \"Build towers!\", \"Zombies hate walls!\", \"Protect the castle!\",\n\t\"Now with keeps!\", \"Gold! Wood! Stone!\",",
+   "new": "\"Survive the night!\", \"Pick your class!\", \"Hold the line!\", \"100% blocky!\", \"Mind the swarm!\", \"Spin the wheel!\", \"Zombies hate walls!\", \"Protect the castle!\",\n\t\"Now with heroes!\", \"Ten classes!\","
+  },
+  {
+   "old": "-- the lobby (title-menu.js drawLobby): tip banner, logo and splash line, season card, leaderboard card, mode band and Play, compact key buttons\nlocal modes = { { \"Solo\", \"solo\" }, { \"Co-op\", \"coop\" }, { \"Dragon\", \"dragon\" } }\nlocal mi = (#Players:GetPlayers() > 1) and 2 or 1\n",
+   "new": "-- the lobby (title-menu.js drawLobby): tip banner, logo and splash line, season card, leaderboard card, Play, compact key buttons\n"
+  },
+  {
+   "old": "-- the little pixel figures of the mode band (mode-select.js icon)\nlocal function modeIcon(p, id, cx, cy, u)\n\tlocal function fig(x, y, body)\n\t\tK.R(p, x - 3 * u, y - 1 * u, 6 * u, 15 * u, hex(\"1a0f08\"))\n\t\tK.R(p, x - 2 * u, y, 4 * u, 4 * u, hex(\"d9a46c\"))\n\t\tK.R(p, x - 2.5 * u, y + 4 * u, 5 * u, 8 * u, body)\n\t\tK.R(p, x - 2.5 * u, y + 4 * u, 5 * u, u, Color3.new(1, 1, 1), 0.22)\n\tend\n\tif id == \"coop\" then fig(cx - 5 * u, cy - 7 * u, hex(\"2f6fd6\")) fig(cx + 5 * u, cy - 7 * u, hex(\"d6932f\"))\n\telseif id == \"dragon\" then fig(cx, cy - 7 * u, hex(\"3fa64a\"))\n\telse fig(cx, cy - 7 * u, hex(\"2f6fd6\")) end\nend\n",
+   "new": ""
+  },
+  {
+   "old": "\tlocal key = { { \"Load game\", \"l\", function() openPanel(\"Load game\", { \"Your kingdom lives on this server: when you come back, the castle and everything you built are still standing.\", \"Saves of the browser game cannot be opened here.\" }) end },\n\t\t{ \"Tutorial\", \"t\", function() lp:SetAttribute(\"OpenGuide\", true) end }, { \"Options\", \"o\", openSettings },\n\t\t{ PREF.sound and \"Sound: on\" or \"Sound: off\", \"\", function() end, false, \"sound\" } } -- English only: no language button\n",
+   "new": "\tlocal key = { { \"Options\", \"o\", openSettings },\n\t\t{ PREF.sound and \"Sound: on\" or \"Sound: off\", \"\", function() end, false, \"sound\" } } -- English only: no language button\n"
+  },
+  {
+   "old": "\t-- (revamp: no mode band any more: Play sends every player to the lobby; the old band's code is kept unbuilt for lot 7)\n\tif false then\n\t\tlocal band = new(\"TextButton\", { Position = K.U2(px, by), Size = K.U2(pw + 1, 19), BackgroundTransparency = 1, Text = \"\", AutoButtonColor = false }, UI)\n\t\tK.R(band, 1, 2, pw, 17, Color3.new(0, 0, 0), 0.4)\n\t\tlocal body = K.R(band, 0, 0, pw, 17, Color3.fromRGB(10, 12, 20), 0.88)\n\t\tlocal gd = K.KC.goldD\n\t\tK.R(band, 0, 0, pw, 1, gd, 0.8) K.R(band, 0, 16, pw, 1, gd, 0.8) K.R(band, 0, 0, 1, 17, gd, 0.8) K.R(band, pw - 1, 0, 1, 17, gd, 0.8)\n\t\tlocal chw = math.min(pw * 0.45, math.ceil(pxW(\"Change\", 9)) + 18)\n\t\tK.R(band, pw - chw - 1, 3, 1, 11, gd, 0.5)\n\t\tlocal ic = K.box(band, 0, 0, 0, 0)\n\t\tmodeIcon(ic, modes[mi][2], 11, 8.5, 0.8)\n\t\tlocal ml = K.px(band, modes[mi][1], 22, 9, 10, hex(\"ffe39a\"), { max = pw - chw - 28 })\n\t\tlocal cl = K.px(band, \"Change\", pw - chw / 2, 9, 9, hex(\"b8c4d8\"), { al = \"center\", max = chw - 6 })\n\t\tband.MouseEnter:Connect(function() body.BackgroundColor3 = Color3.fromRGB(30, 36, 54) body.BackgroundTransparency = 0.05 cl.TextColor3 = Color3.new(1, 1, 1) end)\n\t\tband.MouseLeave:Connect(function() body.BackgroundColor3 = Color3.fromRGB(10, 12, 20) body.BackgroundTransparency = 0.12 cl.TextColor3 = hex(\"b8c4d8\") end)\n\t\tband.MouseButton1Click:Connect(function()\n\t\t\tmi = mi % #modes + 1\n\t\t\tml.Text = modes[mi][1]\n\t\t\tic:ClearAllChildren()\n\t\t\tmodeIcon(ic, modes[mi][2], 11, 8.5, 0.8)\n\t\tend)\n\tend\n",
+   "new": ""
+  },
+  {
+   "old": "\t\telseif io.KeyCode == Enum.KeyCode.T and not overlay then lp:SetAttribute(\"OpenGuide\", true)\n\t\telseif io.KeyCode == Enum.KeyCode.L and not overlay then openPanel(\"Load game\", { \"Your kingdom lives on this server: when you come back, the castle and everything you built are still standing.\", \"Saves of the browser game cannot be opened here.\" })\n",
+   "new": ""
+  },
+  {
+   "old": "-- the title's keys (title-menu.js): Enter plays, L Load game, T Tutorial, O Options;",
+   "new": "-- the title's keys (title-menu.js): Enter plays, O Options;"
+  }
+ ]
+}
