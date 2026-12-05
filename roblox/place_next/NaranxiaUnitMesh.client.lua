@@ -127,6 +127,10 @@ local function dress(r)
 	local m = r.m
 	local tier = tonumber(m:GetAttribute("Tier")) or 0
 	local helm, cape, cols = m:GetAttribute("Cos_helmet") or "", m:GetAttribute("Cos_cape") or "", m:GetAttribute("Cos_colors") or ""
+	-- the default items (nothing worn: "helmet.none", "cape.none", the kingdom's own colours) draw nothing
+	if helm:sub(-5) == ".none" then helm = "" end
+	if cape:sub(-5) == ".none" then cape = "" end
+	if cols == "colors.azure" or cols:sub(-5) == ".none" then cols = "" end
 	if tier < 2 and helm == "" and cape == "" and cols == "" then return end
 	local head, torso = r.pm and r.pm.head, r.pm and r.pm.torso
 	if not head or not torso then return end
