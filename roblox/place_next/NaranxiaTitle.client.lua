@@ -147,7 +147,7 @@ local function applyPrefs()
 end
 local ONOFF = { { "On", true }, { "Off", false } }
 local TABS = {
-	{ "Game", { { "General" }, { "Language", "lang" }, { "Quests", ONOFF, "quests" }, { "Help text", ONOFF, "help" } } },
+	{ "Game", { { "General" }, { "Quests", ONOFF, "quests" }, { "Help text", ONOFF, "help" } } },
 	{ "Display & sound", { { "Display" }, { "Shadows", ONOFF, "shadows" }, { "Sound" }, { "Sound", ONOFF, "sound" } } },
 	{ "Controls", { { "Camera" }, { "Camera speed", { { "Slow", 1 }, { "Normal", 2 }, { "Fast", 3 } }, "camspeed" }, { "Mouse and fixed keys" }, { "Move the view", "WASD / arrows" }, { "Turn", "Q  E" },
 		{ "Zoom", "Mouse wheel" }, { "Rotate a building", "R" }, { "Select", "Left drag" }, { "Order", "Right click" } } },
@@ -272,7 +272,7 @@ local function build()
 	local px, ph = m + 6, 40
 	local key = { { "Load game", "l", function() openPanel("Load game", { "Your kingdom lives on this server: when you come back, the castle and everything you built are still standing.", "Saves of the browser game cannot be opened here." }) end },
 		{ "Tutorial", "t", function() lp:SetAttribute("OpenGuide", true) end }, { "Options", "o", openSettings },
-		{ PREF.sound and "Sound: on" or "Sound: off", "", function() end, false, "sound" }, { langName(), "", function() langNext() end, true } }
+		{ PREF.sound and "Sound: on" or "Sound: off", "", function() end, false, "sound" } } -- English only: no language button
 	local kh, kg = 20, 4
 	local avail = UW - m - 6 - (px + pw + 14)
 	local kw = {}
