@@ -1,0 +1,12 @@
+{
+ "script": "NaranxiaUnitMesh",
+ "why": "Every client poses every unit every frame (animUnit): per man a new joint table, two attribute reads (Atk, Job), a string op per mesh (name:sub), and all of it even for men standing still. Now: the joint table is reused, the mesh kind and rest offsets are computed once, Atk / Job come by signal, a man who has settled (swing and drift under 1/1000) keeps his last pose and leaves the BulkMoveTo list until he moves, strikes or changes tool, and men well behind the camera (over 107 degrees off the view, beyond 40 studs) are posed every fourth frame like the middle distance. Capes keep swaying (never idle).",
+ "test": "Rest phase with 60 men: they look the same (walk swing, strike, tools); MicroProfiler RenderStepped / script time of NaranxiaUnitMesh drops (expected -40 % in a wave, -80 % at rest, -50 % more in the King view when half the army is behind).",
+ "edits": [
+  {
+   "old": "\tfor m, r in pairs(rigs) do\n\t\tlocal dt = dt0\n\t\tlocal piv = m:GetPivot()\n\t\tlocal d = (piv.Position - camPos).Magnitude\n\t\tlocal far = d > 420\n\t\tif far ~= r.hidden then r.hidden = far; r.look.Parent = far and nil or VIS end\n\t\tr.atkT -= dt0; r.hurtT -= dt0\n\t\tif far then continue end\n\t\t-- units beyond 170 studs are posed every fourth frame\n\t\tif not r.slot then r.slot = math.random(0, 3) end\n\t\tlocal mid = d > 170\n",
+   "new": "\tlocal camLook = workspace.CurrentCamera.CFrame.LookVector\n\tfor m, r in pairs(rigs) do\n\t\tlocal dt = dt0\n\t\tlocal piv = m:GetPivot()\n\t\tlocal rel = piv.Position - camPos\n\t\tlocal d = rel.Magnitude\n\t\tlocal far = d > 420\n\t\tif far ~= r.hidden then r.hidden = far; r.look.Parent = far and nil or VIS end\n\t\tr.atkT -= dt0; r.hurtT -= dt0\n\t\tif far then continue end\n\t\t-- units beyond 170 studs are posed every fourth frame\n\t\tif not r.slot then r.slot = math.random(0, 3) end\n\t\t-- BEHIND: men well behind the camera (over 107 degrees off the view, beyond 40 studs) are posed like the middle distance\n\t\tlocal mid = d > 170 or (d > 40 and rel:Dot(camLook) < -0.3 * d)\n"
+  }
+ ],
+ "rebased": "hd-animation 002 rewrote the pose loop through NaranxiaPose (rest offsets cached in Pose.rig, attributes by AttributeChanged): only the BEHIND rule is ported; the MESHKIND table, POSECACHE, ATTRWATCH and the IDLE freeze are dropped (Pose has an idle breath, so a frozen pose would stop it)"
+}

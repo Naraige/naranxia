@@ -1,0 +1,40 @@
+{
+ "script": "NaranxiaServer",
+ "why": "The hot loops of the tick compared every unit with every unit: soldiers scanned all zombies, zombies all men (every 0.5 s each), towers with no target scanned all zombies every tick, camp guards scanned all men every tick, boiling oil scanned all units for every wall piece. They now read a 16-stud grid built once per tick from the same lists (ZG before the buildings, PG after the men move, OG for the oil). Same targets, same tie order (list index), same damage order.",
+ "test": "Wave 20 with 30 towers, a camp and oil: towers, soldiers, camps and oil act as before; TickMs and P_P / P_Z drop (expected TickMs 16 -> 6 to 9 ms; the gain grows with the horde, O(n*m) -> O(n)).",
+ "edits": [
+  {
+   "old": "local function nearestEnemy(u, list, range)",
+   "new": "-- SPATIAL: units bucketed in 16-stud cells once per tick; \"nearest within range\" reads only the cells around a unit,\n-- not the whole list. Ties keep the old answer: the unit earlier in the list wins, exactly as in the plain loop.\ndo\nlocal GCELL = 16\nlocal function gridNew(f) return { cells = {}, used = {}, f = f } end\nlocal function gridBuild(G, list)\n\tfor _, b in ipairs(G.used) do table.clear(b) end\n\ttable.clear(G.used)\n\tlocal cells, used, f = G.cells, G.used, G.f\n\tfor i, e in ipairs(list) do\n\t\te[f] = i\n\t\tlocal k = math.floor(e.x / GCELL) * 65536 + math.floor(e.z / GCELL)\n\t\tlocal b = cells[k]\n\t\tif not b then b = {} cells[k] = b end\n\t\tif #b == 0 then used[#used + 1] = b end\n\t\tb[#b + 1] = e\n\tend\nend\n-- the nearest unit of the grid closer than range (bd0: the squared range, when the caller has it); live: skip the dead\nlocal function gridNearest(G, x, z, range, bd0, live)\n\tlocal best, bd, bi = nil, bd0 or range * range, 0\n\tlocal cells, f = G.cells, G.f\n\tfor i = math.floor((x - range) / GCELL), math.floor((x + range) / GCELL) do\n\t\tlocal base = i * 65536\n\t\tfor j = math.floor((z - range) / GCELL), math.floor((z + range) / GCELL) do\n\t\t\tlocal b = cells[base + j]\n\t\t\tif b then\n\t\t\t\tfor _, e in ipairs(b) do\n\t\t\t\t\tlocal d2 = (e.x - x) ^ 2 + (e.z - z) ^ 2\n\t\t\t\t\tif (d2 < bd or (d2 == bd and best and e[f] < bi)) and (not live or units[e.id]) then best, bd, bi = e, d2, e[f] end\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\tend\n\treturn best\nend\n-- is any unit of the grid closer than range\nlocal function gridAny(G, x, z, range)\n\tlocal r2 = range * range\n\tlocal cells = G.cells\n\tfor i = math.floor((x - range) / GCELL), math.floor((x + range) / GCELL) do\n\t\tlocal base = i * 65536\n\t\tfor j = math.floor((z - range) / GCELL), math.floor((z + range) / GCELL) do\n\t\t\tlocal b = cells[base + j]\n\t\t\tif b then for _, e in ipairs(b) do if (e.x - x) ^ 2 + (e.z - z) ^ 2 < r2 then return true end end end\n\t\tend\n\tend\n\treturn false\nend\n-- the live units of the grid inside a square (half side h), in list order\nlocal OHIT = {}\nlocal function gridBox(G, x, z, h)\n\ttable.clear(OHIT)\n\tlocal cells, f = G.cells, G.f\n\tfor i = math.floor((x - h) / GCELL), math.floor((x + h) / GCELL) do\n\t\tlocal base = i * 65536\n\t\tfor j = math.floor((z - h) / GCELL), math.floor((z + h) / GCELL) do\n\t\t\tlocal b = cells[base + j]\n\t\t\tif b then for _, e in ipairs(b) do if units[e.id] and math.abs(e.x - x) < h and math.abs(e.z - z) < h then OHIT[#OHIT + 1] = e end end end\n\t\tend\n\tend\n\tif #OHIT > 1 then table.sort(OHIT, function(a, b) return a[f] < b[f] end) end\n\treturn OHIT\nend\nZG, PG, OG = gridNew(\"gz\"), gridNew(\"gp\"), gridNew(\"go\")\nGRIDBUILD, GRIDNEAR, GRIDANY, GRIDBOX = gridBuild, gridNearest, gridAny, gridBox\nend\nlocal function nearestEnemy(u, list, range)"
+  },
+  {
+   "old": "\t\tif not (u.attackOrder and tg) then tg = nearestEnemy(u, Z, d.aggro or 14) end",
+   "new": "\t\tif not (u.attackOrder and tg) then tg = GRIDNEAR(ZG, u.x, u.z, d.aggro or 14) end"
+  },
+  {
+   "old": "\t\tlocal e = nearestEnemy(u, P, 15)",
+   "new": "\t\tlocal e = GRIDNEAR(PG, u.x, u.z, 15)"
+  },
+  {
+   "old": "\tfor _, u in pairs(units) do if u.team == \"zombie\" then Z[#Z + 1] = u else P[#P + 1] = u end end",
+   "new": "\tfor _, u in pairs(units) do if u.team == \"zombie\" then Z[#Z + 1] = u else P[#P + 1] = u end end\n\tGRIDBUILD(ZG, Z)"
+  },
+  {
+   "old": "\t\t\t\t\tfor _, z in ipairs(Z) do local d2 = (z.x - s.x) ^ 2 + (z.z - s.z) ^ 2; if d2 < bd then best, bd = z, d2 end end",
+   "new": "\t\t\t\t\tbest = GRIDNEAR(ZG, s.x, s.z, d.shoot.range + ((s.up == 1) and 32 or 0) + s.half, bd)"
+  },
+  {
+   "old": "\tPROFT(\"P\", tP)",
+   "new": "\tPROFT(\"P\", tP)\n\tGRIDBUILD(PG, P)"
+  },
+  {
+   "old": "\t\t\t\tfor _, p in ipairs(P) do if (p.x - u.x) ^ 2 + (p.z - u.z) ^ 2 < 70 * 70 then near = true break end end",
+   "new": "\t\t\t\tnear = GRIDANY(PG, u.x, u.z, 70)"
+  },
+  {
+   "old": "\tfor _, st in pairs(structs) do\n\t\tif st.built >= 1 and (st.t == \"wall\" or st.t == \"gate\" or st.t == \"tower\") then\n\t\t\tif done.oil and phase == \"wave\" and (st.ot or 0) <= c then\n\t\t\t\tst.ot = c + 1.5\n\t\t\t\tlocal dm, oilHit = 12 + 0.5 * wave, false\n\t\t\t\tfor _, z in pairs(units) do\n\t\t\t\t\tif z.team == \"zombie\" and math.abs(z.x - st.x) < st.half + 5.2 and math.abs(z.z - st.z) < st.half + 5.2 then damageUnit(z, dm); if not oilHit then oilHit = true; if math.random() < 0.4 then sfx(\"sizzle\", Vector3.new(st.x, st.y, st.z)) end end end\n\t\t\t\tend\n\t\t\tend\n",
+   "new": "\tlocal oilGrid = false\n\tfor _, st in pairs(structs) do\n\t\tif st.built >= 1 and (st.t == \"wall\" or st.t == \"gate\" or st.t == \"tower\") then\n\t\t\tif done.oil and phase == \"wave\" and (st.ot or 0) <= c then\n\t\t\t\tst.ot = c + 1.5\n\t\t\t\tlocal dm, oilHit = 12 + 0.5 * wave, false\n\t\t\t\t-- OILGRID: the live dead in a grid made once per call (in the units' own order), each wall reads its cells only\n\t\t\t\tif not oilGrid then\n\t\t\t\t\toilGrid = {}\n\t\t\t\t\tfor _, z in pairs(units) do if z.team == \"zombie\" then oilGrid[#oilGrid + 1] = z end end\n\t\t\t\t\tGRIDBUILD(OG, oilGrid)\n\t\t\t\tend\n\t\t\t\tfor _, z in ipairs(GRIDBOX(OG, st.x, st.z, st.half + 5.2)) do damageUnit(z, dm); if not oilHit then oilHit = true; if math.random() < 0.4 then sfx(\"sizzle\", Vector3.new(st.x, st.y, st.z)) end end end\n\t\t\tend\n"
+  }
+ ],
+ "rebased": "edit 2: keeps hd-gameplay zombie aggro 15; edit 7: keeps hd-audio sizzle sound"
+}

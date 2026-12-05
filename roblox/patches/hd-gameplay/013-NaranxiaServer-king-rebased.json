@@ -1,0 +1,32 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game king-skills.js: Royal charge hurts 60 + 2 x wave (x1.5 and 4 tiles with Heavy charge, x2 on a boss with Boss breaker), Long charge also cuts 7 s of cooldown; Warlord halves the damage taken under the war cry; Call to arms makes spearmen of 60 % life; a new level heals the King 25 %",
+ "test": "Charge at wave 10 deals 80 (120 with Heavy charge); militia show 51 life",
+ "edits": [
+  {
+   "old": "\t\t\t\tif d < 12 then\n\t\t\t\t\tif d > 0.1 then z.x += dx / d * 6; z.z += dz / d * 6 end\n\t\t\t\t\tdamageUnit(z, KT_HAS(4) and 100 or 60)\n",
+   "new": "\t\t\t\tif d < (KT_HAS(4) and 16 or 12) then\n\t\t\t\t\tif d > 0.1 then z.x += dx / d * 6; z.z += dz / d * 6 end\n\t\t\t\t\tdamageUnit(z, (60 + wave * 2) * (KT_HAS(4) and 1.5 or 1) * ((KT_HAS(7) and z.boss) and 2 or 1))\n"
+  },
+  {
+   "old": "u.cryT = c + 8 + (KT_HAS(0) and 4 or 0); u.cryP = KT_HAS(2) and 1.5 or 1.35 end end\n",
+   "new": "u.cryT = c + 8 + (KT_HAS(0) and 4 or 0); u.cryP = KT_HAS(2) and 1.5 or 1.35; u.cryW = KT_HAS(3) and 0.5 or 1 end end\n"
+  },
+  {
+   "old": "\t\tlocal kd = U.knight\n\t\tfor _, u in ipairs(near) do\n\t\t\tif u.t == \"peasant\" and n < 12 then\n\t\t\t\tn += 1\n\t\t\t\tu.t = \"militia\"; u.milT = c + 60; u.job = nil; u.node = nil; u.carry = 0\n\t\t\t\tu.d = setmetatable({ dmg = kd.dmg * 0.6, hp = kd.hp * 0.6 }, { __index = kd })\n\t\t\t\tu.d = setmetatable({ dmg = kd.dmg * 0.6 }, { __index = kd })\n",
+   "new": "\t\t-- game militiaOn: a spearman of 60 % life, the peasant's share of life kept\n\t\tlocal kd = U.spearman or U.knight\n\t\tfor _, u in ipairs(near) do\n\t\t\tif u.t == \"peasant\" and n < 12 then\n\t\t\t\tn += 1\n\t\t\t\tu.t = \"militia\"; u.milT = c + 60; u.job = nil; u.node = nil; u.carry = 0\n\t\t\t\tu.d = setmetatable({}, { __index = kd })\n\t\t\t\tlocal f = u.hp / u.max\n\t\t\t\tu.max = math.round(kd.hp * 0.6); u.hp = math.max(1, u.max * f)\n\t\t\t\tu.m:SetAttribute(\"MaxHP\", u.max); u.m:SetAttribute(\"HP\", math.floor(u.hp))\n"
+  },
+  {
+   "old": "\t\tif u.milT and u.milT <= c then u.milT = nil; u.t = \"peasant\"; u.d = U.peasant; u.job = \"w\"; u.target = nil; u.order = nil end\n",
+   "new": "\t\tif u.milT and u.milT <= c then\n\t\t\tu.milT = nil; u.t = \"peasant\"; u.d = U.peasant; u.job = \"w\"; u.target = nil; u.order = nil\n\t\t\t-- back to a peasant's life, keeping the share of life left\n\t\t\tlocal f = u.hp / u.max\n\t\t\tu.max = U.peasant.hp; u.hp = math.max(1, u.max * f)\n\t\t\tu.m:SetAttribute(\"MaxHP\", u.max); u.m:SetAttribute(\"HP\", math.floor(u.hp))\n\t\tend\n"
+  },
+  {
+   "old": "\tState:SetAttribute(\"KCD_\" .. k, now + sk.cd - ((k == \"cry\" and KT_HAS(3)) and 11 or 0))\n",
+   "new": "\tState:SetAttribute(\"KCD_\" .. k, now + sk.cd - ((k == \"cry\" and KT_HAS(3)) and 11 or 0) - ((k == \"charge\" and KT_HAS(6)) and 7 or 0))\n"
+  },
+  {
+   "old": "\tif kLevel() > l0 then msg(\"King level \" .. kLevel() .. \"!\") kingSay(\"I grow stronger!\") end\n",
+   "new": "\tif kLevel() > l0 then\n\t\tmsg(\"King level \" .. kLevel() .. \"!\") kingSay(\"I grow stronger!\")\n\t\t-- a new level gives the King back a quarter of his life (game kingXp)\n\t\tfor _, u in pairs(units) do if u.t == \"king\" and u.team == \"player\" then u.hp = math.min(u.max, u.hp + u.max * 0.25); u.m:SetAttribute(\"HP\", math.floor(u.hp)) end end\n\tend\n"
+  }
+ ],
+ "rebased": "edit 5: keeps hd-lore King level message"
+}

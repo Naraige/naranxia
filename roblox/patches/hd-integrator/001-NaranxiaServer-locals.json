@@ -1,0 +1,71 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Integrator: the main chunk held 214 top-level locals after every patch (Luau allows 200 per function; the snapshot was at 201). The 13 new top-level locals (hd-model PR/propNode, hd-localization LStore/LSAVE/langLoad, hd-roblox-convert rankOf/hitDmg/strike/kingRound/cutTime/SEASF/nearAny/beat) and 3 quest helpers of the snapshot (trapsN, anyRes, siegeN) become globals: 198 left.",
+ "test": "Server starts with no \"Out of local registers\" error; fights, peasants, King round, seasons, quests 7/14/18 behave as before.",
+ "edits": [
+  {
+   "old": "\nlocal PR = require(SSS:WaitForChild(\"NaranxiaProps\"))",
+   "new": "\nPR = require(SSS:WaitForChild(\"NaranxiaProps\"))"
+  },
+  {
+   "old": "\nlocal LSAVE = {}",
+   "new": "\nLSAVE = {}"
+  },
+  {
+   "old": "\nlocal SEASF = { [0] = 1, 2, 1, 0 }",
+   "new": "\nSEASF = { [0] = 1, 2, 1, 0 }"
+  },
+  {
+   "old": "\nlocal LStore\n",
+   "new": "\nLStore = nil\n"
+  },
+  {
+   "old": "\nlocal function langLoad(plr)",
+   "new": "\nfunction langLoad(plr)"
+  },
+  {
+   "old": "\nlocal function propNode(kind, x, z, sp)",
+   "new": "\nfunction propNode(kind, x, z, sp)"
+  },
+  {
+   "old": "\nlocal function rankOf(u): number",
+   "new": "\nfunction rankOf(u): number"
+  },
+  {
+   "old": "\nlocal function hitDmg(u, e, isS: boolean): number",
+   "new": "\nfunction hitDmg(u, e, isS: boolean): number"
+  },
+  {
+   "old": "\nlocal function strike(u, e)",
+   "new": "\nfunction strike(u, e)"
+  },
+  {
+   "old": "\nlocal function kingRound(u): number",
+   "new": "\nfunction kingRound(u): number"
+  },
+  {
+   "old": "\nlocal function cutTime(u): number",
+   "new": "\nfunction cutTime(u): number"
+  },
+  {
+   "old": "\nlocal function nearAny(list, s, r: number): boolean",
+   "new": "\nfunction nearAny(list, s, r: number): boolean"
+  },
+  {
+   "old": "\nlocal function beat(s, dt: number, T: number): boolean",
+   "new": "\nfunction beat(s, dt: number, T: number): boolean"
+  },
+  {
+   "old": "\nlocal function trapsN()",
+   "new": "\nfunction trapsN()"
+  },
+  {
+   "old": "\nlocal function anyRes()",
+   "new": "\nfunction anyRes()"
+  },
+  {
+   "old": "\nlocal function siegeN()",
+   "new": "\nfunction siegeN()"
+  }
+ ]
+}

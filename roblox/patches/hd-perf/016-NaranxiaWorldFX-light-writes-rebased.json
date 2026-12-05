@@ -1,0 +1,24 @@
+{
+ "script": "NaranxiaWorldFX",
+ "why": "Every frame of a still day the client rewrote ClockTime, Ambient, OutdoorAmbient, Brightness and the Brightness of every building light (one per building) with the same values. They are now written only when the night level moved by more than 1/10000, a light was added, or the title gave the lighting back.",
+ "test": "Day to night to day during a wave: the sky darkens and the building lights come on as before; after returning from the title the day/night light is right. MicroProfiler: NaranxiaWorldFX lighter, fewer Lighting invalidations.",
+ "edits": [
+  {
+   "old": "local lights = {}",
+   "new": "local lights = {}\nlocal LNV, LDIRTY = -1, true -- LIGHTONCE: night level last written, and \"a light or the title changed something\""
+  },
+  {
+   "old": "\tlights[m] = L",
+   "new": "\tlights[m] = L\n\tLDIRTY = true"
+  },
+  {
+   "old": "\tif game.Players.LocalPlayer:GetAttribute(\"Title\") then grade.Enabled = false return end",
+   "new": "\tif game.Players.LocalPlayer:GetAttribute(\"Title\") then grade.Enabled = false LDIRTY = true return end"
+  },
+  {
+   "old": "\tfor _, L in pairs(lights) do L.Brightness = 2.2 * math.clamp((nv - 0.15) / 0.5, 0, 1) end\n\t-- sky = fog colour",
+   "new": "\t-- LIGHTONCE: the building lights are written only when their level really moved (the sky blends weather and season every frame since hd-design)\n\tlocal lb = 2.2 * math.clamp((nv - 0.15) / 0.5, 0, 1)\n\tif LDIRTY or math.abs(lb - LNV) > 1e-4 then\n\t\tLNV, LDIRTY = lb, false\n\t\tfor _, L in pairs(lights) do L.Brightness = lb end\n\tend\n\t-- sky = fog colour"
+  }
+ ],
+ "rebased": "edits 2-3: hd-design 003 made the sky a per-frame blend of night, weather and season, so only the lamp brightness is written on change (LNV now holds the lamp level)"
+}

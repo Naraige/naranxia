@@ -1,0 +1,31 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Integrator: every HttpService URL pinned to roblox-port commit 4884bbf (holds every agent data file; same data bytes as the pushed tip faf2fd0). Before: blocktex64.json was read under ec9b87a where it does not exist (404), rules.json and i18n.json from the moving branch, props/units5/icons from older commits.",
+ "test": "Output shows no \"not loaded\" / \"not fetched\" warnings; block textures, rules, translations, props and icons all arrive.",
+ "edits": [
+  {
+   "old": "https://raw.githubusercontent.com/Naraige/naranxia/c17bea2/roblox/data/props.json",
+   "new": "https://raw.githubusercontent.com/Naraige/naranxia/4884bbfd251e93fa7255271bc291ba9ecabb1f3e/roblox/data/props.json"
+  },
+  {
+   "old": "https://raw.githubusercontent.com/Naraige/naranxia/71ba35f9d4d7452c298ea85725c141715d627a3b/roblox/data/icons_rle.json",
+   "new": "https://raw.githubusercontent.com/Naraige/naranxia/4884bbfd251e93fa7255271bc291ba9ecabb1f3e/roblox/data/icons_rle.json"
+  },
+  {
+   "old": "https://raw.githubusercontent.com/Naraige/naranxia/ec9b87a265ac0fe44182e629346aec91355ded3c/roblox/data/",
+   "new": "https://raw.githubusercontent.com/Naraige/naranxia/4884bbfd251e93fa7255271bc291ba9ecabb1f3e/roblox/data/"
+  },
+  {
+   "old": "https://raw.githubusercontent.com/Naraige/naranxia/roblox-port/roblox/data/\"",
+   "new": "https://raw.githubusercontent.com/Naraige/naranxia/4884bbfd251e93fa7255271bc291ba9ecabb1f3e/roblox/data/\""
+  },
+  {
+   "old": "https://raw.githubusercontent.com/Naraige/naranxia/roblox-port/roblox/data/i18n.json",
+   "new": "https://raw.githubusercontent.com/Naraige/naranxia/4884bbfd251e93fa7255271bc291ba9ecabb1f3e/roblox/data/i18n.json"
+  },
+  {
+   "old": "https://raw.githubusercontent.com/Naraige/naranxia/b9fbb15c241e53c116d24f0151c53a7fc799e610/roblox/data/units5.json",
+   "new": "https://raw.githubusercontent.com/Naraige/naranxia/4884bbfd251e93fa7255271bc291ba9ecabb1f3e/roblox/data/units5.json"
+  }
+ ]
+}

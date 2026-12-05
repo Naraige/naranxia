@@ -1,0 +1,32 @@
+{
+ "NaranxiaProps": {
+  "kind": "ModuleScript",
+  "parent": "ServerScriptService",
+  "file": "NaranxiaProps.module.lua"
+ },
+ "NaranxiaRules": {
+  "kind": "ModuleScript",
+  "parent": "ReplicatedStorage.Naranxia",
+  "file": "NaranxiaRules.module.lua"
+ },
+ "NaranxiaLang": {
+  "kind": "ModuleScript",
+  "parent": "ReplicatedStorage",
+  "file": "NaranxiaLang.module.lua"
+ },
+ "NaranxiaLangClient": {
+  "kind": "LocalScript",
+  "parent": "StarterPlayer.StarterPlayerScripts",
+  "file": "NaranxiaLangClient.client.lua"
+ },
+ "NaranxiaPose": {
+  "kind": "ModuleScript",
+  "parent": "ReplicatedStorage",
+  "file": "NaranxiaPose.module.lua"
+ },
+ "NaranxiaUI": {
+  "kind": "ModuleScript",
+  "parent": "ReplicatedStorage",
+  "file": "NaranxiaUI.module.lua"
+ }
+}

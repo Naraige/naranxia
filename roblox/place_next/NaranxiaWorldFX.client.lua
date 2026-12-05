@@ -1,0 +1,216 @@
+-- Night, lights, seasons and weather of the game (visual only, reads State: Night, Season, Weather).
+local RunS = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local NX = game.ReplicatedStorage:WaitForChild("Naranxia")
+local State = NX:WaitForChild("State")
+local G = workspace:WaitForChild("Game")
+local FS = G:WaitForChild("Structures")
+local LIGHTR = { castle = 16, keep = 12, tower = 10, gate = 5, barracks = 5, academy = 5, market = 5, storage = 5, house = 4, lighthouse = 24, forester = 4, guild = 5,
+	observatory = 6, granary = 4, bell = 5, sanctuary = 7, beacon = 12, orchard = 3, forge = 6, embassy = 4, warroom = 5, sappers = 4, lamppost = 6, fountain = 3 }
+
+-- the day light is read once the title has given the lighting back (the title scene lights its own sunset)
+local lpw = game:GetService("Players").LocalPlayer
+while lpw:GetAttribute("Title") do task.wait(0.2) end
+task.wait(0.5)
+-- the game's light (rendering/lighting.js applyDay, scene.js, camera.js, weather.js): the sun keeps its place by night and turns into a
+-- cold blue moon, the sky colour is also the colour of a linear fog whose reach follows the camera (near d x 0.55 + 6, far d x 1.9 + 38
+-- tiles); the game has no atmosphere, sun rays or blur, so they are put aside (the title gave them back when it closed)
+local day = { clock = Lighting.ClockTime, amb = Lighting.Ambient, out = Lighting.OutdoorAmbient, bri = Lighting.Brightness, top = Lighting.ColorShift_Top }
+local function aside(c)
+	if c:IsA("Atmosphere") then task.defer(function() c.Parent = nil end)
+	elseif (c:IsA("SunRaysEffect") or c:IsA("DepthOfFieldEffect") or c:IsA("BloomEffect")) and c.Name ~= "GameGlow" then c.Enabled = false end
+end
+for _, c in ipairs(Lighting:GetChildren()) do aside(c) end
+Lighting.ChildAdded:Connect(aside)
+local SKYD, SKYN, SKYU = Color3.fromHex("b9d2ee"), Color3.fromHex("141c3c"), Color3.fromHex("f0a070")
+local SUNU, MOON = Color3.fromHex("ff9a60"), Color3.fromHex("8fa8ff")
+local WXR, WXF, WXS = Color3.fromHex("7d8996"), Color3.fromHex("b4bcc4"), Color3.fromHex("dde6f0")
+-- season tints of sky and light (weather.js SEAST: spring, summer, autumn, winter)
+local SEAST = { { 1, 1.03, 0.98 }, { 1.05, 1.02, 0.93 }, { 1.12, 0.96, 0.82 }, { 0.9, 0.98, 1.12 } }
+-- the game's grade (post-processing.js): colour +8 %, a soft S-curve, warm light over cool shade; its glow, 0.3 by day and 1 by night
+local grade = Instance.new("ColorCorrectionEffect")
+grade.Name = "GameGrade"; grade.Saturation = 0.08; grade.Contrast = 0.16; grade.TintColor = Color3.fromRGB(255, 251, 242)
+grade.Parent = Lighting
+local glow = Instance.new("BloomEffect")
+glow.Name = "GameGlow"; glow.Size = 24; glow.Intensity = 0.18; glow.Threshold = 0.8
+glow.Parent = Lighting
+-- and its vignette (1 - 0.5 x |uv - 0.5|^2) under the HUD: two black gradients that multiply
+do
+	local vg = Instance.new("ScreenGui")
+	vg.Name = "GameVignette"; vg.IgnoreGuiInset = true; vg.DisplayOrder = -5; vg.ResetOnSpawn = false
+	local kp = {}
+	for i = 0, 10 do local u = i / 10 table.insert(kp, NumberSequenceKeypoint.new(u, 1 - 0.5 * (u - 0.5) ^ 2)) end
+	for _, rot in ipairs({ 0, 90 }) do
+		local f = Instance.new("Frame"); f.Size = UDim2.fromScale(1, 1); f.BackgroundColor3 = Color3.new(0, 0, 0); f.BorderSizePixel = 0; f.Parent = vg
+		local g = Instance.new("UIGradient"); g.Transparency = NumberSequence.new(kp); g.Rotation = rot; g.Parent = f
+	end
+	vg.Parent = lpw:WaitForChild("PlayerGui")
+end
+local nv = 0
+local WW = { 1, 0, 0, 0 } -- weather weights (clear, rain, fog, snow), eased at the game's 0.3 / s
+local SW = { 1, 0, 0, 0 } -- season weights, eased at 0.5 / s
+local rp = RaycastParams.new()
+rp.FilterType = Enum.RaycastFilterType.Include
+local rpw = nil
+local function scaled(c, k) return Color3.new(math.min(1, c.R * k), math.min(1, c.G * k), math.min(1, c.B * k)) end
+
+-- lights of the buildings (the game's light reach, a warm pool around every building)
+local lights = {}
+local LNV, LDIRTY = -1, true -- LIGHTONCE: night level last written, and "a light or the title changed something"
+local function lightFor(m)
+	if lights[m] or not m:IsA("Model") then return end
+	local t = m:GetAttribute("Type")
+	local r = (t == "wall") and 0 or (LIGHTR[t] or 4)
+	if r == 0 then return end
+	local a = Instance.new("Part")
+	a.Anchored = true; a.CanCollide = false; a.CanQuery = false; a.Transparency = 1; a.Size = Vector3.new(1, 1, 1)
+	a.CFrame = m:GetPivot() + Vector3.new(0, 10, 0)
+	local L = Instance.new("PointLight")
+	L.Color = Color3.fromHex("ff9a48"); L.Range = math.min(60, 12 + r * 3); L.Brightness = 0; L.Shadows = false
+	L.Parent = a
+	a.Parent = m
+	lights[m] = L
+	LDIRTY = true
+	m.AncestryChanged:Connect(function() if not m.Parent then lights[m] = nil end end)
+end
+for _, m in ipairs(FS:GetChildren()) do lightFor(m) end
+FS.ChildAdded:Connect(function(m) task.wait(0.2) lightFor(m) end)
+
+-- seasons (every 4 waves: Spring, Summer, Autumn, Winter): the game's block shader recolours by kind (rendering/blocks.js, BSEAS);
+-- the same formulas on the part colours, by the attribute K: grass warms in summer, yellows in autumn, is snow in winter;
+-- leaves turn yellow, orange or red by place in autumn and grey-brown in winter (NaranxiaBlockTex adds the snow pixels)
+local orig = setmetatable({}, { __mode = "k" })
+local curSeason = 0
+local AUT = { Color3.new(0.93, 0.74, 0.2), Color3.new(0.9, 0.48, 0.15), Color3.new(0.72, 0.25, 0.14) }
+local WINTER_GRASS = Color3.new(0.9, 0.93, 0.97)
+local function plant(c) return c.G > c.R * 1.08 and c.G > c.B * 1.08 end
+local function seasonCol(o, k, si, pos, plain)
+	if si == 0 then return o end
+	if k == 21 or k == 28 or k == 41 or k == 48 then
+		if si == 1 then return Color3.new(o.R * 1.03, o.G * 1.015, o.B * 0.95) end
+		if si == 2 then return o:Lerp(Color3.new(o.G * 1.2, o.G * 0.98, o.G * 0.5), 0.28) end
+		return WINTER_GRASS
+	end
+	if k == 30 or k == 50 or (plain and k == nil and plant(o)) then
+		if si == 2 then
+			-- vn3(wp * .42 + 7) of the shader, wp in tiles (4 studs)
+			local a = math.noise(pos.X * 0.105 + 7.3, pos.Y * 0.105 + 7.1, pos.Z * 0.105 + 7.7) + 0.5
+			local ac = (a < 0.4 and AUT[1]) or (a < 0.58 and AUT[2]) or AUT[3]
+			local m = 0.7 + 0.6 * o.G
+			return o:Lerp(Color3.new(ac.R * m, ac.G * m, ac.B * m), 0.92)
+		elseif si == 3 then
+			local l = o.R * 0.3 + o.G * 0.5 + o.B * 0.2
+			return o:Lerp(Color3.new(l * 1.05, l * 0.95, l * 0.8), 0.55)
+		end
+	end
+	return o
+end
+-- plain: green parts without a kind count as leaves (the island's own props), never in buildings (a green kingdom's cloth)
+local function recolour(root, si, plain)
+	local n = 0
+	for _, p in ipairs(root:GetDescendants()) do
+		if p:IsA("BasePart") then
+			local o = orig[p]
+			if not o then o = p.Color orig[p] = o end
+			local c = seasonCol(o, p:GetAttribute("K"), si, p.Position, plain)
+			if c ~= p.Color then p.Color = c end
+			n += 1
+			if n % 3000 == 0 then task.wait() if curSeason ~= si then return false end end
+		end
+	end
+	return true
+end
+local function applySeason(si)
+	local W = workspace:FindFirstChild("VoxelWorld")
+	if W and not recolour(W, si, true) then return end
+	recolour(FS, si)
+end
+-- a building put up later wears the season too (orchards, gardens)
+FS.ChildAdded:Connect(function(m) task.wait(0.3) if curSeason ~= 0 and m.Parent then recolour(m, curSeason) end end)
+
+-- weather: rain, fog, snow around the camera
+local wx = Instance.new("Part")
+wx.Anchored = true; wx.CanCollide = false; wx.CanQuery = false; wx.Transparency = 1; wx.Size = Vector3.new(220, 1, 220)
+wx.Parent = workspace
+local rain = Instance.new("ParticleEmitter")
+rain.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+rain.Color = ColorSequence.new(Color3.fromRGB(170, 190, 230)); rain.LightEmission = 0.2
+rain.Size = NumberSequence.new(0.18); rain.Lifetime = NumberRange.new(1.2, 1.6); rain.Speed = NumberRange.new(80, 100)
+rain.EmissionDirection = Enum.NormalId.Bottom; rain.Rate = 0; rain.Squash = NumberSequence.new(3)
+rain.Parent = wx
+local snow = rain:Clone()
+snow.Color = ColorSequence.new(Color3.new(1, 1, 1)); snow.Size = NumberSequence.new(0.35); snow.Speed = NumberRange.new(10, 16); snow.Lifetime = NumberRange.new(6, 8)
+snow.Squash = NumberSequence.new(0); snow.SpreadAngle = Vector2.new(20, 20)
+snow.Parent = wx
+
+local acc = 0
+RunS.RenderStepped:Connect(function(dt)
+	-- the title cinematic owns the light while the title is open (and its own grade: the game's grade waits)
+	if game.Players.LocalPlayer:GetAttribute("Title") then grade.Enabled = false LDIRTY = true return end
+	grade.Enabled = true
+	local target = State:GetAttribute("Night") or 0
+	nv += (target - nv) * math.min(1, dt * 1.4)
+	local w = State:GetAttribute("Weather") or 0
+	local si = State:GetAttribute("Season") or 0
+	local a, b = math.min(1, math.min(dt, 0.1) * 0.3), math.min(1, math.min(dt, 0.1) * 0.5)
+	for i = 1, 4 do
+		WW[i] += (((i - 1 == w) and 1 or 0) - WW[i]) * a
+		SW[i] += (((i - 1 == si) and 1 or 0) - SW[i]) * b
+	end
+	local wRain, wFog, wSnow = WW[2], WW[3], WW[4]
+	local tr, tg, tb = 0, 0, 0
+	for i = 1, 4 do tr += SEAST[i][1] * SW[i] tg += SEAST[i][2] * SW[i] tb += SEAST[i][3] * SW[i] end
+	-- light: hemisphere (0.34 + 0.28 day) and sun (0.12 + 0.66 day) against their day values, the sun reddening at dusk then blue
+	local sm, dusk = 1 - nv, math.sin(nv * math.pi) ^ 2
+	local hk = (0.34 + 0.28 * sm) / 0.62 * (1 - 0.32 * wRain - 0.12 * wFog - 0.04 * wSnow)
+	local sk = (0.12 + 0.66 * sm) / 0.78 * (1 - 0.5 * wRain - 0.3 * wFog)
+	Lighting.ClockTime = day.clock
+	Lighting.Brightness = day.bri * sk
+	Lighting.Ambient = scaled(day.amb, hk)
+	local out = scaled(day.out, hk)
+	Lighting.OutdoorAmbient = Color3.new(math.min(1, out.R * tr), math.min(1, out.G * tg), math.min(1, out.B * tb))
+	local top = day.top:Lerp(SUNU, dusk * 0.7):Lerp(MOON, nv * 0.75)
+	Lighting.ColorShift_Top = Color3.new(math.min(1, top.R * tr), math.min(1, top.G * tg), math.min(1, top.B * tb))
+	glow.Intensity = (0.3 + 0.7 * nv) * 0.6
+	glow.Threshold = 0.8 - 0.32 * nv
+	-- LIGHTONCE: the building lights are written only when their level really moved (the sky blends weather and season every frame since hd-design)
+	local lb = 2.2 * math.clamp((nv - 0.15) / 0.5, 0, 1)
+	if LDIRTY or math.abs(lb - LNV) > 1e-4 then
+		LNV, LDIRTY = lb, false
+		for _, L in pairs(lights) do L.Brightness = lb end
+	end
+	-- sky = fog colour: night to day, a touch of sunset at dusk, the season's tint, then the grey of the weather
+	local sky = SKYN:Lerp(SKYD, sm):Lerp(SKYU, dusk * 0.45)
+	sky = Color3.new(math.min(1, sky.R * tr), math.min(1, sky.G * tg), math.min(1, sky.B * tb))
+	local wsum = wRain + wFog + wSnow
+	if wsum > 0.001 then
+		local wc = Color3.new((WXR.R * wRain + WXF.R * wFog + WXS.R * wSnow) / wsum, (WXR.G * wRain + WXF.G * wFog + WXS.G * wSnow) / wsum, (WXR.B * wRain + WXF.B * wFog + WXS.B * wSnow) / wsum)
+		sky = sky:Lerp(scaled(wc, 0.2 + 0.8 * sm), math.min(0.85, wRain * 0.55 + wFog * 0.7 + wSnow * 0.5))
+	end
+	Lighting.FogColor = sky
+	-- fog reach from the camera's distance to what it looks at (the King's view: 7.5 tiles), shortened by rain, fog and snow
+	local cam = workspace.CurrentCamera
+	local d = 24
+	if lpw:GetAttribute("KingCam") then
+		d = 7.5
+	else
+		local vw = workspace:FindFirstChild("VoxelWorld")
+		if vw then
+			if rpw ~= vw then rpw = vw rp.FilterDescendantsInstances = { vw } end
+			local hit = workspace:Raycast(cam.CFrame.Position, cam.CFrame.LookVector * 1600, rp)
+			if hit then d = hit.Distance / 4 end
+		end
+	end
+	local ff = 1 - 0.5 * wFog - 0.22 * wRain - 0.3 * wSnow
+	Lighting.FogStart = (d * 0.55 + 6) * 4 * ff
+	Lighting.FogEnd = (d * 1.9 + 38) * 4 * ff
+	wx.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, 60, 0))
+	rain.Rate = (w == 1) and 900 or 0
+	snow.Rate = (w == 3) and 500 or 0
+	acc += dt
+	if acc > 1 then
+		acc = 0
+		local si = State:GetAttribute("Season") or 0
+		if si ~= curSeason then curSeason = si task.spawn(applySeason, si) end
+	end
+end)

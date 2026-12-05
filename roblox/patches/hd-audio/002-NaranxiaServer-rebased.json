@@ -1,0 +1,88 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Sound cues the client cannot see: a generic Fx 'sfx' (name, pos) sent where the game calls snd(): deaths, falling buildings, work strokes and deposits, training, building quarters, terraforming, dragon and boss abilities, king skills, wall catapult, boiling oil, net trap; AtkS tells a zombie blow on a building (stone) from one on a man.",
+ "test": "Play: peasants chop/mine and coins clink at the depot, a trained unit pops, dead fall with a groan, a destroyed building crumbles, King skills sound (War cry = horn + cry).",
+ "edits": [
+  {
+   "old": "local function msg(t, ...) Fx:FireAllClients(\"msg\", t, ...) end",
+   "new": "-- sound cue for clients (NaranxiaSound plays the game's snd(name) at pos; no pos = heard everywhere)\nSFXT = {} -- the client plays one sound of a name per 50 ms at most (game snd() gap): no need to send more\nfunction sfx(n, p) local c = os.clock() if c - (SFXT[n] or -1) < 0.05 then return end SFXT[n] = c Fx:FireAllClients(\"sfx\", n, p) end\nBQS = { \"chop\", \"stone\", \"build\" } -- building quarters: frame of wood, stone, roof (game: simulation.js)\nKSFX = { cry = { \"horn\", \"kingcry\" }, charge = { \"kingcharge\" }, heal = { \"horn\" }, iron = { \"horn\" }, arms = { \"horn\" }, rmp = { \"build\" } }\nlocal function msg(t, ...) Fx:FireAllClients(\"msg\", t, ...) end"
+  },
+  {
+   "old": "\t\ts.m:Destroy()\n\t\tif s == castle then gameOver()",
+   "new": "\t\ts.m:Destroy()\n\t\tsfx(\"crumble\", Vector3.new(s.x, s.y, s.z))\n\t\tif s == castle then gameOver()"
+  },
+  {
+   "old": "\tu.m:Destroy()\n\tif u.team == \"player\" and achLost then achLost() end",
+   "new": "\tu.m:Destroy()\n\tif u.team ~= \"zombie\" or phase == \"wave\" then sfx(\"die\", Vector3.new(u.x, u.y, u.z)) end\n\tif u.team == \"player\" and achLost then achLost() end"
+  },
+  {
+   "old": "\t\t\tres[u.ctype] += u.carry\n",
+   "new": "\t\t\tres[u.ctype] += u.carry\n\t\t\tsfx(\"coin\", Vector3.new(u.x, u.y, u.z))\n"
+  },
+  {
+   "old": "\t\t\tu.work = 0\n\t\t\tlocal take = math.min(load, n.amt)",
+   "new": "\t\t\tu.work = 0\n\t\t\tsfx(u.job == \"w\" and \"chop\" or \"mine\", Vector3.new(u.x, u.y, u.z))\n\t\t\tlocal take = math.min(load, n.amt)"
+  },
+  {
+   "old": "u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)\n\t\t\t\tlocal dm = d.dmg",
+   "new": "u.m:SetAttribute(\"AtkS\", false); u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)\n\t\t\t\tlocal dm = d.dmg"
+  },
+  {
+   "old": "u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1); local dm = d.dmg",
+   "new": "u.m:SetAttribute(\"AtkS\", true); u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1); local dm = d.dmg"
+  },
+  {
+   "old": "local nu = spawnUnit(t, s.x + math.random(-4, 4), s.z + s.half + 4, \"player\")",
+   "new": "local nu = spawnUnit(t, s.x + math.random(-4, 4), s.z + s.half + 4, \"player\"); sfx(\"spawn\")"
+  },
+  {
+   "old": "\t\t\ts.built = math.min(1, s.built + dt / d.bt)\n",
+   "new": "\t\t\tlocal q0 = math.floor(s.built * 4)\n\t\t\ts.built = math.min(1, s.built + dt / d.bt)\n\t\t\tlocal q1 = math.floor(s.built * 4)\n\t\t\tif s.built < 1 and q1 ~= q0 then sfx(BQS[q1] or \"build\", Vector3.new(s.x, s.y, s.z)) end\n"
+  },
+  {
+   "old": "\tTERRA[key] = col\n",
+   "new": "\tTERRA[key] = col\n\tsfx(\"dirt\", Vector3.new(x, groundY(x, z) or CY, z))\n"
+  },
+  {
+   "old": "\t\t\t\tFx:FireAllClients(\"ring\", a, \"charge\")\n",
+   "new": "\t\t\t\tFx:FireAllClients(\"ring\", a, \"charge\")\n\t\t\t\tsfx(\"dragonball\", Vector3.new(d.x, d.y, d.z)); task.delay(0.7, sfx, \"boom\", a)\n"
+  },
+  {
+   "old": "Fx:FireAllClients(\"ring\", Vector3.new(d.x, d.y, d.z), \"cry\")",
+   "new": "Fx:FireAllClients(\"ring\", Vector3.new(d.x, d.y, d.z), \"cry\"); sfx(\"dragonroar\", Vector3.new(d.x, d.y, d.z))"
+  },
+  {
+   "old": "Fx:FireAllClients(\"ring\", Vector3.new(d.x, g, d.z), \"stomp\")",
+   "new": "Fx:FireAllClients(\"ring\", Vector3.new(d.x, g, d.z), \"stomp\"); sfx(\"boom\", Vector3.new(d.x, g, d.z))"
+  },
+  {
+   "old": "Fx:FireAllClients(\"ring\", Vector3.new(u.x, u.y, u.z), \"stomp\")",
+   "new": "Fx:FireAllClients(\"ring\", Vector3.new(u.x, u.y, u.z), \"stomp\"); sfx(\"boom\", Vector3.new(u.x, u.y, u.z))"
+  },
+  {
+   "old": "Fx:FireAllClients(\"ring\", Vector3.new(u.x, u.y, u.z), \"frost\")",
+   "new": "Fx:FireAllClients(\"ring\", Vector3.new(u.x, u.y, u.z), \"frost\"); sfx(\"frost\", Vector3.new(u.x, u.y, u.z))"
+  },
+  {
+   "old": "\tFx:FireAllClients(\"ring\", Vector3.new(K.x, K.y, K.z), k)\n",
+   "new": "\tFx:FireAllClients(\"ring\", Vector3.new(K.x, K.y, K.z), k)\n\tfor _, n in ipairs(KSFX[k] or {}) do sfx(n, Vector3.new(K.x, K.y, K.z)) end\n"
+  },
+  {
+   "old": "Fx:FireAllClients(\"arrow\", Vector3.new(st.x, st.y + 10, st.z), Vector3.new(tx, tg.y + 1, tz))\n\t\t\t\t\t\ttask.delay(1.1, function()\n",
+   "new": "Fx:FireAllClients(\"arrow\", Vector3.new(st.x, st.y + 10, st.z), Vector3.new(tx, tg.y + 1, tz), \"cat\")\n\t\t\t\t\t\ttask.delay(1.1, function()\n\t\t\t\t\t\t\tsfx(\"boom\", Vector3.new(tx, tg.y, tz))\n"
+  },
+  {
+   "old": "\t\t\t\tlocal dm = 12 + 0.5 * wave\n",
+   "new": "\t\t\t\tlocal dm, oilHit = 12 + 0.5 * wave, false\n"
+  },
+  {
+   "old": "math.abs(z.z - st.z) < st.half + 5.2 then damageUnit(z, dm) end",
+   "new": "math.abs(z.z - st.z) < st.half + 5.2 then damageUnit(z, dm); if not oilHit then oilHit = true; if math.random() < 0.4 then sfx(\"sizzle\", Vector3.new(st.x, st.y, st.z)) end end end"
+  },
+  {
+   "old": "then u.netT = c + 2.5; t.hp -= 1 end",
+   "new": "then u.netT = c + 2.5; t.hp -= 1; sfx(\"net\", Vector3.new(t.x, u.y, t.z)) end"
+  }
+ ],
+ "rebased": "edit 0: msg signature from hd-localization"
+}

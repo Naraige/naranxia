@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaProps",
+ "why": "Integrator: pin the data URL to 4884bbf; the folder was a second Naranxia.PropTpl beside hd-design's title bake one (the title scene WaitForChild(\"PropTpl\") could take the wrong one and find no props): renamed PropSets and the duplicate props.json build dropped.",
+ "test": "Title shows trees, rocks and flowers; island shows block trees and deposits; ReplicatedStorage.Naranxia has one PropTpl (flat) and one PropSets/World.",
+ "edits": [
+  {
+   "old": "https://raw.githubusercontent.com/Naraige/naranxia/roblox-port/roblox/data/",
+   "new": "https://raw.githubusercontent.com/Naraige/naranxia/4884bbfd251e93fa7255271bc291ba9ecabb1f3e/roblox/data/"
+  },
+  {
+   "old": "\troot.Name = \"PropTpl\"\n\tlocal world, var = Instance.new(\"Folder\"), Instance.new(\"Folder\")\n\tworld.Name, var.Name = \"World\", \"Var\"\n\tworld.Parent, var.Parent = root, root\n\troot.Parent = NX\n\tbuildSet(\"hd-model/propsb.json\", world, tpl)\n\tisReady = next(tpl) ~= nil\n\tworld:SetAttribute(\"Done\", true)\n\tif isReady then for _, f in ipairs(waiters) do task.spawn(f) end end\n\twaiters = {}\n\tbuildSet(\"props.json\", var, nil)\n\tvar:SetAttribute(\"Done\", true)\nend)",
+   "new": "\t-- PropSets, not PropTpl: the title bake (NaranxiaServer) already publishes props.json as the flat Naranxia.PropTpl the title scene reads,\n\t-- so the Var set (the same props.json) is not built a second time here\n\troot.Name = \"PropSets\"\n\tlocal world = Instance.new(\"Folder\")\n\tworld.Name = \"World\"\n\tworld.Parent = root\n\troot.Parent = NX\n\tbuildSet(\"hd-model/propsb.json\", world, tpl)\n\tisReady = next(tpl) ~= nil\n\tworld:SetAttribute(\"Done\", true)\n\tif isReady then for _, f in ipairs(waiters) do task.spawn(f) end end\n\twaiters = {}\nend)"
+  },
+  {
+   "old": "Two sets, templates in ReplicatedStorage.Naranxia.PropTpl:",
+   "new": "Templates in ReplicatedStorage.Naranxia.PropSets (World only; the Var set below is published flat as Naranxia.PropTpl by the title bake):"
+  }
+ ]
+}
