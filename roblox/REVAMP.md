@@ -1,6 +1,6 @@
 # Naranxia Roblox : revamp « Héros du bastion »
 
-Statut : proposition, rien n'est codé. À valider par le Roi avant le premier lot.
+Statut : validé par le Roi le 5 décembre 2026, lot 1 en cours.
 
 ## 1. Le jeu en une phrase
 
@@ -37,7 +37,7 @@ Chaque joueur incarne une unité du royaume (chevalier, archer, mage...), tout l
 
 ## 5. Les unités jouables
 
-Huit classes de départ, chacune avec trois spécialisations (voir la roue). Les six premières réutilisent des modèles du jeu.
+Dix classes, chacune avec trois spécialisations (voir la roue). Les six premières réutilisent des modèles du jeu.
 
 | Classe | Rôle | Arme de base | Déblocage |
 |---|---|---|---|
@@ -47,8 +47,10 @@ Huit classes de départ, chacune avec trois spécialisations (voir la roue). Les
 | Porte-bannière | Soutien, auras | Bannière et masse | Niveau de compte 5 |
 | Ingénieur | Pièges, tourelle, réparation | Marteau | Niveau de compte 10 |
 | Capitaine | Chef d'escouade de PNJ | Sabre | Niveau de compte 15 |
-| Mage | Dégâts de zone | Bâton | Pass |
-| Prêtre | Soins, résurrection | Livre | Pass |
+| Mage | Dégâts de zone | Bâton | Niveau de compte 20 |
+| Prêtre | Soins, résurrection | Livre | Niveau de compte 25 |
+| Roi | Chef, compétences royales, garde | Épée royale | Gamepass |
+| Dragon | Vol, souffle | Dragon | Gamepass |
 
 Classes suivantes (lots ultérieurs) : Arbalétrier, Berserker, Éclaireur, Cavalier, Bombardier, Chasseur de morts, Dragonnier (le rôle Dragon actuel), Garde royal.
 
@@ -116,11 +118,10 @@ Scripts retirés ou réduits : menu Bâtir, barre Former, onglet Command, sélec
 | 6 | Pass et déblocages | Oui |
 | 7 | Retrait du code RTS inutilisé, performances à 20 joueurs et plus | Oui |
 
-## 13. Décisions à prendre par le Roi
+## 13. Décisions du Roi (5 décembre 2026)
 
-1. **Pass** : gratuit seulement, ou avec une piste premium payée en Robux ? (Premium : le Roi crée le produit dans le Creator Dashboard, je ne peux pas le faire.)
-2. **Royaume** : il grandit seul (proposé), ou village fixe déjà construit ?
-3. **Le Roi** : PNJ à protéger (proposé), ou classe jouable par un seul joueur tiré au sort ?
-4. **Friendly fire** : non (proposé).
-5. **Taille du serveur** visée : 12, 20 ou plus ? Elle fixe le travail de performance.
-6. **Le RTS actuel** : supprimé pour de bon, ou gardé dans une branche à part (proposé : la branche `roblox-port` reste telle quelle, le revamp part sur `roblox-heroes`).
+- Le mode co-op du menu est supprimé : le lobby le remplace, tout le monde prend le même portail et peut rejoindre la partie en cours.
+- Le **Roi** et le **Dragon** sont des classes **gamepass** (une par gamepass). Les ID des gamepass sont dans `NaranxiaClasses` (`GAMEPASS`), à remplir par le Roi après création sur Roblox ; à 0 la classe reste verrouillée, sauf dans Studio où elle est ouverte pour les tests.
+- **200 joueurs** par serveur. Le réglage « Maximum Players » de la place est à mettre par le Roi. La tenue à 200 joueurs n'est pas prouvée : c'est l'objet du lot 7, à mesurer.
+- Le revamp **remplace directement** le RTS sur la branche `roblox-port`.
+- Sans réponse du Roi, retenu par défaut : le royaume grandit seul entre les vagues ; sans Roi joueur, le Roi est un PNJ ; pas de tir allié ; Mage et Prêtre passent en déblocage par niveau de compte (20 et 25) tant que le pass saisonnier n'est pas décidé payant ou gratuit.
