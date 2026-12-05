@@ -3,6 +3,10 @@
 Verdicts: **identical** (side by side shows no visible difference, numbers match), **close**, **different**, **missing**.
 Method: one test, one fix, one test (agent hd-roblox-qa). References: `python3 tools/qa_shots.py dist/qa/ref`.
 
+## Differences kept on purpose (the King, 2026-12-05)
+- Simulation: the Roblox server computes the game 10 times a second for everyone (server-authoritative), instead of the game's lockstep where each player computes it.
+- Dragon role: kept in its Roblox form.
+
 | Screen / system | Verdict | Last check | Left to do |
 |---|---|---|---|
 | Launch card (Hammerdawn) | close | 2026-12-05 | compare timing and glow with the game |
