@@ -14,7 +14,7 @@ K.BODY = Font.new(INTER, Enum.FontWeight.Medium)
 K.BODYS = Font.new(INTER, Enum.FontWeight.SemiBold)
 K.BODYB = Font.new(INTER, Enum.FontWeight.Bold)
 -- Pixelify Sans is about 0.58 em wide per letter, Press Start 2P 1 em: the pixel size is scaled so the words keep the game's widths
-local PXK = 1.2
+local PXK = 2.1 -- (readability: bigger than the width match; a label too wide for its box still shrinks to fit)
 
 local function hex(s) return Color3.fromHex(s) end
 K.hex = hex
@@ -120,7 +120,7 @@ function K.px(p, t, x, y, S, col, o)
 		local l = new("TextLabel", { Position = U2(x0 + dx, y - h / 2 + dy), Size = U2(w, h), BackgroundTransparency = 1, Text = t, FontFace = K.PIX, TextColor3 = c,
 			TextScaled = true, TextXAlignment = Enum.TextXAlignment[al == "center" and "Center" or al == "right" and "Right" or "Left"],
 			TextYAlignment = Enum.TextYAlignment.Center }, p)
-		new("UITextSizeConstraint", { MaxTextSize = math.max(6, math.round(S * PXK * Z * 0.5)), MinTextSize = 5 }, l)
+		new("UITextSizeConstraint", { MaxTextSize = math.max(8, math.round(S * PXK * Z * 0.5)), MinTextSize = 7 }, l)
 		return l
 	end
 	local sh
@@ -831,7 +831,7 @@ function K.skinPlate(btn, kind)
 		lab = new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = btn.Text, TextSize = btn.TextSize, TextScaled = btn.TextScaled, TextWrapped = btn.TextWrapped,
 			FontFace = pix and K.PIX or K.BODY, TextColor3 = hex("eef2fa"), RichText = btn.RichText, ZIndex = 2, Name = "Label",
 			TextStrokeColor3 = BLACK, TextStrokeTransparency = 0.6 }, btn)
-		if pix then lab.TextSize = math.max(8, math.round(btn.TextSize * 0.62)) end
+		if pix then lab.TextSize = math.max(10, math.round(btn.TextSize * 0.8)) end
 		btn.TextTransparency = 1
 		btn:GetPropertyChangedSignal("Text"):Connect(function() lab.Text = btn.Text end)
 		lab.TextColor3 = btn.TextColor3
@@ -869,7 +869,7 @@ function K.skinFonts(root)
 		if o.FontFace.Family == K.PIX.Family or o.FontFace.Family == INTER then return end
 		if o.Font == Enum.Font.Arcade then
 			o.FontFace = K.PIX
-			if not o.TextScaled then o.TextSize = math.max(8, math.round(o.TextSize * 0.7)) end
+			if not o.TextScaled then o.TextSize = math.max(10, math.round(o.TextSize * 0.85)) end
 		elseif o.Font ~= Enum.Font.Code and o.Font ~= Enum.Font.RobotoMono then
 			local w = o.FontFace.Weight
 			o.FontFace = Font.new(INTER, (w == Enum.FontWeight.Bold or w == Enum.FontWeight.Heavy or w == Enum.FontWeight.ExtraBold) and Enum.FontWeight.Bold or w == Enum.FontWeight.SemiBold and Enum.FontWeight.SemiBold or Enum.FontWeight.Medium, o.FontFace.Style)
