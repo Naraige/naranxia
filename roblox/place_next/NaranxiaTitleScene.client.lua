@@ -216,7 +216,8 @@ do
 		end)
 		if not ok or not root.Parent then return end
 		mp.Anchored = true; mp.CanCollide = false; mp.CanQuery = false; mp.CanTouch = false; mp.CastShadow = false
-		mp.Material = Enum.Material.Neon; mp.Color = Color3.new(0.55, 0.62, 0.66); -- Neon brightens and saturates: tinted back to the game's dull sunset mp.Size = Vector3.new(600, 600, 600); mp.Name = "SkyDome"
+		-- Neon brightens and saturates: tinted back to the game's dull sunset
+		mp.Material = Enum.Material.Neon; mp.Color = Color3.new(0.55, 0.62, 0.66); mp.Size = Vector3.new(600, 600, 600); mp.Name = "SkyDome"
 		mp.CFrame = CFrame.new(cam.CFrame.Position); mp.Parent = root
 		RunS:BindToRenderStep("NxSkyDome", Enum.RenderPriority.Camera.Value + 1, function()
 			if mp.Parent then mp.CFrame = CFrame.new(cam.CFrame.Position) else RunS:UnbindFromRenderStep("NxSkyDome") end
