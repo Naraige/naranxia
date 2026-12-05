@@ -1,0 +1,63 @@
+{
+ "script": "NaranxiaClient",
+ "why": "HUD in the game's menu skin (hud.js drawUI under menuSkin): full-width dark top strip with its cyan foot line, the right cluster of 36 x 34 night-blue plates with gold rims at the game's spacing (speed plate 42 wide), 24 px icons; Call the wave, command buttons, PgDn and the unit panel's buttons as plates (Demolish and Play again red); Train / Build / Command as tabs (lit active one); panels as dark glass with the gold hairline; every text in Inter or the pixel font.",
+ "test": "In game at 1280x720: compare the top bar and the bottom tabs with dist/qa/ref/20_day_hud.jpg (plates, rims, spacing).",
+ "edits": [
+  {
+   "old": "-- ===== HUD =====\n",
+   "new": "-- the game's UI kit (a global: this script is close to the limit of 200 locals)\nNUI = require(game.ReplicatedStorage:WaitForChild(\"NaranxiaUI\"))\n-- ===== HUD =====\n"
+  },
+  {
+   "old": "gui.Parent = lp:WaitForChild(\"PlayerGui\")\nlocal GOLD = Color3.fromRGB(232, 196, 90)\n",
+   "new": "gui.Parent = lp:WaitForChild(\"PlayerGui\")\nNUI.skinFonts(gui)\nlocal GOLD = Color3.fromRGB(232, 196, 90)\n"
+  },
+  {
+   "old": "\tlocal c = Instance.new(\"UICorner\"); c.CornerRadius = UDim.new(0, 3); c.Parent = f\n\treturn f\n",
+   "new": "\tlocal c = Instance.new(\"UICorner\"); c.CornerRadius = UDim.new(0, 3); c.Parent = f\n\tif not col then NUI.skinPanel(f) end\n\treturn f\n"
+  },
+  {
+   "old": "\tl.Font = Enum.Font.BuilderSansBold\n",
+   "new": "\tl.FontFace = NUI.BODYB\n"
+  },
+  {
+   "old": "local top = frame(gui, UDim2.new(0, 6, 0, 6), UDim2.new(1, -12, 0, 44))\n",
+   "new": "local top = frame(gui, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 48), Color3.fromRGB(12, 17, 26), 0.26)\ndo -- the game's top strip (drawing.js CHAT, 24 high): no rim, a cyan glow line along its foot over a dark hairline\n\tfor _, c in ipairs(top:GetChildren()) do if c:IsA(\"UIStroke\") or c:IsA(\"UICorner\") then c:Destroy() end end\n\tlocal gl = Instance.new(\"Frame\"); gl.BorderSizePixel = 0; gl.Position = UDim2.new(0, 0, 1, -2); gl.Size = UDim2.new(1, 0, 0, 2); gl.BackgroundColor3 = Color3.fromRGB(120, 210, 255); gl.Parent = top\n\tlocal g2 = Instance.new(\"UIGradient\"); g2.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.08, 0.45), NumberSequenceKeypoint.new(0.92, 0.45), NumberSequenceKeypoint.new(1, 1) }); g2.Parent = gl\n\tlocal dk = Instance.new(\"Frame\"); dk.BorderSizePixel = 0; dk.Position = UDim2.new(0, 0, 1, 0); dk.Size = UDim2.new(1, 0, 0, 2); dk.BackgroundColor3 = Color3.fromRGB(5, 4, 8); dk.BackgroundTransparency = 0.25; dk.Parent = top\nend\n"
+  },
+  {
+   "old": "\tlocal b = button(top, UDim2.new(1, -40 * i - 2, 0, 5), UDim2.new(0, w, 0, 34), \"\", 14, Color3.fromRGB(34, 40, 64))\n\tb.MouseButton1Click:Connect(fn)\n\tlocal l = ic and ICONS.label(b, ic, UDim2.new(0.5, -11, 0.5, -11), UDim2.new(0, 22, 0, 22))\n",
+   "new": "\t-- the game's right cluster: 18 x 17 plates, 3 apart, 5 from the right edge; the speed plate is 21 wide (x2 on screen)\n\tif i == 6 then w = 42 end\n\tlocal b = button(top, UDim2.new(1, i == 6 and -262 or -(4 + 42 * i), 0, 6), UDim2.new(0, w, 0, 34), \"\", 14, Color3.fromRGB(34, 40, 64))\n\tNUI.skinPlate(b)\n\tb.MouseButton1Click:Connect(fn)\n\tlocal l = ic and ICONS.label(b, ic, UDim2.new(0.5, -12, 0.5, -12), UDim2.new(0, 24, 0, 24))\n"
+  },
+  {
+   "old": "spdB.Font = Enum.Font.BuilderSansBold; spdB.TextSize = 20\n",
+   "new": "spdB.TextSize = 18\nif spdB:FindFirstChild(\"Label\") then spdB.Label.TextSize = 18 end\n"
+  },
+  {
+   "old": "callB.MouseButton1Click:Connect(function() Cmd:FireServer(\"callwave\") end)\n",
+   "new": "NUI.skinPlate(callB)\ncallB.MouseButton1Click:Connect(function() Cmd:FireServer(\"callwave\") end)\n"
+  },
+  {
+   "old": "\tb.LayoutOrder = i\n\tb.MouseButton1Click:Connect(function() if clearSelFn then cdef[2]() end end)\n",
+   "new": "\tb.LayoutOrder = i\n\tNUI.skinPlate(b)\n\tb.MouseButton1Click:Connect(function() if clearSelFn then cdef[2]() end end)\n"
+  },
+  {
+   "old": "b.TextColor3 = (k == name) and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 160) end\n",
+   "new": "b.TextColor3 = (k == name) and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 160); b:SetAttribute(\"PlateKind\", (k == name) and \"tabon\" or \"taboff\") end\n"
+  },
+  {
+   "old": "\tb.Font = Enum.Font.Arcade\n\t-- TABICONS",
+   "new": "\tb.Font = Enum.Font.Arcade\n\tNUI.skinPlate(b, \"taboff\")\n\t-- TABICONS"
+  },
+  {
+   "old": "\tpg.Font = Enum.Font.Arcade\n",
+   "new": "\tpg.Font = Enum.Font.Arcade\n\tNUI.skinPlate(pg)\n"
+  },
+  {
+   "old": "restartB.MouseButton1Click:Connect(function() Cmd:FireServer(\"restart\") end)\n",
+   "new": "NUI.skinPlate(restartB, \"bad\")\nrestartB.MouseButton1Click:Connect(function() Cmd:FireServer(\"restart\") end)\n"
+  },
+  {
+   "old": "local grid = Instance.new(\"UIGridLayout\"); grid.CellSize",
+   "new": "pBtns.ChildAdded:Connect(function(c) if c:IsA(\"TextButton\") then task.defer(function() NUI.skinPlate(c, c.Text == \"Demolish\" and \"bad\" or \"rest\") end) end end)\nlocal grid = Instance.new(\"UIGridLayout\"); grid.CellSize"
+  }
+ ]
+}

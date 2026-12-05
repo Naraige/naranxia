@@ -1,0 +1,47 @@
+{
+ "script": "NaranxiaHUDExtra",
+ "why": "Quest panel, journal, minimap and King's bar buttons in the game's look: dark HUD strip behind the quest, Journal / x / minimap / skill / order buttons as night-blue plates with gold rims, Base / Map and Follow / Banner lit teal when active (ok plate), Hold an off plate while the army is not led, minimap zoom / turn plates with the game's icons, journal on dark glass.",
+ "test": "In game: compare the quest panel, the skill and order rows and the minimap buttons with dist/qa/ref/20_day_hud.jpg.",
+ "edits": [
+  {
+   "old": "if not hud then return end\n",
+   "new": "if not hud then return end\n-- the game's UI kit (skins for plates and panels)\nNUI = require(game.ReplicatedStorage:WaitForChild(\"NaranxiaUI\"))\n"
+  },
+  {
+   "old": "BackgroundColor3 = Color3.fromRGB(24, 26, 32), BackgroundTransparency = 0.15, BorderSizePixel = 0 }, hud)\nlocal qn",
+   "new": "BackgroundColor3 = Color3.fromRGB(12, 17, 26), BackgroundTransparency = 0.26, BorderSizePixel = 0 }, hud)\nlocal qn"
+  },
+  {
+   "old": "rim(closeB, GOLD, 1)\n",
+   "new": "NUI.skinPlate(closeB)\n"
+  },
+  {
+   "old": "rim(jB, GOLD, 1)\n",
+   "new": "NUI.skinPlate(jB)\n"
+  },
+  {
+   "old": "rim(jl, GOLD, 1)\n",
+   "new": "NUI.skinPanel(jl)\n"
+  },
+  {
+   "old": "\trim(b, GOLD, 2)\n\tnew(\"UICorner\", { CornerRadius = UDim.new(0, 3) }, b)\n\tb.MouseButton1Click:Connect(fn)\n",
+   "new": "\tNUI.skinPlate(b)\n\tb.MouseButton1Click:Connect(fn)\n"
+  },
+  {
+   "old": "mbtn(0, 0, 54, 32, \"+\", function() RANGE = math.clamp(RANGE * 0.7, 80, 1600) end)\nmbtn(58, 0, 54, 32, \"−\", function() RANGE = math.clamp(RANGE * 1.4, 80, 1600) end)\nmbtn(116, 0, 54, 32, \"<\", function() ROT += math.rad(45) end)\nmbtn(174, 0, 54, 32, \">\", function() ROT -= math.rad(45) end)\n",
+   "new": "-- the game draws icons on these four plates (IC zoomIn, zoomOut, rotL, rotR)\nfor i, d in ipairs({ { \"zoomIn\", function() RANGE = math.clamp(RANGE * 0.7, 80, 1600) end }, { \"zoomOut\", function() RANGE = math.clamp(RANGE * 1.4, 80, 1600) end },\n\t{ \"rotL\", function() ROT += math.rad(45) end }, { \"rotR\", function() ROT -= math.rad(45) end } }) do\n\tlocal b = mbtn((i - 1) * 58, 0, 54, 32, \"\", d[2])\n\trequire(game.ReplicatedStorage:WaitForChild(\"NaranxiaIcons\")).label(b, d[1], UDim2.new(0.5, -12, 0.5, -12), UDim2.new(0, 24, 0, 24))\nend\n"
+  },
+  {
+   "old": "\tbaseB.BackgroundColor3 = (m == \"Base\") and Color3.fromRGB(40, 110, 120) or Color3.fromRGB(34, 40, 64)\n\tmapB.BackgroundColor3 = (m == \"Map\") and Color3.fromRGB(40, 110, 120) or Color3.fromRGB(34, 40, 64)\n",
+   "new": "\tbaseB:SetAttribute(\"PlateKind\", (m == \"Base\") and \"ok\" or \"rest\")\n\tmapB:SetAttribute(\"PlateKind\", (m == \"Map\") and \"ok\" or \"rest\")\n"
+  },
+  {
+   "old": "\trim(b, GOLD, 2)\n\tnew(\"UICorner\", { CornerRadius = UDim.new(0, 4) }, b)\n",
+   "new": "\tNUI.skinPlate(b)\n"
+  },
+  {
+   "old": "\tORDB.follow.BackgroundColor3 = led > 0 and Color3.fromRGB(46, 120, 60) or Color3.fromRGB(34, 44, 78)\n\tORDB.hold.Text = led > 0 and \"Hold\" or \"🔒 Hold\"\n\tORDB.hold.TextTransparency = led > 0 and 0 or 0.45\n\tORDB.hold.BackgroundTransparency = led > 0 and 0 or 0.35\n\tlocal up, cd = (State:GetAttribute(\"KBT\") or 0) > now, math.ceil((State:GetAttribute(\"KBC\") or 0) - now)\n\tORDB.banner.Text = up and \"Banner up\" or (cd > 0 and (cd .. \"s\") or \"Banner\")\n\tORDB.banner.BackgroundColor3 = up and Color3.fromRGB(46, 120, 60) or Color3.fromRGB(34, 44, 78)\n\tORDB.banner.TextTransparency = (cd > 0 and not up) and 0.45 or 0\n",
+   "new": "\tORDB.follow:SetAttribute(\"PlateKind\", led > 0 and \"ok\" or \"rest\")\n\t-- Hold needs the army led: an off plate with a grey label until then (game: off plate, padlock)\n\tORDB.hold.Text = \"Hold\"\n\tORDB.hold:SetAttribute(\"PlateKind\", led > 0 and \"rest\" or \"off\")\n\tORDB.hold.TextColor3 = led > 0 and Color3.new(1, 1, 1) or Color3.fromRGB(141, 150, 168)\n\tlocal up, cd = (State:GetAttribute(\"KBT\") or 0) > now, math.ceil((State:GetAttribute(\"KBC\") or 0) - now)\n\tORDB.banner.Text = up and \"Banner up\" or (cd > 0 and (cd .. \"s\") or \"Banner\")\n\tORDB.banner:SetAttribute(\"PlateKind\", up and \"ok\" or \"rest\")\n\tORDB.banner.TextColor3 = (cd > 0 and not up) and Color3.fromRGB(141, 150, 168) or Color3.new(1, 1, 1)\n"
+  }
+ ]
+}
