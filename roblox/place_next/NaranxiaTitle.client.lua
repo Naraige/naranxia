@@ -135,74 +135,15 @@ local function openLeaderboard()
 	openPanel("Leaderboard", L)
 end
 
--- settings (settings.js drawSettings): the screen template with three tabs, sections and rows with On / Off chips
-local PREF = { quests = true, help = true, shadows = true, sound = true, camspeed = 2, edge = false }
-local settings
-local setTab = 1
+-- settings: the whole screen is NaranxiaSettings (every row of the game's settings, kept per player); the title opens it
+local PREF = { sound = true }
+local settings = nil
 local function applyPrefs()
-	Lighting.GlobalShadows = PREF.shadows
-	lp:SetAttribute("Help", PREF.help); lp:SetAttribute("Quests", PREF.quests); lp:SetAttribute("CamSpeed", PREF.camspeed); lp:SetAttribute("Sound", PREF.sound)
-	game:GetService("SoundService").AmbientReverb = Enum.ReverbType.NoReverb
-	for _, s in ipairs(workspace:GetDescendants()) do if s:IsA("Sound") then s.Volume = PREF.sound and 0.5 or 0 end end
+	lp:SetAttribute("Sound", PREF.sound)
+	game:GetService("SoundService"):SetAttribute("Muted", not PREF.sound)
 end
-local ONOFF = { { "On", true }, { "Off", false } }
-local TABS = {
-	{ "Game", { { "General" }, { "Quests", ONOFF, "quests" }, { "Help text", ONOFF, "help" } } },
-	{ "Display & sound", { { "Display" }, { "Shadows", ONOFF, "shadows" }, { "Sound" }, { "Sound", ONOFF, "sound" } } },
-	{ "Controls", { { "Camera" }, { "Camera speed", { { "Slow", 1 }, { "Normal", 2 }, { "Fast", 3 } }, "camspeed" }, { "Mouse and fixed keys" }, { "Move the view", "WASD / arrows" }, { "Turn", "Q  E" },
-		{ "Zoom", "Mouse wheel" }, { "Rotate a building", "R" }, { "Select", "Left drag" }, { "Order", "Right click" } } },
-}
-local function openSettings()
-	if settings then settings:Destroy() end
-	-- the settings live in their own full-screen gui so they also open over the HUD in game (gear button)
-	local sg = new("ScreenGui", { Name = "NaranxiaSettings", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 80, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, lp.PlayerGui)
-	settings = sg
-	local sroot = K.root(sg)
-	local UW, UH = K.UW(sroot), 360
-	local function close() if settings then settings:Destroy() settings = nil end end
-	local tabs = {}
-	for i, t in ipairs(TABS) do tabs[i] = { t[1], function() if i ~= setTab then setTab = i openSettings() end end } end
-	local b = K.screen(sroot, UW, UH, { title = "Settings", close = close, fh = 20, maxW = setTab == 3 and 620 or 500, tabs = tabs, tab = setTab, ver = GVER })
-	local list = new("ScrollingFrame", { Position = K.U2(b.x, b.y + 1), Size = K.U2(b.w + 6, b.h - 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6,
-		ScrollBarImageColor3 = K.KC.goldD, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new() }, sroot)
-	local y = 0
-	for i, r in ipairs(TABS[setTab][2]) do
-		if #r == 1 then
-			if i > 1 then y += 5 end
-			K.section(list, 0, y, b.w, r[1])
-			y += 14
-		elseif r[2] == "lang" then
-			-- the Language row: a click picks the next language
-			local _, a = K.kitRow(list, 0, y, b.w, 20, { label = r[1], value = langName(), fn = function() langNext() end })
-			if a.chips.value then
-				a.chips.value:SetAttribute("NoL", true)
-				if LG then LG.Changed:Connect(function() if a.chips.value.Parent then a.chips.value.Text = langName() end end) end
-			end
-			y += 23
-		elseif type(r[2]) == "string" then
-			K.kitRow(list, 0, y, b.w, 20, { label = r[1], value = r[2] })
-			y += 23
-		else
-			local key = r[3]
-			if PREF[key] == nil then PREF[key] = false end
-			local opts, api = {}, nil
-			for k, o in ipairs(r[2]) do
-				opts[k] = { o[1], PREF[key] == o[2], function(ix) PREF[key] = r[2][ix][2] applyPrefs() if api then api.choose(ix) end end }
-			end
-			local _, a = K.kitRow(list, 0, y, b.w, 20, { label = r[1], opts = opts, fn = function()
-				-- a click on the row steps to the next choice, like the game
-				local ix = 1
-				for k, o in ipairs(r[2]) do if PREF[key] == o[2] then ix = k % #r[2] + 1 end end
-				PREF[key] = r[2][ix][2] applyPrefs() if api then api.choose(ix) end
-			end })
-			api = a
-			y += 23
-		end
-	end
-	K.footer(sroot, UW, UH, { { "Esc", "Back" }, { "Enter", "Select" } })
-end
-lp:SetAttribute("OpenSettings", false)
-lp:GetAttributeChangedSignal("OpenSettings"):Connect(function() if lp:GetAttribute("OpenSettings") then lp:SetAttribute("OpenSettings", false) openSettings() end end)
+local function openSettings() lp:SetAttribute("OpenSettings", true) end
+local function settingsOpen() local g = lp.PlayerGui:FindFirstChild("NaranxiaSettings") return g and g.Enabled end
 
 -- the lobby (title-menu.js drawLobby): tip banner, logo and splash line, season card, leaderboard card, mode band and Play, compact key buttons
 local modes = { { "Solo", "solo" }, { "Co-op", "coop" }, { "Dragon", "dragon" } }
@@ -387,15 +328,16 @@ function start()
 end
 UIS.InputBegan:Connect(function(io, gpe)
 	if gpe then return end
+	-- the title's keys (title-menu.js): Enter plays, L Load game, T Tutorial, O Options; Backspace closes a sub screen. In game the keys are NaranxiaClient's
+	if settingsOpen() then return end
 	if io.KeyCode == Enum.KeyCode.Escape or io.KeyCode == Enum.KeyCode.Backspace then
-		if settings then settings:Destroy() settings = nil elseif overlay then closeOverlay() elseif not lp:GetAttribute("Title") then openSettings() end
-	elseif lp:GetAttribute("Title") and io.KeyCode ~= Enum.KeyCode.O then
+		if overlay then closeOverlay() end
+	elseif lp:GetAttribute("Title") then
 		if io.KeyCode == Enum.KeyCode.Return then start()
-		elseif io.KeyCode == Enum.KeyCode.T and not overlay and not settings then lp:SetAttribute("OpenGuide", true)
-		elseif io.KeyCode == Enum.KeyCode.L and not overlay and not settings then openPanel("Load game", { "Your kingdom lives on this server: when you come back, the castle and everything you built are still standing.", "Saves of the browser game cannot be opened here." })
+		elseif io.KeyCode == Enum.KeyCode.T and not overlay then lp:SetAttribute("OpenGuide", true)
+		elseif io.KeyCode == Enum.KeyCode.L and not overlay then openPanel("Load game", { "Your kingdom lives on this server: when you come back, the castle and everything you built are still standing.", "Saves of the browser game cannot be opened here." })
+		elseif io.KeyCode == Enum.KeyCode.O and not overlay then openSettings()
 		end
-	elseif io.KeyCode == Enum.KeyCode.O and not settings then
-		openSettings()
 	end
 end)
 -- a game already running on the server: the title stays until Play, the world keeps going

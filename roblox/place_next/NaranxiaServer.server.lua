@@ -1131,6 +1131,8 @@ local gameOver
 local function damageStruct(s, dmg)
 	if not structs[s.id] then return end
 	if done.bastion then dmg *= 0.72 end
+	-- ALERT: the last attacked spot, at most once a second (game ALERTS, the Tab key)
+	if os.clock() - (ALERTT or 0) > 1 then ALERTT = os.clock() State:SetAttribute("Alert", Vector3.new(s.x, s.y, s.z)) end
 	s.hp -= dmg
 	s.m:SetAttribute("HP", math.max(0, math.floor(s.hp)))
 	if s.hp <= 0 then
@@ -1361,6 +1363,8 @@ end
 function strike(u, e)
 	u.ftT = os.clock()
 	e.lastBy = u.t
+	-- FIRE ARROWS (research "fire", game combat.js): an archer's arrow sets the dead alight for 3 s, 6 + 0.2 x wave a second
+	if u.t == "archer" and u.team == "player" and done.fire and e.team == "zombie" then e.burnT, e.burnD = 3, 6 + 0.2 * wave end
 	damageUnit(e, hitDmg(u, e, false))
 	if u.team == "player" and e.team == "zombie" and not units[e.id] then
 		local r0: number = rankOf(u)
@@ -1480,6 +1484,38 @@ local function updatePeasant(u, dt)
 		if moveToward(u, u.order[1], u.order[2], dt, 1) then u.order = nil end
 		return
 	end
+	-- BUILDER (game ai/workers.js job "r"): walk to the site and work from its edge (a repairer mends a damaged building, paying for it);
+	-- when it stands, take a free farm or go back to the old work
+	if u.job == "r" then
+		local s = u.rb and structs[u.rb]
+		if not s or (s.built >= 1 and not (u.rk and s.hp < s.max)) then
+			u.rb, u.rk = nil, nil
+			local fm = FARMFREE(u)
+			if fm then WKSET(u, fm) else u.job = (u.pjob and CFG.GET[u.pjob]) and u.pjob or "w"; u.pjob = nil end
+			return
+		end
+		if edgeDist(s, u.x, u.z) < 6.4 then
+			u.wk = true
+			u.face = math.atan2(-(s.x - u.x), -(s.z - u.z))
+			if s.built < 1 then s.bwC = (s.bwC or 0) + 1 elseif not REPTICK(s, dt) then u.rb, u.rk = nil, nil end
+		else moveToward(u, s.x, s.z, dt, s.half + 3) end
+		return
+	end
+	-- FARMER (game ai/workplaces.js farmer): one peasant works a farm, walking its furrows; the farm yields only while he is on it
+	if u.job == "f" then
+		local s = u.wp and structs[u.wp]
+		if not s or s.built < 1 or s.wkr ~= u.id then u.job, u.wp = (u.pjob and CFG.GET[u.pjob]) and u.pjob or "w", nil; u.pjob = nil return end
+		if math.abs(u.x - s.x) > s.half + 2.8 or math.abs(u.z - s.z) > s.half + 2.8 then moveToward(u, s.x, s.z, dt, 1) return end
+		s.fon = os.clock()
+		u.fs = u.fs or (u.id % 4)
+		local h = s.half * 0.5
+		if moveToward(u, s.x + ((u.fs % 2 == 0) and -h or h), s.z + ((u.fs < 2) and -h or h), dt * 0.55, 1.2) then
+			u.wk = true
+			u.work += dt
+			if u.work > 3.4 then u.work = 0; u.fs = (u.fs + 1) % 4 end
+		end
+		return
+	end
 	local load = CFG.GET[u.job] * (done.logi and 1.5 or 1)
 	local n = u.node and nodes[u.node]
 	if u.carry >= load or (u.carry > 0 and not n) then
@@ -1516,26 +1552,97 @@ end
 local function updateSoldier(u, dt, Z)
 	local d = u.d
 	u.cd -= dt -- game: every unit's cooldown runs each tick (simulation.js)
-	-- ROYALGUARD: the King's two guards keep their posts beside and a little behind him (squads.js royalPost: 1.55 tiles aside, 1 tile back),
-	-- and leave them only to strike the dead close to them while the King is near
-	if u.t == "guard" and u.team == "player" and not u.order then
-		local K
-		for _, k in pairs(units) do if k.t == "king" and k.team == "player" then K = k break end end
-		if K then
-			local j = 0
-			for _, g in pairs(units) do if g ~= u and g.t == "guard" and g.team == "player" and g.id < u.id then j += 1 end end
-			local fx, fz = -math.sin(K.face or 0), -math.cos(K.face or 0)
-			local s = (j % 2 == 1) and 1 or -1
-			local row = j // 2
-			local side, back = 6.2 + row * 1.4, 4 + row * 4.8
-			local px, pz = K.x + fz * s * side - fx * back, K.z - fx * s * side - fz * back
-			local near = GRIDNEAR(ZG, u.x, u.z, 12)
-			if not (near and (u.x - K.x) ^ 2 + (u.z - K.z) ^ 2 < 24 * 24) then
-				u.target = nil
-				if (u.x - px) ^ 2 + (u.z - pz) ^ 2 > 2.25 then moveToward(u, px, pz, dt, 0.5) else u.face = K.face end
+	-- ROYALGUARD (game: formations.js royalEscort, squads.js royalPost): the King's guards (u.rgj, set each tick: two, a third with Masonry,
+	-- a fourth for a King of level 4) strike what comes within their reach and 2.2 tiles more, chase only while the King stands and the dead
+	-- are within 3.4 tiles of him, else keep their posts beside and behind him and run to them (up to 2.4x) as he walks. Orders do not move them.
+	if u.rgj and u.team == "player" and KINGNOW and units[KINGNOW.id] then
+		local K = KINGNOW
+		u.order, u.attackOrder, u.hold, u.goG = nil, nil, nil, nil
+		local kw = K.aW == true
+		local b = GRIDNEAR(ZG, u.x, u.z, d.rng + d.r + 8.8)
+		if b then
+			local bd = math.sqrt((b.x - u.x) ^ 2 + (b.z - u.z) ^ 2)
+			local reach = d.rng + d.r + b.d.r
+			if bd <= reach or (not kw and (b.x - K.x) ^ 2 + (b.z - K.z) ^ 2 < 13.6 * 13.6) then
+				u.target = b
+				if bd > reach then moveToward(u, b.x, b.z, dt, reach * 0.9)
+				else
+					u.face = math.atan2(-(b.x - u.x), -(b.z - u.z))
+					if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1); strike(u, b) end
+				end
 				return
 			end
 		end
+		u.target = nil
+		local j, fa = u.rgj, K.face or 0
+		local fx, fz = -math.sin(fa), -math.cos(fa)
+		local s, row = (j % 2 == 1) and 1 or -1, j // 2
+		local side, back = 6.2 + row * 1.4, 4 + row * 4.8
+		local px, pz = K.x + fz * s * side - fx * back, K.z - fx * s * side - fz * back
+		local stop = 0.5
+		-- a post inside a building or off the ground: straight behind him, else at his side (game: solidAt fallbacks)
+		if not groundY(px, pz) or blockedBy(u, px, pz) then
+			local bk = 4 * (1.6 + j * 1.1)
+			px, pz = K.x - fx * bk, K.z - fz * bk
+			if not groundY(px, pz) or blockedBy(u, px, pz) then px, pz, stop = K.x, K.z, 3.4 end
+		end
+		local dp = math.sqrt((u.x - px) ^ 2 + (u.z - pz) ^ 2)
+		if dp <= stop then u.face = fa; u.rgT = 0 return end
+		local ox, oz = u.x, u.z
+		moveToward(u, px, pz, dt * math.min(2.4, 1 + dp / 4.8), stop)
+		-- the game walks a guard round a cliff on its path field; this straight walk can stick: held 3 s far from his post, he takes it
+		if (u.x - ox) ^ 2 + (u.z - oz) ^ 2 < 1e-4 and dp > 8 then u.rgT = (u.rgT or 0) + dt else u.rgT = 0 end
+		if u.rgT > 3 then local gy = groundY(px, pz) if gy then u.x, u.z, u.y, u.rgT = px, pz, gy, 0 end end
+		return
+	end
+	-- GARRISON: a man on a wall, gate, tower or keep, or walking to one (GARTICK, patch 005)
+	if (u.gar or u.goG) and GARTICK and GARTICK(u, dt) then return end
+	-- SQUADS: a follower of the King or of a captain walks back to his slot (SLOTPOS) when he is over 1.15 tiles from it, every 0.7 s (game simulation.js)
+	if u.cap then
+		local C = u.cap
+		local j = units[C.id] and C.sq and table.find(C.sq, u)
+		if not j then u.cap = nil
+		elseif not u.order then
+			u.hc = (u.hc or 0) - dt
+			if u.hc <= 0 then
+				u.hc = 0.7
+				local sx, sz = SLOTPOS(C, j - 1)
+				if (u.x - sx) ^ 2 + (u.z - sz) ^ 2 > 4.6 * 4.6 then u.order = { sx, sz }; u.target, u.attackOrder = nil, nil end
+			end
+		end
+	end
+	-- HOLD (the King's "hold here", game stance "hold"): they stand where they are and strike only what comes within reach
+	if u.hold and not u.order then
+		local b = GRIDNEAR(ZG, u.x, u.z, d.rng + d.r + 2.2)
+		if b then
+			u.face = math.atan2(-(b.x - u.x), -(b.z - u.z))
+			if u.cd <= 0 and math.sqrt((b.x - u.x) ^ 2 + (b.z - u.z) ^ 2) <= d.rng + d.r + b.d.r then
+				u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+				if d.ranged then arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(b.x, b.y + 2, b.z)) end
+				strike(u, b)
+			end
+		end
+		return
+	end
+	-- STANCE (game simulation.js): Halt strikes only what comes into reach and never moves; Defensive fights where it stands,
+	-- obeys move orders and walks back to its post when pushed more than a tile and a half away
+	if u.stn == "hold" or u.stn == "def" then
+		if u.stn == "hold" then u.order = nil end
+		local tg = GRIDNEAR(ZG, u.x, u.z, d.rng + d.r + 2.2)
+		if tg and math.sqrt((tg.x - u.x) ^ 2 + (tg.z - u.z) ^ 2) <= d.rng + d.r + tg.d.r then
+			u.order = nil
+			u.face = math.atan2(-(tg.x - u.x), -(tg.z - u.z))
+			if u.cd <= 0 then
+				u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+				if d.ranged then arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(tg.x, tg.y + 2, tg.z)) end
+				strike(u, tg)
+			end
+			return
+		end
+		if u.stn == "def" and not u.order and u.gx and (u.x - u.gx) ^ 2 + (u.z - u.gz) ^ 2 > 36 then u.order = { u.gx, u.gz } end
+		if not u.order then return end
+		if moveToward(u, u.order[1], u.order[2], dt, 1) then u.order = nil end
+		return
 	end
 	if u.order and not u.attackOrder then
 		if moveToward(u, u.order[1], u.order[2], dt, 1) then u.order = nil end
@@ -1596,7 +1703,7 @@ local function updateZombie(u, dt, P)
 			end
 			moveToward(u, tx, tz, dt, 0.2)
 		else
-			if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("AtkS", true); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1); local dm = hitDmg(u, tg, true)
+			if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1) * ((DLY == 3 and B[tg.t] and B[tg.t].fort) and 2 or 1); u.m:SetAttribute("AtkS", true); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1); local dm = hitDmg(u, tg, true)
 				if u.t == "husk" then local c = os.clock() tg.bud = math.min(32, (tg.bud or 32) + 32 * (c - (tg.budT or c))); tg.budT = c; dm = math.min(dm, tg.bud); tg.bud -= dm end
 				damageStruct(tg, dm) end
 		end
@@ -1650,7 +1757,7 @@ local function startWave()
 	spawned = 0
 	-- respite after a boss wave (waves 6, 11, 16...): 40 % fewer bodies; every dead has 5 % more life a wave
 	local resp = wave > 5 and wave % 5 == 1
-	local em = (CFG.EARLY[wave] or 1) * (resp and 0.6 or 1)
+	local em = (CFG.EARLY[wave] or 1) * (resp and 0.6 or 1) * ((ADPW == wave) and 0.85 or 1) * ((DLY == 4) and 1.25 or 1)
 	local hpK = 1 + 0.05 * wave
 	local zcount = 0
 	for _, u in pairs(units) do if u.team == "zombie" then zcount += 1 end end
@@ -1736,12 +1843,17 @@ local function endWave()
 	if drWaveEnd then pcall(drWaveEnd, wave) end
 	if achWaveEnd then pcall(achWaveEnd, wave) end
 	res.g += bonus
+	if DLY == 4 then res.g += 50 end
+	-- gentle difficulty (solo option): a wave with heavy losses makes the next one 15 % lighter
+	if ADPON and WAVELOSS >= 8 + wave then ADPW = wave + 1 msg("Heavy losses: the next wave will be lighter") end
 	local hasKing = false
 	for _, u in pairs(units) do if u.t == "king" then hasKing = true end end
 	if not hasKing and castle and structs[castle.id] then
 		spawnUnit("king", castle.x, castle.z + castle.half + 6, "player")
-		spawnUnit("guard", castle.x - 6, castle.z + castle.half + 7, "player")
-		spawnUnit("guard", castle.x + 6, castle.z + castle.half + 7, "player")
+		-- game royalSpawn: the guards still standing serve the heir; only the missing ones of his two come
+		local ng = 0
+		for _, g in pairs(units) do if g.t == "guard" and g.team == "player" then ng += 1 end end
+		for i = ng + 1, 2 do spawnUnit("guard", castle.x + ((i == 1) and -6 or 6), castle.z + castle.half + 7, "player") end
 		if ach then pcall(ach, "heir") end
 		banner("LONG LIVE KING NARAIGE", "King Naraige rides out with his royal guard")
 		msg("An heir takes the crown - He learnt half of what his father knew")
@@ -1762,8 +1874,29 @@ local function startGame()
 	wave, phase, timer, spawned, kills = 0, "rest", CFG.FIRST_WAVE, 0, 0
 	spawnNodes()
 	QI = 1
+	-- a new game starts the quest log, the King's experience and talents, his orders and the traps afresh
+	QDONE, QGATH, QTR, QSK = {}, { g = 0, w = 0, s = 0, f = 0 }, 0, false
+	kxp, kt, ARMYFOLLOW, KBAN = 0, 0, false, nil
+	for _, t in ipairs(traps or {}) do if t.m then t.m:Destroy() end end
+	if traps then table.clear(traps) end
+	if kingXp then pcall(kingXp, 0) end
 	DEVU = false
 	State:SetAttribute("DEVU", false)
+	-- the solo rules of the settings (game: Peaceful, Gentle difficulty, Daily challenge), read when a solo game starts
+	PEACE, ADPON, ADPW = hostPref("pz"), hostPref("adp"), nil
+	DLY = 0
+	if hostPref("dly") then
+		-- core/prefs.js dailyRule: the date as YYYYMMDD times 2654435761, 32 bits, mod 4, plus 1 (multiplied in two halves to stay exact)
+		local t = os.date("!*t")
+		local nd = t.year * 10000 + t.month * 100 + t.day
+		DLY = (((nd * 40503) % 65536 * 65536 + nd * 31153) % 4294967296) % 4 + 1
+	end
+	State:SetAttribute("Peace", PEACE) State:SetAttribute("Daily", DLY)
+	if DLY == 1 then res.g += 300 end
+	if DLY > 0 then
+		local dr = ({ "Rich kingdom: +300 gold to start", "Swift dead: the horde runs 15 % faster", "Iron walls: zombies bite fortifications half as often", "Great hordes: a quarter more zombies, 50 more gold a wave" })[DLY]
+		task.delay(2, function() msg("Rule of the day - " .. dr) end)
+	end
 	GST = { earned = { g = 0, w = 0, s = 0, f = 0 }, by = {}, wave = {}, lost = 0, prev = nil }
 	PTH = {}; PTHN = {}
 	do local g = workspace:FindFirstChild("Game") local pf = g and g:FindFirstChild("Paths") if pf then pf:ClearAllChildren() end end
@@ -1904,7 +2037,7 @@ function saveKingdom()
 		D.st[#D.st + 1] = { st.t, math.floor(st.x * 10) / 10, math.floor(st.z * 10) / 10, st.rot or 0, math.floor(st.hp), (st.built >= 1) and 1 or math.floor(st.built * 100) / 100, st.up or 0, st.cat and 1 or 0, st.tier or 0, st.by or 0 }
 	end
 	for _, u in pairs(units) do
-		if u.team == "player" and u.t ~= "militia" then D.un[#D.un + 1] = { u.t, math.floor(u.x * 10) / 10, math.floor(u.z * 10) / 10, math.floor(u.hp) } end
+		if u.team == "player" and u.t ~= "militia" then D.un[#D.un + 1] = { u.t, math.floor(u.x * 10) / 10, math.floor(u.z * 10) / 10, math.floor(u.hp), u.job or "", u.xp or 0 } end
 	end
 	for _, t in ipairs(traps or {}) do D.tr[#D.tr + 1] = { t.k, t.x, t.z, t.hp } end
 	D.tf = {}
@@ -1945,7 +2078,15 @@ function restoreKingdom(D)
 		end
 	end
 	for _, e in ipairs(D.un or {}) do
-		if U[e[1]] then local u = spawnUnit(e[1], e[2], e[3], "player"); u.hp = math.min(u.max, e[4]); u.m:SetAttribute("HP", math.floor(u.hp)) end
+		if U[e[1]] then
+			local u = spawnUnit(e[1], e[2], e[3], "player"); u.hp = math.min(u.max, e[4]); u.m:SetAttribute("HP", math.floor(u.hp))
+			-- a peasant goes back to his work (a farmer to a free farm; builders are called again by the sites), a soldier keeps his rank
+			if u.t == "peasant" and type(e[5]) == "string" then
+				if e[5] == "f" and FARMFREE then local fm = FARMFREE(u) if fm then WKSET(u, fm) end
+				elseif CFG.GET[e[5]] then u.job = e[5] end
+			end
+			if type(e[6]) == "number" and e[6] > 0 then u.xp = e[6] end
+		end
 	end
 	for _, e in ipairs(D.tr or {}) do
 		local k = e[1]
@@ -2076,7 +2217,7 @@ local function achOf(plr)
 	return a
 end
 function ach(k)
-	if not ACHD[k] or DEVU then return end
+	if not ACHD[k] or DEVU or PEACE then return end
 	for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
 		local a = achOf(plr)
 		if not a[k] then
@@ -2800,6 +2941,7 @@ function spdMul(u)
 	if u.rslT and u.rslT > c then m *= 0.35 end
 	if (wave // 4) % 4 == 3 then m *= 0.92 end
 	if u.cb == 2 then m *= 1.1 end
+	if DLY == 2 and u.team == "zombie" then m *= 1.15 end -- rule of the day: swift dead
 	if u.chillT and u.chillT > c then m *= 0.6 end
 	if u.tarT and u.tarT > c then m *= 0.5 end
 	if u.netT and u.netT > c then m = 0 end
@@ -3045,12 +3187,18 @@ function nightTick()
 		for _, st in pairs(structs) do
 			if st.built >= 1 then
 				local r = (st.t == "wall") and 0 or (LIGHTR[st.t] or 4)
-				if r > 0 and (st.t == "castle" or not (bossNear and bossNear(st.x, st.z, 28))) then LITL[#LITL + 1] = { st.x, st.z, st.half + (r + 5) * 4 } end
+				if st.t == "castle" and (st.tier or 0) > 0 then r = 18 end
+				-- game lighting.js: the reach x1.5 counted from the walls of the building, 5 tiles more for the ordinary buildings (LIGHTR <= 7)
+				if r > 0 and (st.t == "castle" or not (bossNear and bossNear(st.x, st.z, 28))) then LITL[#LITL + 1] = { st.x, st.z, st.half + r * 6 + (((LIGHTR[st.t] or 4) <= 7) and 20 or 0) } end
 			end
+		end
+		-- the bannerman (5.5 tiles) and the captain (4.5) carry their own light: a troop follows them through the night
+		for _, u in pairs(units) do
+			if u.team == "player" and not u.gar and (u.t == "bannerman" or u.t == "captain") then LITL[#LITL + 1] = { u.x, u.z, (u.t == "bannerman") and 22 or 18 } end
 		end
 		-- the darkness hurts the men caught outside the light
 		for _, u in pairs(units) do
-			if u.team == "player" and u.t ~= "bannerman" and u.t ~= "captain" and not litAt(u.x, u.z) then damageUnit(u, 2 * math.max(0.3, (u.d.hp or 30) * 0.01) * dt) end
+			if u.team == "player" and not u.gar and u.t ~= "bannerman" and u.t ~= "captain" and not litAt(u.x, u.z) then damageUnit(u, 2 * math.max(0.3, (u.d.hp or 30) * 0.01) * dt) end
 		end
 	end
 end
@@ -3188,7 +3336,7 @@ function useSkill(plr, k)
 			local y = groundY(x, z)
 			if y then
 				local ok, st = pcall(addStruct, "wall", x, z, y, true, rot)
-				if ok and st then tempWalls[#tempWalls + 1] = { s = st, t = c + 20 } end
+				if ok and st then st.tmp = true; tempWalls[#tempWalls + 1] = { s = st, t = c + 20 } end
 			end
 		end
 	end
@@ -3268,11 +3416,40 @@ function skillTick()
 		end
 	end
 end
+-- SQUADS (game: gameplay/squads.js slotPos): where the j-th follower (0-based) of a King or a captain stands. The King's soldiers stand
+-- ahead of him, the way he looks, in his formation kfm (0 rows of five, 1 a wedge, 2 a ring); a captain's in rows of five behind him
+function SLOTPOS(C, j)
+	local a = C.face or 0
+	local fx, fz = -math.sin(a), -math.cos(a)
+	local px, pz = fz, -fx
+	if C.t == "king" then
+		local k, x, z = C.kfm or 0, 0, 0
+		if k == 2 then
+			local t = j / math.max(6, #C.sq) * 6.2832
+			x, z = C.x + math.sin(t) * 10.5, C.z + math.cos(t) * 10.5
+		elseif k == 1 then
+			local r = math.ceil((math.sqrt(8 * j + 1) - 1) / 2 + 1e-9)
+			local side = (j - r * (r - 1) / 2) - (r - 1) / 2
+			x, z = C.x + fx * (20 - r * 4) + px * side * 4.6, C.z + fz * (20 - r * 4) + pz * side * 4.6
+		else
+			local row, col = j // 5, j % 5 - 2
+			x, z = C.x + fx * (9.5 + row * 4.4) + px * col * 4.6, C.z + fz * (9.5 + row * 4.4) + pz * col * 4.6
+		end
+		-- inside a wall or off a cliff (he faces it): the same place behind him
+		if not groundY(x, z) or blockedBy(C, x, z) then x, z = 2 * C.x - x, 2 * C.z - z end
+		return x, z
+	end
+	local row, col = (j >= 5) and 1 or 0, j % 5 - 2
+	return C.x - fx * (3.4 + row * 3) + px * col * 2.6, C.z - fz * (3.4 + row * 3) + pz * col * 2.6
+end
+function RGSORT(a, b) return a.id < b.id end
+-- a soldier who may join a squad: of the kingdom, following nobody, on no wall, not a guard, peasant, captain, King or militia (cannons: captains only)
+function SQFREE(u, cannonOk)
+	return u.team == "player" and not u.cap and not u.gar and u.t ~= "guard" and u.t ~= "peasant" and u.t ~= "captain" and u.t ~= "king" and u.t ~= "militia" and (cannonOk or u.t ~= "cannon")
+end
+-- the King's orders in the field (game: squads.js kingRally on/off, kingRecall; #116 #169 #173) and his banner (#158)
 function armyOrder(k)
 	local K = theKing()
-	local list = {}
-	for _, u in pairs(units) do if u.team == "player" and u.t ~= "peasant" and u.t ~= "king" and u.t ~= "militia" then list[#list + 1] = u end end
-	local cx, cz
 	-- KBANNER: the King plants his banner (game #158): 30 s, men within 10 tiles strike a fifth harder, 75 s before the next
 	if k == "banner" then
 		if not K then return end
@@ -3280,19 +3457,55 @@ function armyOrder(k)
 		if (State:GetAttribute("KBC") or 0) > now then return end
 		KBAN = { x = K.x, z = K.z, t = os.clock() + 30 }
 		State:SetAttribute("KBT", now + 30) State:SetAttribute("KBC", now + 75)
-		pcall(function() Fx:FireAllClients("ring", K.x, K.y or CY, K.z, "banner") end)
+		Fx:FireAllClients("ring", Vector3.new(K.x, K.y or CY, K.z), "banner")
 		return
 	end
-	if k == "follow" then if not K then return end ARMYFOLLOW = true cx, cz = K.x, K.z + 6
-	elseif k == "recall" then ARMYFOLLOW = false cx, cz = castle.x, castle.z + castle.half + 8
-	elseif k == "hold" then if not ARMYFOLLOW then return end ARMYFOLLOW = false for _, u in ipairs(list) do u.order = { u.x, u.z }; u.target, u.attackOrder = nil, nil end State:SetAttribute("ArmyLed", 0) return
-	else return end
-	local cols = math.max(1, math.ceil(math.sqrt(#list)))
-	for i, u in ipairs(list) do
-		local r, q = (i - 1) // cols, (i - 1) % cols
-		u.order = { cx + (q - (cols - 1) / 2) * 3.5, cz + r * 3.5 }
-		u.target, u.attackOrder, u.node = nil, nil, nil
+	if k == "recall" then
+		-- every soldier who follows nobody and stands on no wall walks back to the castle door
+		if not castle or not structs[castle.id] then return end
+		local list = {}
+		for _, u in pairs(units) do
+			if u.team == "player" and not u.cap and not u.rgj and not u.gar and u.t ~= "peasant" and u.t ~= "king" and u.t ~= "cannon" and u.t ~= "militia" then list[#list + 1] = u end
+		end
+		table.sort(list, RGSORT)
+		local cols = math.max(1, math.ceil(math.sqrt(#list)))
+		local cx, cz = castle.x, castle.z + castle.half + 8
+		for i, u in ipairs(list) do
+			local r, q = (i - 1) // cols, (i - 1) % cols
+			u.order = { cx + (q - (cols - 1) / 2) * 3.5, cz + r * 3.5 }
+			u.target, u.attackOrder, u.node, u.hold, u.goG = nil, nil, nil, nil, nil
+		end
+		msg(#list > 0 and "The bell calls the army home" or "No soldier to call")
+		if #list > 0 then sfx("horn") end
+		return
 	end
+	if not K or (k ~= "follow" and k ~= "hold") then return end
+	K.sq = K.sq or {}
+	for i = #K.sq, 1, -1 do local f = K.sq[i] if not units[f.id] or f.cap ~= K then table.remove(K.sq, i) end end
+	if k == "hold" then
+		-- off: they stop where they stand and hold that ground
+		for _, f in ipairs(K.sq) do f.cap, f.order, f.hold, f.target, f.attackOrder = nil, nil, true, nil, nil end
+		table.clear(K.sq)
+		ARMYFOLLOW = false
+		State:SetAttribute("ArmyLed", 0)
+		return
+	end
+	-- on: the soldiers within 16 tiles who follow nobody, the nearest first, fall in ahead of him up to 12; called again with nobody new: the next formation
+	local cand = {}
+	for _, u in pairs(units) do if SQFREE(u) and (u.x - K.x) ^ 2 + (u.z - K.z) ^ 2 < 64 * 64 then cand[#cand + 1] = u end end
+	table.sort(cand, function(p, q)
+		local dp, dq = (p.x - K.x) ^ 2 + (p.z - K.z) ^ 2, (q.x - K.x) ^ 2 + (q.z - K.z) ^ 2
+		if dp ~= dq then return dp < dq end
+		return p.id < q.id
+	end)
+	if #K.sq > 0 and #cand == 0 then K.kfm = ((K.kfm or 0) + 1) % 3 end
+	for _, u in ipairs(cand) do
+		if #K.sq >= 12 then break end
+		K.sq[#K.sq + 1] = u
+		u.cap, u.order, u.hold, u.target, u.attackOrder, u.node, u.hc = K, nil, nil, nil, nil, nil, 0
+	end
+	ARMYFOLLOW = #K.sq > 0
+	State:SetAttribute("ArmyLed", #K.sq)
 end
 -- ===== quests (the game's opening chain): checked on the server, rewards paid to the kingdom =====
 local function countStruct(t) local n = 0 for _, x in pairs(structs) do if x.t == t and x.built >= 1 then n += 1 end end return n end
@@ -3332,6 +3545,18 @@ QUESTS = {
 QDONE = {}
 QI = 1
 function questTick()
+	-- the log's list: chapter=title=reward for every quest, once
+	if not QRWS then
+		QRWS = true
+		local rr = {}
+		for i, qq in ipairs(QUESTS) do
+			local t = {}
+			for k, a in pairs(qq[4]) do t[#t + 1] = "+" .. a .. " " .. ({ g = "gold", w = "wood", s = "stone", f = "food" })[k] end
+			rr[i] = tostring(qq[5] or 1) .. "=" .. qq[1] .. "=" .. table.concat(t, " ")
+		end
+		State:SetAttribute("QuestRW", table.concat(rr, "|"))
+	end
+	if QOFF then State:SetAttribute("Quest", 0) return end
 	local q = QUESTS[QI]
 	if not q then State:SetAttribute("Quest", 0) return end
 	while q and q[6] and q[6]() do QDONE[QI] = 2 QI += 1 q = QUESTS[QI] end
@@ -3394,8 +3619,82 @@ game.Players.PlayerRemoving:Connect(function(plr) if FOCUS[plr] then FOCUS[plr]:
 -- CMDGUARD: a number from a client must be finite and on the island (globals: the main chunk is near the 200 locals limit)
 function cmdFin(v, lim) lim = lim or 4000 return type(v) == "number" and v > -lim and v < lim end
 CMDN, CMDT = {}, {}
+-- PREFS: each player's options and keys (game: localStorage) in the DataStore NaranxiaPrefs; loaded at join into the player attribute "Prefs",
+-- written 7 s after the last change and when he leaves
+PREFW, PREFT = {}, {}
+pcall(function() PSTORE = DSS:GetDataStore("NaranxiaPrefs") end)
+function prefSave(plr)
+	local s = PREFW[plr]
+	if not s or not PSTORE then return end
+	pcall(function() PSTORE:SetAsync("p" .. plr.UserId, s) end)
+end
+function prefLoad(plr)
+	local ok, s = false, nil
+	if PSTORE then ok, s = pcall(function() return PSTORE:GetAsync("p" .. plr.UserId) end) end
+	if ok and type(s) == "string" then PREFW[plr] = s plr:SetAttribute("Prefs", s) else plr:SetAttribute("Prefs", "{}") end
+end
+game.Players.PlayerAdded:Connect(function(plr) task.spawn(prefLoad, plr) end)
+for _, plr in ipairs(game.Players:GetPlayers()) do task.spawn(prefLoad, plr) end
+game.Players.PlayerRemoving:Connect(function(plr) prefSave(plr) PREFW[plr], PREFT[plr] = nil, nil end)
+-- an option of the only player (the solo rules of the settings are read when a solo game starts)
+function hostPref(k)
+	local ps = game.Players:GetPlayers()
+	if #ps ~= 1 then return false end
+	local s = PREFW[ps[1]]
+	if type(s) ~= "string" then return false end
+	local ok, t = pcall(function() return game:GetService("HttpService"):JSONDecode(s) end)
+	return ok and type(t) == "table" and t[k] == true
+end
+-- FORMATION (game formations.js formSlots, key V): Line, Block, Wedge, Ring at the clicked point, facing the way the group walks,
+-- front ranks first (FPRI), each rank filled from the left
+FPRI = { king = 0, guard = 1, knight = 0, spearman = 0.5, captain = 0, archer = 1, bannerman = 2, cannon = 3, peasant = 4, scout = 1, dog = 0, engineer = 4 }
+function formSlots(L, wx, wz, ft)
+	local n = #L
+	local cx, cz = 0, 0
+	for _, u in ipairs(L) do cx += u.x cz += u.z end
+	cx, cz = cx / n, cz / n
+	local fm = math.atan2(wx - cx, wz - cz)
+	local f1, f2 = math.sin(fm), math.cos(fm)
+	local p1, p2 = f2, -f1
+	local SP = 2.6 -- 26 px
+	local pos = {}
+	local function add(row, col, k) k = k or 1 pos[#pos + 1] = { row = row, col = col, x = wx - f1 * row * SP + p1 * col * SP * k, z = wz - f2 * row * SP + p2 * col * SP * k } end
+	if ft == 1 then
+		local per = math.max(6, math.ceil(n / 2))
+		for i = 0, n - 1 do local r, c = i // per, i % per add(r, c - (math.min(per, n - r * per) - 1) / 2) end
+	elseif ft == 2 then
+		local cols = math.max(3, math.round(math.sqrt(n * 1.4)))
+		for i = 0, n - 1 do local r, c = i // cols, i % cols add(r, c - (math.min(cols, n - r * cols) - 1) / 2) end
+	elseif ft == 3 then
+		local r, k = 0, 0
+		while k < n do local cnt = math.min(n - k, r + 1) for j = 0, cnt - 1 do add(r, j - (cnt - 1) / 2, 1.15) k += 1 end r += 1 end
+	else
+		local R = math.max(3.4, n * 0.75)
+		for i = 0, n - 1 do local a = fm + (i / n) * 6.2832 pos[#pos + 1] = { row = 0, col = i, x = wx + math.sin(a) * R, z = wz + math.cos(a) * R } end
+	end
+	local function lat(u) return u.x * p1 + u.z * p2 end
+	local us = table.clone(L)
+	table.sort(us, function(a, b) local pa, pb = FPRI[a.t] or 0, FPRI[b.t] or 0 if pa ~= pb then return pa < pb end return lat(a) < lat(b) end)
+	if ft == 4 then
+		table.sort(us, function(a, b) return math.atan2(a.x - wx, a.z - wz) < math.atan2(b.x - wx, b.z - wz) end)
+		for i, u in ipairs(us) do if pos[i] then u.order = { pos[i].x, pos[i].z } end end
+		return
+	end
+	local rows = {}
+	for _, q in ipairs(pos) do rows[q.row + 1] = rows[q.row + 1] or {} table.insert(rows[q.row + 1], q) end
+	local i = 0
+	for _, R in ipairs(rows) do
+		table.sort(R, function(a, b) return a.col < b.col end)
+		local take = {}
+		for j = 1, #R do if us[i + j] then take[#take + 1] = us[i + j] end end
+		i += #R
+		table.sort(take, function(a, b) return lat(a) < lat(b) end)
+		for j, q in ipairs(R) do if take[j] then take[j].order = { q.x, q.z } end end
+	end
+end
 game.Players.PlayerRemoving:Connect(function(plr) CMDN[plr], CMDT[plr] = nil, nil end)
-Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)
+-- CMDH: the players' commands (also called by the Studio test hook below)
+CMDH = function(plr, op, a, b, c, d)
 	-- a player sends at most 60 commands a second (the dragon and the King send 10 each); the rest of that second is ignored
 	local now = os.clock()
 	if now - (CMDT[plr] or 0) >= 1 then CMDT[plr], CMDN[plr] = now, 0 end
@@ -3405,6 +3704,13 @@ Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)
 		if type(a) == "number" and type(b) == "number" and a == a and b == b then
 			local p = focusPart(plr)
 			p.Position = Vector3.new(math.clamp(a, -4000, 4000), (State:GetAttribute("CastlePos") or Vector3.new(0, 50, 0)).Y, math.clamp(b, -4000, 4000))
+		end
+		return
+	end
+	if op == "prefs" then
+		if type(a) == "string" and #a < 4000 then
+			PREFW[plr] = a
+			if not PREFT[plr] then PREFT[plr] = true task.delay(7, function() PREFT[plr] = nil if plr.Parent then prefSave(plr) end end) end
 		end
 		return
 	end
@@ -3427,13 +3733,18 @@ Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)
 			local ok, r = pcall(saveKingdom)
 			SAVEOK = ok and r
 		end
-		Fx:FireClient(plr, "msg", SAVEOK and "The kingdom is saved" or "Saving is not available here")
+		Fx:FireClient(plr, "msg", SAVEOK and (a == "auto" and "Autosaved" or "The kingdom is saved") or "Saving is not available here")
 		return
 	end
 	if op == "speed" or op == "pause" then
 		if #game.Players:GetPlayers() > 1 then Fx:FireClient(plr, "msg", "Speed and pause are for solo games") return end
 		if op == "speed" then GSPEED = (GSPEED % 3) + 1 State:SetAttribute("Speed", GSPEED)
-		else GPAUSED = not GPAUSED State:SetAttribute("Paused", GPAUSED) msg(GPAUSED and "Paused" or "Resumed") end
+		else
+			local was = GPAUSED
+			if type(a) == "boolean" then GPAUSED = a else GPAUSED = not GPAUSED end
+			State:SetAttribute("Paused", GPAUSED)
+			if was ~= GPAUSED then msg(GPAUSED and "Paused" or "Resumed") end
+		end
 		return
 	end
 	if op == "build" then
@@ -3467,11 +3778,19 @@ Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)
 			local r, q = (i - 1) // cols, (i - 1) % cols
 			u.order = { b + (q - (cols - 1) / 2) * 3.5, c + (r - (math.ceil(n / cols) - 1) / 2) * 3.5 }
 			u.target, u.attackOrder, u.node = nil, nil, nil
+			-- a move order ends a hold and brings a man down from his wall
+			u.hold, u.goG = nil, nil
+			if u.gar and UNGAR then UNGAR(u) end
+			-- ordered away without his leader in the selection, a follower leaves the squad (game formations.js leaveSquad)
+			if u.cap and not table.find(list, u.cap) then local k = u.cap.sq and table.find(u.cap.sq, u) if k then table.remove(u.cap.sq, k) end u.cap = nil end
 		end
+		local ft = tonumber(d) or 0
+		if ft >= 1 and ft <= 4 and n > 1 then formSlots(list, b, c, ft) end
+		for _, u in ipairs(list) do if u.order then u.gx, u.gz = u.order[1], u.order[2] end end
 	elseif op == "attack" then
 		local tg = units[b]
 		if not tg or tg.team ~= "zombie" then return end
-		for _, u in ipairs(playerUnits(a)) do if u.t ~= "peasant" then u.target, u.attackOrder, u.order = tg, true, nil end end
+		for _, u in ipairs(playerUnits(a)) do if u.t ~= "peasant" and not u.gar then u.target, u.attackOrder, u.order, u.hold = tg, true, nil, nil end end
 	elseif op == "gather" then
 		local n = nodes[b]
 		if not n then return end
@@ -3486,18 +3805,43 @@ Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)
 		local d = U[t]
 		if not s or not d or d.at ~= s.t or s.built < 1 then return end
 		if #s.queue >= 5 then Fx:FireClient(plr, "msg", "The queue is full"); return end
-		if t ~= "king" and pop() + #s.queue >= popMax() then Fx:FireClient(plr, "msg", "Population limit: build houses"); return end
+		-- game economy.js train: the cannon needs Masonry; one King; guards serve a living King (two, three with Masonry, four for a King of
+		-- level 4); the population counts what every building has in its queue (King and cannon 2, guard 0)
+		if t == "cannon" and not done.masonry then Fx:FireClient(plr, "msg", "The cannon needs Masonry") return end
+		local qk, qg, qp = 0, 0, 0
+		for _, q in pairs(structs) do for _, x in ipairs(q.queue) do
+			if x == "king" then qk += 1 elseif x == "guard" then qg += 1 end
+			qp += ((x == "guard") and 0) or ((x == "king" or x == "cannon") and 2) or 1
+		end end
+		if t == "king" and (theKing() or qk > 0) then Fx:FireClient(plr, "msg", "Your kingdom already has a king") return end
+		if t == "guard" then
+			if not theKing() then Fx:FireClient(plr, "msg", "Royal guards serve King Naraige: summon him first") return end
+			local ng, mx = qg, 2 + (done.masonry and 1 or 0) + ((kLevel() >= 4) and 1 or 0)
+			for _, g in pairs(units) do if g.t == "guard" and g.team == "player" then ng += 1 end end
+			if ng >= mx then Fx:FireClient(plr, "msg", "King Naraige already has his " .. mx .. " royal guards") return end
+		end
+		local pq = ((t == "guard") and 0) or ((t == "king" or t == "cannon") and 2) or 1
+		if t ~= "king" and pop() + qp + pq > popMax() then Fx:FireClient(plr, "msg", "Population limit: build houses"); return end
 		if not afford(d.cost) then Fx:FireClient(plr, "msg", (res.f < (d.cost.f or 0)) and "Not enough food: build farms" or "Not enough resources"); return end
 		pay(d.cost)
 		table.insert(s.queue, t)
 		s.m:SetAttribute("Queue", table.concat(s.queue, ","))
 	elseif op == "research" then
 		local r = CFG.RESEARCH[a]
-		if not r or done[a] or researching then return end
+		if not r or done[a] then return end
+		local RE = CFG.RESEARCH
+		-- game economy.js startResearch2: one at a time, an academy, the prerequisite (Iron age also after Chain mail: RALT), then the
+		-- exclusive pairs (RXOR: Steel or Chain mail, Fire arrows or Boiling oil, Harvest or Tools)
+		if researching then Fx:FireClient(plr, "msg", "One research at a time: " .. ((RE[researching] and RE[researching].name) or researching) .. " is in progress") return end
 		local hasAcademy = false
 		for _, s in pairs(structs) do if s.t == "academy" and s.built >= 1 then hasAcademy = true end end
-		if not hasAcademy or (r.pre and not done[r.pre]) then return end
-		if not afford(r.cost) then Fx:FireClient(plr, "msg", "Not enough resources"); return end
+		if not hasAcademy then Fx:FireClient(plr, "msg", "Build an Academy to research") return end
+		if r.pre and not done[r.pre] and not (a == "era" and done.mail) then Fx:FireClient(plr, "msg", r.name .. " needs " .. ((RE[r.pre] and RE[r.pre].name) or r.pre)) return end
+		for _, p in ipairs((CFG.RULES and CFG.RULES.RXOR) or {}) do
+			local o = (p[1] == a and p[2]) or (p[2] == a and p[1]) or nil
+			if o and done[o] then Fx:FireClient(plr, "msg", r.name .. " is closed: you chose " .. ((RE[o] and RE[o].name) or o)) return end
+		end
+		if not afford(r.cost) then Fx:FireClient(plr, "msg", r.name .. " is too expensive"); return end
 		pay(r.cost)
 		researching, researchT = a, 0
 	elseif op == "trade" then
@@ -3513,7 +3857,12 @@ Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)
 		-- a building placed by another player who is still here is his to pull down (game co-op: each demolishes his own)
 		local ow = s and s.by and s.by ~= plr.UserId and game.Players:GetPlayerByUserId(s.by)
 		if ow then Fx:FireClient(plr, "msg", "This building belongs to " .. ow.DisplayName) return end
-		if s and s ~= castle then structs[s.id] = nil; s.m:Destroy() end
+		if s and s ~= castle then
+			-- game terraforming.js demolish: the men on it step down and its cost comes back (not for the Rampart's walls)
+			for _, g in ipairs(s.garr or {}) do if units[g.id] and g.gar == s.id then UNGAR(g) end end
+			structs[s.id] = nil; s.m:Destroy()
+			if not s.tmp then gain(B[s.t].cost); Fx:FireClient(plr, "msg", "Demolished: resources recovered") end
+		end
 	elseif op == "dbgres" and RunService:IsStudio() then
 		res.g += 5000; res.w += 5000; res.s += 5000; res.f += 5000; done.masonry = true
 		for _, st in pairs(structs) do st.built = 1; Mo.setBuilt(st.m, 1); st.m:SetAttribute("Built", 1) end
@@ -3640,12 +3989,119 @@ Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)
 		kingTalent(a)
 	elseif op == "ev" then
 		resolveEvent(a, b)
+	elseif op == "onb" then
+		-- right-click on one of the kingdom's buildings (game: formations.js order on a structure): archers (cannons too on fortifications)
+		-- garrison a wall, gate, tower or keep; peasants build a site or repair damage, or one of them works a farm; the rest walk to the spot
+		local s = structs[b]
+		if not s or not cmdFin(c) or not cmdFin(d) then return end
+		local list = playerUnits(a)
+		local cap = (s.built >= 1 and GCAP[s.t]) or 0
+		local room = cap
+		if room > 0 then
+			for _, g in ipairs(s.garr or {}) do if units[g.id] and g.gar == s.id then room -= 1 end end
+			for _, g in pairs(units) do if g.goG == s.id and not g.gar then room -= 1 end end
+		end
+		local mv, ng, nar, np, farmed = {}, 0, 0, 0, false
+		for _, u in ipairs(list) do
+			local ar = (u.t == "archer" or u.t == "cannon") and cap > 0 and not u.rgj
+			if ar then nar += 1 end
+			if ar and u.gar == s.id then
+				-- already up there
+			elseif ar and room > 0 then
+				room -= 1; ng += 1
+				if u.gar then UNGAR(u) end
+				if u.cap and u.cap.sq then local i = table.find(u.cap.sq, u) if i then table.remove(u.cap.sq, i) end end
+				u.cap, u.hold, u.target, u.attackOrder, u.node = nil, nil, nil, nil, nil
+				u.goG, u.order = s.id, { s.x, s.z }
+			elseif u.t == "peasant" and (s.built < 1 or s.hp < s.max) then
+				np += 1
+				if u.job ~= "r" and u.job ~= "f" then u.pjob = u.job end
+				u.job, u.rb, u.rk, u.order, u.node = "r", s.id, (s.built >= 1) and true or nil, nil, nil
+			elseif u.t == "peasant" and s.t == "farm" and not farmed then
+				farmed = true
+				WKSET(u, s)
+			elseif not ar then mv[#mv + 1] = u end
+		end
+		local cols = math.max(1, math.ceil(math.sqrt(#mv)))
+		for i, u in ipairs(mv) do
+			local r, q = (i - 1) // cols, (i - 1) % cols
+			u.order = { c + (q - (cols - 1) / 2) * 3.5, d + r * 3.5 }
+			u.target, u.attackOrder, u.node, u.hold, u.goG = nil, nil, nil, nil, nil
+			if u.gar then UNGAR(u) end
+		end
+		local nm = (B[s.t] and B[s.t].name or s.t)
+		if ng > 0 then Fx:FireClient(plr, "msg", "Archers walking to the " .. nm:lower())
+		elseif nar > 0 and room <= 0 then Fx:FireClient(plr, "msg", nm .. " is full")
+		elseif farmed then Fx:FireClient(plr, "msg", "A peasant now works the " .. nm:lower())
+		elseif np > 0 and s.built >= 1 then Fx:FireClient(plr, "msg", "Repairing the " .. nm:lower() .. " (uses resources)") end
 	elseif op == "trap" then
 		placeTrap(plr, a, b, c)
 	elseif op == "skill" then
 		useSkill(plr, a)
 	elseif op == "army" then
 		armyOrder(a)
+	elseif op == "squad" then
+		-- a captain's squad (game: squads.js groupSel / ungroupSel; b true groups, false disbands): up to 10 free soldiers of the selection,
+		-- else the nearest within 16 tiles; they follow him in rows of five behind (SLOTPOS) and carry his aura
+		local list = playerUnits(a)
+		if b then
+			local C
+			for _, u in ipairs(list) do if u.t == "captain" then C = u break end end
+			if not C then Fx:FireClient(plr, "msg", "Select a captain first") return end
+			C.sq = C.sq or {}
+			for i = #C.sq, 1, -1 do local f = C.sq[i] if not units[f.id] or f.cap ~= C then table.remove(C.sq, i) end end
+			local cand = {}
+			for _, u in ipairs(list) do if SQFREE(u, true) then cand[#cand + 1] = u end end
+			if #cand == 0 then
+				for _, u in pairs(units) do if SQFREE(u, true) and (u.x - C.x) ^ 2 + (u.z - C.z) ^ 2 < 64 * 64 then cand[#cand + 1] = u end end
+				table.sort(cand, function(p, q) return (p.x - C.x) ^ 2 + (p.z - C.z) ^ 2 < (q.x - C.x) ^ 2 + (q.z - C.z) ^ 2 end)
+			end
+			for _, u in ipairs(cand) do
+				if #C.sq >= 10 then break end
+				C.sq[#C.sq + 1] = u
+				u.cap, u.order, u.hold, u.hc = C, nil, nil, 0
+			end
+			Fx:FireClient(plr, "msg", "Squad: " .. #C.sq .. " / 10 soldiers")
+		else
+			local n = 0
+			for _, C in ipairs(list) do
+				if C.t == "captain" and C.sq and #C.sq > 0 then
+					n += #C.sq
+					for _, f in ipairs(C.sq) do f.cap = nil end
+					C.sq = nil
+				end
+			end
+			if n > 0 then Fx:FireClient(plr, "msg", "Squad disbanded") end
+		end
+	elseif op == "stance" then
+		-- stances of the selected soldiers (game formations.js setStance, keys 1 to 4): aggressive, defensive, halt, stop
+		if b ~= "agg" and b ~= "def" and b ~= "hold" and b ~= "stop" then return end
+		local n = 0
+		for _, u in ipairs(playerUnits(a)) do
+			if u.t ~= "peasant" then
+				n += 1
+				if b == "stop" then u.order, u.target, u.attackOrder = nil, nil, nil
+				else
+					u.stn = b
+					u.gx, u.gz = u.x, u.z
+					if b == "hold" then u.order, u.attackOrder = nil, nil end
+				end
+				u.m:SetAttribute("Stance", u.stn or "agg")
+			end
+		end
+		if n > 0 then Fx:FireClient(plr, "msg", ({ agg = "Aggressive: chase every enemy in sight", def = "Defensive: guard this spot", hold = "Halt: hold position", stop = "Stopped" })[b] .. " (" .. n .. ")") end
+	elseif op == "quests" then
+		-- quests on / off (game questSwitch: the log's button and the settings row)
+		QOFF = a == false
+		State:SetAttribute("QuestsOn", not QOFF)
+		if questTick then pcall(questTick) end
+	elseif op == "rotate" then
+		-- a quarter turn of one of his buildings (game: R on the selected building)
+		local s = structs[a]
+		if not s or s == castle or (B[s.t] and B[s.t].fort) or (s.by and s.by ~= plr.UserId) then return end
+		s.rot = ((s.rot or 0) + 1) % 4
+		s.m:PivotTo(s.m:GetPivot() * CFrame.Angles(0, math.pi / 2, 0))
+		Fx:FireClient(plr, "msg", "Rotated " .. s.rot * 90 .. " deg")
 	elseif op == "callwave" then
 		if phase == "rest" and timer >= 8 then
 			local bonus = math.round(10 + wave * 4 + timer * (0.15 + 0.02 * wave))
@@ -3654,7 +4110,16 @@ Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)
 			if bonus > 0 then msg("Wave called early: +" .. bonus .. " gold") end
 		end
 	end
-end)
+end
+Cmd.OnServerEvent:Connect(function(plr, ...) CMDH(plr, ...) end)
+-- TESTHOOK (Studio only): the server's tables and calls for the test scripts of roblox/patches/hd-roblox-qa2/tests2 (command bar, Server)
+if RunService:IsStudio() then
+	_G.NXT = { units = function() return units end, structs = function() return structs end, nodes = function() return nodes end,
+		res = function() return res end, done = function() return done end, castle = function() return castle end,
+		phase = function() return phase, timer, wave end, setTimer = function(t) timer = t end,
+		spawn = spawnUnit, addStruct = addStruct, kill = kill, groundY = groundY, canPlace = canPlace, env = getfenv(),
+		cmd = function(op, ...) local p = game:GetService("Players"):GetPlayers()[1] if p then CMDN[p] = 0 end CMDH(p, op, ...) end }
+end
 
 -- PROD: the buildings that bring resources (game: simulation.js, ai/workplaces.js), the same amounts on the same beat
 SEASF = { [0] = 1, 2, 1, 0 } -- spring, summer, autumn, winter
@@ -3672,6 +4137,8 @@ end
 PROD = {
 	farm = function(s, dt)
 		local R = CFG.RULES or {}
+		-- the field yields only while its peasant works on it (game workplaces.js s.fw)
+		if os.clock() - (s.fon or -9) > 0.5 then return end
 		if beat(s, dt, R.FARMT or 6) then
 			res.f += (R.FARMY or 6) * (done.harvest and 1.5 or 1) * (nearAny(ECO.mills, s, 64) and 2 or 1) * SEASF[(wave // 4) % 4]
 				* (nearAny(ECO.wells, s, 32) and 1.1 or 1) * (1 + 0.2 * math.min(2, ECO.bakery))
@@ -3690,12 +4157,71 @@ PROD = {
 		end
 	end,
 }
+-- WORKPLACES (game ai/workplaces.js): a farm is worked by one peasant (s.wkr); FARMFREE: the nearest finished farm within 70 tiles without one
+function FARMFREE(u)
+	local best, bd = nil, 280 * 280
+	for _, s in pairs(structs) do
+		if s.t == "farm" and s.built >= 1 then
+			local w = s.wkr and units[s.wkr]
+			if not (w and w.job == "f" and w.wp == s.id) then
+				local d2 = (s.x - u.x) ^ 2 + (s.z - u.z) ^ 2
+				if d2 < bd then best, bd = s, d2 end
+			end
+		end
+	end
+	return best
+end
+function WKSET(u, s)
+	if u.job ~= "f" and u.job ~= "r" then u.pjob = u.job end
+	u.job, u.wp, u.node, u.rb, u.rk, u.order, u.carry, u.work = "f", s.id, nil, nil, nil, nil, 0, 0
+	s.wkr = u.id
+end
+-- BUILDERS: while the kingdom has fewer than min(2 x sites, 6) builders, the nearest free peasant (no load, no order, not farming or
+-- building) is called to the site (game simulation.js)
+function CALLBUILDER(s)
+	local ns, nb = 0, 0
+	for _, q in pairs(structs) do if q.built < 1 then ns += 1 end end
+	for _, u in pairs(units) do if u.t == "peasant" and u.team == "player" and u.job == "r" then nb += 1 end end
+	if nb >= math.min(ns * 2, 6) then return end
+	local best, bd = nil, 1e18
+	for _, u in pairs(units) do
+		if u.t == "peasant" and u.team == "player" and (u.carry or 0) == 0 and not u.order and u.job ~= "f" and u.job ~= "r" then
+			local d2 = (u.x - s.x) ^ 2 + (u.z - s.z) ^ 2
+			if d2 < bd then best, bd = u, d2 end
+		end
+	end
+	if best then best.pjob = best.job; best.job, best.rb, best.rk, best.node, best.work = "r", s.id, nil, nil, 0 end
+end
+-- REPAIR (game worker-roles.js repTick): a peasant mends max(20, 3 % of its life) a second; the building's cost is paid as it mends
+-- (half of it for a full repair); false when the kingdom cannot pay
+function REPTICK(s, dt)
+	local add = math.min(s.max - s.hp, math.max(20, s.max * 0.03) * dt)
+	if add <= 0 then return false end
+	local c = (B[s.t] and B[s.t].cost and next(B[s.t].cost)) and B[s.t].cost or { w = 150, s = 100 }
+	s.rpa = s.rpa or {}
+	for k, v in pairs(c) do
+		if v > 0 and (s.rpa[k] or 0) + v * 0.5 * add / s.max >= 1 and (res[k] or 0) < 1 then
+			if os.clock() > (s.rpm or 0) then s.rpm = os.clock() + 4; msg("Not enough " .. (({ g = "gold", w = "wood", s = "stone", f = "food" })[k] or k) .. " to repair the " .. B[s.t].name:lower()) end
+			return false
+		end
+	end
+	for k, v in pairs(c) do
+		if v > 0 then
+			s.rpa[k] = (s.rpa[k] or 0) + v * 0.5 * add / s.max
+			if s.rpa[k] >= 1 then local n = math.floor(s.rpa[k]); res[k] -= n; s.rpa[k] -= n end
+		end
+	end
+	s.hp = math.min(s.max, s.hp + add)
+	s.m:SetAttribute("HP", math.floor(s.hp))
+	return true
+end
 -- ===== simulation =====
 local prodAcc, syncAcc = 0, 0
 local function tick(dt)
 	if phase == "over" then return end
 	if phase == "rest" then
-		timer -= dt
+		-- peaceful (solo option): the rest never ends
+		if not PEACE then timer -= dt end
 		if timer <= 0 then startWave() end
 	else
 		local alive = 0
@@ -3725,6 +4251,15 @@ local function tick(dt)
 	if started then res.f += ECO.houses * dt / 60 end
 	KINGNOW = nil
 	for _, u in pairs(units) do if u.t == "king" and u.team == "player" then KINGNOW = u break end end
+	-- ROYALGUARD: the guards serve the King in the order they came (game K.sq): two, a third with Masonry, a fourth for a King of level 4
+	RGL = RGL or {}
+	table.clear(RGL)
+	for _, u in pairs(units) do if u.t == "guard" and u.team == "player" then u.rgj = nil; RGL[#RGL + 1] = u end end
+	if KINGNOW and #RGL > 0 then
+		table.sort(RGL, RGSORT)
+		local mx = 2 + (done.masonry and 1 or 0) + ((kLevel() >= 4) and 1 or 0)
+		for i = 1, math.min(mx, #RGL) do RGL[i].rgj = i - 1 end
+	end
 	local Z, P = {}, {}
 	for _, u in pairs(units) do if u.team == "zombie" then Z[#Z + 1] = u else P[#P + 1] = u end end
 	GRIDBUILD(ZG, Z)
@@ -3732,7 +4267,16 @@ local function tick(dt)
 		local d = B[s.t]
 		if s.built < 1 then
 			local q0 = math.floor(s.built * 4)
-			s.built = math.min(1, s.built + dt / d.bt)
+			-- BUILDERS (game simulation.js): the peasants at the site (counted by updatePeasant last tick) raise it, 1.4 x each, 1.3 x more with
+			-- the Foreman King within 12 tiles; with nobody there, every 3 s the nearest free peasant is called (two a site, six in all)
+			local w = s.bwC or 0
+			s.bwC = 0
+			if w == 0 then
+				s.at = (s.at or 0) - dt
+				if s.at <= 0 then s.at = 3; CALLBUILDER(s) end
+			end
+			local sk = (KINGNOW and KT_HAS and KT_HAS(9) and (KINGNOW.x - s.x) ^ 2 + (KINGNOW.z - s.z) ^ 2 < 48 * 48) and 1.3 or 1
+			s.built = math.min(1, s.built + dt * w * 1.4 * sk / d.bt)
 			local q1 = math.floor(s.built * 4)
 			if s.built < 1 and q1 ~= q0 then sfx(BQS[q1] or "build", Vector3.new(s.x, s.y, s.z)) end
 			s.pt += dt
@@ -3757,10 +4301,20 @@ local function tick(dt)
 					table.remove(s.queue, 1)
 					s.m:SetAttribute("Queue", table.concat(s.queue, ","))
 					local nu = spawnUnit(t, s.x + math.random(-4, 4), s.z + s.half + 4, "player"); sfx("spawn")
+					-- game royalSpawn: a summoned King rides out with his two guards (those still standing serve him, the missing ones come)
+					if t == "king" then
+						local ng = 0
+						for _, g in pairs(units) do if g.t == "guard" and g.team == "player" then ng += 1 end end
+						for i = ng + 1, 2 do spawnUnit("guard", nu.x + ((i == 1) and -6 or 6), nu.z + 1, "player") end
+						banner("LONG LIVE KING NARAIGE", "King Naraige rides out with his royal guard"); sfx("fanfare")
+					end
 					if t == "peasant" then
 						local cw, cs, cg = 0, 0, 0
 						for _, o in pairs(units) do if o.t == "peasant" and o ~= nu then if o.job == "w" then cw += 1 elseif o.job == "s" then cs += 1 else cg += 1 end end end
 						nu.job = (cs * 2 < cw and "s") or (cg * 3 < cw and "g") or "w"
+						-- game workers.js: a new peasant takes a free farm first
+						local fm = FARMFREE(nu)
+						if fm then WKSET(nu, fm) end
 					end
 				end
 				s.m:SetAttribute("Progress", s.qt / tt)
@@ -3846,6 +4400,12 @@ local function tick(dt)
 	for _, u in ipairs(Z) do
 		if units[u.id] then
 			local ox, oz, of = u.x, u.z, u.face
+			-- burning (fire arrows, game ai/zombies.js): burnD a second until it goes out (three times sooner in the rain)
+			if u.burnT and u.burnT > 0 then
+				u.burnT -= dt * ((State:GetAttribute("Weather") == 1) and 3 or 1)
+				damageUnit(u, u.burnD * dt)
+				if not units[u.id] then continue end
+			end
 			-- the dead of a camp guard their camp (game: ai/camps.js): they leave it only for a man close by
 			local guard = false
 			if u.camp then
@@ -3968,19 +4528,12 @@ do
 		pcall(function()
 			local K = theKing()
 			local led = 0
-			if ARMYFOLLOW and K and K.hp > 0 then
-				local list = {}
-				for _, u in pairs(units) do if u.team == "player" and u.t ~= "peasant" and u.t ~= "king" and u.t ~= "militia" and u.t ~= "guard" and u.hp > 0 then list[#list + 1] = u end end
-				local cols = math.max(1, math.ceil(math.sqrt(#list)))
-				for i, u in ipairs(list) do
-					led += 1
-					if not u.target then
-						local r, q = (i - 1) // cols, (i - 1) % cols
-						local ox, oz = K.x + (q - (cols - 1) / 2) * 3.5, K.z + 6 + r * 3.5
-						if not u.order or (u.order[1] - ox) ^ 2 + (u.order[2] - oz) ^ 2 > 16 then u.order = { ox, oz } u.node = nil end
-					end
-				end
-			elseif ARMYFOLLOW then ARMYFOLLOW = false end
+			-- the King's followers still alive (they walk to their slots themselves: SQUADS in updateSoldier)
+			if K and K.sq then
+				for i = #K.sq, 1, -1 do local f = K.sq[i] if not units[f.id] or f.cap ~= K then table.remove(K.sq, i) end end
+				led = #K.sq
+			end
+			ARMYFOLLOW = led > 0
 			if (State:GetAttribute("ArmyLed") or 0) ~= led then State:SetAttribute("ArmyLed", led) end
 			if KBAN and KBAN.t > os.clock() then
 				for _, u in pairs(units) do
@@ -4002,6 +4555,78 @@ end
 
 game:GetService("RunService").Heartbeat:Connect(function() if flushMoves then flushMoves() end end)
 
+-- GARRISON (game formations.js garrison, simulation.js u.gar): archers (cannons too) stand on a wall (1), a gate (2), a tower (4) or a
+-- keep (12) and shoot from its top, farther (their reach x GRNG, x1.2 for archers, x0.85 in the rain); a fallen post drops them, hurt
+GCAP = { wall = 1, gate = 2, tower = 4, keep = 12 }
+GRNG = { wall = 7.5, gate = 7.5, tower = 11, keep = 13 }
+GTOP = { wall = 5, gate = 8, tower = 11, keep = 15 }
+-- where the j-th man (0-based) of a garrison stands: a ring on a keep, the four corners of a tower, the two ends of a gate, a wall's middle
+function GARSLOT(s, j)
+	if s.t == "keep" then local a = j / 12 * 6.283 return s.x + math.cos(a) * 10.4, s.z + math.sin(a) * 10.4 end
+	if s.t == "tower" then
+		local r = math.min(10, s.half * 0.6)
+		return s.x + ((j % 2 == 0) and -r or r), s.z + ((j % 4 < 2) and -r or r)
+	end
+	if s.t == "gate" then
+		local r = (j % 2 == 0) and -4 or 4
+		if (s.rot or 0) % 2 == 1 then return s.x, s.z + r end
+		return s.x + r, s.z
+	end
+	return s.x, s.z
+end
+-- down from the post: out beside the building on free ground
+function UNGAR(u)
+	local s = u.gar and structs[u.gar]
+	if s and s.garr then local i = table.find(s.garr, u) if i then table.remove(s.garr, i) end end
+	u.gar = nil
+	if s then
+		for k = 0, 7 do
+			local x, z = s.x + math.cos(k * 0.785) * (s.half + 3), s.z + math.sin(k * 0.785) * (s.half + 3)
+			local y = groundY(x, z)
+			if y then u.x, u.z, u.y = x, z, y break end
+		end
+	else u.y = groundY(u.x, u.z) or u.y end
+end
+function GARRISON(u, s)
+	s.garr = s.garr or {}
+	for i = #s.garr, 1, -1 do local g = s.garr[i] if not units[g.id] or g.gar ~= s.id then table.remove(s.garr, i) end end
+	if #s.garr >= (GCAP[s.t] or 0) then return false end
+	if u.cap and u.cap.sq then local i = table.find(u.cap.sq, u) if i then table.remove(u.cap.sq, i) end end
+	u.cap, u.goG, u.order, u.target, u.attackOrder, u.hold = nil, nil, nil, nil, nil, nil
+	u.gar = s.id
+	s.garr[#s.garr + 1] = u
+	return true
+end
+-- one tick of a man on his post or walking to it (called by updateSoldier); true when his tick is done
+function GARTICK(u, dt)
+	local d = u.d
+	if u.goG and not u.gar then
+		local s = structs[u.goG]
+		if not s or s.built < 1 then u.goG = nil return false end
+		if edgeDist(s, u.x, u.z) < 6 then
+			if not GARRISON(u, s) then u.goG = nil; u.order = nil end
+			return true
+		end
+		if not u.order then u.order = { s.x, s.z } end
+		return false
+	end
+	local s = structs[u.gar]
+	if not s then u.gar = nil; u.y = groundY(u.x, u.z) or u.y; damageUnit(u, 8) return true end
+	local x, z = GARSLOT(s, ((s.garr and table.find(s.garr, u)) or 1) - 1)
+	u.x, u.z, u.y = x, z, s.y + (GTOP[s.t] or 5) * 4
+	if u.cd <= 0 then
+		local rg = (u.t == "cannon") and (d.rng + 8) or (d.rng * (GRNG[s.t] or 7.5) * ((u.t == "archer") and 1.2 or 1) * ((State:GetAttribute("Weather") == 1) and 0.85 or 1) + 2)
+		local b = GRIDNEAR(ZG, u.x, u.z, rg)
+		if b then
+			u.cd = d.cdt * (u.atkSpd or 1)
+			u.face = math.atan2(-(b.x - u.x), -(b.z - u.z))
+			u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+			arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(b.x, b.y + 2, b.z))
+			strike(u, b)
+		else u.cd = 0.3 end
+	end
+	return true
+end
 -- ICONS: the game's HUD icons (ui/icons.js drawn at 32x32, RLE) as one StringValue each under Naranxia.Icons
 task.spawn(function()
 	local HS = game:GetService("HttpService")

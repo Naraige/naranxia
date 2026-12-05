@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaIntro",
+ "why": "The settings' Studio intro row: First launch only plays the Hammerdawn card once, then goes straight to the loading card.",
+ "test": "Settings > Studio intro: First launch only, rejoin twice: the second time the studio card does not play.",
+ "edits": [
+  {
+   "old": "task.wait(0.4)\n-- the sun rises",
+   "new": "-- Studio intro (option): First launch only skips the studio card after the first time (the loading card stays)\nlocal NPI = require(game.ReplicatedStorage:WaitForChild(\"NaranxiaPrefs\"))\nNPI.ready(3)\nlocal QUICK = NPI.get(\"qi\") and NPI.get(\"seenIntro\")\nNPI.set(\"seenIntro\", true)\nif QUICK then c1.Visible = false else\ntask.wait(0.4)\n-- the sun rises"
+  },
+  {
+   "old": "task.wait(0.44)\nif skipped then return end\n-- LOADGATE",
+   "new": "task.wait(0.44)\nif skipped then return end\nend\n-- LOADGATE"
+  }
+ ]
+}

@@ -78,12 +78,16 @@ RunS.RenderStepped:Connect(function(dt)
 	if not UIS:GetFocusedTextBox() then
 		local fwd = Vector2.new(-math.sin(yaw), -math.cos(yaw))
 		local right = Vector2.new(math.cos(yaw), -math.sin(yaw))
-		if UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up) then v += fwd end
-		if UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down) then v -= fwd end
-		if UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right) then v += right end
-		if UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left) then v -= right end
-		if UIS:IsKeyDown(Enum.KeyCode.Q) then yaw += 1.6 * dt end
-		if UIS:IsKeyDown(Enum.KeyCode.E) then yaw -= 1.6 * dt end
+		-- the camera keys of the player's bindings (W A S D, turn Z X; Q and E select the army and the peasants in the game)
+		KNP = KNP or require(game.ReplicatedStorage:WaitForChild("NaranxiaPrefs"))
+		KKD = KKD or function(a) for _, c in ipairs(KNP.combos(KNP.key(a))) do if c[1] and UIS:IsKeyDown(c[1]) then return true end end return false end
+		local kd = KKD
+		if kd("up") or UIS:IsKeyDown(Enum.KeyCode.Up) then v += fwd end
+		if kd("down") or UIS:IsKeyDown(Enum.KeyCode.Down) then v -= fwd end
+		if kd("right") or UIS:IsKeyDown(Enum.KeyCode.Right) then v += right end
+		if kd("left") or UIS:IsKeyDown(Enum.KeyCode.Left) then v -= right end
+		if kd("rotL") then yaw += 1.6 * dt end
+		if kd("rotR") then yaw -= 1.6 * dt end
 	end
 	if v.Magnitude > 0 then v = v.Unit end
 	sendT -= dt

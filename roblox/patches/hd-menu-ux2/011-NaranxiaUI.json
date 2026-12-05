@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaUI",
+ "why": "Interface size of the settings scales every screen built on the kit (title, settings, game menu, guide, quest log, world map).",
+ "test": "Settings > Interface size Large: the menus grow at once.",
+ "edits": [
+  {
+   "old": "\t\tlocal s = a.Y / 720\n",
+   "new": "\t\t-- the settings' Interface size (Small 0.8, Normal 1, Large 1.25, Huge 1.6)\n\t\tlocal lp0 = game:GetService(\"Players\").LocalPlayer\n\t\tlocal s = a.Y / 720 * math.clamp((lp0 and lp0:GetAttribute(\"P_ui\")) or 1, 0.8, 1.6)\n"
+  },
+  {
+   "old": "\tgui:GetPropertyChangedSignal(\"AbsoluteSize\"):Connect(fit)\n\tfit()",
+   "new": "\tgui:GetPropertyChangedSignal(\"AbsoluteSize\"):Connect(fit)\n\tdo local lp0 = game:GetService(\"Players\").LocalPlayer if lp0 then lp0:GetAttributeChangedSignal(\"P_ui\"):Connect(fit) end end\n\tfit()"
+  }
+ ]
+}

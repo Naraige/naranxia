@@ -83,6 +83,12 @@ UIS.InputBegan:Connect(function(io)
 	end
 end)
 
+-- Studio intro (option): First launch only skips the studio card after the first time (the loading card stays)
+local NPI = require(game.ReplicatedStorage:WaitForChild("NaranxiaPrefs"))
+NPI.ready(3)
+local QUICK = NPI.get("qi") and NPI.get("seenIntro")
+NPI.set("seenIntro", true)
+if QUICK then c1.Visible = false else
 task.wait(0.4)
 -- the sun rises, the base grows, the rays pop, the hammer swings and strikes
 for _, f in ipairs(GLOWR) do tw(f, 1.2, { BackgroundTransparency = 0.9 }, nil, nil, 0.9) end
@@ -110,6 +116,7 @@ for _, d in ipairs(c1:GetDescendants()) do
 end
 task.wait(0.44)
 if skipped then return end
+end
 -- LOADGATE: hold the card until the title scene has built its land, props, army and horde (at most 90 s), with a loading line
 do
 	local lbl = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.8, 0), Size = UDim2.new(0, 400, 0, 24), BackgroundTransparency = 1, Font = Enum.Font.Arcade, TextSize = 16, TextColor3 = Color3.fromRGB(220, 200, 150), Text = "Loading..." }, gui)

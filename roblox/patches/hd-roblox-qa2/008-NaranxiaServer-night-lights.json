@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaServer",
+ "why": "At night the bannerman and the captain carried no light, so the veil stopped the troops around them and the dark hurt them (game lighting.js lightSources: 5.5 and 4.5 tiles). Building lights also used a shorter reach than the game: r x 1.5 from the walls, plus 5 tiles for buildings with LIGHTR up to 7, and 18 for a stone castle. Example: a house lit 9 tiles past its walls instead of the game's 11.",
+ "test": "Force the night (test menu), put a bannerman 10 tiles outside the lit base with knights round him: they take no dark damage. Walk him further: they can follow.",
+ "edits": [
+  {
+   "old": "\t\t\t\tlocal r = (st.t == \"wall\") and 0 or (LIGHTR[st.t] or 4)\n\t\t\t\tif r > 0 and (st.t == \"castle\" or not (bossNear and bossNear(st.x, st.z, 28))) then LITL[#LITL + 1] = { st.x, st.z, st.half + (r + 5) * 4 } end\n\t\t\tend\n\t\tend\n",
+   "new": "\t\t\t\tlocal r = (st.t == \"wall\") and 0 or (LIGHTR[st.t] or 4)\n\t\t\t\tif st.t == \"castle\" and (st.tier or 0) > 0 then r = 18 end\n\t\t\t\t-- game lighting.js: the reach x1.5 counted from the walls of the building, 5 tiles more for the ordinary buildings (LIGHTR <= 7)\n\t\t\t\tif r > 0 and (st.t == \"castle\" or not (bossNear and bossNear(st.x, st.z, 28))) then LITL[#LITL + 1] = { st.x, st.z, st.half + r * 6 + (((LIGHTR[st.t] or 4) <= 7) and 20 or 0) } end\n\t\t\tend\n\t\tend\n\t\t-- the bannerman (5.5 tiles) and the captain (4.5) carry their own light: a troop follows them through the night\n\t\tfor _, u in pairs(units) do\n\t\t\tif u.team == \"player\" and not u.gar and (u.t == \"bannerman\" or u.t == \"captain\") then LITL[#LITL + 1] = { u.x, u.z, (u.t == \"bannerman\") and 22 or 18 } end\n\t\tend\n"
+  }
+ ]
+}

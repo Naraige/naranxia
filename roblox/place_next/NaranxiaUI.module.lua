@@ -55,12 +55,15 @@ function K.root(gui, cls)
 	local function fit()
 		local a = gui.AbsoluteSize
 		if a.Y < 1 then return end
-		local s = a.Y / 720
+		-- the settings' Interface size (Small 0.8, Normal 1, Large 1.25, Huge 1.6)
+		local lp0 = game:GetService("Players").LocalPlayer
+		local s = a.Y / 720 * math.clamp((lp0 and lp0:GetAttribute("P_ui")) or 1, 0.8, 1.6)
 		sc.Scale = s
 		f.Size = UDim2.fromOffset(a.X / s, 720)
 		f:SetAttribute("UW", math.floor(a.X / s / Z))
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	do local lp0 = game:GetService("Players").LocalPlayer if lp0 then lp0:GetAttributeChangedSignal("P_ui"):Connect(fit) end end
 	fit()
 	return f
 end

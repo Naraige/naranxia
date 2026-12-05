@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaClient",
+ "why": "Right-clicking one of the kingdom's buildings with units selected sent a plain move order, so units could not garrison, build, repair or farm on order. It now sends 'onb' (patch 005), the game's order on a structure.",
+ "test": "Select archers and right-click a tower: they go up. Select a peasant and right-click a farm: 'A peasant now works the farm'.",
+ "edits": [
+  {
+   "old": "\t\t\tshowToast(\"Peasants sent to gather \" .. CFG.RES_NAMES[m:GetAttribute(\"Res\")]:lower())\n\t\telse\n",
+   "new": "\t\t\tshowToast(\"Peasants sent to gather \" .. CFG.RES_NAMES[m:GetAttribute(\"Res\")]:lower())\n\t\telseif m and m:GetAttribute(\"Kind\") == \"Building\" and m:GetAttribute(\"Id\") then\n\t\t\t-- on one of the kingdom's buildings: archers garrison it, peasants build, repair or farm it (server op onb), the others walk there\n\t\t\tCmd:FireServer(\"onb\", ids, m:GetAttribute(\"Id\"), h.Position.X, h.Position.Z); if _G.NxSnd then _G.NxSnd(\"order\") end\n\t\telse\n"
+  }
+ ]
+}

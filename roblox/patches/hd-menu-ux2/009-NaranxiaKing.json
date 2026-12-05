@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaKing",
+ "why": "The King's view turns with Z / X (the game's rotL / rotR) and walks on the player's camera bindings; Q / E are Select army / Select peasants in the game.",
+ "test": "King's view: Z and X turn, Q selects the army instead of turning.",
+ "edits": [
+  {
+   "old": "\t\tif UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up) then v += fwd end\n\t\tif UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down) then v -= fwd end\n\t\tif UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right) then v += right end\n\t\tif UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left) then v -= right end\n\t\tif UIS:IsKeyDown(Enum.KeyCode.Q) then yaw += 1.6 * dt end\n\t\tif UIS:IsKeyDown(Enum.KeyCode.E) then yaw -= 1.6 * dt end",
+   "new": "\t\t-- the camera keys of the player's bindings (W A S D, turn Z X; Q and E select the army and the peasants in the game)\n\t\tKNP = KNP or require(game.ReplicatedStorage:WaitForChild(\"NaranxiaPrefs\"))\n\t\tKKD = KKD or function(a) for _, c in ipairs(KNP.combos(KNP.key(a))) do if c[1] and UIS:IsKeyDown(c[1]) then return true end end return false end\n\t\tlocal kd = KKD\n\t\tif kd(\"up\") or UIS:IsKeyDown(Enum.KeyCode.Up) then v += fwd end\n\t\tif kd(\"down\") or UIS:IsKeyDown(Enum.KeyCode.Down) then v -= fwd end\n\t\tif kd(\"right\") or UIS:IsKeyDown(Enum.KeyCode.Right) then v += right end\n\t\tif kd(\"left\") or UIS:IsKeyDown(Enum.KeyCode.Left) then v -= right end\n\t\tif kd(\"rotL\") then yaw += 1.6 * dt end\n\t\tif kd(\"rotR\") then yaw -= 1.6 * dt end"
+  }
+ ]
+}

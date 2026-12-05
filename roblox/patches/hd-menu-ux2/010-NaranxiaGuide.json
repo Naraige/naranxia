@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaGuide",
+ "why": "Backspace closes the guide without the same press reaching the game's Backspace (which would open the game menu).",
+ "test": "In game: open the guide, press Backspace: it closes and the game menu does not open.",
+ "edits": [
+  {
+   "old": "\tif io.KeyCode == Enum.KeyCode.Backspace then hide()",
+   "new": "\tif io.KeyCode == Enum.KeyCode.Backspace then task.defer(hide) -- deferred: the same press must not open the game menu behind"
+  }
+ ]
+}

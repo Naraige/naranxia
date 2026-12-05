@@ -363,7 +363,7 @@ local toast = label(gui, UDim2.new(0.5, -300, 1, -210), UDim2.new(0, 600, 0, 26)
 toast.TextStrokeTransparency = 0.3
 local banT, toastT = 0, 0
 local function showBanner(a, b) ban.Text, ban2.Text = a or "", b or ""; banT = 6 end
-local function showToast(a) toast.Text = a; toastT = 3 end
+local function showToast(a) toast.Text = a; toastT = 3 * (lp:GetAttribute("P_msgk") or 1) end -- Messages stay: Short, Normal, Long
 
 -- build bar
 local bar = frame(gui, UDim2.new(0, 8, 1, -128), UDim2.new(0, 640, 0, 120))
@@ -386,7 +386,9 @@ for i, t in ipairs(CFG.BUILD_ORDER) do
 		local nm = label(inner, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), d.name or t, 13, Color3.fromRGB(60, 44, 24))
 		local il = ICONS.label(inner, t, UDim2.new(0.1, 0, 0.06, 0), UDim2.new(0.8, 0, 0.88, 0))
 		task.spawn(function() if ICONS.content(t) then nm.Visible = false else il:Destroy() end end)
-		label(b, UDim2.new(0, 4, 0, 2), UDim2.new(0, 14, 0, 12), tostring(i), 11, Color3.fromRGB(80, 60, 30), Enum.TextXAlignment.Left)
+		-- the card's key: the binding of its action (settings.js HK), set by the key block at the end of this script
+		BHK = BHK or {}
+		BHK[t] = label(b, UDim2.new(0, 4, 0, 2), UDim2.new(0, 22, 0, 12), "", 11, Color3.fromRGB(80, 60, 30), Enum.TextXAlignment.Left)
 		local row = Instance.new("Frame"); row.BackgroundTransparency = 1; row.Position = UDim2.new(0, 4, 1, -22); row.Size = UDim2.new(1, -8, 0, 18); row.Parent = b
 		local ly = Instance.new("UIListLayout"); ly.FillDirection = Enum.FillDirection.Horizontal; ly.Padding = UDim.new(0, 3); ly.VerticalAlignment = Enum.VerticalAlignment.Center; ly.HorizontalAlignment = Enum.HorizontalAlignment.Center; ly.SortOrder = Enum.SortOrder.LayoutOrder; ly.Parent = row
 		local ord = 0
@@ -400,7 +402,9 @@ for i, t in ipairs(CFG.BUILD_ORDER) do
 			end
 		end
 	end
-	b.MouseButton1Click:Connect(function()
+	-- BUILDGO: the card's click, also called by the building's key
+	BUILDGO = BUILDGO or {}
+	BUILDGO[t] = function()
 		stopPlacing()
 		placing = t
 		placeRot = 0
@@ -411,7 +415,8 @@ for i, t in ipairs(CFG.BUILD_ORDER) do
 		ghost.Material = Enum.Material.SmoothPlastic
 		ghost.Parent = workspace
 		showToast(d.name .. ": " .. (d.desc or "") .. "  (left click to place, R to turn, right click to cancel)")
-	end)
+	end
+	b.MouseButton1Click:Connect(BUILDGO[t])
 end
 
 -- traps (Defense in the game): spikes, tar, net
@@ -419,7 +424,8 @@ local TRAPS = { { "terra_raise", "Raise", "free", "Raise the ground one block" }
 for i, tr in ipairs(TRAPS) do
 	local b = button(list, UDim2.new(), UDim2.new(0, 96, 1, -12), tr[2] .. "\n\n" .. tr[3], 13, Color3.fromRGB(70, 58, 52))
 	b.LayoutOrder = 1000 + i
-	b.MouseButton1Click:Connect(function()
+	TRAPGO = TRAPGO or {}
+	TRAPGO[tr[1]] = function()
 		stopPlacing()
 		placing = (tr[1]:sub(1, 6) == "terra_") and tr[1] or ("trap_" .. tr[1])
 		placeRot = 0
@@ -429,7 +435,56 @@ for i, tr in ipairs(TRAPS) do
 		ghost.Material = Enum.Material.SmoothPlastic
 		ghost.Parent = workspace
 		showToast(tr[2] .. ": " .. tr[4] .. "  (left click to place, Shift to place more, right click to cancel)")
-	end)
+	end
+	b.MouseButton1Click:Connect(TRAPGO[tr[1]])
+	TRAPB = TRAPB or {}
+	TRAPB[tr[1]] = b
+end
+-- BUILDCATS: the game's build menu (ui/build-catalog.js BCATS): the Build tab opens on category cards (Defense, Economy, Town, Land, Siege, each with
+-- its building's icon), a category shows its buildings and a Back card; Backspace steps back out of a category. Building keys work from anywhere.
+do
+	local CATS = {
+		{ "def", "Defense", "tower", { wall = 1, gate = 1, gate2 = 1, tower = 1, tower1 = 1, torch = 1, beacon = 1, sappers = 1, spike = 1, spikes = 1, tar = 1, net = 1, lighthouse = 1, magetower = 1 } },
+		{ "eco", "Economy", "farm", { farm = 1, forester = 1, storage = 1, market = 1, granary = 1, orchard = 1, port = 1, sawmill = 1, mine = 1, mill = 1, well = 1, bakery = 1, embassy = 1 } },
+		{ "town", "Town", "house", {} },
+		{ "land", "Land", "raise", { raise = 1, dig = 1, ramp = 1, terra_raise = 1, terra_lower = 1 } },
+		{ "siege", "Siege", "ballista", { ballista = 1, trebuchet = 1 } },
+	}
+	local items = {}
+	for t, l in pairs(BHK or {}) do items[#items + 1] = { l.Parent, t } end
+	for k, b in pairs(TRAPB or {}) do items[#items + 1] = { b, k } end
+	-- what no category names goes to Town, like the game's town list (house, barracks, guild, academy, tavern...)
+	local catOf = {}
+	for _, it in ipairs(items) do
+		local c = "town"
+		for _, C in ipairs(CATS) do if C[4][it[2]] then c = C[1] end end
+		catOf[it[1]] = c
+	end
+	local catBtns = {}
+	local back = button(list, UDim2.new(), UDim2.new(0, 84, 1, -12), "Back", 14, Color3.fromRGB(58, 62, 76))
+	back.LayoutOrder = -100
+	NUI.skinPlate(back)
+	function BCATSET(c)
+		BCAT = c
+		for _, it in ipairs(items) do it[1].Visible = c ~= nil and catOf[it[1]] == c end
+		for _, cb in ipairs(catBtns) do cb.b.Visible = c == nil and cb.n > 0 end
+		back.Visible = c ~= nil
+		list.CanvasPosition = Vector2.zero
+	end
+	back.MouseButton1Click:Connect(function() BCATSET(nil) end)
+	for i, C in ipairs(CATS) do
+		local n = 0
+		for _, it in ipairs(items) do if catOf[it[1]] == C[1] then n += 1 end end
+		local b = button(list, UDim2.new(), UDim2.new(0, 84, 1, -12), "", 13, Color3.fromRGB(222, 206, 170))
+		b.LayoutOrder = -50 + i
+		local st = b:FindFirstChildWhichIsA("UIStroke") if st then st.Color = Color3.fromRGB(120, 96, 56) st.Transparency = 0 st.Thickness = 2 end
+		local inner = Instance.new("Frame"); inner.BackgroundColor3 = Color3.fromRGB(196, 178, 140); inner.BorderSizePixel = 0; inner.Position = UDim2.new(0, 5, 0, 5); inner.Size = UDim2.new(1, -10, 1, -30); inner.Parent = b
+		ICONS.label(inner, C[3], UDim2.new(0.1, 0, 0.06, 0), UDim2.new(0.8, 0, 0.88, 0))
+		label(b, UDim2.new(0, 4, 1, -22), UDim2.new(1, -8, 0, 18), C[2], 12, Color3.fromRGB(70, 50, 26))
+		b.MouseButton1Click:Connect(function() BCATSET(C[1]) end)
+		catBtns[#catBtns + 1] = { b = b, n = n }
+	end
+	BCATSET(nil)
 end
 
 -- tabs of the bottom panel, as in the game: Train, Build, Command
@@ -463,7 +518,7 @@ for i, t in ipairs(CFG.TRAIN_ORDER) do
 		end
 		local hk = label(b, UDim2.new(0, 4, 0, 2), UDim2.new(0, 14, 0, 12), tostring(i), 11, Color3.fromRGB(80, 60, 30), Enum.TextXAlignment.Left)
 		TCARDS = TCARDS or {}
-		table.insert(TCARDS, { b = b, at = d.at, hk = hk })
+		table.insert(TCARDS, { b = b, at = d.at, hk = hk, t = t })
 		local row = Instance.new("Frame"); row.BackgroundTransparency = 1; row.Position = UDim2.new(0, 4, 1, -22); row.Size = UDim2.new(1, -8, 0, 18); row.Parent = b
 		local ly = Instance.new("UIListLayout"); ly.FillDirection = Enum.FillDirection.Horizontal; ly.Padding = UDim.new(0, 3); ly.VerticalAlignment = Enum.VerticalAlignment.Center; ly.HorizontalAlignment = Enum.HorizontalAlignment.Center; ly.SortOrder = Enum.SortOrder.LayoutOrder; ly.Parent = row
 		local ord = 0
@@ -502,15 +557,18 @@ for i, t in ipairs(CFG.TRAIN_ORDER) do
 			end
 		end)
 	end
-	b.MouseButton1Click:Connect(function()
+	-- TRAINGO: the card's click (Shift + click trains five, like the game), also called by the unit's key
+	TRAINGO = TRAINGO or {}
+	TRAINGO[t] = function(times)
 		local best
 		for _, m in ipairs(FS:GetChildren()) do
 			if m:GetAttribute("Type") == d.at and (m:GetAttribute("Built") or 0) >= 1 then
 				if not best or #(m:GetAttribute("Queue") or "") < #(best:GetAttribute("Queue") or "") then best = m end
 			end
 		end
-		if best then Cmd:FireServer("train", best:GetAttribute("Id"), t) else showToast("Build a " .. ((CFG.BUILD[d.at] and CFG.BUILD[d.at].name) or d.at):lower() .. " first") end
-	end)
+		if best then for _ = 1, times or 1 do Cmd:FireServer("train", best:GetAttribute("Id"), t) end else showToast("Build a " .. ((CFG.BUILD[d.at] and CFG.BUILD[d.at].name) or d.at):lower() .. " first") end
+	end
+	b.MouseButton1Click:Connect(function() TRAINGO[t]((UIS:IsKeyDown(Enum.KeyCode.LeftShift) or UIS:IsKeyDown(Enum.KeyCode.RightShift)) and 5 or 1) end)
 end
 -- the Train bar lists what the kingdom's buildings can train (game: only units of standing buildings)
 task.spawn(function()
@@ -523,7 +581,7 @@ task.spawn(function()
 		for _, tc in ipairs(TCARDS or {}) do
 			local on = have[tc.at] == true and (not only or tc.at == only)
 			tc.b.Visible = on
-			if on then n += 1 tc.hk.Text = tostring(n) end
+			if on then n += 1 tc.hk.Text = (NXP and NXP.KDEF[tc.t]) and NXP.disp(tc.t) or "" end
 		end
 		task.wait(only ~= LASTONLY and 0.05 or 0.3)
 		LASTONLY = only
@@ -573,6 +631,8 @@ do
 	pg.Font = Enum.Font.Arcade
 	NUI.skinPlate(pg)
 	local function nextTab() local i = table.find(TABORDER, curTab) or 1 curTab = TABORDER[i % 3 + 1] showTab(curTab) end
+	-- PageUp: the tab before (desktop.js cycleTab -1)
+	TABPREV = function() local i = table.find(TABORDER, curTab) or 1 curTab = TABORDER[(i - 2) % 3 + 1] showTab(curTab) end
 	pg.MouseButton1Click:Connect(nextTab)
 	UIS.InputBegan:Connect(function(io, gp) if not gp and io.KeyCode == Enum.KeyCode.PageDown and not lp:GetAttribute("Title") then nextTab() end end)
 	for _, n in ipairs(TABORDER) do tabBtns[n].MouseButton1Click:Connect(function() curTab = n end) end
@@ -612,9 +672,16 @@ pBtns.ChildAdded:Connect(function(c) if c:IsA("TextButton") then task.defer(func
 local grid = Instance.new("UIGridLayout"); grid.CellSize = UDim2.new(0, 101, 0, 32); grid.CellPadding = UDim2.new(0, 4, 0, 4); grid.Parent = pBtns
 panel.Visible = false
 
-local over = frame(gui, UDim2.new(0.5, -200, 0.5, 170), UDim2.new(0, 400, 0, 70), Color3.fromRGB(40, 10, 14), 0.1)
-local restartB = button(over, UDim2.new(0, 20, 0, 14), UDim2.new(1, -40, 1, -28), "Play again", 20, Color3.fromRGB(150, 40, 50))
-NUI.skinPlate(restartB, "bad")
+-- the game over's actions (hud.js tier 3): Play again (green; Rematch in co-op) and Title Screen under it
+local over = frame(gui, UDim2.new(0.5, -200, 0.5, 168), UDim2.new(0, 400, 0, 106), Color3.fromRGB(40, 10, 14), 1)
+for _, c in ipairs(over:GetChildren()) do if c:IsA("UIStroke") then c:Destroy() end end
+local restartB = button(over, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 48), #Players:GetPlayers() > 1 and "Rematch" or "Play again", 20, Color3.fromRGB(60, 150, 50))
+NUI.skinPlate(restartB, "ok")
+do
+	local tb = button(over, UDim2.new(0, 0, 0, 60), UDim2.new(1, 0, 0, 44), "Title Screen", 18, Color3.fromRGB(40, 44, 56))
+	NUI.skinPlate(tb, "rest")
+	tb.MouseButton1Click:Connect(function() lp:SetAttribute("QuitTitle", true) end)
+end
 restartB.MouseButton1Click:Connect(function() Cmd:FireServer("restart") end)
 over.Visible = false
 
@@ -651,7 +718,15 @@ local yaw, pitch, dist = 0, math.rad(55), 150
 State:GetAttributeChangedSignal("CastlePos"):Connect(function() local p = State:GetAttribute("CastlePos") if p then focus = Vector3.new(p.X, p.Y, p.Z + 60) end end)
 cam.CameraType = Enum.CameraType.Scriptable
 UIS.InputChanged:Connect(function(io, gpe)
-	if io.UserInputType == Enum.UserInputType.MouseWheel and not gpe then dist = math.clamp(dist * (io.Position.Z > 0 and 0.88 or 1.14), 14, 520) end
+	-- the wheel (desktop.js): zoom (inverted by the option), Shift turns the building being placed, Ctrl turns the camera, Alt tilts it
+	if io.UserInputType == Enum.UserInputType.MouseWheel and not gpe then
+		local z = io.Position.Z
+		if lp:GetAttribute("P_iz") then z = -z end
+		if UIS:IsKeyDown(Enum.KeyCode.LeftShift) and placing then placeRot = (placeRot + (z > 0 and 1 or 3)) % 4
+		elseif UIS:IsKeyDown(Enum.KeyCode.LeftControl) then yaw += (z > 0) and -0.12 or 0.12
+		elseif UIS:IsKeyDown(Enum.KeyCode.LeftAlt) then pitch = math.clamp(pitch + ((z > 0) and 0.05 or -0.05), math.rad(20), math.rad(85))
+		else dist = math.clamp(dist * (z > 0 and 0.88 or 1.14), 14, 520) end
+	end
 end)
 
 -- ===== selection =====
@@ -671,7 +746,7 @@ function addSel(m)
 	local sb = Instance.new("SelectionBox")
 	sb.Adornee = m
 	sb.LineThickness = 0.08
-	sb.Color3 = (m:GetAttribute("Kind") == "Building") and GOLD or Color3.fromRGB(90, 255, 120)
+	sb.Color3 = (m:GetAttribute("Kind") == "Building") and GOLD or (lp:GetAttribute("P_cb") and Color3.fromRGB(140, 196, 255) or Color3.fromRGB(90, 255, 120))
 	sb.SurfaceTransparency = 1
 	sb.Parent = gui
 	boxes[m] = sb
@@ -709,6 +784,14 @@ UIS.InputBegan:Connect(function(io, gpe)
 	if gpe then return end
 	if lp:GetAttribute("Dragon") and (io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.MouseButton2) then return end
 	if io.UserInputType == Enum.UserInputType.MouseButton1 then
+		if placing == "demolish" then
+			-- demolish mode (key P): the building clicked is pulled down
+			local h = mouseHit()
+			local m = h and modelOf(h.Instance)
+			if m and m:GetAttribute("Kind") == "Building" and m:GetAttribute("Type") ~= "castle" then Cmd:FireServer("demolish", m:GetAttribute("Id")) end
+			stopPlacing()
+			return
+		end
 		if placing then
 			local h = mouseHit()
 			if h then
@@ -733,14 +816,13 @@ UIS.InputBegan:Connect(function(io, gpe)
 		elseif m and m:GetAttribute("Kind") == "Node" then
 			Cmd:FireServer("gather", ids, m:GetAttribute("Id")); if _G.NxSnd then _G.NxSnd("order") end
 			showToast("Peasants sent to gather " .. CFG.RES_NAMES[m:GetAttribute("Res")]:lower())
+		elseif m and m:GetAttribute("Kind") == "Building" and m:GetAttribute("Id") then
+			-- on one of the kingdom's buildings: archers garrison it, peasants build, repair or farm it (server op onb), the others walk there
+			Cmd:FireServer("onb", ids, m:GetAttribute("Id"), h.Position.X, h.Position.Z); if _G.NxSnd then _G.NxSnd("order") end
 		else
-			Cmd:FireServer("move", ids, h.Position.X, h.Position.Z); if _G.NxSnd then _G.NxSnd("order") end
+			Cmd:FireServer("move", ids, h.Position.X, h.Position.Z, FORMI or 0); DEST = { p = h.Position, t = os.clock() }; if _G.NxSnd then _G.NxSnd("order") end
 		end
 		end
-	elseif io.KeyCode == Enum.KeyCode.R and placing then
-		placeRot = (placeRot + 1) % 4
-	elseif io.KeyCode == Enum.KeyCode.Escape then
-		stopPlacing(); clearSel()
 	end
 end)
 UIS.InputEnded:Connect(function(io)
@@ -1009,14 +1091,24 @@ RunService.RenderStepped:Connect(function(dt)
 	local right = Vector3.new(math.cos(yaw), 0, -math.sin(yaw))
 	if not UIS:GetFocusedTextBox() then
 		if lp:GetAttribute("KingCam") then spd = 0 end
-		if UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up) then focus += fwd * spd end
-		if UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down) then focus -= fwd * spd end
-		if UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right) then focus += right * spd end
-		if UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left) then focus -= right * spd end
-		if UIS:IsKeyDown(Enum.KeyCode.Q) then yaw += 1.6 * dt end
-		if UIS:IsKeyDown(Enum.KeyCode.E) then yaw -= 1.6 * dt end
+		-- the game's camera speed (Slow 0.6, Normal 1, Fast 1.6), Shift twice as fast, the keys of the player's bindings (W A S D, turn Z X)
+		spd *= (lp:GetAttribute("P_csp") or 1) * ((UIS:IsKeyDown(Enum.KeyCode.LeftShift) or UIS:IsKeyDown(Enum.KeyCode.RightShift)) and 2 or 1)
+		NOKEY = NOKEY or function() return false end
+		local kd = (CAMDOWN and not lp:GetAttribute("Title")) and CAMDOWN or NOKEY
+		if kd("up") or UIS:IsKeyDown(Enum.KeyCode.Up) then focus += fwd * spd end
+		if kd("down") or UIS:IsKeyDown(Enum.KeyCode.Down) then focus -= fwd * spd end
+		if kd("right") or UIS:IsKeyDown(Enum.KeyCode.Right) then focus += right * spd end
+		if kd("left") or UIS:IsKeyDown(Enum.KeyCode.Left) then focus -= right * spd end
+		if kd("rotL") then yaw += 1.6 * dt end
+		if kd("rotR") then yaw -= 1.6 * dt end
+		-- edge scrolling (option): the pointer at the edge of the window moves the view
+		if lp:GetAttribute("P_es") and spd > 0 and not lp:GetAttribute("Title") then
+			local m, vs = UIS:GetMouseLocation(), cam.ViewportSize
+			if m.X <= 3 then focus -= right * spd elseif m.X >= vs.X - 3 then focus += right * spd end
+			if m.Y <= 3 then focus += fwd * spd elseif m.Y >= vs.Y - 3 then focus -= fwd * spd end
+		end
 	end
-	if lp:GetAttribute("Title") then yaw += dt * 0.06 end
+	if lp:GetAttribute("Title") and not lp:GetAttribute("P_rm") then yaw += dt * 0.06 end -- reduce motion stops the drift
 	local off = Vector3.new(math.sin(yaw) * math.cos(pitch), math.sin(pitch), math.cos(yaw) * math.cos(pitch)) * dist
 	if not lp:GetAttribute("Dragon") and not lp:GetAttribute("Title") and not lp:GetAttribute("KingCam") and not lp:GetAttribute("Picking") then
 		cam.CameraType = Enum.CameraType.Scriptable
@@ -1093,3 +1185,303 @@ RunService.RenderStepped:Connect(function()
 		RMB.l = m
 	end
 end)
+-- KEYS: the game's keyboard (input/desktop.js, input/shortcuts.js) on the bindings of NaranxiaPrefs, and the options of the settings that live in this script
+-- (camera, reminders, tooltips, where the selection goes, arrows to the dead out of sight, a tower's reach, FPS, clock, autosave, pause when away).
+-- Roblox keeps Esc for its own menu: Backspace does what the game's Esc does (drop the box, the quest log, the world map, the placement, the selection, then the game menu).
+do
+	local NP = require(game.ReplicatedStorage:WaitForChild("NaranxiaPrefs"))
+	NXP = NP
+	local KC = Enum.KeyCode
+	-- Tab is the game's "attacks one after another": Roblox's player list (Tab) is put away; the game has no player list
+	pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) end)
+	local Players = game:GetService("Players")
+	local function solo() return #Players:GetPlayers() <= 1 end
+	local function inGame() return not lp:GetAttribute("Title") and not lp:GetAttribute("Picking") and State:GetAttribute("Phase") ~= "over" end
+	-- a menu over the game takes the keys
+	local function modal()
+		local pg = lp.PlayerGui
+		for _, n in ipairs({ "NaranxiaGameMenu", "NaranxiaSettings", "NaranxiaGuide" }) do local g = pg:FindFirstChild(n) if g and g.Enabled then return true end end
+		return lp:GetAttribute("BugOpen") == true
+	end
+	local function snd(n) if _G.NxSnd then _G.NxSnd(n) end end
+	local function selWhere(f) clearSel() for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Team") == "player" and f(m) then addSel(m) end end end
+	local function camTo(p) if p then focus = Vector3.new(p.X, p.Y, p.Z) end end
+	local function home() local p = State:GetAttribute("CastlePos") if p then focus = Vector3.new(p.X, p.Y, p.Z + 60) end end
+	-- the minimap's Base button and a click on the world map move the view
+	lp:GetAttributeChangedSignal("CamHome"):Connect(home)
+	lp:GetAttributeChangedSignal("CamTo"):Connect(function() local p = lp:GetAttribute("CamTo") if typeof(p) == "Vector3" then camTo(p) end end)
+	local function centre(list)
+		local s, n = Vector3.zero, 0
+		for _, m in ipairs(list) do if m.Parent then s += m:GetPivot().Position n += 1 end end
+		return n > 0 and s / n or nil
+	end
+	local function idle(m) return m:GetAttribute("Type") == "peasant" and (m:GetAttribute("Job") or "") == "" and (m:GetAttribute("Carry") or 0) == 0 end
+	-- the camera keys, read every frame by the camera (CAMDOWN), on the player's bindings
+	CAMDOWN = function(a)
+		for _, c in ipairs(NP.combos(NP.key(a))) do if c[1] and UIS:IsKeyDown(c[1]) then return true end end
+		return false
+	end
+	-- the hotkey labels of the cards follow the bindings
+	local function labels()
+		for t, l in pairs(BHK or {}) do l.Text = NP.KDEF[t] and NP.disp(t) or "" end
+	end
+	labels()
+	NP.Changed:Connect(function(k) if k == "keys" then labels() end end)
+	FORMI = 0
+	local FORMS = { "None", "Line", "Block", "Wedge", "Ring" }
+	local idleI, idleT = 0, 0
+	local ALERTS, alertI, alertT = {}, 0, 0
+	State:GetAttributeChangedSignal("Alert"):Connect(function()
+		local p = State:GetAttribute("Alert")
+		if typeof(p) ~= "Vector3" then return end
+		local last = ALERTS[#ALERTS]
+		if last and (last - p).Magnitude < 40 then ALERTS[#ALERTS] = p return end
+		table.insert(ALERTS, p)
+		if #ALERTS > 8 then table.remove(ALERTS, 1) end
+	end)
+	local AUTOP = false
+	local function act(a)
+		if a == "map" then lp:SetAttribute("WorldMap", not lp:GetAttribute("WorldMap")) return end
+		-- the dragon rider commands nothing (game: roleHooks.rider)
+		if lp:GetAttribute("Dragon") then return end
+		if a == "cry" or a == "charge" or a == "heal" or a == "iron" or a == "arms" or a == "rmp" then Cmd:FireServer("skill", a) return end
+		if a == "follow" or a == "hold" then Cmd:FireServer("army", a) return end
+		if a == "view" then lp:SetAttribute("KingCam", not lp:GetAttribute("KingCam")) return end
+		if lp:GetAttribute("WorldMap") then return end
+		if TRAINGO and TRAINGO[a] then TRAINGO[a](1) return end
+		if BUILDGO and BUILDGO[a] then BUILDGO[a]() return end
+		if a == "raise" and TRAPGO and TRAPGO.terra_raise then TRAPGO.terra_raise() return end
+		if a == "dig" and TRAPGO and TRAPGO.terra_lower then TRAPGO.terra_lower() return end
+		if a == "upgrade" then Cmd:FireServer("research", "masonry") return end
+		if a == "demolish" then
+			stopPlacing() placing = "demolish" showToast("Demolish: click one of your buildings (right click to cancel)") return
+		end
+		if a == "rotate" then
+			if placing and placing ~= "demolish" then placeRot = (placeRot + 1) % 4 showToast("Rotated " .. placeRot * 90 .. " deg")
+			elseif #selected == 1 and selected[1]:GetAttribute("Kind") == "Building" then Cmd:FireServer("rotate", selected[1]:GetAttribute("Id")) end
+		elseif a == "form" then FORMI = (FORMI + 1) % 5 showToast("Formation: " .. FORMS[FORMI + 1])
+		elseif a == "sound" then
+			MUTED = not MUTED
+			game:GetService("SoundService"):SetAttribute("Muted", MUTED)
+			lp:SetAttribute("Sound", not MUTED)
+			for _, g in ipairs(game:GetService("SoundService"):GetChildren()) do if g:IsA("SoundGroup") then g.Volume = MUTED and 0 or 1 end end
+			ICONS.set(sndI, MUTED and "mute" or "sound")
+		elseif a == "idle" then
+			local I = {}
+			for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Team") == "player" and idle(m) then I[#I + 1] = m end end
+			if #I == 0 then showToast("No idle peasants") return end
+			-- pressed again within 4 s: the camera goes on to the next idle peasant
+			idleI = (os.clock() - idleT < 4) and idleI + 1 or 0
+			idleT = os.clock()
+			clearSel() for _, m in ipairs(I) do addSel(m) end
+			camTo(I[idleI % #I + 1]:GetPivot().Position)
+			showToast(#I .. " idle peasant" .. (#I > 1 and "s" or "") .. " selected")
+		elseif a == "wave" then Cmd:FireServer("callwave")
+		elseif a == "home" then home()
+		elseif a == "army" then selWhere(function(m) local t = m:GetAttribute("Type") return t ~= "peasant" and t ~= "king" end)
+		elseif a == "peas" then selWhere(function(m) return m:GetAttribute("Type") == "peasant" end)
+		elseif a == "pause" then AUTOP = false Cmd:FireServer("pause")
+		elseif a == "speed" then if solo() then Cmd:FireServer("speed") showToast("Game speed x" .. ((State:GetAttribute("Speed") or 1) % 3 + 1)) end
+		end
+	end
+	UIS.InputBegan:Connect(function(io, gpe)
+		-- a click after the game paused itself (focus lost) resumes it, like the game
+		if io.UserInputType == Enum.UserInputType.MouseButton1 and AUTOP and State:GetAttribute("Paused") then AUTOP = false Cmd:FireServer("pause", false) end
+		if gpe or io.UserInputType ~= Enum.UserInputType.Keyboard or NP.typing() or not inGame() or modal() then return end
+		local k = io.KeyCode
+		local ctrl = UIS:IsKeyDown(KC.LeftControl) or UIS:IsKeyDown(KC.RightControl)
+		local shift = UIS:IsKeyDown(KC.LeftShift) or UIS:IsKeyDown(KC.RightShift)
+		if k == KC.Backspace then
+			if dragStart then dragStart = nil selRect.Visible = false
+			elseif lp:GetAttribute("QuestLogOpen") then lp:SetAttribute("QuestLogOpen", false)
+			elseif lp:GetAttribute("WorldMap") then lp:SetAttribute("WorldMap", false)
+			elseif placing then stopPlacing()
+			elseif #selected > 0 then clearSel()
+			elseif BCAT then BCATSET(nil)
+			else lp:SetAttribute("OpenGameMenu", true) end
+			return
+		end
+		-- Delete pulls down the selected building of yours (shortcuts.js)
+		if k == KC.Delete then
+			local m = selected[1]
+			if #selected == 1 and m:GetAttribute("Kind") == "Building" and m:GetAttribute("Type") ~= "castle" then Cmd:FireServer("demolish", m:GetAttribute("Id")) clearSel() end
+			return
+		end
+		if k == KC.PageUp then TABPREV() return end
+		-- Tab: the attacks one after another (each press within 4 s goes one further back)
+		if k == KC.Tab then
+			alertI = (os.clock() - alertT < 4) and alertI + 1 or 0
+			alertT = os.clock()
+			local p = ALERTS[#ALERTS - (#ALERTS > 0 and alertI % #ALERTS or 0)]
+			if p then camTo(p) else showToast("No recent attack") end
+			return
+		end
+		if k == KC.Home then home() return end
+		if k == KC.End then
+			local c = centre(selected)
+			if c then camTo(c) else showToast("Nothing selected") end
+			return
+		end
+		if ctrl and k == KC.A then selWhere(function(m) local t = m:GetAttribute("Type") return t ~= "peasant" and t ~= "king" end) return end
+		if ctrl and k == KC.S then Cmd:FireServer("save") return end
+		if ctrl then return end
+		-- 1 to 4 with soldiers selected: Aggressive, Defensive, Halt, Stop
+		if not shift and (k == KC.One or k == KC.Two or k == KC.Three or k == KC.Four) then
+			local ids = myUnits(selected)
+			local any = false
+			for _, m in ipairs(selected) do if m:GetAttribute("Kind") == "Unit" and m:GetAttribute("Type") ~= "peasant" then any = true end end
+			if any and #ids > 0 then
+				Cmd:FireServer("stance", ids, ({ [KC.One] = "agg", [KC.Two] = "def", [KC.Three] = "hold", [KC.Four] = "stop" })[k])
+				snd("order")
+				return
+			end
+		end
+		local a = NP.act(io)
+		if not a then
+			-- hard-wired beside the settings, only for keys bound to nothing: + and = zoom in, - zoom out, , idle peasants
+			if k == KC.Equals or k == KC.Plus or k == KC.KeypadPlus then dist = math.clamp(dist * 0.88, 14, 520)
+			elseif k == KC.Minus or k == KC.KeypadMinus then dist = math.clamp(dist * 1.14, 14, 520)
+			elseif k == KC.Comma then act("idle") end
+			return
+		end
+		act(a)
+	end)
+	-- PAUSE WHEN AWAY (core/background-loop.js): a solo game pauses itself when the window loses focus
+	UIS.WindowFocusReleased:Connect(function()
+		if NP.get("ap") and solo() and inGame() and not State:GetAttribute("Paused") and State:GetAttribute("Started") then AUTOP = true Cmd:FireServer("pause", true) end
+	end)
+	-- AUTOSAVE (settings: Autosave, Autosave every 1 / 3 / 5 / 10 min)
+	task.spawn(function()
+		local last = os.clock()
+		while true do
+			task.wait(10)
+			if not NP.get("as") or not inGame() then last = os.clock()
+			elseif os.clock() - last >= (NP.get("asi") or 3) * 60 then last = os.clock() Cmd:FireServer("save", "auto") end
+		end
+	end)
+	-- SHOW THE BOSS WHEN IT COMES: the view goes to the giant once
+	State:GetAttributeChangedSignal("BossName"):Connect(function()
+		if (State:GetAttribute("BossName") or "") == "" or not NP.get("bcam") or lp:GetAttribute("KingCam") or not inGame() then return end
+		task.wait(0.5)
+		for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Boss") then camTo(m:GetPivot().Position) break end end
+	end)
+	-- FPS and the clock, top left under the bar
+	local info = label(gui, UDim2.new(0, 8, 0, 50), UDim2.new(0, 200, 0, 18), "", 13, Color3.fromRGB(200, 210, 225), Enum.TextXAlignment.Left)
+	info.TextStrokeTransparency = 0.5
+	local fr, ft = 0, 0
+	-- tooltip under the pointer (units, buildings, resources), the destination ring, the arrow towards the dead out of sight, a tower's reach
+	local tip = label(gui, UDim2.new(), UDim2.new(0, 0, 0, 22), "", 14, Color3.fromRGB(240, 230, 210), Enum.TextXAlignment.Left)
+	tip.AutomaticSize = Enum.AutomaticSize.X; tip.BackgroundTransparency = 0.15; tip.BackgroundColor3 = Color3.fromRGB(14, 18, 28); tip.Visible = false; tip.ZIndex = 20
+	do local p = Instance.new("UIPadding") p.PaddingLeft = UDim.new(0, 6) p.PaddingRight = UDim.new(0, 6) p.Parent = tip end
+	local arrow = label(gui, UDim2.new(), UDim2.new(0, 28, 0, 28), "^", 26, Color3.fromRGB(255, 90, 80))
+	arrow.AnchorPoint = Vector2.new(0.5, 0.5); arrow.Visible = false; arrow.TextStrokeTransparency = 0.2
+	local function disc(col)
+		local p = Instance.new("Part")
+		p.Shape = Enum.PartType.Cylinder; p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CastShadow = false
+		p.Material = Enum.Material.Neon; p.Color = col; p.Transparency = 1
+		p.Parent = workspace
+		return p
+	end
+	local ring, reach = disc(Color3.fromRGB(120, 230, 120)), disc(Color3.fromRGB(255, 220, 120))
+	DEST = nil
+	local mouseT, lastM, acc2 = 0, Vector2.zero, 0
+	local N = { popF = false, idleT = 0, w10 = -1, kl = false, cl = false }
+	RunService.RenderStepped:Connect(function(dt)
+		fr += 1 ft += dt
+		if ft >= 0.5 then
+			local s = {}
+			if NP.get("fps") then s[#s + 1] = "FPS " .. math.round(fr / ft) end
+			if NP.get("clk") then s[#s + 1] = os.date("%H:%M") end
+			info.Text = table.concat(s, "   ") info.Visible = #s > 0 and inGame()
+			fr, ft = 0, 0
+		end
+		local m = UIS:GetMouseLocation()
+		if (m - lastM).Magnitude > 2 then mouseT = 0 lastM = m else mouseT += dt end
+		acc2 += dt
+		if acc2 < 0.15 then return end
+		acc2 = 0
+		local on = inGame() and not lp:GetAttribute("KingCam")
+		local h = on and mouseHit()
+		local hm = h and modelOf(h.Instance)
+		-- tooltip after the pointer rests half a second, gone after eight seconds without a move
+		if hm and NP.get("utp") and mouseT > 0.5 and mouseT < 8 then
+			local t = hm:GetAttribute("Type") or ""
+			local d = CFG.BUILD[t] or CFG.UNITS[t]
+			local s = (d and d.name) or (hm:GetAttribute("Kind") == "Node" and CFG.RES_NAMES[hm:GetAttribute("Res")]) or t
+			if hm:GetAttribute("HP") and hm:GetAttribute("MaxHP") then s ..= "   " .. math.ceil(hm:GetAttribute("HP")) .. " / " .. math.floor(hm:GetAttribute("MaxHP")) end
+			if hm:GetAttribute("Amount") then s ..= "   " .. math.floor(hm:GetAttribute("Amount")) end
+			tip.Text = s tip.Position = UDim2.new(0, m.X + 16, 0, m.Y + 12) tip.Visible = true
+		else tip.Visible = false end
+		-- a tower's reach under the pointer
+		local rd = hm and hm:GetAttribute("Kind") == "Building" and CFG.BUILD[hm:GetAttribute("Type") or ""]
+		if rd and rd.shoot and NP.get("hrg") then
+			local r = rd.shoot.range + ((hm:GetAttribute("Up") == 1) and 32 or 0) + (rd.size or 1) * 2
+			local p = hm:GetPivot().Position
+			reach.Size = Vector3.new(0.3, r * 2, r * 2) reach.CFrame = CFrame.new(p.X, (h and h.Position.Y or p.Y) + 0.3, p.Z) * CFrame.Angles(0, 0, math.pi / 2) reach.Transparency = 0.82
+		else reach.Transparency = 1 end
+		-- where the selected units go: a ring at the last order until they are there
+		local dv = false
+		if DEST and NP.get("dst") and on and os.clock() - DEST.t < 30 then
+			for _, sm in ipairs(selected) do if sm.Parent and sm:GetAttribute("Kind") == "Unit" and (sm:GetPivot().Position - DEST.p).Magnitude > 6 then dv = true break end end
+		end
+		if dv then ring.Size = Vector3.new(0.3, 5, 5) ring.CFrame = CFrame.new(DEST.p + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, 0, math.pi / 2) ring.Transparency = 0.5 else ring.Transparency = 1 end
+		-- an arrow at the edge towards the nearest dead when none is in sight
+		arrow.Visible = false
+		if on and NP.get("osm") and (State:GetAttribute("Zombies") or 0) > 0 then
+			local best, bd, seen = nil, 1e9, false
+			for _, z in ipairs(FU:GetChildren()) do
+				if z:GetAttribute("Team") == "zombie" then
+					local p = z:GetPivot().Position
+					local _, vis = cam:WorldToViewportPoint(p)
+					if vis then seen = true break end
+					local d2 = (p - focus).Magnitude
+					if d2 < bd then best, bd = p, d2 end
+				end
+			end
+			if best and not seen then
+				local v = cam.CFrame:PointToObjectSpace(best)
+				-- the way to it on the screen (up = +Y of the camera); a point behind the camera points the other way
+				local sx, sy = v.X, v.Y
+				if v.Z > 0 then sx, sy = -sx, -sy end
+				local a = math.atan2(sx, sy)
+				local vs = cam.ViewportSize
+				local r = math.min(vs.X, vs.Y) * 0.42
+				arrow.Position = UDim2.new(0, vs.X / 2 + math.sin(a) * r, 0, vs.Y / 2 - math.cos(a) * r)
+				arrow.Rotation = math.deg(a)
+				arrow.Visible = true
+			end
+		end
+	end)
+	-- REMINDERS (ui/notices.js watch, once a second): population full, idle peasants, the wave in 10 s, the King hurt, the castle below half
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if inGame() and State:GetAttribute("Started") and not State:GetAttribute("Paused") then
+				local rm = NP.get("rmd")
+				local full = (State:GetAttribute("Pop") or 0) >= (State:GetAttribute("PopMax") or 1)
+				if full and not N.popF and rm then showToast("Population limit reached: build houses for more") snd("err") end
+				N.popF = full
+				N.idleT += 1
+				if rm and N.idleT >= 60 then
+					local n = 0
+					for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Team") == "player" and idle(m) then n += 1 end end
+					N.idleT = 0
+					if n > 0 then showToast("Idle peasants - " .. n .. " - Press " .. NP.disp("idle") .. " to find them") end
+				end
+				local tm = State:GetAttribute("Timer") or 99
+				if State:GetAttribute("Phase") == "rest" and not State:GetAttribute("Peace") and tm <= 10 and tm > 8 and N.w10 ~= State:GetAttribute("Wave") and rm then
+					N.w10 = State:GetAttribute("Wave") showToast("The wave comes in 10 seconds") snd("horn")
+				end
+				local K, C
+				for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Type") == "king" and m:GetAttribute("Team") == "player" then K = m break end end
+				local kl = K and (K:GetAttribute("HP") or 1) > 0 and (K:GetAttribute("HP") or 1) < (K:GetAttribute("MaxHP") or 1) * 0.33
+				if kl and not N.kl and rm then showToast("King Naraige is badly hurt - pull him back") snd("alarm") end
+				N.kl = kl
+				C = FS:FindFirstChild("castle")
+				local cl = C and (C:GetAttribute("HP") or 1) > 0 and (C:GetAttribute("HP") or 1) < (C:GetAttribute("MaxHP") or 1) * 0.5
+				if cl and not N.cl and rm then showToast("The castle is below half its strength") snd("alarm") end
+				N.cl = cl
+			end
+		end
+	end)
+end

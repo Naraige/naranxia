@@ -10,7 +10,13 @@ local ID = {
 	calm = 1839906422, battle = 137177134668386, hit = 138293953015099, horn = 6875748361, groan = 109819443674858,
 	arrow = 135439236702677, build = 9120891869, fire = 72170291712338, click = 88442833509532,
 }
-local function on() return lp:GetAttribute("Sound") ~= false end
+-- the volumes of the settings (Music, Sound effects: the game squares them; 0.55 is its default) and Mute when the game is hidden
+function VOLM() local v = lp:GetAttribute("P_vM") or 0.55 return (v / 0.55) ^ 2 end
+function VOLS() local v = lp:GetAttribute("P_vS") or 0.55 return (v / 0.55) ^ 2 end
+BGMUTE = false
+game:GetService("UserInputService").WindowFocusReleased:Connect(function() BGMUTE = lp:GetAttribute("P_mbg") == true end)
+game:GetService("UserInputService").WindowFocused:Connect(function() BGMUTE = false end)
+local function on() return lp:GetAttribute("Sound") ~= false and not BGMUTE end
 local function mk(id, vol, loop, parent)
 	local s = Instance.new("Sound")
 	s.SoundId = "rbxassetid://" .. id; s.Volume = vol; s.Looped = loop or false
@@ -59,7 +65,7 @@ end
 local function sting(th)
 	local snd = MUS[th]
 	if not on() or not snd or snd.SoundId == "" then return end
-	snd.Volume = LEVEL[th]; snd.TimePosition = 0; snd:Play()
+	snd.Volume = LEVEL[th] * VOLM(); snd.TimePosition = 0; snd:Play()
 end
 local lastPh = State:GetAttribute("Phase")
 State:GetAttributeChangedSignal("Phase"):Connect(function()
@@ -76,7 +82,7 @@ RunS.Heartbeat:Connect(function(dt)
 		local snd = MUS[th]
 		if th ~= "triumph" and th ~= "defeat" then
 			local tv = 0
-			if th == cur and not stingOn then tv = LEVEL[th]
+			if th == cur and not stingOn then tv = LEVEL[th] * VOLM()
 			elseif cur and snd.SoundId == curId and th ~= cur then tv = 0 end
 			snd.Volume += (tv - snd.Volume) * k
 		elseif not on() and snd.IsPlaying then snd:Stop() end
@@ -253,7 +259,7 @@ local function snd(n, pos)
 	else
 		ui2 = ui2 % UN + 1; s = UP[ui2]
 	end
-	s:Stop(); s.SoundId = id; s.Volume = g * v; s.PlaybackSpeed = 1 + p; s:Play()
+	s:Stop(); s.SoundId = id; s.Volume = g * v * VOLS(); s.PlaybackSpeed = 1 + p; s:Play()
 end
 _G.NxSnd = snd
 -- server messages: the game's sound for the same moment (refusals are "err")
@@ -386,7 +392,7 @@ end)
 local function hook(o)
 	if o:IsA("GuiButton") then
 		o.MouseButton1Click:Connect(function() snd("click") end)
-		o.MouseEnter:Connect(function() snd("hover") end)
+		o.MouseEnter:Connect(function() if lp:GetAttribute("P_hvs") ~= false then snd("hover") end end) -- option: sounds over buttons
 	end
 end
 local pg = lp:WaitForChild("PlayerGui")

@@ -151,7 +151,7 @@ RS.RenderStepped:Connect(function(dt)
 end)
 UIS.InputBegan:Connect(function(io, gp)
 	if gp or not gui.Enabled then return end
-	if io.KeyCode == Enum.KeyCode.Backspace then hide()
+	if io.KeyCode == Enum.KeyCode.Backspace then task.defer(hide) -- deferred: the same press must not open the game menu behind
 	elseif io.KeyCode == Enum.KeyCode.Up then setCh(cur - 1)
 	elseif io.KeyCode == Enum.KeyCode.Down then setCh(cur + 1)
 	elseif io.KeyCode == Enum.KeyCode.Space or io.KeyCode == Enum.KeyCode.Return then playing = not playing end

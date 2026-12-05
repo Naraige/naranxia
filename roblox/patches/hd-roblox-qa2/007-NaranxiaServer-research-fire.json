@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Research skipped the game's rules (economy.js startResearch2, rules.js RXOR/RALT). Both sides of an exclusive pair could be learned (Steel/Chain mail, Fire arrows/Boiling oil, Harvest/Tools). Iron age did not open after Chain mail. Refusals gave no message, or a generic one. 'Fire arrows' had no effect at all: in the game, archer hits burn the dead for 3 s at 6 + 0.2 x wave a second.",
+ "test": "Research Harvest, then click Tools: 'Tools is closed: you chose Harvest'. Research Fletching then Fire arrows: archer hits keep hurting the dead for 3 s. tests2/t08_research.lua",
+ "edits": [
+  {
+   "old": "\t\tlocal r = CFG.RESEARCH[a]\n\t\tif not r or done[a] or researching then return end\n\t\tlocal hasAcademy = false\n\t\tfor _, s in pairs(structs) do if s.t == \"academy\" and s.built >= 1 then hasAcademy = true end end\n\t\tif not hasAcademy or (r.pre and not done[r.pre]) then return end\n\t\tif not afford(r.cost) then Fx:FireClient(plr, \"msg\", \"Not enough resources\"); return end\n",
+   "new": "\t\tlocal r = CFG.RESEARCH[a]\n\t\tif not r or done[a] then return end\n\t\tlocal RE = CFG.RESEARCH\n\t\t-- game economy.js startResearch2: one at a time, an academy, the prerequisite (Iron age also after Chain mail: RALT), then the\n\t\t-- exclusive pairs (RXOR: Steel or Chain mail, Fire arrows or Boiling oil, Harvest or Tools)\n\t\tif researching then Fx:FireClient(plr, \"msg\", \"One research at a time: \" .. ((RE[researching] and RE[researching].name) or researching) .. \" is in progress\") return end\n\t\tlocal hasAcademy = false\n\t\tfor _, s in pairs(structs) do if s.t == \"academy\" and s.built >= 1 then hasAcademy = true end end\n\t\tif not hasAcademy then Fx:FireClient(plr, \"msg\", \"Build an Academy to research\") return end\n\t\tif r.pre and not done[r.pre] and not (a == \"era\" and done.mail) then Fx:FireClient(plr, \"msg\", r.name .. \" needs \" .. ((RE[r.pre] and RE[r.pre].name) or r.pre)) return end\n\t\tfor _, p in ipairs((CFG.RULES and CFG.RULES.RXOR) or {}) do\n\t\t\tlocal o = (p[1] == a and p[2]) or (p[2] == a and p[1]) or nil\n\t\t\tif o and done[o] then Fx:FireClient(plr, \"msg\", r.name .. \" is closed: you chose \" .. ((RE[o] and RE[o].name) or o)) return end\n\t\tend\n\t\tif not afford(r.cost) then Fx:FireClient(plr, \"msg\", r.name .. \" is too expensive\"); return end\n"
+  },
+  {
+   "old": "function strike(u, e)\n\tu.ftT = os.clock()\n\te.lastBy = u.t\n",
+   "new": "function strike(u, e)\n\tu.ftT = os.clock()\n\te.lastBy = u.t\n\t-- FIRE ARROWS (research \"fire\", game combat.js): an archer's arrow sets the dead alight for 3 s, 6 + 0.2 x wave a second\n\tif u.t == \"archer\" and u.team == \"player\" and done.fire and e.team == \"zombie\" then e.burnT, e.burnD = 3, 6 + 0.2 * wave end\n"
+  },
+  {
+   "old": "\t\t\t-- the dead of a camp guard their camp (game: ai/camps.js): they leave it only for a man close by\n",
+   "new": "\t\t\t-- burning (fire arrows, game ai/zombies.js): burnD a second until it goes out (three times sooner in the rain)\n\t\t\tif u.burnT and u.burnT > 0 then\n\t\t\t\tu.burnT -= dt * ((State:GetAttribute(\"Weather\") == 1) and 3 or 1)\n\t\t\t\tdamageUnit(u, u.burnD * dt)\n\t\t\t\tif not units[u.id] then continue end\n\t\t\tend\n\t\t\t-- the dead of a camp guard their camp (game: ai/camps.js): they leave it only for a man close by\n"
+  }
+ ]
+}

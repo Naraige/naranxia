@@ -1,0 +1,27 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Restarting a game kept the old quest log (QDONE, QGATH, market and skill marks), the King's XP and talents, his Follow state and banner, and the placed traps. Saves forgot each peasant's job (everyone came back cutting wood) and each soldier's rank (xp). The save now adds both at the end of a unit's row, so old saves still load. A Studio-only _G.NXT hook lets the tests2/ scripts read the server tables and send any Cmd op from the command bar. Live servers are not affected.",
+ "test": "Lose a game and restart: the quest panel is back at 1 with no ticks and the King is level 1. Save, stop and play again: farmers farm and miners mine. In Studio, print(_G.NXT ~= nil) in the server command bar prints true.",
+ "edits": [
+  {
+   "old": "spawnNodes()\n\tQI = 1\n",
+   "new": "spawnNodes()\n\tQI = 1\n\t-- a new game starts the quest log, the King's experience and talents, his orders and the traps afresh\n\tQDONE, QGATH, QTR, QSK = {}, { g = 0, w = 0, s = 0, f = 0 }, 0, false\n\tkxp, kt, ARMYFOLLOW, KBAN = 0, 0, false, nil\n\tfor _, t in ipairs(traps or {}) do if t.m then t.m:Destroy() end end\n\tif traps then table.clear(traps) end\n\tif kingXp then pcall(kingXp, 0) end\n"
+  },
+  {
+   "old": "\t\tif u.team == \"player\" and u.t ~= \"militia\" then D.un[#D.un + 1] = { u.t, math.floor(u.x * 10) / 10, math.floor(u.z * 10) / 10, math.floor(u.hp) } end\n",
+   "new": "\t\tif u.team == \"player\" and u.t ~= \"militia\" then D.un[#D.un + 1] = { u.t, math.floor(u.x * 10) / 10, math.floor(u.z * 10) / 10, math.floor(u.hp), u.job or \"\", u.xp or 0 } end\n"
+  },
+  {
+   "old": "\t\tif U[e[1]] then local u = spawnUnit(e[1], e[2], e[3], \"player\"); u.hp = math.min(u.max, e[4]); u.m:SetAttribute(\"HP\", math.floor(u.hp)) end\n",
+   "new": "\t\tif U[e[1]] then\n\t\t\tlocal u = spawnUnit(e[1], e[2], e[3], \"player\"); u.hp = math.min(u.max, e[4]); u.m:SetAttribute(\"HP\", math.floor(u.hp))\n\t\t\t-- a peasant goes back to his work (a farmer to a free farm; builders are called again by the sites), a soldier keeps his rank\n\t\t\tif u.t == \"peasant\" and type(e[5]) == \"string\" then\n\t\t\t\tif e[5] == \"f\" and FARMFREE then local fm = FARMFREE(u) if fm then WKSET(u, fm) end\n\t\t\t\telseif CFG.GET[e[5]] then u.job = e[5] end\n\t\t\tend\n\t\t\tif type(e[6]) == \"number\" and e[6] > 0 then u.xp = e[6] end\n\t\tend\n"
+  },
+  {
+   "old": "Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)\n",
+   "new": "-- CMDH: the players' commands (also called by the Studio test hook below)\nCMDH = function(plr, op, a, b, c, d)\n"
+  },
+  {
+   "old": "\t\t\tif bonus > 0 then msg(\"Wave called early: +\" .. bonus .. \" gold\") end\n\t\tend\n\tend\nend)\n",
+   "new": "\t\t\tif bonus > 0 then msg(\"Wave called early: +\" .. bonus .. \" gold\") end\n\t\tend\n\tend\nend\nCmd.OnServerEvent:Connect(function(plr, ...) CMDH(plr, ...) end)\n-- TESTHOOK (Studio only): the server's tables and calls for the test scripts of roblox/patches/hd-roblox-qa2/tests2 (command bar, Server)\nif RunService:IsStudio() then\n\t_G.NXT = { units = function() return units end, structs = function() return structs end, nodes = function() return nodes end,\n\t\tres = function() return res end, done = function() return done end, castle = function() return castle end,\n\t\tphase = function() return phase, timer, wave end, setTimer = function(t) timer = t end,\n\t\tspawn = spawnUnit, addStruct = addStruct, kill = kill, groundY = groundY, canPlace = canPlace, env = getfenv(),\n\t\tcmd = function(op, ...) local p = game:GetService(\"Players\"):GetPlayers()[1] if p then CMDN[p] = 0 end CMDH(p, op, ...) end }\nend\n"
+  }
+ ]
+}

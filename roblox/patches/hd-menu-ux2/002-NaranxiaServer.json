@@ -1,0 +1,71 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Server side of the menus and keys: options kept per player (prefs op, DataStore NaranxiaPrefs), stances 1-4 (Halt, Defensive), formations (V: Line, Block, Wedge, Ring), quests on / off (log button and settings row) and the log's quest list with rewards, rotate a building, autosave line, pause set on focus loss, the solo rules (Peaceful, Gentle difficulty, Daily challenge: same rules and texts as the game) and the last attacked spot for Tab. No new top-level local.",
+ "test": "Select 3 knights, press 3 (Halt): they no longer chase. V then right click: they form a line. Settings > Solo > Peaceful On, new game: the timer stops. Quest log > Turn quests off: the panel goes.",
+ "edits": [
+  {
+   "old": "CMDN, CMDT = {}, {}\n",
+   "new": "CMDN, CMDT = {}, {}\n-- PREFS: each player's options and keys (game: localStorage) in the DataStore NaranxiaPrefs; loaded at join into the player attribute \"Prefs\",\n-- written 7 s after the last change and when he leaves\nPREFW, PREFT = {}, {}\npcall(function() PSTORE = DSS:GetDataStore(\"NaranxiaPrefs\") end)\nfunction prefSave(plr)\n\tlocal s = PREFW[plr]\n\tif not s or not PSTORE then return end\n\tpcall(function() PSTORE:SetAsync(\"p\" .. plr.UserId, s) end)\nend\nfunction prefLoad(plr)\n\tlocal ok, s = false, nil\n\tif PSTORE then ok, s = pcall(function() return PSTORE:GetAsync(\"p\" .. plr.UserId) end) end\n\tif ok and type(s) == \"string\" then PREFW[plr] = s plr:SetAttribute(\"Prefs\", s) else plr:SetAttribute(\"Prefs\", \"{}\") end\nend\ngame.Players.PlayerAdded:Connect(function(plr) task.spawn(prefLoad, plr) end)\nfor _, plr in ipairs(game.Players:GetPlayers()) do task.spawn(prefLoad, plr) end\ngame.Players.PlayerRemoving:Connect(function(plr) prefSave(plr) PREFW[plr], PREFT[plr] = nil, nil end)\n-- an option of the only player (the solo rules of the settings are read when a solo game starts)\nfunction hostPref(k)\n\tlocal ps = game.Players:GetPlayers()\n\tif #ps ~= 1 then return false end\n\tlocal s = PREFW[ps[1]]\n\tif type(s) ~= \"string\" then return false end\n\tlocal ok, t = pcall(function() return game:GetService(\"HttpService\"):JSONDecode(s) end)\n\treturn ok and type(t) == \"table\" and t[k] == true\nend\n-- FORMATION (game formations.js formSlots, key V): Line, Block, Wedge, Ring at the clicked point, facing the way the group walks,\n-- front ranks first (FPRI), each rank filled from the left\nFPRI = { king = 0, guard = 1, knight = 0, spearman = 0.5, captain = 0, archer = 1, bannerman = 2, cannon = 3, peasant = 4, scout = 1, dog = 0, engineer = 4 }\nfunction formSlots(L, wx, wz, ft)\n\tlocal n = #L\n\tlocal cx, cz = 0, 0\n\tfor _, u in ipairs(L) do cx += u.x cz += u.z end\n\tcx, cz = cx / n, cz / n\n\tlocal fm = math.atan2(wx - cx, wz - cz)\n\tlocal f1, f2 = math.sin(fm), math.cos(fm)\n\tlocal p1, p2 = f2, -f1\n\tlocal SP = 2.6 -- 26 px\n\tlocal pos = {}\n\tlocal function add(row, col, k) k = k or 1 pos[#pos + 1] = { row = row, col = col, x = wx - f1 * row * SP + p1 * col * SP * k, z = wz - f2 * row * SP + p2 * col * SP * k } end\n\tif ft == 1 then\n\t\tlocal per = math.max(6, math.ceil(n / 2))\n\t\tfor i = 0, n - 1 do local r, c = i // per, i % per add(r, c - (math.min(per, n - r * per) - 1) / 2) end\n\telseif ft == 2 then\n\t\tlocal cols = math.max(3, math.round(math.sqrt(n * 1.4)))\n\t\tfor i = 0, n - 1 do local r, c = i // cols, i % cols add(r, c - (math.min(cols, n - r * cols) - 1) / 2) end\n\telseif ft == 3 then\n\t\tlocal r, k = 0, 0\n\t\twhile k < n do local cnt = math.min(n - k, r + 1) for j = 0, cnt - 1 do add(r, j - (cnt - 1) / 2, 1.15) k += 1 end r += 1 end\n\telse\n\t\tlocal R = math.max(3.4, n * 0.75)\n\t\tfor i = 0, n - 1 do local a = fm + (i / n) * 6.2832 pos[#pos + 1] = { row = 0, col = i, x = wx + math.sin(a) * R, z = wz + math.cos(a) * R } end\n\tend\n\tlocal function lat(u) return u.x * p1 + u.z * p2 end\n\tlocal us = table.clone(L)\n\ttable.sort(us, function(a, b) local pa, pb = FPRI[a.t] or 0, FPRI[b.t] or 0 if pa ~= pb then return pa < pb end return lat(a) < lat(b) end)\n\tif ft == 4 then\n\t\ttable.sort(us, function(a, b) return math.atan2(a.x - wx, a.z - wz) < math.atan2(b.x - wx, b.z - wz) end)\n\t\tfor i, u in ipairs(us) do if pos[i] then u.order = { pos[i].x, pos[i].z } end end\n\t\treturn\n\tend\n\tlocal rows = {}\n\tfor _, q in ipairs(pos) do rows[q.row + 1] = rows[q.row + 1] or {} table.insert(rows[q.row + 1], q) end\n\tlocal i = 0\n\tfor _, R in ipairs(rows) do\n\t\ttable.sort(R, function(a, b) return a.col < b.col end)\n\t\tlocal take = {}\n\t\tfor j = 1, #R do if us[i + j] then take[#take + 1] = us[i + j] end end\n\t\ti += #R\n\t\ttable.sort(take, function(a, b) return lat(a) < lat(b) end)\n\t\tfor j, q in ipairs(R) do if take[j] then take[j].order = { q.x, q.z } end end\n\tend\nend\n"
+  },
+  {
+   "old": "\tif op == \"play\" then\n\t\tif not started then",
+   "new": "\tif op == \"prefs\" then\n\t\tif type(a) == \"string\" and #a < 4000 then\n\t\t\tPREFW[plr] = a\n\t\t\tif not PREFT[plr] then PREFT[plr] = true task.delay(7, function() PREFT[plr] = nil if plr.Parent then prefSave(plr) end end) end\n\t\tend\n\t\treturn\n\tend\n\tif op == \"play\" then\n\t\tif not started then"
+  },
+  {
+   "old": "\t\tFx:FireClient(plr, \"msg\", SAVEOK and \"The kingdom is saved\" or \"Saving is not available here\")",
+   "new": "\t\tFx:FireClient(plr, \"msg\", SAVEOK and (a == \"auto\" and \"Autosaved\" or \"The kingdom is saved\") or \"Saving is not available here\")"
+  },
+  {
+   "old": "\t\telse GPAUSED = not GPAUSED State:SetAttribute(\"Paused\", GPAUSED) msg(GPAUSED and \"Paused\" or \"Resumed\") end",
+   "new": "\t\telse\n\t\t\tlocal was = GPAUSED\n\t\t\tif type(a) == \"boolean\" then GPAUSED = a else GPAUSED = not GPAUSED end\n\t\t\tState:SetAttribute(\"Paused\", GPAUSED)\n\t\t\tif was ~= GPAUSED then msg(GPAUSED and \"Paused\" or \"Resumed\") end\n\t\tend"
+  },
+  {
+   "old": "\telseif op == \"attack\" then\n",
+   "new": "\t\tlocal ft = tonumber(d) or 0\n\t\tif ft >= 1 and ft <= 4 and n > 1 then formSlots(list, b, c, ft) end\n\t\tfor _, u in ipairs(list) do if u.order then u.gx, u.gz = u.order[1], u.order[2] end end\n\telseif op == \"attack\" then\n"
+  },
+  {
+   "old": "\telseif op == \"callwave\" then",
+   "new": "\telseif op == \"stance\" then\n\t\t-- stances of the selected soldiers (game formations.js setStance, keys 1 to 4): aggressive, defensive, halt, stop\n\t\tif b ~= \"agg\" and b ~= \"def\" and b ~= \"hold\" and b ~= \"stop\" then return end\n\t\tlocal n = 0\n\t\tfor _, u in ipairs(playerUnits(a)) do\n\t\t\tif u.t ~= \"peasant\" then\n\t\t\t\tn += 1\n\t\t\t\tif b == \"stop\" then u.order, u.target, u.attackOrder = nil, nil, nil\n\t\t\t\telse\n\t\t\t\t\tu.stn = b\n\t\t\t\t\tu.gx, u.gz = u.x, u.z\n\t\t\t\t\tif b == \"hold\" then u.order, u.attackOrder = nil, nil end\n\t\t\t\tend\n\t\t\t\tu.m:SetAttribute(\"Stance\", u.stn or \"agg\")\n\t\t\tend\n\t\tend\n\t\tif n > 0 then Fx:FireClient(plr, \"msg\", ({ agg = \"Aggressive: chase every enemy in sight\", def = \"Defensive: guard this spot\", hold = \"Halt: hold position\", stop = \"Stopped\" })[b] .. \" (\" .. n .. \")\") end\n\telseif op == \"quests\" then\n\t\t-- quests on / off (game questSwitch: the log's button and the settings row)\n\t\tQOFF = a == false\n\t\tState:SetAttribute(\"QuestsOn\", not QOFF)\n\t\tif questTick then pcall(questTick) end\n\telseif op == \"rotate\" then\n\t\t-- a quarter turn of one of his buildings (game: R on the selected building)\n\t\tlocal s = structs[a]\n\t\tif not s or s == castle or (B[s.t] and B[s.t].fort) or (s.by and s.by ~= plr.UserId) then return end\n\t\ts.rot = ((s.rot or 0) + 1) % 4\n\t\ts.m:PivotTo(s.m:GetPivot() * CFrame.Angles(0, math.pi / 2, 0))\n\t\tFx:FireClient(plr, \"msg\", \"Rotated \" .. s.rot * 90 .. \" deg\")\n\telseif op == \"callwave\" then"
+  },
+  {
+   "old": "\tif u.order and not u.attackOrder then\n\t\tif moveToward(u, u.order[1], u.order[2], dt, 1) then u.order = nil end\n\t\treturn\n\tend\n\tu.scan -= dt",
+   "new": "\t-- STANCE (game simulation.js): Halt strikes only what comes into reach and never moves; Defensive fights where it stands,\n\t-- obeys move orders and walks back to its post when pushed more than a tile and a half away\n\tif u.stn == \"hold\" or u.stn == \"def\" then\n\t\tif u.stn == \"hold\" then u.order = nil end\n\t\tlocal tg = GRIDNEAR(ZG, u.x, u.z, d.rng + d.r + 2.2)\n\t\tif tg and math.sqrt((tg.x - u.x) ^ 2 + (tg.z - u.z) ^ 2) <= d.rng + d.r + tg.d.r then\n\t\t\tu.order = nil\n\t\t\tu.face = math.atan2(-(tg.x - u.x), -(tg.z - u.z))\n\t\t\tif u.cd <= 0 then\n\t\t\t\tu.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)\n\t\t\t\tif d.ranged then arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(tg.x, tg.y + 2, tg.z)) end\n\t\t\t\tstrike(u, tg)\n\t\t\tend\n\t\t\treturn\n\t\tend\n\t\tif u.stn == \"def\" and not u.order and u.gx and (u.x - u.gx) ^ 2 + (u.z - u.gz) ^ 2 > 36 then u.order = { u.gx, u.gz } end\n\t\tif not u.order then return end\n\t\tif moveToward(u, u.order[1], u.order[2], dt, 1) then u.order = nil end\n\t\treturn\n\tend\n\tif u.order and not u.attackOrder then\n\t\tif moveToward(u, u.order[1], u.order[2], dt, 1) then u.order = nil end\n\t\treturn\n\tend\n\tu.scan -= dt"
+  },
+  {
+   "old": "function questTick()\n\tlocal q = QUESTS[QI]\n",
+   "new": "function questTick()\n\t-- the log's list: chapter=title=reward for every quest, once\n\tif not QRWS then\n\t\tQRWS = true\n\t\tlocal rr = {}\n\t\tfor i, qq in ipairs(QUESTS) do\n\t\t\tlocal t = {}\n\t\t\tfor k, a in pairs(qq[4]) do t[#t + 1] = \"+\" .. a .. \" \" .. ({ g = \"gold\", w = \"wood\", s = \"stone\", f = \"food\" })[k] end\n\t\t\trr[i] = tostring(qq[5] or 1) .. \"=\" .. qq[1] .. \"=\" .. table.concat(t, \" \")\n\t\tend\n\t\tState:SetAttribute(\"QuestRW\", table.concat(rr, \"|\"))\n\tend\n\tif QOFF then State:SetAttribute(\"Quest\", 0) return end\n\tlocal q = QUESTS[QI]\n"
+  },
+  {
+   "old": "\tDEVU = false\n\tState:SetAttribute(\"DEVU\", false)\n\tGST = {",
+   "new": "\tDEVU = false\n\tState:SetAttribute(\"DEVU\", false)\n\t-- the solo rules of the settings (game: Peaceful, Gentle difficulty, Daily challenge), read when a solo game starts\n\tPEACE, ADPON, ADPW = hostPref(\"pz\"), hostPref(\"adp\"), nil\n\tDLY = 0\n\tif hostPref(\"dly\") then\n\t\t-- core/prefs.js dailyRule: the date as YYYYMMDD times 2654435761, 32 bits, mod 4, plus 1 (multiplied in two halves to stay exact)\n\t\tlocal t = os.date(\"!*t\")\n\t\tlocal nd = t.year * 10000 + t.month * 100 + t.day\n\t\tDLY = (((nd * 40503) % 65536 * 65536 + nd * 31153) % 4294967296) % 4 + 1\n\tend\n\tState:SetAttribute(\"Peace\", PEACE) State:SetAttribute(\"Daily\", DLY)\n\tif DLY == 1 then res.g += 300 end\n\tif DLY > 0 then\n\t\tlocal dr = ({ \"Rich kingdom: +300 gold to start\", \"Swift dead: the horde runs 15 % faster\", \"Iron walls: zombies bite fortifications half as often\", \"Great hordes: a quarter more zombies, 50 more gold a wave\" })[DLY]\n\t\ttask.delay(2, function() msg(\"Rule of the day - \" .. dr) end)\n\tend\n\tGST = {"
+  },
+  {
+   "old": "\tlocal em = (CFG.EARLY[wave] or 1) * (resp and 0.6 or 1)",
+   "new": "\tlocal em = (CFG.EARLY[wave] or 1) * (resp and 0.6 or 1) * ((ADPW == wave) and 0.85 or 1) * ((DLY == 4) and 1.25 or 1)"
+  },
+  {
+   "old": "\tres.g += bonus\n\tlocal hasKing = false",
+   "new": "\tres.g += bonus\n\tif DLY == 4 then res.g += 50 end\n\t-- gentle difficulty (solo option): a wave with heavy losses makes the next one 15 % lighter\n\tif ADPON and WAVELOSS >= 8 + wave then ADPW = wave + 1 msg(\"Heavy losses: the next wave will be lighter\") end\n\tlocal hasKing = false"
+  },
+  {
+   "old": "\tif phase == \"rest\" then\n\t\ttimer -= dt\n\t\tif timer <= 0 then startWave() end",
+   "new": "\tif phase == \"rest\" then\n\t\t-- peaceful (solo option): the rest never ends\n\t\tif not PEACE then timer -= dt end\n\t\tif timer <= 0 then startWave() end"
+  },
+  {
+   "old": "\tif not ACHD[k] or DEVU then return end",
+   "new": "\tif not ACHD[k] or DEVU or PEACE then return end"
+  },
+  {
+   "old": "if u.cb == 2 then m *= 1.1 end",
+   "new": "if u.cb == 2 then m *= 1.1 end\n\tif DLY == 2 and u.team == \"zombie\" then m *= 1.15 end -- rule of the day: swift dead"
+  },
+  {
+   "old": "if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute(\"AtkS\", true)",
+   "new": "if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1) * ((DLY == 3 and B[tg.t] and B[tg.t].fort) and 2 or 1); u.m:SetAttribute(\"AtkS\", true)"
+  },
+  {
+   "old": "\tif done.bastion then dmg *= 0.72 end\n\ts.hp -= dmg",
+   "new": "\tif done.bastion then dmg *= 0.72 end\n\t-- ALERT: the last attacked spot, at most once a second (game ALERTS, the Tab key)\n\tif os.clock() - (ALERTT or 0) > 1 then ALERTT = os.clock() State:SetAttribute(\"Alert\", Vector3.new(s.x, s.y, s.z)) end\n\ts.hp -= dmg"
+  }
+ ]
+}

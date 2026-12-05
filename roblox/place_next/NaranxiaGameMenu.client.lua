@@ -27,7 +27,7 @@ local rows, sel = {}, 1
 local holder
 local ring -- the keyboard focus ring (drawing.js focusRing: dark keyline, amber ring)
 local function hide() gui.Enabled = false end
-local function show() sel = 1 gui.Enabled = true end
+local function show() sel = 1 gui.Enabled = true SHOWNT = os.clock() end
 local function setSound(on)
 	local SS = game:GetService("SoundService")
 	SS:SetAttribute("Muted", not on)
@@ -92,7 +92,7 @@ local function build()
 	section("Session")
 	row({ label = "Quit to title", danger = true, fn = quit })
 	-- the key-hint footer (the game's Esc is Roblox's own menu key: the game menu opens and closes with M)
-	K.footer(holder, UW, UH, { { "^v", "Move" }, { "Enter", "Select" }, { "M", "Back to Game" } })
+	K.footer(holder, UW, UH, { { "^v", "Move" }, { "Enter", "Select" }, { "Bksp", "Back to Game" } })
 	ring = K.new("Frame", { BackgroundTransparency = 1, Size = K.U2(b.w + 1, 23), Position = K.U2(b.x - 0.5, b.y + 0.5), ZIndex = 5 }, holder)
 	K.new("UICorner", { CornerRadius = UDim.new(0, 8) }, ring)
 	K.new("UIStroke", { Color = K.hex("ffd86b"), Thickness = 3.6 }, ring)
@@ -107,15 +107,18 @@ game:GetService("RunService").RenderStepped:Connect(function()
 end)
 UIS.InputBegan:Connect(function(io, gp)
 	if gp then return end
-	if io.KeyCode == Enum.KeyCode.M then
-		if lp:GetAttribute("Title") or lp:GetAttribute("Picking") then return end
-		if gui.Enabled then hide() else build() show() end
+	-- Backspace (the game's Esc; Roblox keeps Esc for its own menu) closes the menu; it opens from the top bar's menu button and from Backspace
+	-- in game (NaranxiaClient). M is the world map, as in the game. Closing is deferred so the same press does not open it again.
+	if (io.KeyCode == Enum.KeyCode.Backspace or io.KeyCode == Enum.KeyCode.Escape) and gui.Enabled then
+		if os.clock() - (SHOWNT or 0) > 0.15 then task.defer(hide) end
 	elseif gui.Enabled then
 		if io.KeyCode == Enum.KeyCode.Up then sel = (sel - 2) % #rows + 1
 		elseif io.KeyCode == Enum.KeyCode.Down then sel = sel % #rows + 1
 		elseif io.KeyCode == Enum.KeyCode.Return then local r = rows[sel] if r and r.fn then r.fn() end end
 	end
 end)
+-- the game over's Title Screen button
+lp:GetAttributeChangedSignal("QuitTitle"):Connect(function() if lp:GetAttribute("QuitTitle") then lp:SetAttribute("QuitTitle", false) quit() end end)
 lp:GetAttributeChangedSignal("OpenGameMenu"):Connect(function()
 	if lp:GetAttribute("OpenGameMenu") then lp:SetAttribute("OpenGameMenu", false) build() show() end
 end)

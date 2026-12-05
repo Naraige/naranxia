@@ -76,7 +76,8 @@ local function refreshLog()
 end
 State:GetAttributeChangedSignal("QuestLog"):Connect(refreshLog)
 refreshLog()
-jB.MouseButton1Click:Connect(function() jl.Visible = not jl.Visible end)
+-- Log opens the game's centred quest log (QUESTLOGWIN below); the old side list stays hidden
+jB.MouseButton1Click:Connect(function() lp:SetAttribute("QuestLogOpen", not lp:GetAttribute("QuestLogOpen")) end)
 RunS.Heartbeat:Connect(function() if not qp.Visible and jl.Visible then jl.Visible = false end end)
 local function refreshQuest()
 	local i = State:GetAttribute("Quest") or 0
@@ -95,7 +96,7 @@ local function refreshQuest()
 	box.BackgroundTransparency = 1 boxDot.Visible = true boxTick.Visible = false
 	qt.TextColor3 = Color3.new(1, 1, 1)
 	barBg.Visible = true qv.Visible = true
-	qp.Visible = (not hidden) and i > 0 and lp:GetAttribute("Quests") ~= false and not lp:GetAttribute("Title")
+	qp.Visible = (not hidden) and i > 0 and State:GetAttribute("QuestsOn") ~= false and not lp:GetAttribute("Title") and not lp:GetAttribute("QuestLogOpen") and not lp:GetAttribute("WorldMap")
 	if i <= 0 then return end
 	QPREV = { n = "Quest " .. i .. "/" .. (State:GetAttribute("QuestN") or 20), t = State:GetAttribute("QuestT") or "", d = State:GetAttribute("QuestD") or "", r = State:GetAttribute("QuestR") or "" }
 	qn.Text = "Quest " .. i .. "/" .. (State:GetAttribute("QuestN") or 10)
@@ -169,8 +170,9 @@ local function setMode(m)
 	baseB:SetAttribute("PlateKind", (m == "Base") and "ok" or "rest")
 	mapB:SetAttribute("PlateKind", (m == "Map") and "ok" or "rest")
 end
-baseB = mbtn(0, 40, 112, 36, "  Base", function() setMode("Base") end)
-mapB = mbtn(116, 40, 112, 36, "  Map", function() setMode("Map") end)
+-- the game's two buttons under the minimap: Base takes the view home [H], Map opens the world map [M]
+baseB = mbtn(0, 40, 112, 36, "  Base", function() lp:SetAttribute("CamHome", os.clock()) end)
+mapB = mbtn(116, 40, 112, 36, "  Map", function() lp:SetAttribute("WorldMap", true) end)
 baseB.Font = Enum.Font.GothamMedium; mapB.Font = Enum.Font.GothamMedium
 baseB.TextXAlignment = Enum.TextXAlignment.Center; mapB.TextXAlignment = Enum.TextXAlignment.Center
 do
@@ -269,12 +271,7 @@ RunS.Heartbeat:Connect(function()
 	ORDB.banner:SetAttribute("PlateKind", up and "ok" or "rest")
 	ORDB.banner.TextColor3 = (cd > 0 and not up) and Color3.fromRGB(141, 150, 168) or Color3.new(1, 1, 1)
 end)
-local skeys = { [Enum.KeyCode.One] = "cry", [Enum.KeyCode.Two] = "charge", [Enum.KeyCode.Three] = "heal", [Enum.KeyCode.Four] = "iron", [Enum.KeyCode.Five] = "arms", [Enum.KeyCode.Six] = "rmp" }
-game:GetService("UserInputService").InputBegan:Connect(function(io, gpe)
-	if gpe or lp:GetAttribute("Title") then return end
-	local k = skeys[io.KeyCode]
-	if k then Cmd:FireServer("skill", k) end
-end)
+-- (the skill keys are the game's < > [ ] ` !, read with every other key in NaranxiaClient; 1 to 5 train units as in the game)
 RunS.Heartbeat:Connect(function()
 	sb.Visible = not lp:GetAttribute("Title")
 	local now = workspace:GetServerTimeNow()
@@ -373,13 +370,18 @@ for b = 0, 3 do
 	end
 end
 kb.MouseButton1Click:Connect(function() tree.Visible = not tree.Visible end)
-game:GetService("UserInputService").InputBegan:Connect(function(io, gpe) if not gpe and io.KeyCode == Enum.KeyCode.K and not lp:GetAttribute("Title") then tree.Visible = not tree.Visible end end)
+-- (K is the storage key in the game: the talent window opens from the King's bar)
 RunS.Heartbeat:Connect(function()
 	local title = lp:GetAttribute("Title")
 	kb.Visible = not title and (State:GetAttribute("KPts") or 0) > 0; kxpBar.Visible = not title
 	if title then tree.Visible = false return end
 	local l, x, nx, pts, kt = State:GetAttribute("KLvl") or 1, State:GetAttribute("KXP") or 0, State:GetAttribute("KNext") or 0, State:GetAttribute("KPts") or 0, State:GetAttribute("KT") or 0
-	kb.Text = "King Lv " .. l .. "  -  a talent to choose [K]" .. ((pts > 1) and ("  (+" .. pts .. ")") or "")
+	kb.Text = "King Lv " .. l .. "  -  a talent to choose" .. ((pts > 1) and ("  (+" .. pts .. ")") or "")
+	-- King's panel (option): Full also shows the level row, Skills only drops the orders and the xp line unless the King's view is on
+	local kp = lp:GetAttribute("P_kpan") or 1
+	if kp == 0 and pts <= 0 then kb.Visible = not title kb.Text = "King Lv " .. l .. ((nx > 0) and ("  XP " .. x .. "/" .. nx) or "  MAX") end
+	kxpBar.Visible = not title and kp ~= 2
+	for _, ob in pairs(ORDB) do ob.Visible = kp ~= 2 or lp:GetAttribute("KingCam") == true end
 	kb.BackgroundColor3 = Color3.fromRGB(40, 110, 50)
 	kxpFill.Size = UDim2.new((nx > 0) and math.clamp(x / nx, 0, 1) or 1, 0, 1, 0)
 	if tree.Visible then
@@ -407,9 +409,9 @@ local function showNext()
 	local t2 = text(f, UDim2.new(0, 62, 0, 32), UDim2.new(1, -70, 0, 22), a[1], 16, Color3.new(1, 1, 1), Enum.Font.Arcade)
 	t1.ZIndex = 41; t2.ZIndex = 41
 	local TS = game:GetService("TweenService")
-	TS:Create(f, TweenInfo.new(0.35), { Position = UDim2.new(1, -310, 0, 150) }):Play()
+	TS:Create(f, TweenInfo.new(lp:GetAttribute("P_rm") and 0 or 0.35), { Position = UDim2.new(1, -310, 0, 150) }):Play() -- reduce motion: no slide
 	task.delay(4, function()
-		TS:Create(f, TweenInfo.new(0.35), { Position = UDim2.new(1, 10, 0, 150) }):Play()
+		TS:Create(f, TweenInfo.new(lp:GetAttribute("P_rm") and 0 or 0.35), { Position = UDim2.new(1, 10, 0, 150) }):Play()
 		task.wait(0.4)
 		f:Destroy()
 		showing = false
@@ -523,7 +525,14 @@ game:GetService("UserInputService").InputBegan:Connect(function(io, gpe)
 	elseif io.KeyCode == Enum.KeyCode.F8 then
 		rp.Visible = not rp.Visible
 		if rp.Visible then box.Text = report() end
+	elseif io.KeyCode == Enum.KeyCode.Backspace and rp.Visible then
+		task.defer(function() rp.Visible = false lp:SetAttribute("BugOpen", false) end)
 	end
+	if rp.Visible then lp:SetAttribute("BugOpen", true) elseif io.KeyCode == Enum.KeyCode.F8 then lp:SetAttribute("BugOpen", false) end
+end)
+-- the settings' Report a bug [F8]
+lp:GetAttributeChangedSignal("OpenBug"):Connect(function()
+	if lp:GetAttribute("OpenBug") then lp:SetAttribute("OpenBug", false) rp.Visible = true box.Text = report() lp:SetAttribute("BugOpen", true) end
 end)
 
 -- HPBARS: a life bar over every hurt unit and building near the camera; puffs when the dead fall and buildings crumble
@@ -571,10 +580,14 @@ RunS.Heartbeat:Connect(function(dt)
 	local cam = workspace.CurrentCamera
 	local cpos = cam.CFrame.Position
 	local seen = {}
-	for m in pairs(HURT) do
+	-- every bar with the option Health bars: Always, or while Alt is held (game: Hold Alt)
+	local src = HURT
+	local ALLB = lp:GetAttribute("P_hba") == true or game:GetService("UserInputService"):IsKeyDown(Enum.KeyCode.LeftAlt)
+	if ALLB then src = {} for _, f in ipairs({ G.Units, G.Structures }) do for _, m in ipairs(f:GetChildren()) do src[m] = true end end end
+	for m in pairs(src) do
 		do
 			local hp, mx = m:GetAttribute("HP"), m:GetAttribute("MaxHP")
-			if hp and mx and mx > 0 and hp < mx and hp > 0 and m.Parent then
+			if hp and mx and mx > 0 and (hp < mx or ALLB) and hp > 0 and m.Parent then
 				local p = m:GetPivot().Position
 				if (p - cpos).Magnitude < 260 then
 					local b = barFor(m)
@@ -583,7 +596,9 @@ RunS.Heartbeat:Connect(function(dt)
 						local f = math.clamp(hp / mx, 0, 1)
 						b.fill.Size = UDim2.new(f, 0, 1, 0)
 						local team = m:GetAttribute("Team")
-						b.fill.BackgroundColor3 = (team == "zombie") and Color3.fromRGB(200, 60, 60) or ((f > 0.5) and Color3.fromRGB(90, 200, 80) or (f > 0.25 and Color3.fromRGB(230, 190, 60) or Color3.fromRGB(220, 70, 60)))
+						-- colour-blind mode: green becomes blue and red orange (drawing.js CBP)
+						local cbm = lp:GetAttribute("P_cb") == true
+						b.fill.BackgroundColor3 = (team == "zombie") and (cbm and Color3.fromRGB(255, 179, 71) or Color3.fromRGB(200, 60, 60)) or ((f > 0.5) and (cbm and Color3.fromRGB(42, 104, 184) or Color3.fromRGB(90, 200, 80)) or (f > 0.25 and Color3.fromRGB(230, 190, 60) or (cbm and Color3.fromRGB(138, 74, 0) or Color3.fromRGB(220, 70, 60))))
 						b.bg.Enabled = true
 					end
 				end
@@ -627,3 +642,169 @@ G.Structures.ChildRemoved:Connect(function(m)
 		if ok then puff(cf.Position + Vector3.new(0, 6, 0), Color3.fromRGB(150, 146, 136), 30, 6) end
 	end
 end)
+
+-- QUESTLOGWIN: the game's quest log (ui/quest-panel.js questLog, ref 21): night veil, a centred window, the chapters and quests in two columns
+-- (one when it fits), each with its box, title and reward (progress and reward on the current one), the current quest's line under them,
+-- then Turn quests off / on, Hide panel / Show panel and Close
+do
+	local K = NUI
+	local lg = Instance.new("ScreenGui")
+	lg.Name = "NaranxiaQuestLog"; lg.ResetOnSpawn = false; lg.IgnoreGuiInset = true; lg.DisplayOrder = 60; lg.Enabled = false
+	lg.Parent = lp:WaitForChild("PlayerGui")
+	local root = K.root(lg)
+	local holder
+	-- the box of a quest (quest-panel.js box): 0 to come, 1 now, 2 done, 3 skipped
+	local function qbox(p, x, y, s, st)
+		K.R(p, x, y, s, s, K.hex(st == 2 and "2f7a3a" or "0c1018"), st == 2 and 1 or 0.6)
+		local c = K.hex(st == 1 and "f2c862" or st == 2 and "9af0a8" or "7d8696")
+		K.R(p, x, y, s, 1, c) K.R(p, x, y + s - 1, s, 1, c) K.R(p, x, y, 1, s, c) K.R(p, x + s - 1, y, 1, s, c)
+		if st == 1 then K.R(p, x + s / 2 - 1.5, y + s / 2 - 1.5, 3, 3, c) end
+		if st == 2 then K.T(p, "✓", x + s / 2, y - 0.5, s / 9, K.hex("ffffff"), { al = "center", w = s }) end
+	end
+	local function build()
+		if holder then holder:Destroy() holder = nil end
+		if not lg.Enabled then return end
+		local UW, UH = K.UW(root), 360
+		holder = K.box(root, 0, 0, UW, UH)
+		K.R(holder, 0, 0, UW, UH, K.hex("050810"), 0.78)
+		-- the quests from the server: chapter=title=reward, | apart; their state from QuestLog
+		local QS = {}
+		for e in string.gmatch(State:GetAttribute("QuestRW") or "", "[^|]+") do
+			local c, t, r = e:match("^(%d+)=(.-)=(.*)$")
+			if c then QS[#QS + 1] = { c = tonumber(c), t = t, r = r } end
+		end
+		if #QS == 0 then for i, t in ipairs(QT) do QS[i] = { c = QC[i] or 1, t = t, r = "" } end end
+		local log = State:GetAttribute("QuestLog") or ""
+		local on = State:GetAttribute("QuestsOn") ~= false
+		local cur = State:GetAttribute("Quest") or 0
+		local rows, lc, nd = {}, -1, 0
+		for i, q in ipairs(QS) do
+			local s = tonumber(log:sub(i, i)) or 0
+			if s == 1 or s == 2 then nd += 1 end
+			if q.c ~= lc then lc = q.c rows[#rows + 1] = { h = QCH[q.c] or "" } end
+			rows[#rows + 1] = { q = q, i = i, st = (s == 2 and 3) or (s == 1 and 2) or (i == cur and 1) or 0 }
+		end
+		local availH = UH - 12 - 30 - 44
+		local cols = (availH / #rows < 11 and UW >= 440) and 2 or 1
+		local per = math.ceil(#rows / cols)
+		local w = math.min(UW - 12, cols == 2 and 600 or 330)
+		local rh = math.max(8, math.min(13, math.floor(availH / per)))
+		local sc = math.min(0.85, rh / 13)
+		local h = 30 + per * rh + 44
+		local x = math.round((UW - w) / 2)
+		local y = math.max(6, math.round((UH - h) / 2))
+		local cw = (w - 16 - (cols - 1) * 14) / cols
+		K.menuPanel(holder, x, y, w, h)
+		K.kitFrame(holder, x + 2, y + 2, w - 4, h - 4, false, 0.5)
+		K.goldTitle(holder, "Quest log", x + w / 2, y + 7, 13, "center", w - 80)
+		K.T(holder, nd .. "/" .. #QS, x + w - 12, y + 11, 0.8, K.hex("f2d48a"), { al = "right", w = 60 })
+		for k, r in ipairs(rows) do
+			local cx = x + 8 + math.floor((k - 1) / per) * (cw + 14)
+			local ry = y + 28 + ((k - 1) % per) * rh
+			if r.h then
+				local l = K.T(holder, r.h, cx, ry + rh - 9 * sc - 1, sc, K.hex("f2d48a"))
+				local tw = game:GetService("TextService"):GetTextSize(r.h, K.fontPx(sc), Enum.Font.Gotham, Vector2.new(1000, 100)).X / K.Z
+				K.R(holder, cx + tw + 5, ry + rh - 4, math.max(0, cw - tw - 5), 1, K.KC.goldD, 0.8)
+				l.TextTruncate = Enum.TextTruncate.AtEnd
+			else
+				local st = r.st
+				if st == 1 then K.R(holder, cx - 2, ry, cw + 4, rh, K.hex("f2c862"), 0.12) end
+				qbox(holder, cx + 2, ry + (rh - math.min(9, rh - 2)) / 2, math.min(9, rh - 2), st)
+				local right = st == 3 and "Skipped" or (st == 1 and on) and ((State:GetAttribute("QuestP") or 0) .. "/" .. (State:GetAttribute("QuestM") or 1) .. "  " .. r.q.r) or r.q.r
+				local rc = st == 1 and K.hex("f2d48a") or (st == 0 or st == 3) and K.hex("7d8696") or K.hex("c9d2e0")
+				K.T(holder, right, cx + cw, ry + (rh - 9 * sc * 0.9) / 2, sc * 0.9, rc, { al = "right", w = cw * 0.45 })
+				local tl = K.T(holder, r.q.t, cx + 16, ry + (rh - 9 * sc) / 2, sc, K.hex(st == 2 and "9af0a8" or st == 1 and "ffffff" or "8f98a8"), { w = cw * 0.55 - 16, fit = true })
+				tl.TextTruncate = Enum.TextTruncate.AtEnd
+			end
+		end
+		local fy = y + 28 + per * rh + 4
+		local s = (not on) and "Quests are off" or (cur > 0 and (State:GetAttribute("QuestD") or "")) or "All quests complete"
+		K.T(holder, s, x + w / 2, fy + 2, 0.8, K.hex((on and cur > 0) and "ffffff" or "c9d2e0"), { al = "center", w = w - 20, fit = true })
+		local bw = math.min(104, (w - 16 - 12) / 3)
+		local bx, by = x + (w - (bw * 3 + 12)) / 2, fy + 17
+		K.bevelBtn(holder, bx, by, bw, 17, on and "Turn quests off" or "Turn quests on", on and "red" or "go", function() Cmd:FireServer("quests", not on) end, { sc = 0.75 })
+		K.bevelBtn(holder, bx + bw + 6, by, bw, 17, hidden and "Show panel" or "Hide panel", "dark", function() hidden = not hidden build() end, { sc = 0.75 })
+		K.bevelBtn(holder, bx + 2 * (bw + 6), by, bw, 17, "Close", "dark", function() lp:SetAttribute("QuestLogOpen", false) end, { sc = 0.75 })
+	end
+	local function sync()
+		lg.Enabled = lp:GetAttribute("QuestLogOpen") == true and not lp:GetAttribute("Title") and State:GetAttribute("Phase") ~= "over"
+		build()
+	end
+	lp:GetAttributeChangedSignal("QuestLogOpen"):Connect(sync)
+	for _, a in ipairs({ "QuestLog", "QuestsOn", "QuestP", "Quest", "QuestRW" }) do State:GetAttributeChangedSignal(a):Connect(function() if lg.Enabled then build() end end) end
+	root:GetAttributeChangedSignal("UW"):Connect(function() if lg.Enabled then build() end end)
+	-- the folded panel: a small plate where the panel was, a click shows it again
+	local qmini = new("TextButton", { Position = UDim2.new(0, 6, 0, 58), Size = UDim2.new(0, 120, 0, 26), BackgroundColor3 = Color3.fromRGB(34, 40, 64), Text = "Quests", TextColor3 = Color3.new(1, 1, 1), Font = Enum.Font.Arcade, TextSize = 14, BorderSizePixel = 0, Visible = false }, hud)
+	NUI.skinPlate(qmini)
+	qmini.MouseButton1Click:Connect(function() hidden = false end)
+	RunS.Heartbeat:Connect(function()
+		qmini.Visible = hidden and State:GetAttribute("QuestsOn") ~= false and (State:GetAttribute("Quest") or 0) > 0 and not lp:GetAttribute("Title") and not lg.Enabled
+	end)
+end
+
+-- WORLDMAP: the game's world map (ui/minimap.js drawMapModal, key M, the Map button): veil, panel, title and legend, the island, a click jumps the view there
+do
+	local K = NUI
+	local wg = Instance.new("ScreenGui")
+	wg.Name = "NaranxiaWorldMap"; wg.ResetOnSpawn = false; wg.IgnoreGuiInset = true; wg.DisplayOrder = 61; wg.Enabled = false
+	wg.Parent = lp:WaitForChild("PlayerGui")
+	local root = K.root(wg)
+	local holder
+	local function build()
+		if holder then holder:Destroy() holder = nil end
+		if not wg.Enabled then return end
+		local UW, UH = K.UW(root), 360
+		holder = K.box(root, 0, 0, UW, UH)
+		local veil = K.new("TextButton", { Size = K.U2(UW, UH), BackgroundColor3 = K.hex("050810"), BackgroundTransparency = 0.2, Text = "", AutoButtonColor = false, BorderSizePixel = 0 }, holder)
+		veil.MouseButton1Click:Connect(function() end)
+		local ah = UH - 68
+		local mw = math.min(UW - 20, ah)
+		local pw, ph = mw + 16, mw + 50
+		local px, py = (UW - pw) / 2, (UH - ph) / 2
+		local mx, my = px + 8, py + 30
+		K.panFrame(holder, px, py, pw, ph)
+		K.icon(holder, "map", px + 8, py + 7, 15)
+		K.goldTitle(holder, "World map", px + 26, py + 8, 12, "left", pw * 0.4)
+		-- legend, right to left from the close button
+		local lx = px + pw - 8 - 18 - 6
+		for _, e in ipairs({ { "Spawn", K.hex("a050e6") }, { "Your base", K.hex("e8c45a") } }) do
+			local tw = game:GetService("TextService"):GetTextSize(e[1], K.fontPx(0.85), Enum.Font.Gotham, Vector2.new(1000, 100)).X / K.Z
+			lx -= tw + 13 + 8
+			K.R(holder, lx, py + 11, 9, 9, e[2])
+			K.T(holder, e[1], lx + 13, py + 10.5, 0.85, K.hex("ead8ba"))
+		end
+		local cb = K.bevelBtn(holder, px + pw - 8 - 18, py + 6, 18, 18, "x", "red", function() lp:SetAttribute("WorldMap", false) end, { sc = 0.9 })
+		cb.Name = "Close"
+		K.R(holder, mx - 2, my - 2, mw + 4, mw + 4, K.hex("0b0f1a"))
+		local img = K.new("ImageButton", { Position = K.U2(mx, my), Size = K.U2(mw, mw), BackgroundColor3 = Color3.fromRGB(14, 20, 34), BorderSizePixel = 0, AutoButtonColor = false,
+			ResampleMode = Enum.ResamplerMode.Pixelated }, holder)
+		pcall(function() img.ImageContent = land.ImageContent end)
+		-- markers: the castle and the buildings, the portals of the horde, the rebel camps and ruins, the army and the dead
+		local cp = State:GetAttribute("CastlePos") or Vector3.zero
+		local function mark(p, s, col)
+			local u, v = (p.X - cp.X + MAPR) / (2 * MAPR), (p.Z - cp.Z + MAPR) / (2 * MAPR)
+			if u < 0 or u > 1 or v < 0 or v > 1 then return end
+			K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(u, v), Size = K.U2(s, s), BackgroundColor3 = col, BorderSizePixel = 0 }, img)
+		end
+		for _, m in ipairs(FS:GetChildren()) do if m:IsA("Model") then mark(m:GetPivot().Position, m:GetAttribute("Type") == "castle" and 6 or 3, Color3.fromRGB(232, 196, 90)) end end
+		if FP then for _, m in ipairs(FP:GetChildren()) do if m:IsA("Model") then mark(m:GetPivot().Position, 6, Color3.fromRGB(160, 80, 230)) end end end
+		local FF = G:FindFirstChild("Features")
+		if FF then for _, m in ipairs(FF:GetChildren()) do if m:IsA("Model") then mark(m:GetPivot().Position, 4, m:GetAttribute("Kind") == "Camp" and Color3.fromRGB(110, 220, 80) or Color3.fromRGB(200, 170, 110)) end end end
+		for _, m in ipairs(FU:GetChildren()) do if m:IsA("Model") then mark(m:GetPivot().Position, 2, m:GetAttribute("Team") == "player" and Color3.fromRGB(80, 140, 255) or Color3.fromRGB(220, 50, 50)) end end
+		img.MouseButton1Click:Connect(function()
+			-- the GUI ignores the top inset, like the pointer position
+			local m = game:GetService("UserInputService"):GetMouseLocation()
+			local u = math.clamp((m.X - img.AbsolutePosition.X) / img.AbsoluteSize.X, 0, 1)
+			local v = math.clamp((m.Y - img.AbsolutePosition.Y) / img.AbsoluteSize.Y, 0, 1)
+			lp:SetAttribute("CamTo", Vector3.new(cp.X - MAPR + u * 2 * MAPR, cp.Y, cp.Z - MAPR + v * 2 * MAPR))
+			lp:SetAttribute("WorldMap", false)
+		end)
+		K.T(holder, "Map #" .. tostring(State:GetAttribute("Seed") or 0) .. "   Click to jump there", mx, my + mw + 6, 0.85, K.hex("b59773"))
+	end
+	local function sync()
+		wg.Enabled = lp:GetAttribute("WorldMap") == true and not lp:GetAttribute("Title")
+		build()
+	end
+	lp:GetAttributeChangedSignal("WorldMap"):Connect(sync)
+	root:GetAttributeChangedSignal("UW"):Connect(function() if wg.Enabled then build() end end)
+end

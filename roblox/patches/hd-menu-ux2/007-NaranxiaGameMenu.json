@@ -1,0 +1,23 @@
+{
+ "script": "NaranxiaGameMenu",
+ "why": "The game menu closes with Backspace (the game's Esc) instead of M (M is the world map in the game); the game over's Title Screen goes through its quit.",
+ "test": "In game: Backspace opens the menu, Backspace again closes it; M opens the world map. Game over > Title Screen: back to the title.",
+ "edits": [
+  {
+   "old": "\tif io.KeyCode == Enum.KeyCode.M then\n\t\tif lp:GetAttribute(\"Title\") or lp:GetAttribute(\"Picking\") then return end\n\t\tif gui.Enabled then hide() else build() show() end",
+   "new": "\t-- Backspace (the game's Esc; Roblox keeps Esc for its own menu) closes the menu; it opens from the top bar's menu button and from Backspace\n\t-- in game (NaranxiaClient). M is the world map, as in the game. Closing is deferred so the same press does not open it again.\n\tif (io.KeyCode == Enum.KeyCode.Backspace or io.KeyCode == Enum.KeyCode.Escape) and gui.Enabled then\n\t\tif os.clock() - (SHOWNT or 0) > 0.15 then task.defer(hide) end"
+  },
+  {
+   "old": "local function show() sel = 1 gui.Enabled = true end",
+   "new": "local function show() sel = 1 gui.Enabled = true SHOWNT = os.clock() end"
+  },
+  {
+   "old": "\tK.footer(holder, UW, UH, { { \"^v\", \"Move\" }, { \"Enter\", \"Select\" }, { \"M\", \"Back to Game\" } })",
+   "new": "\tK.footer(holder, UW, UH, { { \"^v\", \"Move\" }, { \"Enter\", \"Select\" }, { \"Bksp\", \"Back to Game\" } })"
+  },
+  {
+   "old": "lp:GetAttributeChangedSignal(\"OpenGameMenu\"):Connect(function()",
+   "new": "-- the game over's Title Screen button\nlp:GetAttributeChangedSignal(\"QuitTitle\"):Connect(function() if lp:GetAttribute(\"QuitTitle\") then lp:SetAttribute(\"QuitTitle\", false) quit() end end)\nlp:GetAttributeChangedSignal(\"OpenGameMenu\"):Connect(function()"
+  }
+ ]
+}

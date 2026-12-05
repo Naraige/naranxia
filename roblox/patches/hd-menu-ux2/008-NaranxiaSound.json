@@ -1,0 +1,27 @@
+{
+ "script": "NaranxiaSound",
+ "why": "The settings' Music and Sound effects sliders, Mute when the game is hidden and Sounds when the pointer passes over buttons change the real volumes.",
+ "test": "Settings > Display & sound: Music at 0 silences the music, effects at 100 are louder; hover sounds Off: no tick over buttons.",
+ "edits": [
+  {
+   "old": "local function on() return lp:GetAttribute(\"Sound\") ~= false end",
+   "new": "-- the volumes of the settings (Music, Sound effects: the game squares them; 0.55 is its default) and Mute when the game is hidden\nfunction VOLM() local v = lp:GetAttribute(\"P_vM\") or 0.55 return (v / 0.55) ^ 2 end\nfunction VOLS() local v = lp:GetAttribute(\"P_vS\") or 0.55 return (v / 0.55) ^ 2 end\nBGMUTE = false\ngame:GetService(\"UserInputService\").WindowFocusReleased:Connect(function() BGMUTE = lp:GetAttribute(\"P_mbg\") == true end)\ngame:GetService(\"UserInputService\").WindowFocused:Connect(function() BGMUTE = false end)\nlocal function on() return lp:GetAttribute(\"Sound\") ~= false and not BGMUTE end"
+  },
+  {
+   "old": "\t\t\tif th == cur and not stingOn then tv = LEVEL[th]",
+   "new": "\t\t\tif th == cur and not stingOn then tv = LEVEL[th] * VOLM()"
+  },
+  {
+   "old": "\tsnd.Volume = LEVEL[th]; snd.TimePosition = 0; snd:Play()",
+   "new": "\tsnd.Volume = LEVEL[th] * VOLM(); snd.TimePosition = 0; snd:Play()"
+  },
+  {
+   "old": "\ts:Stop(); s.SoundId = id; s.Volume = g * v; s.PlaybackSpeed = 1 + p; s:Play()",
+   "new": "\ts:Stop(); s.SoundId = id; s.Volume = g * v * VOLS(); s.PlaybackSpeed = 1 + p; s:Play()"
+  },
+  {
+   "old": "\t\to.MouseEnter:Connect(function() snd(\"hover\") end)",
+   "new": "\t\to.MouseEnter:Connect(function() if lp:GetAttribute(\"P_hvs\") ~= false then snd(\"hover\") end end) -- option: sounds over buttons"
+  }
+ ]
+}
