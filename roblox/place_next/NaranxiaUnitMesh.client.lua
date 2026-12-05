@@ -185,6 +185,9 @@ RunS.RenderStepped:Connect(function(dt0)
 	table.clear(KINGS)
 	for _, r in pairs(rigs) do if r.ty == "king" and r.mine and r.wl then KINGS[#KINGS + 1] = r.cf.Position end end
 	local camLook = workspace.CurrentCamera.CFrame.LookVector
+	-- OFFSCREEN: the cosine of the screen's half diagonal + 10 degrees
+	local vs = workspace.CurrentCamera.ViewportSize
+	local offC = math.cos(math.min(3, math.atan(math.tan(math.rad(workspace.CurrentCamera.FieldOfView) / 2) * math.sqrt(1 + (vs.X / math.max(1, vs.Y)) ^ 2)) + 0.17))
 	for m, r in pairs(rigs) do
 		local dt = dt0
 		local piv = m:GetPivot()
@@ -195,11 +198,13 @@ RunS.RenderStepped:Connect(function(dt0)
 		r.atkT -= dt0; r.hurtT -= dt0
 		if far then continue end
 		-- units beyond 170 studs are posed every fourth frame
-		if not r.slot then r.slot = math.random(0, 3) end
+		if not r.slot then r.slot = math.random(0, 7) end
 		-- BEHIND: men well behind the camera (over 107 degrees off the view, beyond 40 studs) are posed like the middle distance
-		local mid = d > 170 or (d > 40 and rel:Dot(camLook) < -0.3 * d)
-		if mid and (frameN + r.slot) % 4 ~= 0 then continue end
-		if mid then dt *= 4 end
+		-- OFFSCREEN / FAR: out of the view like the middle distance; beyond 300 studs every eighth frame
+		local mid = d > 170 or (d > 40 and rel:Dot(camLook) < offC * d)
+		local every = (d > 300) and 8 or 4
+		if mid and (frameN + r.slot) % every ~= 0 then continue end
+		if mid then dt *= every end
 		local jump = (piv.Position - r.cf.Position).Magnitude
 		if jump > 24 then r.cf = piv else r.cf = r.cf:Lerp(piv, 1 - math.exp(-dt * 10)) end
 		local bp = r.cf.Position

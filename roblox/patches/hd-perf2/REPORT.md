@@ -1,0 +1,3 @@
+# hd-perf2: maximum optimisation (patches against place_next)
+001 server title bake (land, props, clouds, army reserve, near horde, far horde as merged welded meshes; 6 ms/frame budget TBBudget; TB_* timings), 002 title scene clones the baked folders (8326 -> about 1900 parts; land atlas texture), 003 MapGenerator yields every 10 ms (MGBudget), 004 BlockTex budget 120/pass, MAXP 800, off during the title, 005 dragon on the zombie grid + ASET change-only attribute writes, 006 HP bars by HP signals, 007 unit mesh LOD off screen / far.
+Check first: land textures (tex attribute to disable), shading, LOADGATE timing (TB_done - TB_t0). Reserve sway removed. Unit replication by buffer: plan only (see the agent's notes in the session).

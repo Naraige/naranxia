@@ -1,0 +1,15 @@
+{
+ "script": "MapGenerator",
+ "why": "The island generator yielded only after 250 ms of work (Play Solo worst frame 302 ms on the title) and the relief phase every 4 rows. Now it yields after 10 ms (workspace attribute MGBudget overrides, in seconds) and the relief every row. The island takes longer in wall time (estimate 7.6 s -> 10-14 s) but no frame of the title stalls.",
+ "test": "Play Solo on the title: MicroProfiler worst frame under ~40 ms while MapGenStatus moves; MG_total grows (expected); set workspace MGBudget = 0.03 before Play to trade smoothness for speed.",
+ "edits": [
+  {
+   "old": "local last = os.clock()\nlocal function pace()\n\tif os.clock() - last > 0.25 then",
+   "new": "local last = os.clock()\n-- PACE10: a few ms of work per frame (the title and the clients stay smooth while the island is made)\nlocal MGB = workspace:GetAttribute(\"MGBudget\") or 0.010\nlocal function pace()\n\tif os.clock() - last > MGB then"
+  },
+  {
+   "old": "\t\tif y % 4 == 0 then\n\t\t\treport(\"relief \" .. floor(y / W * 100) .. \"%\")\n\t\t\tpace()\n\t\tend",
+   "new": "\t\tif y % 4 == 0 then\n\t\t\treport(\"relief \" .. floor(y / W * 100) .. \"%\")\n\t\tend\n\t\tpace()"
+  }
+ ]
+}

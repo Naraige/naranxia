@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaHUDExtra",
+ "why": "The 5 Hz life-bar pass read HP and MaxHP of every unit and building (GetChildren of both folders, ~2 attribute reads each, ~800-1500 models in a wave). Now each model's HP/MaxHP change signals keep a set of the hurt ones and the pass walks only that set.",
+ "test": "Wave: hurt units and buildings show their bar (green/yellow/red, red for the dead), bars vanish when healed or dead; MicroProfiler: NaranxiaHUDExtra Heartbeat cost in a wave of 300+ zombies.",
+ "edits": [
+  {
+   "old": "local acc2 = 0\n",
+   "new": "-- HURTSET: the hurt models, kept by their HP and MaxHP signals\nlocal HURT = {}\ndo\n\tlocal function chk(m)\n\t\tlocal hp, mx = m:GetAttribute(\"HP\"), m:GetAttribute(\"MaxHP\")\n\t\tif hp and mx and mx > 0 and hp < mx and hp > 0 then HURT[m] = true else HURT[m] = nil end\n\tend\n\tlocal function watchHP(m)\n\t\tm:GetAttributeChangedSignal(\"HP\"):Connect(function() chk(m) end)\n\t\tm:GetAttributeChangedSignal(\"MaxHP\"):Connect(function() chk(m) end)\n\t\tchk(m)\n\tend\n\tfor _, folder in ipairs({ G.Units, G.Structures }) do\n\t\tfor _, m in ipairs(folder:GetChildren()) do watchHP(m) end\n\t\tfolder.ChildAdded:Connect(watchHP)\n\t\tfolder.ChildRemoved:Connect(function(m) HURT[m] = nil end)\n\tend\nend\nlocal acc2 = 0\n"
+  },
+  {
+   "old": "\tfor _, folder in ipairs({ G.Units, G.Structures }) do\n\t\tfor _, m in ipairs(folder:GetChildren()) do\n\t\t\tlocal hp, mx = m:GetAttribute(\"HP\"), m:GetAttribute(\"MaxHP\")\n\t\t\tif hp and mx and mx > 0 and hp < mx and hp > 0 then\n",
+   "new": "\tfor m in pairs(HURT) do\n\t\tdo\n\t\t\tlocal hp, mx = m:GetAttribute(\"HP\"), m:GetAttribute(\"MaxHP\")\n\t\t\tif hp and mx and mx > 0 and hp < mx and hp > 0 and m.Parent then\n"
+  }
+ ]
+}

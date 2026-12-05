@@ -75,14 +75,20 @@ task.spawn(function()
 		mp.Material = Enum.Material.SmoothPlastic
 		return mp
 	end
-	-- TITLEBAKE: what the title scene cannot afford as one model per thing (rendering/title-scene.js): the far horde (the game draws
-	-- 1500 posed zombies to z -142 tiles) baked as blocks of many posed zombies, one MeshPart each, their red eyes in a Neon one beside,
-	-- and the terrain props of the game (props.json: oaks, pines, birches, rocks, gold, bushes, flowers) as templates in PropTpl.
+	-- TITLEBAKE: everything still in the title scene (rendering/title-scene.js, models/title-army.js), baked here once per server as a few
+	-- merged meshes the clients clone: the land (2-tile voxel columns, block textures by UV), the terrain props, the clouds, the army's
+	-- reserve (title-army.js buildReserve), one posed model per kind of the near horde, and the far horde (blocks of posed zombies).
 	-- A client draws only ~85 tiles: what is farther than 40 tiles is brought nearer along the line of sight of the first shot (proj).
+	-- BAKEBUDGET: the bake works ~6 ms a frame (the clients stay smooth), and the meshes are turned into parts on side threads.
 	local titleBaked = false
 	local function titleBake(data)
 		local NXF = game:GetService("ReplicatedStorage"):WaitForChild("Naranxia")
 		local R = Random.new()
+		workspace:SetAttribute("TB_t0", os.clock())
+		-- yield once ~6 ms of work are done this frame (workspace attribute TBBudget, in seconds, overrides)
+		local TBB = workspace:GetAttribute("TBBudget") or 0.006
+		local yT = os.clock()
+		local function yb() if os.clock() - yT > TBB then task.wait() yT = os.clock() end end
 		-- the far projection, the same in NaranxiaTitleScene: depth 40..inf tiles -> 40..54, seen from the eye of shot 1
 		local FAR0, FARW, FARK, RING = 40, 14, 60, 54
 		local EX, EY, EZ = -5, 2.3, 13
@@ -93,73 +99,530 @@ task.spawn(function()
 			local s = (d2 + EZ) / (d + EZ)
 			return EX + (x - EX) * s, EY + (y - EY) * s, -d2, s
 		end
+		local function unproj(x2, z2)
+			local d2 = -z2
+			if d2 <= FAR0 then return x2, z2, 1 end
+			d2 = math.min(d2, FAR0 + FARW - 0.05)
+			local d = FAR0 - FARK * math.log(1 - (d2 - FAR0) / FARW)
+			local s = (d2 + EZ) / (d + EZ)
+			return EX + (x2 - EX) / s, -d, s
+		end
 		local FOG = Color3.fromHex("7a3a30")
 		local function fogK(dist) return math.clamp((dist - 40) / 290, 0, 1) end
-		-- one finished EditableMesh -> a MeshPart (as buildMesh above)
-		local function finish(em)
-			local res, content = AS:CreateDataModelContentAsync(Content.fromObject(em))
-			local mp
-			if res == Enum.CreateContentResult.Success then
-				mp = AS:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box })
-				em:Destroy()
-			else
-				mp = AS:CreateMeshPartAsync(Content.fromObject(em), { CollisionFidelity = Enum.CollisionFidelity.Box })
-			end
-			mp.Anchored = true; mp.CanCollide = false; mp.CanQuery = false; mp.CanTouch = false; mp.CastShadow = false
-			mp.Material = Enum.Material.SmoothPlastic
-			return mp
+
+		-- ===== the mesh writer: one EditableMesh at a time, finished into a MeshPart on a side thread (at most 6 waiting) =====
+		local pend = 0
+		local function finishAsync(em, done)
+			while pend >= 6 do task.wait() end
+			pend += 1
+			task.spawn(function()
+				local ok, err = pcall(function()
+					local res, content = AS:CreateDataModelContentAsync(Content.fromObject(em))
+					local mp
+					if res == Enum.CreateContentResult.Success then
+						mp = AS:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box })
+						em:Destroy()
+					else
+						mp = AS:CreateMeshPartAsync(Content.fromObject(em), { CollisionFidelity = Enum.CollisionFidelity.Box })
+					end
+					mp.Anchored = true; mp.CanCollide = false; mp.CanQuery = false; mp.CanTouch = false; mp.CastShadow = false
+					mp.Material = Enum.Material.SmoothPlastic
+					done(mp)
+				end)
+				if not ok then warn("Naranxia title bake mesh: " .. tostring(err)) end
+				pend -= 1
+			end)
+		end
+		local function drain() while pend > 0 do task.wait() end end
+		local C3, N3 = { 0, 0, 0 }, { 0, 0, 0 }
+		local MW = {}
+		local function mOpen()
+			MW.em = AS:CreateEditableMesh()
+			MW.nv, MW.nt, MW.col = 0, 0, {}
+			MW.mn, MW.mx = Vector3.new(1e9, 1e9, 1e9), Vector3.new(-1e9, -1e9, -1e9)
+		end
+		-- the finished mesh goes to folder under name, "at" = its centre in studs from the title origin
+		local function mFlush(folder, name, setup)
+			local em = MW.em
+			MW.em = nil
+			if not em then return end
+			if MW.nt == 0 then em:Destroy() return end
+			local at = (MW.mn + MW.mx) / 2
+			finishAsync(em, function(mp)
+				mp.Name = name
+				mp:SetAttribute("at", at)
+				if setup then setup(mp) end
+				mp.Parent = folder
+			end)
+		end
+		local function mV(v)
+			MW.mn, MW.mx = MW.mn:Min(v), MW.mx:Max(v)
+			MW.nv += 1
+			return MW.em:AddVertex(v)
+		end
+		local function mCol(c3, key)
+			local id = MW.col[key]
+			if not id then id = MW.em:AddColor(c3, 1) MW.col[key] = id end
+			return id
+		end
+		-- room for nv vertices and nt triangles, else the mesh is finished and a new one opened
+		local function mRoom(nv, nt, folder, name, setup)
+			if MW.em and (MW.nv + nv > 59000 or MW.nt + nt > 19800) then mFlush(folder, name, setup) end
+			if not MW.em then mOpen() end
 		end
 
-		-- ===== props: one template per model of terrain-props.js, vertices in tiles (the client scales them) =====
-		local okP, bodyP = pcall(function() return HS:GetAsync("https://raw.githubusercontent.com/Naraige/naranxia/4884bbfd251e93fa7255271bc291ba9ecabb1f3e/roblox/data/props.json") end)
-		local props = okP and select(2, pcall(function() return HS:JSONDecode(bodyP) end))
-		if type(props) ~= "table" then props = nil end
-		if props then
-			local pf = Instance.new("Folder")
-			pf.Name = "PropTpl"
-			for name, g in pairs(props) do
-				local okM, errM = pcall(function()
-					local em = AS:CreateEditableMesh()
-					local q = unb64(g.q)
-					local vid = table.create(g.n)
-					for i = 0, g.n - 1 do
-						vid[i + 1] = em:AddVertex(Vector3.new(buffer.readi16(q, i * 6) / 1000, buffer.readi16(q, i * 6 + 2) / 1000, buffer.readi16(q, i * 6 + 4) / 1000))
+		-- ===== posed templates: the game's models welded (one vertex per corner), a face colour and a normal group per face =====
+		-- (a normal of each group is computed by the engine from its faces only: flat shading as before, a third of the vertices)
+		local function newPT() return { V = {}, F = {}, FC = {}, FG = {}, NG = 0, key = {}, gk = {} } end
+		local function ptVert(PT, w)
+			local k = math.round(w.X * 4000) .. "," .. math.round(w.Y * 4000) .. "," .. math.round(w.Z * 4000)
+			local id = PT.key[k]
+			if not id then PT.V[#PT.V + 1] = w id = #PT.V PT.key[k] = id end
+			return id
+		end
+		local function ptFace(PT, a, b, c, hx, cull)
+			local A, Bv, Cv = PT.V[a], PT.V[b], PT.V[c]
+			local n = (Bv - A):Cross(Cv - A)
+			local nm = n.Magnitude
+			if nm <= 0 then return end
+			if cull and not cull(n, nm) then return end
+			n = n / nm
+			local gkey = math.round(n.X * 200) .. "," .. math.round(n.Y * 200) .. "," .. math.round(n.Z * 200)
+			local gi = PT.gk[gkey]
+			if not gi then PT.NG += 1 gi = PT.NG PT.gk[gkey] = gi end
+			local F = PT.F
+			F[#F + 1] = a F[#F + 1] = b F[#F + 1] = c
+			PT.FC[#PT.FC + 1] = hx
+			PT.FG[#PT.FG + 1] = gi
+		end
+		-- one instance of a template: vertex = CF * (v x k), k a Vector3 (per-axis scale); col(hx) -> colour id of the open mesh
+		local GID = {}
+		local function emit(PT, CF, k, col)
+			local V, F, FC, FG = PT.V, PT.F, PT.FC, PT.FG
+			local ids = table.create(#V)
+			for i = 1, #V do ids[i] = mV(CF * (V[i] * k)) end
+			local em = MW.em
+			for g = 1, PT.NG do GID[g] = em:AddNormal() end
+			for f = 1, #FC do
+				local fid = em:AddFace(ids[F[f * 3 - 2]], ids[F[f * 3 - 1]], ids[F[f * 3]])
+				local ci = col(FC[f])
+				C3[1], C3[2], C3[3] = ci, ci, ci
+				em:SetFaceColors(fid, C3)
+				local ni = GID[FG[f]]
+				N3[1], N3[2], N3[3] = ni, ni, ni
+				em:SetFaceNormals(fid, N3)
+			end
+			MW.nt += #FC
+		end
+		local function plainCol(hx) return mCol(Color3.fromHex(hx), hx) end
+		local function bounds(q, n)
+			local mn, mx = { 1e9, 1e9, 1e9 }, { -1e9, -1e9, -1e9 }
+			for i = 0, n - 1 do
+				for a = 1, 3 do local v = buffer.readi16(q, i * 6 + (a - 1) * 2) mn[a] = math.min(mn[a], v) mx[a] = math.max(mx[a], v) end
+			end
+			return math.min(mx[1] - mn[1], mx[2] - mn[2], mx[3] - mn[3])
+		end
+		-- a man posed as the title scene's place() does it (Roblox axes, the game's model mirrored in z), at scale 1; J = its joints
+		local function poseArmy(t, pose)
+			local d = data[t]
+			if not d then return nil end
+			local PT = newPT()
+			local root = CFrame.new()
+			local J = { root = root, body = CFrame.new(0, d.hip, 0) * CFrame.Angles(pose and pose.body or 0, 0, 0) }
+			for _, me in ipairs(d.meshes) do
+				if not me.hidden then
+					local base = CFrame.new(me.pos[1], me.pos[2], -me.pos[3])
+					local par = J[me.parent] or J.torso or J.body
+					local nm = me.name
+					local cfm
+					if nm == "torso" then cfm = J.body * base
+					elseif nm == "legL" or nm == "legR" then cfm = J.root * base
+					elseif nm == "arm" then cfm = par * base * CFrame.Angles(pose and pose.arm or 0, 0, pose and pose.armz or 0)
+					elseif nm == "armL" then cfm = par * base * CFrame.Angles(pose and pose.armL or 0, 0, pose and pose.armLz or 0)
+					elseif nm == "weapon" and pose and pose.spear then cfm = CFrame.new((par * base).Position) * CFrame.Angles(math.pi / 2, 0, 0)
+					elseif nm == "weapon" then cfm = par * base * CFrame.Angles(pose and pose.weap or -0.18, 0, 0)
+					elseif nm == "cape" then cfm = par * base * CFrame.Angles(-0.12, 0, 0)
+					else
+						cfm = par * base
+						if me.rot then cfm = cfm * CFrame.Angles(-me.rot[1], -me.rot[2], me.rot[3]) end
 					end
-					-- a flat piece (flower petals, leaves) is seen from both sides
-					local flat = math.min(g.ext[1], g.ext[2], g.ext[3]) < 0.04
-					local cols = {}
-					for i, hx in ipairs(g.pal) do cols[i - 1] = em:AddColor(Color3.fromHex(hx), 1) end
-					local t, nt = unb64(g.t)
-					local k = unb64(g.k)
+					if pose and pose[nm] and (nm == "head" or nm == "legL" or nm == "legR") then cfm = cfm * CFrame.Angles(pose[nm], 0, 0) end
+					J[nm] = cfm
+					local g = me.g
+					local P = cfm * CFrame.new(g.c[1], g.c[2], -g.c[3])
+					local q = unb64(g.q)
+					local L = table.create(g.n)
+					for i = 0, g.n - 1 do
+						L[i + 1] = ptVert(PT, P * Vector3.new(buffer.readi16(q, i * 6) / 1000, buffer.readi16(q, i * 6 + 2) / 1000, -buffer.readi16(q, i * 6 + 4) / 1000))
+					end
+					-- a flat piece (banner, cape, blade) is seen from both sides
+					local flat = bounds(q, g.n) < 40
+					local tb, nt = unb64(g.t)
+					local kb = unb64(g.k)
 					for f = 0, nt // 6 - 1 do
-						-- world things keep the game's axes (no mirror): the game's winding
-						local va, vb, vc = vid[buffer.readu16(t, f * 6) + 1], vid[buffer.readu16(t, f * 6 + 2) + 1], vid[buffer.readu16(t, f * 6 + 4) + 1]
-						local ci = cols[buffer.readu8(k, f)]
-						local fid = em:AddFace(va, vb, vc)
-						if ci then em:SetFaceColors(fid, { ci, ci, ci }) end
-						if flat then
-							local fb = em:AddFace(va, vc, vb)
-							if ci then em:SetFaceColors(fb, { ci, ci, ci }) end
-							local nf, nb = em:AddNormal(), em:AddNormal()
-							em:SetFaceNormals(fid, { nf, nf, nf })
-							em:SetFaceNormals(fb, { nb, nb, nb })
+						local a, b, c = L[buffer.readu16(tb, f * 6) + 1], L[buffer.readu16(tb, f * 6 + 2) + 1], L[buffer.readu16(tb, f * 6 + 4) + 1]
+						local hx = g.pal[buffer.readu8(kb, f) + 1] or "808080"
+						ptFace(PT, a, c, b, hx) -- the mirrored winding (as buildMesh)
+						if flat then ptFace(PT, a, b, c, hx) end
+					end
+				end
+			end
+			return PT, J, d.sc or 1.35
+		end
+		-- a quad of the land / clouds: corners in any order around, laid so that it faces out (n); uv(i) -> uv id or nil
+		local function quad(p1, p2, p3, p4, n, ci, uvs)
+			local em = MW.em
+			if (p2 - p1):Cross(p3 - p1):Dot(n) < 0 then p2, p4 = p4, p2 if uvs then uvs[2], uvs[4] = uvs[4], uvs[2] end end
+			local a, b, c, d = mV(p1), mV(p2), mV(p3), mV(p4)
+			local f1, f2 = em:AddFace(a, b, c), em:AddFace(a, c, d)
+			if ci then C3[1], C3[2], C3[3] = ci, ci, ci em:SetFaceColors(f1, C3) em:SetFaceColors(f2, C3) end
+			if uvs then
+				local u1, u2, u3, u4 = em:AddUV(uvs[1]), em:AddUV(uvs[2]), em:AddUV(uvs[3]), em:AddUV(uvs[4])
+				C3[1], C3[2], C3[3] = u1, u2, u3 em:SetFaceUVs(f1, C3)
+				C3[1], C3[2], C3[3] = u1, u3, u4 em:SetFaceUVs(f2, C3)
+			end
+			MW.nt += 2
+		end
+		local UP, DN = Vector3.new(0, 1, 0), Vector3.new(0, -1, 0)
+		local SIDES = { Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0), Vector3.new(0, 0, 1), Vector3.new(0, 0, -1) }
+		local function box(c, s, ci)
+			local h = s / 2
+			local function P(x, y, z) return c + Vector3.new(x * h.X, y * h.Y, z * h.Z) end
+			quad(P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1), UP, ci)
+			quad(P(-1, -1, -1), P(1, -1, -1), P(1, -1, 1), P(-1, -1, 1), DN, ci)
+			quad(P(1, -1, -1), P(1, 1, -1), P(1, 1, 1), P(1, -1, 1), SIDES[1], ci)
+			quad(P(-1, -1, -1), P(-1, 1, -1), P(-1, 1, 1), P(-1, -1, 1), SIDES[2], ci)
+			quad(P(-1, -1, 1), P(1, -1, 1), P(1, 1, 1), P(-1, 1, 1), SIDES[3], ci)
+			quad(P(-1, -1, -1), P(1, -1, -1), P(1, 1, -1), P(-1, 1, -1), SIDES[4], ci)
+		end
+		local function folderOf(name) local f = Instance.new("Folder") f.Name = name return f end
+		local function publish(f) drain() f:SetAttribute("Done", true) f.Parent = NXF workspace:SetAttribute("TB_" .. f.Name, os.clock()) end
+
+		-- ===== clouds (title-scene.js: 26 soft blocks of 4 to 8 boxes drifting east), one mesh each =====
+		do
+			local cf = folderOf("TitleClouds")
+			for _ = 1, 26 do
+				mOpen()
+				local n = 4 + R:NextInteger(0, 4)
+				local base = Vector3.new(R:NextNumber(-55, 55), R:NextNumber(6, 11), R:NextNumber(-53, -48)) * 4
+				for k = 0, n - 1 do
+					local s = Vector3.new(R:NextNumber(1.8, 3.3), R:NextNumber(0.6, 1.0), R:NextNumber(1.2, 2.0)) * 4
+					box(base + Vector3.new((k * 1.6 - n * 0.8 + R:NextNumber(0, 0.8)) * 4, R:NextNumber(0, 0.5) * 4, R:NextNumber(0, 1.3) * 4), s, nil)
+				end
+				local v = R:NextNumber(1.5, 3.5) * 4 * 0.25
+				mFlush(cf, "Cloud", function(mp)
+					mp.Material = Enum.Material.Neon; mp.Color = Color3.fromRGB(60, 42, 58); mp.Transparency = 0.04
+					mp:SetAttribute("v", v)
+				end)
+			end
+			publish(cf)
+		end
+
+		-- ===== the land of the game's title: 2-tile voxel columns (title-scene.js), hidden sides left out, block textures by UV =====
+		local function sstep(a, b, x) local t = math.clamp((x - a) / (b - a), 0, 1) return t * t * (3 - 2 * t) end
+		local function noise(x, z)
+			return math.sin(x * 0.045 + 1.3) * math.cos(z * 0.05) + 0.55 * math.sin(x * 0.11 + z * 0.07) + 0.35 * math.sin(z * 0.13 - x * 0.09 + 2) + 0.25 * math.sin(x * 0.27 + z * 0.23)
+		end
+		local function cellAt(x, z)
+			local i, j = math.floor((x + 200) / 2), math.floor((z + 330) / 2)
+			if i < 0 or j < 0 or i >= 200 or j >= 190 then return nil end
+			x, z = -200 + i * 2 + 1, -330 + j * 2 + 1
+			local az = -z
+			local side, back = sstep(0, 22, math.abs(x) - (26 + 0.72 * math.max(0, az))), sstep(0, 45, az - 150)
+			local m = math.max(side, back * 1.2)
+			local h, kind = 0, 0
+			if m > 0 then
+				local lv = math.floor(((noise(x, z) * 0.5 + 0.5) * 3.2 - 0.5) * m * 1.6 + m * 1.2)
+				h = math.max(-0.5, lv * 1.4)
+				if lv < 0 then kind, h = 3, -0.6 elseif lv >= 3 then kind = 2 end
+				if back > 0.8 and lv >= 2 then kind = 2 end
+			elseif az < 34 and az > 2 and math.abs(x) < 46 then
+				kind = 1
+			end
+			local jj = 0.93 + 0.14 * (((i * 7 + j * 13) % 9) / 9)
+			local dry = math.clamp((math.sin(x * 0.05 + 2) * math.cos(z * 0.06) * 0.5) * 3, 0, 1)
+			local r, g, b
+			if kind == 3 then r, g, b = 0.24 * jj, 0.52 * jj, 0.84 * jj
+			elseif kind == 2 then
+				if h >= 5.6 then r, g, b = 0.9, 0.92, 0.97 elseif h >= 4.2 then r, g, b = 0.66 * jj, 0.68 * jj, 0.74 * jj else r, g, b = 0.5 * jj, 0.54 * jj, 0.5 * jj end
+			elseif kind == 1 then r, g, b = 0.58 * jj, 0.42 * jj, 0.27 * jj
+			else
+				r, g, b = 0.3 + 0.16 * dry, 0.62 - 0.006 * dry, 0.26 + 0.02 * dry
+				if h >= 2.8 then local t = math.min(1, (h - 2.8) / 3) r, g, b = r + (0.5 - r) * t, g + (0.54 - g) * t, b + (0.42 - b) * t end
+				r, g, b = r * jj, g * jj, b * jj
+			end
+			return h, kind, Color3.new(math.min(1, r), math.min(1, g), math.min(1, b))
+		end
+		do
+			-- TERRTEX: the block maps of NaranxiaBlockTex (grass, dirt, stone, snow and the grass lip) in one atlas the clients draw:
+			-- 5 x 5 slots of 192 px (16 studs each); rows 3-4 hold rows 1-0 upside down, so a flipped v convention gives the same picture
+			local MX
+			local sv = NXF:WaitForChild("BlockTex", 30)
+			if sv then
+				local okJ, D = pcall(function() return HS:JSONDecode(sv.Value) end)
+				if okJ and D.maps and D.maps.grass and D.maps.lip then MX = {} for k, m in pairs(D.maps) do MX[k] = m.mx end end
+			end
+			local SLOT = { grass = 0, grass_s = 1, dirt = 2, dirt_s = 3, stone = 4, stone_s = 5, snow = 6, lip = 7 }
+			local KMAP = { [21] = { "grass", "grass_s" }, [22] = { "dirt", "dirt_s" }, [23] = { "stone", "stone_s" }, [25] = { "snow", "snow" } }
+			local DIRTC = Color3.new(0.53, 0.38, 0.26)
+			local WHITE = Vector2.new(96 / 960, (2 * 192 + 96) / 960)
+			local function uv(map, fu, fv)
+				if not map then return WHITE end
+				local s = SLOT[map]
+				return Vector2.new(((s % 5) * 192 + 1 + fu * 190) / 960, ((s // 5) * 192 + 1 + fv * 190) / 960)
+			end
+			local lf = folderOf("TitleLand")
+			lf:SetAttribute("tex", MX ~= nil)
+			-- column tops on each grid (near: 2-tile cells; far strip: 1 x 0.5), for the hidden sides
+			local TOPS = {}
+			local cols = {}
+			local function addCol(x2, z2, w, dpt, grid)
+				if x2 * x2 + z2 * z2 > RING * RING then return end
+				local x, z, s = unproj(x2, z2)
+				local h, kind, col = cellAt(x, z)
+				if not h then return end
+				local top = EY + (h - EY) * s
+				if s < 1 then
+					local dist = math.sqrt((x - EX) ^ 2 + (z - EZ) ^ 2)
+					col = col:Lerp(FOG, fogK(dist) - fogK(dist * s))
+				end
+				local K = nil
+				if kind ~= 3 then K = (kind == 2 and h >= 5.6) and 25 or ({ [0] = 21, [1] = 22, [2] = 23 })[kind] end
+				local key = grid .. ":" .. math.round(x2 * 2) .. ":" .. math.round(z2 * 4)
+				TOPS[key] = top
+				cols[#cols + 1] = { x2, z2, w, dpt, top, K, col, grid }
+			end
+			for z2 = -39, 53, 2 do for x2 = -53, 53, 2 do addCol(x2, z2, 2, 2, 0) end yb() end
+			for z2 = -40.25, -53.75, -0.5 do for x2 = -53.5, 53.5, 1 do addCol(x2, z2, 1, 0.5, 1) end yb() end
+			-- one column: the top and the visible part of each side (above the neighbour's top), sides cut every 16 studs (one map)
+			local LIPS = {}
+			mOpen()
+			for _, c in ipairs(cols) do
+				local x2, z2, w, dpt, top, K, col, grid = c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8]
+				mRoom(64, 32, lf, "Land")
+				local maps = MX and K and KMAP[K]
+				local tmap, smap = maps and maps[1], maps and maps[2]
+				local ctop = tmap and mCol(Color3.new(col.R * MX[tmap], col.G * MX[tmap], col.B * MX[tmap]), "t" .. tmap .. col:ToHex()) or mCol(col, col:ToHex())
+				local cside = smap and mCol(Color3.new(col.R * MX[smap], col.G * MX[smap], col.B * MX[smap]), "t" .. smap .. col:ToHex()) or mCol(col, col:ToHex())
+				local x0, x1, z0, z1 = (x2 - w / 2) * 4, (x2 + w / 2) * 4, (z2 - dpt / 2) * 4, (z2 + dpt / 2) * 4
+				local yt, yb0 = top * 4, -1.5 * 4
+				quad(Vector3.new(x0, yt, z0), Vector3.new(x1, yt, z0), Vector3.new(x1, yt, z1), Vector3.new(x0, yt, z1), UP, ctop,
+					MX and { uv(tmap, 0, 0), uv(tmap, (x1 - x0) / 16, 0), uv(tmap, (x1 - x0) / 16, (z1 - z0) / 16), uv(tmap, 0, (z1 - z0) / 16) } or nil)
+				-- sides: +x, -x, +z, -z with the neighbour on the same grid
+				local stepx, stepz = w, dpt
+				for si, n in ipairs(SIDES) do
+					local nb = TOPS[grid .. ":" .. math.round((x2 + n.X * stepx) * 2) .. ":" .. math.round((z2 + n.Z * stepz) * 4)]
+					local ybot = math.max(yb0, nb and nb * 4 or yb0)
+					if ybot < yt then
+						-- the face's corners left to right as seen from outside
+						local ax, az, bx, bz
+						if si == 1 then ax, az, bx, bz = x1, z1, x1, z0 elseif si == 2 then ax, az, bx, bz = x0, z0, x0, z1
+						elseif si == 3 then ax, az, bx, bz = x0, z1, x1, z1 else ax, az, bx, bz = x1, z0, x0, z0 end
+						local wd = math.abs(bx - ax) + math.abs(bz - az)
+						local yA = yt
+						while yA > ybot + 1e-3 do
+							local yB = math.max(ybot, yA - 16)
+							local fv0, fv1 = (yt - yA) / 16 % 1, (yt - yA) / 16 % 1 + (yA - yB) / 16
+							local p1, p2, p3, p4 = Vector3.new(ax, yA, az), Vector3.new(bx, yA, bz), Vector3.new(bx, yB, bz), Vector3.new(ax, yB, az)
+							quad(p1, p2, p3, p4, n, cside, MX and { uv(smap, 0, fv0), uv(smap, wd / 16, fv0), uv(smap, wd / 16, fv1), uv(smap, 0, fv1) } or nil)
+							if K == 21 and MX then LIPS[#LIPS + 1] = { p1 + n * 0.02, p2 + n * 0.02, p3 + n * 0.02, p4 + n * 0.02, n, wd, fv0, fv1 } end
+							yA = yB
 						end
 					end
-					local mp = finish(em)
-					mp.Name = name
-					mp:SetAttribute("c", Vector3.new(g.c[1], g.c[2], g.c[3]))
-					mp.Parent = pf
-				end)
-				if not okM then warn("Naranxia prop " .. name .. ": " .. tostring(errM)) end
-				task.wait()
+				end
+				yb()
 			end
-			pf.Parent = NXF
-		else
-			warn("Naranxia props not fetched")
+			mFlush(lf, "Land")
+			-- the dirt under the grass lip (BlockTex layer "lip", DIRTC): an overlay with see-through pixels, a hair outside the sides
+			if MX and #LIPS > 0 then
+				mOpen()
+				local cl = Color3.new(DIRTC.R * MX.lip, DIRTC.G * MX.lip, DIRTC.B * MX.lip)
+				for _, L in ipairs(LIPS) do
+					mRoom(4, 2, lf, "Lip")
+					quad(L[1], L[2], L[3], L[4], L[5], mCol(cl, "lip"), { uv("lip", 0, L[7]), uv("lip", L[6] / 16, L[7]), uv("lip", L[6] / 16, L[8]), uv("lip", 0, L[8]) })
+					yb()
+				end
+				mFlush(lf, "Lip")
+			end
+			publish(lf)
+		end
+
+		-- ===== the army's reserve (title-army.js buildReserve): the same lines as the title scene, still poses, merged =====
+		do
+			local RK = { arm = 1.0, armz = -0.28, weap = 1.38, armL = 0.3, head = -0.05 }
+			local RP = { arm = 0.62, armz = -0.05, armL = 0.3, head = -0.05, spear = true }
+			local RA = { arm = 0.45, armL = 1.28, head = -0.05 }
+			local PTS = {}
+			for t, ps in pairs({ knight = RK, archer = RA, spearman = RP }) do PTS[t] = { poseArmy(t, ps) } yb() end
+			local J = function(a) return (R:NextNumber() - 0.5) * a end
+			local L, ARCHS = {}, {}
+			local function rsv(t, x, z, face) L[#L + 1] = { t, x, z, face } if t == "archer" then ARCHS[#ARCHS + 1] = string.format("%.2f,%.2f", x, z) end end
+			-- third rank of the three knight battalions (the first two are animated by the clients)
+			for _, b in ipairs({ { -19.5, 12 }, { 0, 15 }, { 19.5, 12 } }) do
+				local cx, files = b[1], b[2]
+				local r = 2
+				for f = 0, files - 1 - (r % 2) do
+					local x = cx + (f - (files - 1) / 2) * 1.12 + ((r % 2 == 1) and 0.56 or 0) + J(0.16)
+					local dx = (x - cx) / (files * 0.56)
+					rsv("knight", x, -5.25 + r * 1.08 + dx * dx * 0.55 + J(0.14), math.pi + J(0.16))
+				end
+			end
+			-- third rank of the archer companies
+			for _, b in ipairs({ { -25.5, 9 }, { -9, 11 }, { 9, 11 }, { 25.5, 9 } }) do
+				local r = 2
+				for f = 0, b[2] - 1 - (r % 2) do
+					local x = b[1] + (f - (b[2] - 1) / 2) * 1.1 + ((r % 2 == 1) and 0.55 or 0) + J(0.18)
+					local z = -0.45 + r * 1.05 + J(0.16)
+					if not (math.abs(x - 2.8) < 2.4 and z > 1.4) then rsv("archer", x, z, math.pi + J(0.16)) end
+				end
+			end
+			-- knights on both flanks
+			for _, s in ipairs({ -1, 1 }) do
+				for r = 0, 2 do
+					for f = 0, 6 do rsv("knight", s * (30.2 + f * 1.12 + ((r % 2 == 1) and 0.56 or 0)) + J(0.16), -5.0 + r * 1.08 + J(0.14), math.pi + J(0.16)) end
+				end
+			end
+			-- pike blocks
+			for _, xr in ipairs({ { -31.5, -7.6 }, { 9.6, 31.5 } }) do
+				for r = 0, 3 do
+					local x = xr[1] + ((r % 2 == 1) and 0.56 or 0)
+					while x <= xr[2] do rsv("spearman", x + J(0.2), 4.0 + r * 1.1 + J(0.18), math.pi + J(0.16)) x += 1.12 end
+				end
+			end
+			local rf = folderOf("TitleReserve")
+			rf:SetAttribute("arch", table.concat(ARCHS, ";"))
+			for _, m in ipairs(L) do
+				local P = PTS[m[1]]
+				if P[1] then
+					local S = 4 * P[3] * 1.5 * R:NextNumber(0.96, 1.04)
+					mRoom(#P[1].V, #P[1].FC, rf, "Reserve")
+					emit(P[1], CFrame.new(m[2] * 4, 0, m[3] * 4) * CFrame.Angles(0, math.pi - m[4], 0), Vector3.new(S, S, S), plainCol)
+				end
+				yb()
+			end
+			mFlush(rf, "Reserve")
+			publish(rf)
+		end
+
+		-- ===== the near horde: each kind posed once as the title scene poses it (zPose; brutes on their knuckles), and its red eyes =====
+		do
+			local nf = folderOf("TitleNear")
+			local ZP = { arm = 1.45, armL = 1.35, head = -0.3, legL = -0.35, legR = 0.35 }
+			local BP = { body = -0.58, head = 0.42, arm = 0.95, armL = 0.15, legL = -0.35, legR = 0.35 }
+			for _, kn in ipairs({ "husk", "zombie", "runner", "brute" }) do
+				local PT, J, sc = poseArmy(kn, kn == "brute" and BP or ZP)
+				if PT then
+					mOpen()
+					emit(PT, CFrame.new(), Vector3.new(1, 1, 1), plainCol)
+					mFlush(nf, kn)
+					-- the eyes: 0.1-tile cubes (0.4 studs at the kind's usual size), laid both ways
+					if J.head then
+						mOpen()
+						local h = 0.2 / (4 * sc * 1.5 * 1.25)
+						for _, ex in ipairs({ -0.045, 0.045 }) do
+							local c = (J.head * CFrame.new(ex, 0.08, -0.097)).Position
+							local P = {}
+							for i = 0, 7 do P[i] = mV(c + Vector3.new((i % 2 == 0) and -h or h, (i % 4 < 2) and -h or h, (i < 4) and -h or h)) end
+							for _, q in ipairs({ { 0, 1, 3, 2 }, { 4, 6, 7, 5 }, { 0, 4, 5, 1 }, { 2, 3, 7, 6 }, { 0, 2, 6, 4 }, { 1, 5, 7, 3 } }) do
+								local a, b, c2, d2 = P[q[1]], P[q[2]], P[q[3]], P[q[4]]
+								MW.em:AddFace(a, b, c2) MW.em:AddFace(a, c2, d2) MW.em:AddFace(a, c2, b) MW.em:AddFace(a, d2, c2)
+								MW.nt += 4
+							end
+						end
+						mFlush(nf, kn .. "_eyes", function(mp) mp.Material = Enum.Material.Neon; mp.Color = Color3.fromHex("ff3a22") end)
+					end
+				end
+				yb()
+			end
+			publish(nf)
+		end
+
+		-- ===== the game's terrain props (props.json: oaks, pines, birches, rocks, gold, bushes, flowers) on that land, merged =====
+		do
+			local okP, bodyP = pcall(function() return HS:GetAsync("https://raw.githubusercontent.com/Naraige/naranxia/4884bbfd251e93fa7255271bc291ba9ecabb1f3e/roblox/data/props.json") end)
+			local props = okP and select(2, pcall(function() return HS:JSONDecode(bodyP) end))
+			if type(props) ~= "table" then props = nil warn("Naranxia props not fetched") end
+			local PP = {}
+			for name, g in pairs(props or {}) do
+				local PT = newPT()
+				local q = unb64(g.q)
+				local L = table.create(g.n)
+				for i = 0, g.n - 1 do L[i + 1] = ptVert(PT, Vector3.new(buffer.readi16(q, i * 6) / 1000, buffer.readi16(q, i * 6 + 2) / 1000, buffer.readi16(q, i * 6 + 4) / 1000)) end
+				-- world things keep the game's axes and winding; a flat piece (petals, leaves) is seen from both sides
+				local flat = math.min(g.ext[1], g.ext[2], g.ext[3]) < 0.04
+				local tb, nt = unb64(g.t)
+				local kb = unb64(g.k)
+				for f = 0, nt // 6 - 1 do
+					local a, b, c = L[buffer.readu16(tb, f * 6) + 1], L[buffer.readu16(tb, f * 6 + 2) + 1], L[buffer.readu16(tb, f * 6 + 4) + 1]
+					local hx = g.pal[buffer.readu8(kb, f) + 1] or "808080"
+					ptFace(PT, a, b, c, hx)
+					if flat then ptFace(PT, a, c, b, hx) end
+				end
+				PT.c = Vector3.new(g.c[1], g.c[2], g.c[3])
+				PP[name] = PT
+				yb()
+			end
+			local function set(prefix, a, b) local S = {} for i = a, b do if PP[prefix .. i] then S[#S + 1] = PP[prefix .. i] end end return S end
+			local OAK, PINE, BIRCH, ALLT = set("tree", 0, 5), set("tree", 6, 9), set("tree", 10, 12), set("tree", 0, 12)
+			local ROCK, GOLD, BUSH, FLOWER = set("rock", 0, 5), set("gold", 0, 2), set("bush", 0, 2), set("flower", 0, 4)
+			local TZ, FAR_KEEP = 1.5, 0.35
+			local PL = {}
+			local function pick(S) return S[R:NextInteger(1, math.max(1, #S))] end
+			local function put(PT, x, y, z, sc)
+				if not PT then return end
+				local x2, y2, z2, s = proj(x, y, z)
+				if x2 * x2 + z2 * z2 > RING * RING then return end
+				if s < 1 and R:NextNumber() > FAR_KEEP then return end
+				local k, yk = sc * s * 4, R:NextNumber(0.9, 1.15)
+				local kv = Vector3.new(k, k * yk, k)
+				PL[#PL + 1] = { PT, CFrame.new(x2 * 4, y2 * 4, z2 * 4) * CFrame.Angles(0, R:NextInteger(0, 3) * math.pi / 2, 0) * CFrame.new(PT.c * kv), kv, math.floor(x2 / 27) * 8 + math.floor(z2 / 27) }
+			end
+			-- the game's loop (14000 tries): flowers and bushes in the field, woods on the hills, rocks and gold up high
+			for _ = 1, 14000 do
+				yb()
+				local x, z = -190 + R:NextNumber() * 380, -320 + R:NextNumber() * 365
+				local az = -z
+				local h, kind = cellAt(x, z)
+				if h and kind ~= 3 then
+					local inPlay = math.abs(x) < 26 + 0.72 * math.max(0, az) - 4 and az < 150
+					local r = R:NextNumber()
+					if inPlay then
+						if kind == 0 and R:NextNumber() <= 0.35 then
+							if r < 0.5 then put(pick(FLOWER), x, h, z, TZ) elseif r >= 0.8 and r < 0.93 then put(pick(BUSH), x, h, z, TZ) end
+						end
+					elseif z > 5 or (z > -14 and math.abs(x) < 34) then
+						if kind == 0 and r < 0.2 then put(pick(FLOWER), x, h, z, TZ) end
+					elseif kind == 2 then
+						if r < 0.16 then put(pick(ROCK), x, h, z, TZ * 1.5)
+						elseif r < 0.19 then put(pick(GOLD), x, h, z, TZ * 1.5)
+						elseif r < 0.3 and h < 5 then put(pick(PINE), x, h, z, TZ * 1.3) end
+					elseif r < 0.55 then
+						local q = R:NextNumber()
+						local S = (q < 0.4) and OAK or (q < 0.74) and PINE or (q < 0.88) and BIRCH or ALLT
+						put(pick(S), x, h, z, TZ * (0.9 + R:NextNumber() * 0.4))
+					elseif r < 0.66 then put(pick(ROCK), x, h, z, TZ)
+					elseif r < 0.82 then put(pick(BUSH), x, h, z, TZ)
+					else put(pick(FLOWER), x, h, z, TZ) end
+				end
+			end
+			-- laid by 27-tile squares, so each mesh covers one patch of land (the camera skips what it does not see)
+			table.sort(PL, function(a, b) return a[4] < b[4] end)
+			local pf = folderOf("TitleProps")
+			local bin
+			for _, p in ipairs(PL) do
+				if p[4] ~= bin and MW.em then mFlush(pf, "Props") end
+				bin = p[4]
+				mRoom(#p[1].V, #p[1].FC, pf, "Props")
+				emit(p[1], p[2], p[3], plainCol)
+				yb()
+			end
+			mFlush(pf, "Props")
+			publish(pf)
 		end
 
 		-- ===== the far horde: each kind posed once as the game poses it (title-scene.js zPose), faces the army never sees dropped =====
 		local KIND = {}
+		local function hcull(n, nm) return n.Z > -0.25 * nm and n.Y > -0.5 * nm end
 		for _, kn in ipairs({ "husk", "zombie", "runner", "brute" }) do
 			local d = data[kn]
 			if d then
@@ -171,7 +634,8 @@ task.spawn(function()
 					torsoM = CFrame.new(0, hip, 0) * CFrame.Angles(0.58, 0, 0) * CFrame.new(0, -hip, 0)
 					RX = { head = -0.42, arm = -0.95, armL = -0.15, legL = 0.35, legR = -0.35 }
 				end
-				local PV, FA, FC = {}, {}, {} -- posed vertices, faces (3 indices each), face colours
+				local PT = newPT()
+				local PAL = {}
 				for _, m in ipairs(d.meshes) do
 					if not m.hidden then
 						local p = m.pos
@@ -181,30 +645,21 @@ task.spawn(function()
 						else M = torsoM * CFrame.new(p[1], p[2], p[3]) * CFrame.Angles(RX[m.name] or 0, 0, 0) end
 						local g = m.g
 						local q = unb64(g.q)
-						local base = #PV
 						local L = table.create(g.n)
 						for i = 0, g.n - 1 do
-							L[i + 1] = M * Vector3.new(buffer.readi16(q, i * 6) / 1000 + g.c[1], buffer.readi16(q, i * 6 + 2) / 1000 + g.c[2], buffer.readi16(q, i * 6 + 4) / 1000 + g.c[3])
+							L[i + 1] = ptVert(PT, M * Vector3.new(buffer.readi16(q, i * 6) / 1000 + g.c[1], buffer.readi16(q, i * 6 + 2) / 1000 + g.c[2], buffer.readi16(q, i * 6 + 4) / 1000 + g.c[3]))
 						end
-						local t, nt = unb64(g.t)
-						local k = unb64(g.k)
-						local used = {}
+						local tb, nt = unb64(g.t)
+						local kb = unb64(g.k)
 						for f = 0, nt // 6 - 1 do
-							local a, b, c = buffer.readu16(t, f * 6) + 1, buffer.readu16(t, f * 6 + 2) + 1, buffer.readu16(t, f * 6 + 4) + 1
-							local n = (L[b] - L[a]):Cross(L[c] - L[a])
-							local nm = n.Magnitude
 							-- the army and every camera stand on +z: no back faces, no under faces
-							if nm > 0 and n.Z > -0.25 * nm and n.Y > -0.5 * nm then
-								for _, v in ipairs({ a, b, c }) do
-									if not used[v] then table.insert(PV, L[v]) used[v] = #PV end
-									table.insert(FA, used[v])
-								end
-								table.insert(FC, g.pal[buffer.readu8(k, f) + 1] or "808080")
-							end
+							ptFace(PT, L[buffer.readu16(tb, f * 6) + 1], L[buffer.readu16(tb, f * 6 + 2) + 1], L[buffer.readu16(tb, f * 6 + 4) + 1], g.pal[buffer.readu8(kb, f) + 1] or "808080", hcull)
 						end
 					end
 				end
-				KIND[kn] = { PV = PV, FA = FA, FC = FC, sc = d.sc or 1.35, nt = #FC }
+				for _, hx in ipairs(PT.FC) do if not PAL[hx] then PAL[hx] = Color3.fromHex(hx) end end
+				KIND[kn] = { PT = PT, PAL = PAL, sc = d.sc or 1.35 }
+				yb()
 			end
 		end
 		-- the game's horde (same draw): kinds by share, depth^0.62 to 130 tiles, the field widening; only the part past 40 tiles
@@ -227,105 +682,72 @@ task.spawn(function()
 				end
 			end
 		end
-		local hf = Instance.new("Folder")
-		hf.Name = "TitleHorde"
-		local nz = 0
-		-- one block mesh: vertices in studs from the title origin (the client puts the part at its "at")
-		local em, nv, ntri, colC, mn, mx
-		local function open()
-			em = AS:CreateEditableMesh()
-			nv, ntri, colC = 0, 0, {}
-			mn, mx = Vector3.new(1e9, 1e9, 1e9), Vector3.new(-1e9, -1e9, -1e9)
-		end
-		local function flush(eyes)
-			if ntri == 0 then em:Destroy() return end
-			local mp = finish(em)
-			if eyes then
-				mp.Name = "Eyes"; mp.Material = Enum.Material.Neon; mp.Color = Color3.fromHex("ff3a22")
-			else
-				mp.Name = "Block"
-			end
-			mp:SetAttribute("at", (mn + mx) / 2)
-			mp.Parent = hf
-		end
-		local function vtx(v)
-			mn, mx = mn:Min(v), mx:Max(v)
-			nv += 1
-			return em:AddVertex(v)
+		local hf = folderOf("TitleHorde")
+		-- colours mixed toward the title fog by what the true distance would have added (quantised, shared per block)
+		local FQ, FPAL = 0, nil
+		local function fogCol(hx)
+			local t = MW.col[FQ]
+			if not t then t = {} MW.col[FQ] = t end
+			local id = t[hx]
+			if not id then id = MW.em:AddColor(FPAL[hx]:Lerp(FOG, FQ / 20), 1) t[hx] = id end
+			return id
 		end
 		for _, key in ipairs(order) do
 			local list = bins[key]
-			open()
+			mOpen()
 			for _, z in ipairs(list) do
 				local K = KIND[z.k]
-				if nv + #K.PV > 58000 or ntri + K.nt > 19500 then flush(false) open() end
+				mRoom(#K.PT.V, #K.PT.FC, hf, "Block")
 				-- game instance: T(x, bob, z) * Ry(ry) * S(sc), then brought nearer by s (tiles -> studs x4)
 				local k4 = z.sc * z.s * 4
-				local cy, sy = math.cos(z.ry), math.sin(z.ry)
-				local ox, oy, oz = z.x * 4, z.y * 4, z.z * 4
-				local ids = table.create(#K.PV)
-				for i, v in ipairs(K.PV) do
-					ids[i] = vtx(Vector3.new(ox + (v.X * cy + v.Z * sy) * k4, oy + v.Y * k4, oz + (-v.X * sy + v.Z * cy) * k4))
-				end
-				-- colours mixed toward the title fog by what the true distance would have added (quantised, shared per block)
-				local fq = math.floor(math.clamp(z.fog, 0, 1) * 20 + 0.5)
-				local FA, FC = K.FA, K.FC
-				for f = 1, #FC do
-					local hx = FC[f]
-					local ck = hx .. fq
-					local ci = colC[ck]
-					if not ci then ci = em:AddColor(Color3.fromHex(hx):Lerp(FOG, fq / 20), 1) colC[ck] = ci end
-					local fid = em:AddFace(ids[FA[f * 3 - 2]], ids[FA[f * 3 - 1]], ids[FA[f * 3]])
-					em:SetFaceColors(fid, { ci, ci, ci })
-				end
-				ntri += K.nt
-				nz += 1
-				if nz % 4 == 0 then task.wait() end
+				FQ, FPAL = math.floor(math.clamp(z.fog, 0, 1) * 20 + 0.5), K.PAL
+				emit(K.PT, CFrame.new(z.x * 4, z.y * 4, z.z * 4) * CFrame.Angles(0, z.ry, 0), Vector3.new(k4, k4, k4), fogCol)
+				yb()
 			end
-			flush(false)
+			mFlush(hf, "Block")
 			-- the red eyes of the block (title-scene.js titleEyes: points 0.26 = cubes of 0.1 tile, at 0.597 x sc up, 0.112 x sc ahead)
-			open()
+			mOpen()
 			for _, z in ipairs(list) do
 				local cy, sy = math.cos(z.ry), math.sin(z.ry)
 				local h = 0.05 * z.s * 4
+				mRoom(16, 96, hf, "Eyes", function(mp) mp.Material = Enum.Material.Neon; mp.Color = Color3.fromHex("ff3a22") end)
 				for _, ex in ipairs({ -0.045, 0.045 }) do
 					local lx, lz = ex * z.sc, 0.112 * z.sc
 					local c = Vector3.new(z.x + (lx * cy + lz * sy) * z.s, z.y + 0.597 * z.sc * z.s, z.z + (-lx * sy + lz * cy) * z.s) * 4
 					local P = {}
 					for i = 0, 7 do
-						P[i] = vtx(c + Vector3.new((i % 2 == 0) and -h or h, (i % 4 < 2) and -h or h, (i < 4) and -h or h))
+						P[i] = mV(c + Vector3.new((i % 2 == 0) and -h or h, (i % 4 < 2) and -h or h, (i < 4) and -h or h))
 					end
 					-- six faces, laid both ways (no winding to get wrong on a speck of light)
 					for _, q in ipairs({ { 0, 1, 3, 2 }, { 4, 6, 7, 5 }, { 0, 4, 5, 1 }, { 2, 3, 7, 6 }, { 0, 2, 6, 4 }, { 1, 5, 7, 3 } }) do
 						local a, b, c2, d2 = P[q[1]], P[q[2]], P[q[3]], P[q[4]]
-						em:AddFace(a, b, c2) em:AddFace(a, c2, d2) em:AddFace(a, c2, b) em:AddFace(a, d2, c2)
-						ntri += 4
+						MW.em:AddFace(a, b, c2) MW.em:AddFace(a, c2, d2) MW.em:AddFace(a, c2, b) MW.em:AddFace(a, d2, c2)
+						MW.nt += 4
 					end
 				end
-				if ntri > 19000 then flush(true) open() end
 			end
-			flush(true)
+			mFlush(hf, "Eyes", function(mp) mp.Material = Enum.Material.Neon; mp.Color = Color3.fromHex("ff3a22") end)
 		end
-		hf:SetAttribute("Done", true)
-		hf.Parent = NXF
+		publish(hf)
+		workspace:SetAttribute("TB_done", os.clock())
 	end
 	local root = Instance.new("Folder")
 	root.Name = "UnitTpl"
 	local NXF = game:GetService("ReplicatedStorage"):WaitForChild("Naranxia")
 	-- TITLEFIRST: the men of the title scene are built first and shown at once (the menu waits on them); the rest once the island is made
 	local ORDER = {}
-	local FIRST = { knight = 1, archer = 2, bannerman = 3, king = 4, guard = 5, zombie = 6, husk = 7, runner = 8, brute = 9 }
+	local FIRST = { knight = 1, archer = 2, bannerman = 3, king = 4, guard = 5, zombie = 6, husk = 7, runner = 8, brute = 9, captain = 10 }
 	for t in pairs(data) do table.insert(ORDER, t) end
 	table.sort(ORDER, function(a, b) return (FIRST[a] or 99) < (FIRST[b] or 99) end)
 	root.Parent = NXF
+	-- the title bake starts at once, beside the title's men (it needs only the decoded models)
+	task.spawn(function()
+		titleBaked = true
+		local okB, errB = pcall(titleBake, data)
+		if not okB then warn("Naranxia title bake: " .. tostring(errB)) end
+	end)
 	for _, t in ipairs(ORDER) do
 		local d = data[t]
-		if not FIRST[t] and not titleBaked then
-			-- the title's far horde and props, once its men are made and before the rest
-			titleBaked = true
-			local okB, errB = pcall(titleBake, data)
-			if not okB then warn("Naranxia title bake: " .. tostring(errB)) end
-		end
 		if not FIRST[t] then
 			while workspace:GetAttribute("MapBusy") or not workspace:FindFirstChild("VoxelWorld") do task.wait(0.25) end
 		end
@@ -443,7 +865,7 @@ do
 	local t0 = os.clock()
 	while os.clock() - t0 < 8 do
 		local tp = NX:FindFirstChild("UnitTpl")
-		if tp and #tp:GetChildren() >= 9 then break end
+		if tp and #tp:GetChildren() >= 10 then break end
 		task.wait(0.1)
 	end
 end
@@ -1887,6 +2309,8 @@ function dragonSkill(plr, k)
 	end
 end
 local dClock = os.clock()
+-- ASET: an attribute written only when its value changed
+function ASET(inst, k, v) if inst:GetAttribute(k) ~= v then inst:SetAttribute(k, v) end end
 function dragonTick()
 	local c = os.clock()
 	local dt = math.min(0.5, c - dClock)
@@ -1906,12 +2330,16 @@ function dragonTick()
 		if d.ai then
 			-- fly to the thick of the horde, breathe on it, come home when it is clear
 			local tx, tz, best = castle.x, castle.z + castle.half + 20, 0
-			for _, z in pairs(units) do
-				if z.team == "zombie" then
-					local w = 1 / (1 + ((z.x - castle.x) ^ 2 + (z.z - castle.z) ^ 2) / 40000)
-					if w > best then best, tx, tz = w, z.x, z.z end
-				end
+			-- DRAGONGRID: the highest weight is the zombie nearest the castle: the tick's grid in two rings, else all its buckets
+			local zn = GRIDNEAR(ZG, castle.x, castle.z, 64, nil, true) or GRIDNEAR(ZG, castle.x, castle.z, 256, nil, true)
+			if not zn then
+				local bd = math.huge
+				for _, bk in ipairs(ZG.used) do for _, z in ipairs(bk) do
+					local d2 = (z.x - castle.x) ^ 2 + (z.z - castle.z) ^ 2
+					if d2 < bd and units[z.id] then bd, zn = d2, z end
+				end end
 			end
+			if zn then best, tx, tz = 1 / (1 + ((zn.x - castle.x) ^ 2 + (zn.z - castle.z) ^ 2) / 40000), zn.x, zn.z end
 			local dx, dz = tx - d.x, tz - d.z
 			local dist = math.sqrt(dx * dx + dz * dz)
 			if dist > 30 then d.x += dx / dist * DRAGON.aiSpd * dt; d.z += dz / dist * DRAGON.aiSpd * dt; d.face = math.atan2(-dx, -dz) end
@@ -1924,14 +2352,15 @@ function dragonTick()
 		end
 		-- the breath burns what stands in it
 		if d.breath and d.aim and (Vector3.new(d.aim.X, 0, d.aim.Z) - Vector3.new(d.x, 0, d.z)).Magnitude < DRAGON.reach then
-			for _, z in pairs(units) do
-				if z.team == "zombie" and (z.x - d.aim.X) ^ 2 + (z.z - d.aim.Z) ^ 2 < (DRAGON.rad * d.radK) ^ 2 then z.lastDragon = d; damageUnit(z, DRAGON.dps * d.fireK * dt) end
+			local rr = DRAGON.rad * d.radK
+			-- the zombies of the grid in the breath's square (a copy: the grid's result table is shared)
+			for _, z in ipairs(table.clone(GRIDBOX(ZG, d.aim.X, d.aim.Z, rr + 4))) do
+				if units[z.id] and (z.x - d.aim.X) ^ 2 + (z.z - d.aim.Z) ^ 2 < rr ^ 2 then z.lastDragon = d; damageUnit(z, DRAGON.dps * d.fireK * dt) end
 			end
 		end
 		-- the horde claws it when it flies low over them
 		if d.y - g < DRAGON.low then
-			local n = 0
-			for _, z in pairs(units) do if z.team == "zombie" and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.clawR ^ 2 then n += 1 end end
+			local n = GRIDNEAR(ZG, d.x, d.z, DRAGON.clawR, nil, true) and 1 or 0
 			if n > 0 then d.hp -= DRAGON.claw * (1 + 0.03 * wave) * dt; d.hurtT = c end
 		end
 		if c - d.hurtT > DRAGON.calm and d.hp < d.max then
@@ -1944,10 +2373,10 @@ function dragonTick()
 			msg("The dragon falls - it will fly again in " .. DRAGON.down .. " s")
 		else
 			d.m:PivotTo(CFrame.new(d.x, d.y, d.z) * CFrame.Angles(0, d.face, 0))
-			d.m:SetAttribute("HP", math.floor(d.hp)); d.m:SetAttribute("MaxHP", d.max)
-			d.m:SetAttribute("Breath", d.breath and d.aim ~= nil)
-			if d.aim then d.m:SetAttribute("Aim", d.aim) end
-			d.m:SetAttribute("CdBall", d.ball); d.m:SetAttribute("CdRoar", d.roar); d.m:SetAttribute("CdDive", d.dive)
+			ASET(d.m, "HP", math.floor(d.hp)); ASET(d.m, "MaxHP", d.max)
+			ASET(d.m, "Breath", d.breath and d.aim ~= nil)
+			if d.aim then ASET(d.m, "Aim", d.aim) end
+			ASET(d.m, "CdBall", d.ball); ASET(d.m, "CdRoar", d.roar); ASET(d.m, "CdDive", d.dive)
 		end
 	end
 end
@@ -3419,11 +3848,12 @@ local function tick(dt)
 	syncAcc += dt
 	if syncAcc >= 0.25 then
 		syncAcc = 0
-		State:SetAttribute("G", math.floor(res.g)); State:SetAttribute("W", math.floor(res.w))
-		State:SetAttribute("S", math.floor(res.s)); State:SetAttribute("F", math.floor(res.f))
-		State:SetAttribute("Pop", pop()); State:SetAttribute("PopMax", popMax())
-		State:SetAttribute("Wave", wave); State:SetAttribute("Phase", phase); State:SetAttribute("Timer", math.max(0, math.floor(timer)))
-		State:SetAttribute("Zombies", #Z); State:SetAttribute("Kills", kills)
+		-- SYNCCHANGE: written only when the value changed
+		ASET(State, "G", math.floor(res.g)); ASET(State, "W", math.floor(res.w))
+		ASET(State, "S", math.floor(res.s)); ASET(State, "F", math.floor(res.f))
+		ASET(State, "Pop", pop()); ASET(State, "PopMax", popMax())
+		ASET(State, "Wave", wave); ASET(State, "Phase", phase); ASET(State, "Timer", math.max(0, math.floor(timer)))
+		ASET(State, "Zombies", #Z); ASET(State, "Kills", kills)
 		if questTick then local t0 = os.clock() pcall(questTick) PROFT("questTick", t0) end
 		if skillTick then local t0 = os.clock() pcall(skillTick) PROFT("skillTick", t0) end
 		if nightTick then local t0 = os.clock() pcall(nightTick) PROFT("nightTick", t0) end
@@ -3435,10 +3865,10 @@ local function tick(dt)
 		if featureTick then local t0 = os.clock() local ok, e = pcall(featureTick) PROFT("featureTick", t0) if not ok then warn(e) end end
 		if bossTrapTick then local t0 = os.clock() local ok, e = pcall(bossTrapTick) PROFT("bossTrapTick", t0) if not ok then warn(e) end end
 		if seasonTick then local t0 = os.clock() pcall(seasonTick) PROFT("seasonTick", t0) end
-		State:SetAttribute("Researching", researching or ""); State:SetAttribute("ResearchT", researchT)
+		ASET(State, "Researching", researching or ""); ASET(State, "ResearchT", researchT)
 		local dl = {}
 		for k in pairs(done) do dl[#dl + 1] = k end
-		State:SetAttribute("Done", table.concat(dl, ","))
+		ASET(State, "Done", table.concat(dl, ","))
 	end
 end
 

@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaUnitMesh",
+ "why": "Men out of the view (beyond the screen's half diagonal + 10 degrees, past 40 studs; was: only 107 degrees behind) are posed every 4th frame like the middle distance, and men beyond 300 studs (~25 px tall) every 8th frame. Near men on screen are posed every frame as before.",
+ "test": "In game, wave 20: MicroProfiler RenderStepped of NaranxiaUnitMesh lower when panning; men at the screen edges and far away still walk and strike (at 15 / 7.5 Hz).",
+ "edits": [
+  {
+   "old": "\tlocal camLook = workspace.CurrentCamera.CFrame.LookVector\n",
+   "new": "\tlocal camLook = workspace.CurrentCamera.CFrame.LookVector\n\t-- OFFSCREEN: the cosine of the screen's half diagonal + 10 degrees\n\tlocal vs = workspace.CurrentCamera.ViewportSize\n\tlocal offC = math.cos(math.min(3, math.atan(math.tan(math.rad(workspace.CurrentCamera.FieldOfView) / 2) * math.sqrt(1 + (vs.X / math.max(1, vs.Y)) ^ 2)) + 0.17))\n"
+  },
+  {
+   "old": "\t\tif not r.slot then r.slot = math.random(0, 3) end\n",
+   "new": "\t\tif not r.slot then r.slot = math.random(0, 7) end\n"
+  },
+  {
+   "old": "\t\tlocal mid = d > 170 or (d > 40 and rel:Dot(camLook) < -0.3 * d)\n\t\tif mid and (frameN + r.slot) % 4 ~= 0 then continue end\n\t\tif mid then dt *= 4 end\n",
+   "new": "\t\t-- OFFSCREEN / FAR: out of the view like the middle distance; beyond 300 studs every eighth frame\n\t\tlocal mid = d > 170 or (d > 40 and rel:Dot(camLook) < offC * d)\n\t\tlocal every = (d > 300) and 8 or 4\n\t\tif mid and (frameN + r.slot) % every ~= 0 then continue end\n\t\tif mid then dt *= every end\n"
+  }
+ ]
+}

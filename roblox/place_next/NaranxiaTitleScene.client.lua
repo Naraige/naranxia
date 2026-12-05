@@ -104,95 +104,67 @@ local function cellAt(x, z)
 	end
 	return h, kind, Color3.new(math.min(1, r), math.min(1, g), math.min(1, b))
 end
--- block texture of each kind (NaranxiaBlockTex): grass, dirt, stone or snow, none on water
-local KTEX = { [0] = 21, [1] = 22, [2] = 23 }
-task.spawn(function()
-	local n = 0
-	-- columns on the near land: the game's own cells to 40 tiles, then thinner rows that each stand for a deep strip of the far land
-	local function column(x2, z2, w, dpt)
-		if x2 * x2 + z2 * z2 > RING * RING then return end
-		local x, z, s = unproj(x2, z2)
-		local h, kind, col = cellAt(x, z)
-		if not h then return end
-		local top = EY + (h - EY) * s
-		if s < 1 then
-			local dist = math.sqrt((x - EX) ^ 2 + (z - EZ) ^ 2)
-			col = col:Lerp(TFOG, fogK(dist) - fogK(dist * s))
+-- ===== the land and its props: baked once by the server (TITLEBAKE) as a few merged meshes, cloned here where it baked them =====
+-- (each: a callback on the copy before it is shown; false drops it)
+local function bring(name, each)
+	local f = NX:WaitForChild(name, 120)
+	if not f or not root.Parent then return nil end
+	for _, b in ipairs(f:GetChildren()) do
+		if b:IsA("BasePart") and b:GetAttribute("at") then
+			local c = b:Clone()
+			c.CFrame = CFrame.new(O + c:GetAttribute("at"))
+			if not (each and each(c) == false) and root.Parent then c.Parent = root end
 		end
-		local hh = top + 1.5
-		local p = part(Vector3.new(w * T, hh * T, dpt * T), CFrame.new(W(x2, top - hh / 2, z2)), col)
-		if KTEX[kind] then p:SetAttribute("K", (kind == 2 and h >= 5.6) and 25 or KTEX[kind]) end
-		n += 1
-		if n % 300 == 0 then task.wait() end
 	end
-	for z2 = -39, 53, 2 do
-		for x2 = -53, 53, 2 do column(x2, z2, 2, 2) if not root.Parent then return end end
+	return f
+end
+-- TERRTEX: the block maps of NaranxiaBlockTex in one 960 x 960 atlas (the server's land UVs): 5 x 5 slots of 192 px = 16 studs,
+-- each map pixel 3 x 3 (32-px maps tiled 2 x 2); rows 3-4 hold rows 1-0 upside down, row 2 is white (water, untextured)
+local function landAtlas()
+	local sv = NX:WaitForChild("BlockTex", 60)
+	if not sv then return nil end
+	local ok, D = pcall(function() return game:GetService("HttpService"):JSONDecode(sv.Value) end)
+	if not ok or type(D.maps) ~= "table" then return nil end
+	local okI, img = pcall(function() return game:GetService("AssetService"):CreateEditableImage({ Size = Vector2.new(960, 960) }) end)
+	if not okI or not img then return nil end
+	local buf = buffer.create(192 * 192 * 4)
+	local function slot(m, col, row, flip)
+		local n, hx, alpha = m and m.n, m and m.h, m and m.a == 1
+		local B
+		if m then B = buffer.create(n * n) for i = 0, n * n - 1 do buffer.writeu8(B, i, tonumber(hx:sub(i * 2 + 1, i * 2 + 2), 16)) end end
+		for y = 0, 191 do
+			local oy = (flip and (191 - y) or y) * 192 * 4
+			for x = 0, 191 do
+				local b = m and buffer.readu8(B, ((y // 3) % n) * n + (x // 3) % n) or 255
+				local o = oy + x * 4
+				buffer.writeu8(buf, o, b) buffer.writeu8(buf, o + 1, b) buffer.writeu8(buf, o + 2, b)
+				buffer.writeu8(buf, o + 3, (alpha and b == 0) and 0 or 255)
+			end
+		end
+		img:WritePixelsBuffer(Vector2.new(col * 192, row * 192), Vector2.new(192, 192), buf)
+		task.wait()
 	end
-	for z2 = -40.25, -53.75, -0.5 do
-		for x2 = -53.5, 53.5, 1 do column(x2, z2, 1, 0.5) end
-		if not root.Parent then return end
+	for s, name in ipairs({ "grass", "grass_s", "dirt", "dirt_s", "stone", "stone_s", "snow", "lip" }) do
+		local m = D.maps[name]
+		if not m then return nil end
+		slot(m, (s - 1) % 5, (s - 1) // 5, false)
+		slot(m, (s - 1) % 5, 4 - (s - 1) // 5, true)
 	end
+	for c = 0, 4 do slot(nil, c, 2, false) end
+	return Content.fromObject(img)
+end
+task.spawn(function()
+	local lf = NX:WaitForChild("TitleLand", 120)
+	local tex = lf and lf:GetAttribute("tex") and landAtlas()
+	bring("TitleLand", function(c)
+		local okT = tex ~= nil and pcall(function() c.TextureContent = tex end)
+		-- without the atlas the lip overlay (the dirt under the grass) would be a plain sheet: it goes
+		if c.Name == "Lip" then if not okT then c:Destroy() return false end c.Transparency = 0.02 end
+	end)
 	TSDONE()
 end)
-
--- ===== the game's terrain props on that land (oaks, pines, birches, rocks, gold veins, bushes, flowers: the server's PropTpl) =====
 task.spawn(function()
-	local pf = NX:WaitForChild("PropTpl", 120)
-	if not pf or not root.Parent then return end
-	local function set(prefix, a, b)
-		local L = {}
-		for i = a, b do local p = pf:FindFirstChild(prefix .. i) if p then table.insert(L, p) end end
-		return L
-	end
-	local OAK, PINE, BIRCH, ALLT = set("tree", 0, 5), set("tree", 6, 9), set("tree", 10, 12), set("tree", 0, 12)
-	local ROCK, GOLD, BUSH, FLOWER = set("rock", 0, 5), set("gold", 0, 2), set("bush", 0, 2), set("flower", 0, 4)
-	local TZ = 1.5
-	local FAR_KEEP = 0.35 -- the far strip keeps a third of the game's props (they shrink there, and the client has a part budget)
-	local n = 0
-	local function pick(L) return L[R:NextInteger(1, math.max(1, #L))] end
-	local function put(tp, x, y, z, sc)
-		if not tp then return end
-		local x2, y2, z2, s = proj(x, y, z)
-		if x2 * x2 + z2 * z2 > RING * RING then return end
-		if s < 1 and R:NextNumber() > FAR_KEEP then return end
-		local k, yk = sc * s * 4, R:NextNumber(0.9, 1.15)
-		local c = tp:GetAttribute("c") or Vector3.zero
-		local p = tp:Clone()
-		p.Size = Vector3.new(tp.Size.X * k, tp.Size.Y * k * yk, tp.Size.Z * k)
-		p.CFrame = CFrame.new(W(x2, y2, z2)) * CFrame.Angles(0, R:NextInteger(0, 3) * math.pi / 2, 0) * CFrame.new(c.X * k, c.Y * k * yk, c.Z * k)
-		p.Parent = root
-		n += 1
-		if n % 100 == 0 then task.wait() end
-	end
-	-- the game's loop (14000 tries): flowers and bushes in the field, woods of oak / pine / birch on the hills, rocks and gold up high
-	-- (its grass tufts, mushrooms, logs and forest trees are not exported yet: forest trees take any tree)
-	for _ = 1, 14000 do
-		if not root.Parent then return end
-		local x, z = -190 + R:NextNumber() * 380, -320 + R:NextNumber() * 365
-		local az = -z
-		local h, kind = cellAt(x, z)
-		if h and kind ~= 3 then
-			local inPlay = math.abs(x) < 26 + 0.72 * math.max(0, az) - 4 and az < 150
-			local r = R:NextNumber()
-			if inPlay then
-				if kind == 0 and R:NextNumber() <= 0.35 then
-					if r < 0.5 then put(pick(FLOWER), x, h, z, TZ) elseif r >= 0.8 and r < 0.93 then put(pick(BUSH), x, h, z, TZ) end
-				end
-			elseif z > 5 or (z > -14 and math.abs(x) < 34) then
-				if kind == 0 and r < 0.2 then put(pick(FLOWER), x, h, z, TZ) end
-			elseif kind == 2 then
-				if r < 0.16 then put(pick(ROCK), x, h, z, TZ * 1.5)
-				elseif r < 0.19 then put(pick(GOLD), x, h, z, TZ * 1.5)
-				elseif r < 0.3 and h < 5 then put(pick(PINE), x, h, z, TZ * 1.3) end
-			elseif r < 0.55 then
-				local q = R:NextNumber()
-				local L = (q < 0.4) and OAK or (q < 0.74) and PINE or (q < 0.88) and BIRCH or ALLT
-				put(pick(L), x, h, z, TZ * (0.9 + R:NextNumber() * 0.4))
-			elseif r < 0.66 then put(pick(ROCK), x, h, z, TZ)
-			elseif r < 0.82 then put(pick(BUSH), x, h, z, TZ)
-			else put(pick(FLOWER), x, h, z, TZ) end
-		end
-	end
+	bring("TitleProps")
 	TSDONE()
 end)
 
@@ -255,18 +227,15 @@ do
 		f.BackgroundColor3 = hex(q[2]); f.BackgroundTransparency = q[3]; f.BorderSizePixel = 0; f.Parent = g
 	end
 end
-local CLOUDS = {}
-for i = 1, 26 do
-	local m = Instance.new("Model")
-	local n = 4 + R:NextInteger(0, 4)
-	local base = W(R:NextNumber(-55, 55), R:NextNumber(6, 11), R:NextNumber(-53, -48))
-	for k = 0, n - 1 do
-		local p = part(Vector3.new(R:NextNumber(1.8, 3.3) * T, R:NextNumber(0.6, 1.0) * T, R:NextNumber(1.2, 2.0) * T), CFrame.new(base + Vector3.new((k * 1.6 - n * 0.8 + R:NextNumber(0, 0.8)) * T, R:NextNumber(0, 0.5) * T, R:NextNumber(0, 1.3) * T)), Color3.fromRGB(60, 42, 58), Enum.Material.Neon, 0.04)
-		p.Parent = m
-	end
-	m.Parent = root
-	CLOUDS[i] = { m = m, v = R:NextNumber(1.5, 3.5) * T * 0.25, bx = base.X - O.X }
-end
+-- clouds: the server's (TITLEBAKE), one mesh each, drifted together in one move per frame
+local CLOUDS, CLP, CLC = {}, {}, {}
+task.spawn(function()
+	bring("TitleClouds", function(c)
+		local i = #CLOUDS + 1
+		CLOUDS[i] = { v = c:GetAttribute("v") or 1, bx = c.Position.X - O.X }
+		CLP[i], CLC[i] = c, c.CFrame
+	end)
+end)
 
 -- ===== embers rising and ash falling (title-scene.js: 260 pale embers c8b8b0, additive, 0.6, rising 1.5..2.7 tiles/s and drifting east;
 -- 700 ash flakes b8aaa8, 0.75, falling 2.2..4 tiles/s with a 2.5 tiles/s wind). Born anywhere in their box so the air is full from the
@@ -394,15 +363,8 @@ task.spawn(function()
 		return a
 	end
 	-- a still man of the reserve
-	local function rsv(t, x, z, face, pose)
-		local cf = CFrame.new(W(x, 0, z)) * yaw(face)
-		local m = place(t, cf, pose)
-		if m then
-			local list, rel = still(m, cf)
-			table.insert(RESV, { list = list, rel = rel, pos = W(x, 0, z), yaw = yaw(face), ph = R:NextNumber(0, 6.28) })
-		end
-		return m
-	end
+	-- the reserve is the server's (TITLEBAKE, merged meshes): nothing to build here
+	local function rsv() return nil end
 	-- three battalions of knights: front rank on guard, second shouldering or resting, a third behind; bannermen behind the side ones
 	for _, b in ipairs({ { -19.5, 12 }, { 0, 15 }, { 19.5, 12 } }) do
 		local cx, files = b[1], b[2]
@@ -455,6 +417,7 @@ task.spawn(function()
 	local kinds = { { "husk", 0.4 }, { "zombie", 0.42 }, { "runner", 0.12 }, { "brute", 0.06 } }
 	local ZP = { arm = 1.45, armL = 1.35, head = -0.3, legL = -0.35, legR = 0.35 }
 	local BP = { body = -0.58, head = 0.42, arm = 0.95, armL = 0.15, legL = -0.35, legR = 0.35 }
+	local NF = NX:WaitForChild("TitleNear", 120)
 	for _ = 1, 1500 do
 		local roll, k, acc = R:NextNumber(), "zombie", 0
 		for _, kk in ipairs(kinds) do acc += kk[2] if roll <= acc then k = kk[1] break end end
@@ -462,24 +425,22 @@ task.spawn(function()
 		local x = (R:NextNumber() * 2 - 1) * (26 + -z * 0.7)
 		if z >= -FAR0 and x * x + z * z < RING * RING then
 			local P0 = CFrame.new(W(x, 0, z)) * CFrame.Angles(0, math.pi, 0)
-			local m, J, S = place(k, P0, k == "brute" and BP or ZP, 1.25)
-			if m and J.head then
-				-- two red specks on the face (the game's eye points: 0.1 tile, unlit)
-				for _, ex in ipairs({ -0.045, 0.045 }) do
-					local e = part(Vector3.new(0.1 * T, 0.1 * T, 0.1 * T), J.head * CFrame.new(ex * S, 0.08 * S, -0.097 * S), EYEC, Enum.Material.Neon)
-					e.Parent = m
-					table.insert(EYES, e)
-				end
-			end
-			if m then
+			-- the server's posed model of the kind (TitleNear) and its two red specks, sized as place() sizes a man of the horde
+			local body = NF and NF:FindFirstChild(k)
+			if body then
+				local S = 4 * (TPL[k] and TPL[k].sc or 1.35) * 1.5 * 1.25 * R:NextNumber(0.96, 1.04)
 				local H = { x = x, z = z, ph = R:NextNumber(0, 6.28), sp = R:NextNumber(0.7, 1.5), run = (k == "runner") and 1.6 or 1, i0 = #HP, n = 0, off = {} }
-				for _, p in ipairs(m:GetChildren()) do
-					if p:IsA("BasePart") then
-						table.insert(HP, p)
-						table.insert(HC, p.CFrame)
-						table.insert(H.off, P0:ToObjectSpace(p.CFrame))
-						H.n += 1
-					end
+				for _, src in ipairs({ body, NF:FindFirstChild(k .. "_eyes") }) do
+					local c = src:Clone()
+					local off = CFrame.new(src:GetAttribute("at") * S)
+					c.Size = src.Size * S
+					c.CFrame = P0 * off
+					c.Parent = root
+					if src.Name ~= k then table.insert(EYES, c) end
+					table.insert(HP, c)
+					table.insert(HC, c.CFrame)
+					table.insert(H.off, off)
+					H.n += 1
 				end
 				table.insert(HORDE, H)
 			end
@@ -500,21 +461,15 @@ task.spawn(function()
 		end
 		TSDONE()
 	end)
-	-- pike blocks in reserve and the captain riding the front: their models come once the island is made
-	local sp = tf:WaitForChild("spearman", 90)
-	if sp and root.Parent then
-		TPL.spearman = template(sp)
-		for _, xr in ipairs({ { -31.5, -7.6 }, { 9.6, 31.5 } }) do
-			for r = 0, 3 do
-				local x = xr[1] + ((r % 2 == 1) and 0.56 or 0)
-				while x <= xr[2] do
-					rsv("spearman", x + J(0.2), 4.0 + r * 1.1 + J(0.18), math.pi + J(0.16), RP)
-					if not step() then return end
-					x += 1.12
-				end
-			end
+	-- the reserve (third ranks, flank knights, pike blocks): the server's merged meshes (TITLEBAKE); its archers loose with the volleys
+	local rf = bring("TitleReserve")
+	if rf then
+		for xz in string.gmatch(rf:GetAttribute("arch") or "", "[^;]+") do
+			local ax, az = string.match(xz, "([^,]+),([^,]+)")
+			if ax then table.insert(ARCH, { x = tonumber(ax), z = tonumber(az) }) end
 		end
 	end
+	-- the captain riding the front
 	local cp = tf:WaitForChild("captain", 60)
 	if cp and root.Parent then
 		TPL.captain = template(cp)
@@ -603,12 +558,13 @@ local function frame(dt)
 	cam.CFrame = CFrame.lookAt(W(p[1], p[2], p[3]), W(l[1], l[2], l[3]))
 	sunset()
 	-- clouds drift and come round again (the game wraps them at the edge of its sky)
-	for _, c in ipairs(CLOUDS) do
+	for i, c in ipairs(CLOUDS) do
 		local dx = c.v * dt
 		c.bx += dx
 		if c.bx > 55 * T then c.bx -= 110 * T dx -= 110 * T end
-		c.m:PivotTo(c.m:GetPivot() + Vector3.new(dx, 0, 0))
+		CLC[i] += Vector3.new(dx, 0, 0)
 	end
+	if #CLP > 0 then workspace:BulkMoveTo(CLP, CLC, Enum.BulkMoveMode.FireCFrameChanged) end
 	-- the army (renderTitle): idle under the game's animation, the titlePose on top; the captain rides the front from -13 to 13 tiles
 	table.clear(AP) table.clear(AC)
 	hf += 1

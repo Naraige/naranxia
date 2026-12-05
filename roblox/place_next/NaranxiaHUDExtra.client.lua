@@ -545,6 +545,24 @@ local function barFor(m)
 	bars[m] = b
 	return b
 end
+-- HURTSET: the hurt models, kept by their HP and MaxHP signals
+local HURT = {}
+do
+	local function chk(m)
+		local hp, mx = m:GetAttribute("HP"), m:GetAttribute("MaxHP")
+		if hp and mx and mx > 0 and hp < mx and hp > 0 then HURT[m] = true else HURT[m] = nil end
+	end
+	local function watchHP(m)
+		m:GetAttributeChangedSignal("HP"):Connect(function() chk(m) end)
+		m:GetAttributeChangedSignal("MaxHP"):Connect(function() chk(m) end)
+		chk(m)
+	end
+	for _, folder in ipairs({ G.Units, G.Structures }) do
+		for _, m in ipairs(folder:GetChildren()) do watchHP(m) end
+		folder.ChildAdded:Connect(watchHP)
+		folder.ChildRemoved:Connect(function(m) HURT[m] = nil end)
+	end
+end
 local acc2 = 0
 RunS.Heartbeat:Connect(function(dt)
 	acc2 += dt
@@ -553,10 +571,10 @@ RunS.Heartbeat:Connect(function(dt)
 	local cam = workspace.CurrentCamera
 	local cpos = cam.CFrame.Position
 	local seen = {}
-	for _, folder in ipairs({ G.Units, G.Structures }) do
-		for _, m in ipairs(folder:GetChildren()) do
+	for m in pairs(HURT) do
+		do
 			local hp, mx = m:GetAttribute("HP"), m:GetAttribute("MaxHP")
-			if hp and mx and mx > 0 and hp < mx and hp > 0 then
+			if hp and mx and mx > 0 and hp < mx and hp > 0 and m.Parent then
 				local p = m:GetPivot().Position
 				if (p - cpos).Magnitude < 260 then
 					local b = barFor(m)

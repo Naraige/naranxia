@@ -1,0 +1,23 @@
+{
+ "script": "NaranxiaBlockTex",
+ "why": "Dressing 300 parts in one pass made ~3000 Texture instances in one frame (a hitch) and 1100 textured parts is up to ~10k Textures drawn. Now 120 parts a pass with a quicker next pass (0.2 s) while work is left, 800 parts at most, and nothing while the title is open (the title land is textured by the server bake's atlas; the title root is no longer scanned).",
+ "test": "In game: pan the camera fast over the island; MicroProfiler worst frame from NaranxiaBlockTex under ~8 ms; near blocks still textured within ~120 studs of the aim point.",
+ "edits": [
+  {
+   "old": "local R, MAXP, BUDGET = 120, 1100, 300",
+   "new": "local R, MAXP, BUDGET = 120, 800, 120"
+  },
+  {
+   "old": "local function refresh()\n",
+   "new": "local function refresh()\n\tif lp:GetAttribute(\"Title\") then return end -- the title land is a textured mesh (TITLEBAKE)\n"
+  },
+  {
+   "old": "\tlocal ts = workspace:FindFirstChild(\"NaranxiaTitleScene\") if ts then roots[#roots + 1] = ts end\n",
+   "new": "\tlocal ts = nil\n"
+  },
+  {
+   "old": "\tif not ok then warn(\"block textures: \" .. tostring(e)) end\n\ttask.wait(0.5)\n",
+   "new": "\tif not ok then warn(\"block textures: \" .. tostring(e)) end\n\ttask.wait(dirty and 0.2 or 0.5)\n"
+  }
+ ]
+}

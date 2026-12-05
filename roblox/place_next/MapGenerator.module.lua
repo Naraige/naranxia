@@ -79,8 +79,10 @@ end
 -- ===== etat du monde =====
 local SEED, P, ISLR, SC, HEART, FADE
 local last = os.clock()
+-- PACE10: a few ms of work per frame (the title and the clients stay smooth while the island is made)
+local MGB = workspace:GetAttribute("MGBudget") or 0.010
 local function pace()
-	if os.clock() - last > 0.25 then
+	if os.clock() - last > MGB then
 		task.wait()
 		last = os.clock()
 	end
@@ -360,8 +362,8 @@ local function buildWorld(cfg)
 		end
 		if y % 4 == 0 then
 			report("relief " .. floor(y / W * 100) .. "%")
-			pace()
 		end
+		pace()
 	end
 
 	report("nettoyage")

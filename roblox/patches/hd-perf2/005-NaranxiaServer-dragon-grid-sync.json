@@ -1,0 +1,35 @@
+{
+ "script": "NaranxiaServer",
+ "why": "dragonTick ran 60 times a second over every unit up to 3 times per dragon (target, breath, claws); now it reads the tick's zombie grid (ZG): nearest to the castle in widening rings then the grid's buckets, the breath square, any zombie under the claws. Dragon attributes (7 a frame) and the 4 Hz State sync (16 a pass) are written only when their value changed (ASET compares with GetAttribute, so writes from elsewhere stay right).",
+ "test": "Wave 10+ with the dragon: P_ values / MicroProfiler Heartbeat of NaranxiaServer lower; the dragon still flies to the horde nearest the castle, burns, gets clawed; HUD numbers (gold, wave, timer, zombies) update as before.",
+ "edits": [
+  {
+   "old": "local dClock = os.clock()\nfunction dragonTick()",
+   "new": "local dClock = os.clock()\n-- ASET: an attribute written only when its value changed\nfunction ASET(inst, k, v) if inst:GetAttribute(k) ~= v then inst:SetAttribute(k, v) end end\nfunction dragonTick()"
+  },
+  {
+   "old": "\t\t\tfor _, z in pairs(units) do\n\t\t\t\tif z.team == \"zombie\" then\n\t\t\t\t\tlocal w = 1 / (1 + ((z.x - castle.x) ^ 2 + (z.z - castle.z) ^ 2) / 40000)\n\t\t\t\t\tif w > best then best, tx, tz = w, z.x, z.z end\n\t\t\t\tend\n\t\t\tend\n",
+   "new": "\t\t\t-- DRAGONGRID: the highest weight is the zombie nearest the castle: the tick's grid in two rings, else all its buckets\n\t\t\tlocal zn = GRIDNEAR(ZG, castle.x, castle.z, 64, nil, true) or GRIDNEAR(ZG, castle.x, castle.z, 256, nil, true)\n\t\t\tif not zn then\n\t\t\t\tlocal bd = math.huge\n\t\t\t\tfor _, bk in ipairs(ZG.used) do for _, z in ipairs(bk) do\n\t\t\t\t\tlocal d2 = (z.x - castle.x) ^ 2 + (z.z - castle.z) ^ 2\n\t\t\t\t\tif d2 < bd and units[z.id] then bd, zn = d2, z end\n\t\t\t\tend end\n\t\t\tend\n\t\t\tif zn then best, tx, tz = 1 / (1 + ((zn.x - castle.x) ^ 2 + (zn.z - castle.z) ^ 2) / 40000), zn.x, zn.z end\n"
+  },
+  {
+   "old": "\t\t\tfor _, z in pairs(units) do\n\t\t\t\tif z.team == \"zombie\" and (z.x - d.aim.X) ^ 2 + (z.z - d.aim.Z) ^ 2 < (DRAGON.rad * d.radK) ^ 2 then z.lastDragon = d; damageUnit(z, DRAGON.dps * d.fireK * dt) end\n\t\t\tend\n",
+   "new": "\t\t\tlocal rr = DRAGON.rad * d.radK\n\t\t\t-- the zombies of the grid in the breath's square (a copy: the grid's result table is shared)\n\t\t\tfor _, z in ipairs(table.clone(GRIDBOX(ZG, d.aim.X, d.aim.Z, rr + 4))) do\n\t\t\t\tif units[z.id] and (z.x - d.aim.X) ^ 2 + (z.z - d.aim.Z) ^ 2 < rr ^ 2 then z.lastDragon = d; damageUnit(z, DRAGON.dps * d.fireK * dt) end\n\t\t\tend\n"
+  },
+  {
+   "old": "\t\t\tlocal n = 0\n\t\t\tfor _, z in pairs(units) do if z.team == \"zombie\" and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.clawR ^ 2 then n += 1 end end\n",
+   "new": "\t\t\tlocal n = GRIDNEAR(ZG, d.x, d.z, DRAGON.clawR, nil, true) and 1 or 0\n"
+  },
+  {
+   "old": "\t\t\td.m:SetAttribute(\"HP\", math.floor(d.hp)); d.m:SetAttribute(\"MaxHP\", d.max)\n\t\t\td.m:SetAttribute(\"Breath\", d.breath and d.aim ~= nil)\n\t\t\tif d.aim then d.m:SetAttribute(\"Aim\", d.aim) end\n\t\t\td.m:SetAttribute(\"CdBall\", d.ball); d.m:SetAttribute(\"CdRoar\", d.roar); d.m:SetAttribute(\"CdDive\", d.dive)\n",
+   "new": "\t\t\tASET(d.m, \"HP\", math.floor(d.hp)); ASET(d.m, \"MaxHP\", d.max)\n\t\t\tASET(d.m, \"Breath\", d.breath and d.aim ~= nil)\n\t\t\tif d.aim then ASET(d.m, \"Aim\", d.aim) end\n\t\t\tASET(d.m, \"CdBall\", d.ball); ASET(d.m, \"CdRoar\", d.roar); ASET(d.m, \"CdDive\", d.dive)\n"
+  },
+  {
+   "old": "\t\tState:SetAttribute(\"G\", math.floor(res.g)); State:SetAttribute(\"W\", math.floor(res.w))\n\t\tState:SetAttribute(\"S\", math.floor(res.s)); State:SetAttribute(\"F\", math.floor(res.f))\n\t\tState:SetAttribute(\"Pop\", pop()); State:SetAttribute(\"PopMax\", popMax())\n\t\tState:SetAttribute(\"Wave\", wave); State:SetAttribute(\"Phase\", phase); State:SetAttribute(\"Timer\", math.max(0, math.floor(timer)))\n\t\tState:SetAttribute(\"Zombies\", #Z); State:SetAttribute(\"Kills\", kills)\n",
+   "new": "\t\t-- SYNCCHANGE: written only when the value changed\n\t\tASET(State, \"G\", math.floor(res.g)); ASET(State, \"W\", math.floor(res.w))\n\t\tASET(State, \"S\", math.floor(res.s)); ASET(State, \"F\", math.floor(res.f))\n\t\tASET(State, \"Pop\", pop()); ASET(State, \"PopMax\", popMax())\n\t\tASET(State, \"Wave\", wave); ASET(State, \"Phase\", phase); ASET(State, \"Timer\", math.max(0, math.floor(timer)))\n\t\tASET(State, \"Zombies\", #Z); ASET(State, \"Kills\", kills)\n"
+  },
+  {
+   "old": "\t\tState:SetAttribute(\"Researching\", researching or \"\"); State:SetAttribute(\"ResearchT\", researchT)\n\t\tlocal dl = {}\n\t\tfor k in pairs(done) do dl[#dl + 1] = k end\n\t\tState:SetAttribute(\"Done\", table.concat(dl, \",\"))\n",
+   "new": "\t\tASET(State, \"Researching\", researching or \"\"); ASET(State, \"ResearchT\", researchT)\n\t\tlocal dl = {}\n\t\tfor k in pairs(done) do dl[#dl + 1] = k end\n\t\tASET(State, \"Done\", table.concat(dl, \",\"))\n"
+  }
+ ]
+}

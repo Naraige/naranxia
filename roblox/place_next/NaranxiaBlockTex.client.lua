@@ -173,7 +173,7 @@ end
 local params = OverlapParams.new()
 params.FilterType = Enum.RaycastFilterType.Include
 params.MaxParts = 2500
-local R, MAXP, BUDGET = 120, 1100, 300
+local R, MAXP, BUDGET = 120, 800, 120
 local season = -1
 -- STILLSKIP: the ring is recomputed only when the aim point moved a stud, a part came or went under a root, a building progressed,
 -- the last pass ran out of budget, or every 2 s anyway (the season recolours parts a few thousand at a time)
@@ -192,6 +192,7 @@ local function hook(root)
 	end
 end
 local function refresh()
+	if lp:GetAttribute("Title") then return end -- the title land is a textured mesh (TITLEBAKE)
 	-- a new season changes the layers (snow) and the colours: everything is dressed again
 	local si = State:GetAttribute("Season") or 0
 	if lp:GetAttribute("Title") then si = 0 end
@@ -204,7 +205,7 @@ local function refresh()
 	local roots = {}
 	local vw = workspace:FindFirstChild("VoxelWorld") if vw then roots[#roots + 1] = vw end
 	local g = workspace:FindFirstChild("Game") if g and g:FindFirstChild("Structures") then roots[#roots + 1] = g.Structures end
-	local ts = workspace:FindFirstChild("NaranxiaTitleScene") if ts then roots[#roots + 1] = ts end
+	local ts = nil
 	for _, r in ipairs(roots) do hook(r) end
 	local cf = cam.CFrame
 	local lv = cf.LookVector
@@ -239,5 +240,5 @@ end
 while true do
 	local ok, e = pcall(refresh)
 	if not ok then warn("block textures: " .. tostring(e)) end
-	task.wait(0.5)
+	task.wait(dirty and 0.2 or 0.5)
 end
