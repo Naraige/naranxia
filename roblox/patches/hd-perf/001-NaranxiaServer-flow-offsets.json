@@ -5,7 +5,7 @@
  "edits": [
   {
    "old": "local function fkey(i, j) return (i + FR) * (2 * FR + 1) + (j + FR) end",
-   "new": "-- FLOWNB: neighbour offsets built once (they were new tables on every step), same order as before\nlocal FLOW4 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }\nlocal FLOW8 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }\nlocal function fkey(i, j) return (i + FR) * (2 * FR + 1) + (j + FR) end"
+   "new": "-- FLOWNB: neighbour offsets built once (they were new tables on every step), same order as before\nFLOW4 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }\nFLOW8 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }\nlocal function fkey(i, j) return (i + FR) * (2 * FR + 1) + (j + FR) end"
   },
   {
    "old": "\t\tfor _, o in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do\n\t\t\tlocal a, b = i + o[1], j + o[2]",

@@ -5,7 +5,7 @@
  "edits": [
   {
    "old": "local acc = 0\nlocal idleSync = 0",
-   "new": "local acc = 0\nlocal idleSync = 0\n-- CHANGEONLY: last written cost values and their attribute names\nlocal PLASTV, PNAMES = {}, {}"
+   "new": "local acc = 0\nlocal idleSync = 0\n-- CHANGEONLY: last written cost values and their attribute names\nPLASTV, PNAMES = {}, {}"
   },
   {
    "old": "\t\tworkspace:SetAttribute(\"TickMs\", math.floor(TICKW * 10) / 10)\n\t\tfor k, v in pairs(PROF) do workspace:SetAttribute(\"P_\" .. k, math.floor(v * 10) / 10) end",

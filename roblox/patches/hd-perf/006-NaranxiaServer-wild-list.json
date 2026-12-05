@@ -5,7 +5,7 @@
  "edits": [
   {
    "old": "local function nearestUnit(x, z, r, filter)\n\tlocal best, bd = nil, r * r\n\tfor _, u in pairs(units) do\n\t\tif u.team == \"player\" and (not filter or filter(u)) then",
-   "new": "-- WILDLIST: the animals look only through the kingdom's men (PLIST, kept by the tick and spawnUnit), not every unit, sixty times a second\nPLIST = PLIST or {}\nlocal isArcher = function(v) return v.t == \"archer\" end\nlocal isPeasant = function(v) return v.t == \"peasant\" end\nlocal notPeasant = function(v) return v.t ~= \"peasant\" end\nlocal WCNT = { deer = 0, wolf = 0, crow = 0, hunt = 0 }\nlocal function nearestUnit(x, z, r, filter)\n\tlocal best, bd = nil, r * r\n\tfor _, u in ipairs(PLIST) do\n\t\tif u.team == \"player\" and units[u.id] and (not filter or filter(u)) then"
+   "new": "-- WILDLIST: the animals look only through the kingdom's men (PLIST, kept by the tick and spawnUnit), not every unit, sixty times a second\nPLIST = PLIST or {}\nWF_ARCHER = function(v) return v.t == \"archer\" end\nWF_PEASANT = function(v) return v.t == \"peasant\" end\nWF_NOTPEASANT = function(v) return v.t ~= \"peasant\" end\nWCNT = { deer = 0, wolf = 0, crow = 0, hunt = 0 }\nlocal function nearestUnit(x, z, r, filter)\n\tlocal best, bd = nil, r * r\n\tfor _, u in ipairs(PLIST) do\n\t\tif u.team == \"player\" and units[u.id] and (not filter or filter(u)) then"
   },
   {
    "old": "\tlocal cnt = { deer = 0, wolf = 0, crow = 0, hunt = 0 }",
@@ -13,23 +13,23 @@
   },
   {
    "old": "\t\t\t\tlocal hunter = nearestUnit(w.x, w.z, 28, function(v) return v.t == \"archer\" end)\n\t\t\t\tlocal melee = nearestUnit(w.x, w.z, 8.8, function(v) return v.t ~= \"peasant\" end)",
-   "new": "\t\t\t\tlocal hunter = nearestUnit(w.x, w.z, 28, isArcher)\n\t\t\t\tlocal melee = nearestUnit(w.x, w.z, 8.8, notPeasant)"
+   "new": "\t\t\t\tlocal hunter = nearestUnit(w.x, w.z, 28, WF_ARCHER)\n\t\t\t\tlocal melee = nearestUnit(w.x, w.z, 8.8, WF_NOTPEASANT)"
   },
   {
    "old": "\t\t\tlocal u = nearestUnit(w.x, w.z, 200, function(v) return v.t == \"peasant\" end) or nearestUnit(w.x, w.z, 200)",
-   "new": "\t\t\tlocal u = nearestUnit(w.x, w.z, 200, isPeasant) or nearestUnit(w.x, w.z, 200)"
+   "new": "\t\t\tlocal u = nearestUnit(w.x, w.z, 200, WF_PEASANT) or nearestUnit(w.x, w.z, 200)"
   },
   {
    "old": "\t\t\tlocal s2 = nearestUnit(w.x, w.z, 6, function(v) return v.t ~= \"peasant\" end)",
-   "new": "\t\t\tlocal s2 = nearestUnit(w.x, w.z, 6, notPeasant)"
+   "new": "\t\t\tlocal s2 = nearestUnit(w.x, w.z, 6, WF_NOTPEASANT)"
   },
   {
    "old": "\t\t\t\tlocal u = nearestUnit(w.x, w.z, 400, function(v) return v.t == \"peasant\" end) or nearestUnit(w.x, w.z, 400)",
-   "new": "\t\t\t\tlocal u = nearestUnit(w.x, w.z, 400, isPeasant) or nearestUnit(w.x, w.z, 400)"
+   "new": "\t\t\t\tlocal u = nearestUnit(w.x, w.z, 400, WF_PEASANT) or nearestUnit(w.x, w.z, 400)"
   },
   {
    "old": "\t\t\t\tlocal a = nearestUnit(w.x, w.z, 28, function(v) return v.t == \"archer\" end) or nearestUnit(w.x, w.z, 6, function(v) return v.t ~= \"peasant\" end)",
-   "new": "\t\t\t\tlocal a = nearestUnit(w.x, w.z, 28, isArcher) or nearestUnit(w.x, w.z, 6, notPeasant)"
+   "new": "\t\t\t\tlocal a = nearestUnit(w.x, w.z, 28, WF_ARCHER) or nearestUnit(w.x, w.z, 6, WF_NOTPEASANT)"
   },
   {
    "old": "RunService.Heartbeat:Connect(function() if State:GetAttribute(\"Started\") then local ok, e = pcall(wildTick) if not ok then warn(\"wild: \" .. tostring(e)) end end end)",

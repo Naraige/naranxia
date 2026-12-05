@@ -9,7 +9,7 @@
   },
   {
    "old": "PTH = {}\nlocal pathFolder",
-   "new": "PTH = {}\n-- PATHNUM: the same paths keyed by a number (tile x, tile z), so the speed check of every step builds no string\nPTHN = {}\nlocal function tileNum(x, z) return (math.floor(x / 4) + 32768) * 65536 + (math.floor(z / 4) + 32768) end\nlocal pathFolder"
+   "new": "PTH = {}\n-- PATHNUM: the same paths keyed by a number (tile x, tile z), so the speed check of every step builds no string\nPTHN = {}\nfunction tileNum(x, z) return (math.floor(x / 4) + 32768) * 65536 + (math.floor(z / 4) + 32768) end\nlocal pathFolder"
   },
   {
    "old": "\tlocal v = PTH[tileKey(x, z)]",
