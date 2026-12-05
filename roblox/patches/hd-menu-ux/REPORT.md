@@ -1,0 +1,5 @@
+# hd-menu-ux: Roblox GUIs vs the game's canvas UI
+
+001 NaranxiaUI (new ModuleScript: the game's UI kit at 640x360 doubled and scaled; ornate panels, bevel buttons, plates, rows and chips, screen template, key caps, NEW pill, hint bar, block logo and 9 flags as EditableImages; skins for the HUD scripts); 002 MapGenerator (MapNum); 003 NaranxiaServer (op newmap: random, daily or pasted seed, regenerate before founding); 004 NaranxiaTitle (title, settings and picker on the game's layout numbers; all picker buttons; Back to a fresh title; map code via a text box; Turn castle R); 005 NaranxiaGameMenu; 006 NaranxiaGuide; 007 NaranxiaClient (top strip, plates, tabs, glass panels, two fonts); 008 NaranxiaHUDExtra.
+Conflicts: hd-lore 003 and hd-localization 005 edit lines that 004 replaces (apply 004 first, move their texts). Fonts: Press Start 2P (Arcade) at 0.6 for pixel text, Inter (rbxassetid://12187365364, check) for body.
+Left: quest journal window, measured HUD positions and scaling, tab icons and padlocks, clipboard, castle rotation on the server, Esc in the menu footer.
