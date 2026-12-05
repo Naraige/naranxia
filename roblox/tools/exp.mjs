@@ -32,7 +32,7 @@ function enc(M) {
     for (let b = 0; b < dy; b++) for (let c = 0; c < dz; c++) for (let a = 0; a < dx; a++) used[((y+b)*l+z+c)*w+x+a] = 1;
     boxes.push(x, y, z, dx, dy, dz, i);
   }
-  const defs = M.defs.map(d => [d.k, d.c, d.facing || d.type || "", d.half || "", d.t ? 1 : 0]);
+  const defs = M.defs.map(d => [d.k, d.c, d.facing || d.type || "", d.half || "", d.t ? 1 : 0, d.m || 0]);
   return { w, h, l, defs, boxes };
 }
 const out = {};
