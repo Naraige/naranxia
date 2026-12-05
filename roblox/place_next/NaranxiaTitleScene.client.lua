@@ -189,18 +189,39 @@ do
 		local f = Instance.new("Frame"); f.Size = UDim2.fromScale(1, 1); f.BorderSizePixel = 0; f.BackgroundColor3 = Color3.new(1, 1, 1); f.Parent = g
 		local gr = Instance.new("UIGradient"); gr.Color = SEQ; gr.Rotation = 90; gr.Parent = f
 	end
-	-- a ring of 28 panels: the same distance all round, so the gradient never breaks at a corner
-	local yc = O.Y + Y0 + HH / 2
-	local NP = 28
-	local pw = 2 * D * math.tan(math.pi / NP) + 2
-	for k = 0, NP - 1 do
-		local a = k * 2 * math.pi / NP
-		local c = Vector3.new(O.X + math.sin(a) * D, yc, O.Z + math.cos(a) * D)
-		wall(Vector3.new(pw, HH, 1), CFrame.lookAt(c, Vector3.new(O.X, yc, O.Z)))
-	end
-	local top = part(Vector3.new(Wd, 1, Wd), CFrame.new(O.X, O.Y + Y0 + HH, O.Z), hex("150c18"), Enum.Material.SmoothPlastic, 1)
-	local g = sgui(top, Enum.NormalId.Bottom, 0.1)
-	local f = Instance.new("Frame"); f.Size = UDim2.fromScale(1, 1); f.BorderSizePixel = 0; f.BackgroundColor3 = hex("150c18"); f.Parent = g
+	-- a smooth dome around the eye (no flat walls, no corners): the game's screen gradient by height above the horizon, vertex coloured,
+	-- kept centred on the camera so it never shows its edge; 300 studs, beyond the land, the horde, the sun and the clouds
+	local K = { { -90, hex("2a1418") }, { -4, hex("6e2a22") }, { 0, hex("d06a38") }, { 7, hex("9a3a2a") }, { 17, hex("3a1522") }, { 32, hex("150c18") }, { 90, hex("120a15") } }
+	local function col(e) for i = 1, #K - 1 do local a, b = K[i], K[i + 1] if e <= b[1] then return a[2]:Lerp(b[2], (e - a[1]) / (b[1] - a[1])) end end return K[#K][2] end
+	task.spawn(function()
+		local AS = game:GetService("AssetService")
+		local ok, mp = pcall(function()
+			local em = AS:CreateEditableMesh()
+			local NA, ELS = 96, { -30, -8, -3, 0, 2, 4, 7, 10, 14, 17, 22, 27, 32, 40, 50, 62, 75, 89 }
+			local vid, cid = {}, {}
+			for j, e in ipairs(ELS) do
+				vid[j] = {}; cid[j] = em:AddColor(col(e), 1)
+				local re = math.rad(e)
+				for i = 0, NA - 1 do local a = i / NA * math.pi * 2 vid[j][i] = em:AddVertex(Vector3.new(math.cos(re) * math.sin(a), math.sin(re), math.cos(re) * math.cos(a))) end
+			end
+			for j = 1, #ELS - 1 do
+				for i = 0, NA - 1 do
+					local i2 = (i + 1) % NA
+					local a, b, c, d = vid[j][i], vid[j][i2], vid[j + 1][i], vid[j + 1][i2]
+					em:SetFaceColors(em:AddTriangle(a, c, b), { cid[j], cid[j + 1], cid[j] })
+					em:SetFaceColors(em:AddTriangle(b, c, d), { cid[j], cid[j + 1], cid[j + 1] })
+				end
+			end
+			return AS:CreateMeshPartAsync(Content.fromObject(em))
+		end)
+		if not ok or not root.Parent then return end
+		mp.Anchored = true; mp.CanCollide = false; mp.CanQuery = false; mp.CanTouch = false; mp.CastShadow = false
+		mp.Material = Enum.Material.Neon; mp.Color = Color3.new(0.55, 0.62, 0.66); -- Neon brightens and saturates: tinted back to the game's dull sunset mp.Size = Vector3.new(600, 600, 600); mp.Name = "SkyDome"
+		mp.CFrame = CFrame.new(cam.CFrame.Position); mp.Parent = root
+		RunS:BindToRenderStep("NxSkyDome", Enum.RenderPriority.Camera.Value + 1, function()
+			if mp.Parent then mp.CFrame = CFrame.new(cam.CFrame.Position) else RunS:UnbindFromRenderStep("NxSkyDome") end
+		end)
+	end)
 end
 
 -- ===== the sun: the game's square sun with its big soft glow, at the same place on the screen (nearer, same angle) =====
