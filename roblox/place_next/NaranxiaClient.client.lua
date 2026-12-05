@@ -299,6 +299,11 @@ local function heartsUpd()
 end
 local function shortN(v) local a = math.abs(v) if a >= 1e6 then return string.format(a >= 1e7 and "%.0fM" or "%.1fM", v / 1e6) elseif a >= 1e4 then return string.format(a >= 1e5 and "%.0fk" or "%.1fk", v / 1e3) end return tostring(v) end
 local MIDROW = Instance.new("Frame"); MIDROW.BackgroundTransparency = 1; MIDROW.Position = UDim2.new(0, 650, 0, 0); MIDROW.Size = UDim2.new(1, -650 - 290, 1, 0); MIDROW.Parent = top
+do -- the wave and timer row starts after the stock row, which grows with its numbers (no overlap)
+	local rl = RESROW:FindFirstChildOfClass("UIListLayout")
+	local function fit() local x = math.max(650, 168 + rl.AbsoluteContentSize.X + 24) MIDROW.Position = UDim2.new(0, x, 0, 0) MIDROW.Size = UDim2.new(1, -x - 290, 1, 0) end
+	rl:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit) fit()
+end
 local mlay = Instance.new("UIListLayout"); mlay.FillDirection = Enum.FillDirection.Horizontal; mlay.Padding = UDim.new(0, 22); mlay.VerticalAlignment = Enum.VerticalAlignment.Center; mlay.HorizontalAlignment = Enum.HorizontalAlignment.Center; mlay.SortOrder = Enum.SortOrder.LayoutOrder; mlay.Parent = MIDROW
 local waveL = label(MIDROW, UDim2.new(), UDim2.new(0, 0, 1, 0), "", 19, Color3.fromRGB(196, 168, 255)); waveL.AutomaticSize = Enum.AutomaticSize.X; waveL.LayoutOrder = 1
 local timerL = label(MIDROW, UDim2.new(), UDim2.new(0, 0, 1, 0), "", 18, Color3.new(1, 1, 1), Enum.TextXAlignment.Left); timerL.AutomaticSize = Enum.AutomaticSize.X; timerL.LayoutOrder = 2
@@ -713,9 +718,10 @@ while not State:GetAttribute("Ready") do
 	task.wait(0.2)
 end
 local cp = State:GetAttribute("CastlePos") or Vector3.new()
-local focus = Vector3.new(cp.X, cp.Y, cp.Z + 60)
-local yaw, pitch, dist = 0, math.rad(55), 150
-State:GetAttributeChangedSignal("CastlePos"):Connect(function() local p = State:GetAttribute("CastlePos") if p then focus = Vector3.new(p.X, p.Y, p.Z + 60) end end)
+-- game (camera.js resetCamera): on the castle, pitch 0.92, 62 tiles back, far enough to see the castle and the first buildings
+local focus = Vector3.new(cp.X, cp.Y, cp.Z)
+local yaw, pitch, dist = 0, 0.92, 248
+State:GetAttributeChangedSignal("CastlePos"):Connect(function() local p = State:GetAttribute("CastlePos") if p then focus = Vector3.new(p.X, p.Y, p.Z) yaw, pitch, dist = 0, 0.92, 248 end end)
 cam.CameraType = Enum.CameraType.Scriptable
 UIS.InputChanged:Connect(function(io, gpe)
 	-- the wheel (desktop.js): zoom (inverted by the option), Shift turns the building being placed, Ctrl turns the camera, Alt tilts it
@@ -1206,7 +1212,7 @@ do
 	local function snd(n) if _G.NxSnd then _G.NxSnd(n) end end
 	local function selWhere(f) clearSel() for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Team") == "player" and f(m) then addSel(m) end end end
 	local function camTo(p) if p then focus = Vector3.new(p.X, p.Y, p.Z) end end
-	local function home() local p = State:GetAttribute("CastlePos") if p then focus = Vector3.new(p.X, p.Y, p.Z + 60) end end
+	local function home() local p = State:GetAttribute("CastlePos") if p then focus = Vector3.new(p.X, p.Y, p.Z) yaw, pitch, dist = 0, 0.92, 248 end end
 	-- the minimap's Base button and a click on the world map move the view
 	lp:GetAttributeChangedSignal("CamHome"):Connect(home)
 	lp:GetAttributeChangedSignal("CamTo"):Connect(function() local p = lp:GetAttribute("CamTo") if typeof(p) == "Vector3" then camTo(p) end end)
