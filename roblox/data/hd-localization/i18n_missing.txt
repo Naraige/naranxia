@@ -1,0 +1,143 @@
+NaranxiaTitle	- Fire, lamps, magic and blasts now glow.
+NaranxiaHUDExtra	+1000 of everything
+NaranxiaServer	+7 gold for calling the wave early
+NaranxiaServer	+8% speed
+NaranxiaTitle	7   wave 7
+NaranxiaClient	7 dead slain
+NaranxiaServer	7 destroyed
+NaranxiaServer	7 flies the dragon
+NaranxiaHUDExtra	7 food
+NaranxiaClient,NaranxiaHUDExtra	7 gold
+NaranxiaDragon	7 gold - lv 7
+NaranxiaServer	7 joins the kingdom
+NaranxiaServer	7 leaves the kingdom
+NaranxiaServer	7 researched
+NaranxiaHUDExtra	7 stone
+NaranxiaClient	7 units
+NaranxiaServer	7 upgraded to stone
+NaranxiaHUDExtra	7 wood
+NaranxiaClient	7: 7  (left click to place, R to turn, right click to cancel)
+NaranxiaClient	7: 7  (left click to place, Shift to place more, right click to cancel)
+NaranxiaServer	A deer is brought down: +20 food
+NaranxiaServer	A dragon hatches and flies for the kingdom!
+NaranxiaServer	a forgotten treasury
+NaranxiaServer	A GIANT COMES
+NaranxiaServer	A hunter falls
+NaranxiaServer	A merchant caravan
+NaranxiaServer	A new King will rise when the wave is beaten
+NaranxiaServer	a ruined granary and woodpile
+NaranxiaHUDExtra	Advancement Made!
+NaranxiaTitle	Advancements 7/7
+NaranxiaHUDExtra	All research
+NaranxiaTitle	Also try Co-op! Invite your friends to the server.
+NaranxiaServer	an old vault of coins and stone
+NaranxiaGameMenu	Back to the game
+NaranxiaGuide	Backspace  Back        Enter  Select        Space  Play / pause
+NaranxiaServer	Bartered 50 7 for 7 7
+NaranxiaHUDExtra	Best unit: 7    Units lost: 7
+MapGenerator	blocs niveau 7 (7)
+NaranxiaHUDExtra	Bug report (F8) - select the text and copy it
+NaranxiaClient	Build a 7 first
+NaranxiaTitle	Build barracks and train knights, archers and spearmen.
+NaranxiaTitle	Build houses to raise your population, farms for food, a storage near the work.
+NaranxiaHUDExtra	Buildings: 7
+NaranxiaTitle	by King Naraige.
+NaranxiaClient,NaranxiaHUDExtra	Call the wave
+NaranxiaTitle	Call the wave early for a bigger reward
+NaranxiaTitle	Click to place the castle  -  WASD: move   Q E: rotate   Wheel: zoom
+NaranxiaServer	Dead camp cleared: +7 gold
+NaranxiaClient	Defeat
+NaranxiaServer	Dragon skill: 7
+NaranxiaHUDExtra	Earned:
+NaranxiaTitle	English
+NaranxiaServer	Escort it: 7 gold in 7 s
+NaranxiaTitle	Every ten minutes a wave of the dead comes out of the portals. Hold the castle.
+NaranxiaTitle	Every unit and building of Naranxia is built block by block from the game's own models.
+NaranxiaDragon	Fireball (F)
+NaranxiaServer	Four towers become a keep
+NaranxiaServer	Generating the island...
+NaranxiaHUDExtra	Heal the army
+NaranxiaClient	Health 7 / 7
+NaranxiaTitle	Help text
+NaranxiaTitle	Hold the castle, raise houses, farms and walls, and train an army against the dead.
+NaranxiaClient	Holds a zombie for a moment
+NaranxiaTitle	Husks come in every wave, runners from wave 3, a brute every fifth wave.
+NaranxiaServer	Its goods: 7 gold, 7 wood, 7 stone
+NaranxiaTitle	Join the kingdom
+NaranxiaHUDExtra	Journal
+NaranxiaTitle	Keep here
+NaranxiaServer	Key F: an explosive shot
+NaranxiaServer	Key G: slows the horde around the dragon
+NaranxiaClient	Keys walk the King, left click to strike, hold right click to turn the view. Build menu: top view
+NaranxiaHUDExtra	Kill all the dead
+NaranxiaHUDExtra	King +100 XP
+NaranxiaGuide,NaranxiaTitle	King 7
+NaranxiaHUDExtra	King Lv 7  -  a talent to choose [K]7
+NaranxiaHUDExtra	Kingdom journal
+NaranxiaServer	Learn 7 first
+NaranxiaTitle	Left drag
+MapGenerator	lissage 1/4
+MapGenerator	lissage 2/4
+MapGenerator	lissage 3/4
+MapGenerator	lissage 4/4
+NaranxiaServer	Long live the new King! +7 gold
+NaranxiaTitle	Map #7
+NaranxiaTitle	Mouse wheel
+NaranxiaHUDExtra	Naranxia (Roblox) report - 7
+NaranxiaServer	Needs dragon level 7
+NaranxiaServer	Night falls - the horde is coming. Keep your soldiers in the light!
+NaranxiaHUDExtra	Night on / off
+NaranxiaServer	No peasant near the King
+NaranxiaServer	Not here: the ground is too steep
+NaranxiaServer	Not on a building
+NaranxiaServer	Not under a building
+NaranxiaServer	Only raised ground can be taken back
+NaranxiaTitle	Peasant, archer, knight, captain, bannerman, guard, King, spearman, scout, engineer, cannon.
+NaranxiaTitle	Peasants gather wood, stone and gold on their own
+NaranxiaClient	Peasants sent to gather 7
+NaranxiaHUDExtra	Player: 7   players on the server: 7
+NaranxiaServer	Quest done: 7
+NaranxiaHUDExtra	Quest done!
+NaranxiaGameMenu	Quit to the title
+NaranxiaClient	Raise the ground one block
+NaranxiaHUDExtra	Recent errors:
+NaranxiaServer	Refuse: +1 renown
+MapGenerator	relief 7%
+NaranxiaTitle	Research iron at the academy for stronger knights
+NaranxiaServer	Resumed
+NaranxiaTitle	Right click
+NaranxiaClient	Right click: move, attack a zombie, or send peasants to a tree, a rock or a gold vein
+NaranxiaDragon	Roar (G)
+NaranxiaTitle	Roblox edition of the browser game.
+NaranxiaTitle	Rotate a building
+NaranxiaServer	Ruins explored: 7 (7)
+NaranxiaGameMenu	Save the kingdom
+NaranxiaServer	Saved: 7
+NaranxiaTitle	Saves of the browser game cannot be opened here.
+NaranxiaServer	Saving is not available here
+NaranxiaHUDExtra	Skip a wave
+NaranxiaClient	Slows the zombies that cross it
+NaranxiaServer	Someone stands there
+NaranxiaServer	Speed and pause are for solo games
+NaranxiaHUDExtra	State: 7
+NaranxiaClient	Take back a raised block
+NaranxiaServer	Take the goods
+NaranxiaHUDExtra	TEST MODE (F10)
+NaranxiaServer	Test mode: achievements and the best wave are off for this game
+NaranxiaHUDExtra	THE CASTLE HAS FALLEN
+NaranxiaServer	They bring a tribute: 7 gold, 7 food
+NaranxiaServer	Too far from the castle
+NaranxiaClient	Training: 7  (7 %)
+NaranxiaHUDExtra	Units: 7
+NaranxiaGameMenu	Up Down
+NaranxiaTitle	v109 · NARANXIA
+NaranxiaClient	Wall catapult  60w 40s
+NaranxiaTitle	Walls and gates hold the dead while your archers shoot
+NaranxiaTitle	Walls, gates and towers hold them back. Research at the academy for stronger men.
+NaranxiaTitle	WASD / arrows
+NaranxiaTitle	Waves held: 7   Dead slain: 7
+NaranxiaGameMenu	Yes
+NaranxiaServer	You accept the tribute: +7 gold, +7 food
+NaranxiaServer	You can't build here
+NaranxiaServer	You send the envoys away: renown 7
+NaranxiaClient	Zombies on it are hurt until it breaks

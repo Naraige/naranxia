@@ -1,0 +1,39 @@
+{
+ "script": "NaranxiaServer",
+ "why": "King skills as gameplay/king-skills.js and king-strike.js: the King's own blow sweeps every one of the dead within 1.7 tiles (6.8 studs) of a point 1.3 tiles in front of him for 1.25x his damage, every third chained blow 1.6x and 1.4x wider, and mends a damaged building in front 40 (Mason 100) (the port hit one zombie for his buffed damage and Mason healed 100/s around him); Royal charge deals (60 + 2 w) x Heavy charge 1.5 x Boss breaker 2 on bosses within 3 tiles (4 with Heavy charge), pushes nobody, Long charge also takes 7 s off the cooldown; Call to arms makes spearmen of 60 % life that keep their share of life and go back to peasants with it; a level gained heals the King 25 %; he mends at home 1.5 %/s (Hearth 3 %) within 14 tiles of his castle when not struck, and 0.8/s with Royal plate.",
+ "test": "King view, click three times on a pack of husks: all within reach lose 55, the third blow 88. Charge at wave 10: 80 damage (120 with Heavy charge). Stand in the castle hurt: +14 HP a second.",
+ "edits": [
+  {
+   "old": "\t\t\t\tif (u.cd or 0) <= 0 then\n\t\t\t\t\tlocal best, bd = nil, 81\n\t\t\t\t\tfor _, z in ipairs(Z) do local d2 = (z.x - u.x) ^ 2 + (z.z - u.z) ^ 2 if d2 < bd then best, bd = z, d2 end end\n\t\t\t\t\tu.cd = u.d.cdt\n\t\t\t\t\tu.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)\n\t\t\t\t\tif best then\n\t\t\t\t\t\tu.face = math.atan2(-(best.x - u.x), -(best.z - u.z))\n\t\t\t\t\t\tbest.lastBy = \"king\"\n\t\t\t\t\t\tdamageUnit(best, dmgOf(u) * (buffMul and buffMul(u) or 1))\n\t\t\t\t\tend\n\t\t\t\tend",
+   "new": "\t\t\t\tif (u.cd or 0) <= 0 then\n\t\t\t\t\t-- KSTRIKE: the game's kingStrikeSim (gameplay/king-strike.js): a sweep in front of him, chained blows, his blow mends\n\t\t\t\t\tlocal now: number = os.clock()\n\t\t\t\t\tu.cmb = (now - (u.cmbT or -9) < u.d.cdt + 1.2) and (((u.cmb or 0) % 3) + 1) or 1\n\t\t\t\t\tlocal ch: boolean = u.cmb == 3\n\t\t\t\t\tu.cmbT = now\n\t\t\t\t\tu.cd = u.d.cdt\n\t\t\t\t\tu.ftT = now\n\t\t\t\t\tu.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)\n\t\t\t\t\tlocal fx, fz = -math.sin(u.face), -math.cos(u.face)\n\t\t\t\t\tlocal px, pz = u.x + fx * 5.2, u.z + fz * 5.2\n\t\t\t\t\tlocal R: number = 6.8 * (ch and 1.4 or 1)\n\t\t\t\t\tlocal dm: number = u.d.dmg * 1.25 * (ch and 1.6 or 1)\n\t\t\t\t\tfor _, z in ipairs(Z) do\n\t\t\t\t\t\tif units[z.id] and (z.x - px) ^ 2 + (z.z - pz) ^ 2 < R * R then z.lastBy = \"king\"; damageUnit(z, dm) end\n\t\t\t\t\tend\n\t\t\t\t\tlocal heal: number = (KT_HAS and KT_HAS(8)) and 100 or 40\n\t\t\t\t\tfor _, st in pairs(structs) do\n\t\t\t\t\t\tif st.built >= 1 and st.hp < st.max and math.abs(st.x - px) < st.half + 6.8 and math.abs(st.z - pz) < st.half + 6.8 then\n\t\t\t\t\t\t\tst.hp = math.min(st.max, st.hp + heal); st.m:SetAttribute(\"HP\", math.floor(st.hp))\n\t\t\t\t\t\tend\n\t\t\t\t\tend\n\t\t\t\tend"
+  },
+  {
+   "old": "\telseif k == \"charge\" then\n\t\tK.chargeT = c + 4 + (KT_HAS(6) and 2 or 0)\n\t\tfor _, z in pairs(units) do\n\t\t\tif z.team == \"zombie\" then\n\t\t\t\tlocal dx, dz = z.x - K.x, z.z - K.z\n\t\t\t\tlocal d = math.sqrt(dx * dx + dz * dz)\n\t\t\t\tif d < 12 then\n\t\t\t\t\tif d > 0.1 then z.x += dx / d * 6; z.z += dz / d * 6 end\n\t\t\t\t\tdamageUnit(z, KT_HAS(4) and 100 or 60)\n\t\t\t\tend\n\t\t\tend\n\t\tend",
+   "new": "\telseif k == \"charge\" then\n\t\t-- the game's charge: (60 + 2 w) to the dead within 3 tiles (4 with Heavy charge), Boss breaker doubles it on a boss and stuns it\n\t\tK.chargeT = c + 4 + (KT_HAS(6) and 2 or 0)\n\t\tlocal hv, br = KT_HAS(4), KT_HAS(7)\n\t\tlocal R: number = hv and 16 or 12\n\t\tfor _, z in pairs(units) do\n\t\t\tif z.team == \"zombie\" and (z.x - K.x) ^ 2 + (z.z - K.z) ^ 2 < R * R then\n\t\t\t\tdamageUnit(z, (60 + wave * 2) * (hv and 1.5 or 1) * ((br and z.boss) and 2 or 1))\n\t\t\t\tif br and z.boss then z.bs = (z.bs or 8) + 6 end\n\t\t\tend\n\t\tend"
+  },
+  {
+   "old": "\telseif k == \"arms\" then\n\t\tlocal n = 0\n\t\tlocal kd = U.knight\n\t\tfor _, u in ipairs(near) do\n\t\t\tif u.t == \"peasant\" and n < 12 then\n\t\t\t\tn += 1\n\t\t\t\tu.t = \"militia\"; u.milT = c + 60; u.job = nil; u.node = nil; u.carry = 0\n\t\t\t\tu.d = setmetatable({ dmg = kd.dmg * 0.6, hp = kd.hp * 0.6 }, { __index = kd })\n\t\t\t\tu.d = setmetatable({ dmg = kd.dmg * 0.6 }, { __index = kd })\n\t\t\tend\n\t\tend",
+   "new": "\telseif k == \"arms\" then\n\t\t-- militiaOn (king-skills.js): a spearman of 60 % life for 60 s, keeping his share of life; only peasants not carrying a load\n\t\tlocal n = 0\n\t\tlocal sd = U.spearman or U.knight\n\t\tfor _, u in ipairs(near) do\n\t\t\tif u.t == \"peasant\" and n < 12 and (u.carry or 0) == 0 then\n\t\t\t\tn += 1\n\t\t\t\tlocal f: number = u.hp / math.max(1, u.max)\n\t\t\t\tu.t = \"militia\"; u.milT = c + 60; u.job = nil; u.node = nil; u.carry = 0\n\t\t\t\tu.d = sd\n\t\t\t\tu.max = math.round(sd.hp * 0.6); u.hp = math.max(1, u.max * f)\n\t\t\t\tu.m:SetAttribute(\"HP\", math.floor(u.hp)); u.m:SetAttribute(\"MaxHP\", u.max)\n\t\t\tend\n\t\tend"
+  },
+  {
+   "old": "\tState:SetAttribute(\"KCD_\" .. k, now + sk.cd - ((k == \"cry\" and KT_HAS(3)) and 11 or 0))",
+   "new": "\tState:SetAttribute(\"KCD_\" .. k, now + sk.cd - ((k == \"cry\" and KT_HAS(3)) and 11 or 0) - ((k == \"charge\" and KT_HAS(6)) and 7 or 0))"
+  },
+  {
+   "old": "\t\t\tif KT_HAS(8) then\n\t\t\t\tfor _, st in pairs(structs) do\n\t\t\t\t\tif st.built >= 1 and st.hp < st.max and math.abs(st.x - K.x) < st.half + 24 and math.abs(st.z - K.z) < st.half + 24 then st.hp = math.min(st.max, st.hp + 25); st.m:SetAttribute(\"HP\", math.floor(st.hp)) break end\n\t\t\t\tend\n\t\t\tend\n",
+   "new": "\t\t\t-- Mason (talent 8) mends with the King's blow (KSTRIKE), as king-strike.js\n\t\t\tif KT_HAS(5) and K.hp < K.max then K.hp = math.min(K.max, K.hp + 0.8 * 0.25) end -- Royal plate (kingTick)\n"
+  },
+  {
+   "old": "\t\t\tif castle and (K.x - castle.x) ^ 2 + (K.z - castle.z) ^ 2 < (castle.half + 30) ^ 2 and K.hp < K.max then\n\t\t\t\tK.hp = math.min(K.max, K.hp + K.max * 0.00125 * (KT_HAS(11) and 2 or 1)); K.m:SetAttribute(\"HP\", math.floor(K.hp))\n\t\t\tend",
+   "new": "\t\t\t-- the King mends at home (simulation.js): within 14 tiles of the castle, 1.5 % a second (Hearth 3 %), not while struck\n\t\t\tif castle and (K.x - castle.x) ^ 2 + (K.z - castle.z) ^ 2 < 56 * 56 and K.hp < K.max and os.clock() - (K.ftT or -9) > 0.25 then\n\t\t\t\tK.hp = math.min(K.max, K.hp + K.max * 0.015 * 0.25 * (KT_HAS(11) and 2 or 1)); K.m:SetAttribute(\"HP\", math.floor(K.hp))\n\t\t\tend"
+  },
+  {
+   "old": "\t\tif u.milT and u.milT <= c then u.milT = nil; u.t = \"peasant\"; u.d = U.peasant; u.job = \"w\"; u.target = nil; u.order = nil end",
+   "new": "\t\tif u.milT and u.milT <= c then local f = u.hp / math.max(1, u.max); u.milT = nil; u.t = \"peasant\"; u.d = U.peasant; u.max = U.peasant.hp; u.hp = math.max(1, u.max * f); u.m:SetAttribute(\"MaxHP\", u.max); u.m:SetAttribute(\"HP\", math.floor(u.hp)); u.job = \"w\"; u.target = nil; u.order = nil end"
+  },
+  {
+   "old": "\tkxp += a\n",
+   "new": "\tkxp += a\n\tif kLevel() > l0 then local K = theKing and theKing() if K then K.hp = math.min(K.max, K.hp + K.d.hp * 0.25); K.m:SetAttribute(\"HP\", math.floor(K.hp)) end end -- game: a level heals 25 %\n"
+  }
+ ]
+}

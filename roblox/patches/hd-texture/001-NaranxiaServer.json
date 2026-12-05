@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Serve the new block shade maps (v2: 55 maps ported from the shader, 176 KB, under the StringValue limit). Pin the URL to the commit once the lead commits roblox/data/hd-texture/blocktex64.json.",
+ "test": "Output has no 'block textures not loaded' warning; ReplicatedStorage.Naranxia.BlockTex.Value starts with {\"v\":2.",
+ "edits": [
+  {
+   "old": "\t\tlocal okT, bodyT = pcall(function() return HS:GetAsync(\"https://raw.githubusercontent.com/Naraige/naranxia/1d6fa00284bfb116710b51fb44f30012e2e0de09/roblox/data/blocktex/tex16.json\") end)",
+   "new": "\t\t-- v2 maps (roblox/data/hd-texture/blocktex64.json): shade x top value per map, ground maps 4 x 4 blocks with the game's per-block brightness\n\t\tlocal okT, bodyT = pcall(function() return HS:GetAsync(base .. \"hd-texture/blocktex64.json\") end)"
+  }
+ ]
+}

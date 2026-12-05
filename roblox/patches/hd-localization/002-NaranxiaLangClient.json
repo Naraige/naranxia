@@ -1,0 +1,8 @@
+{
+ "script": "NaranxiaLangClient",
+ "kind": "LocalScript",
+ "parent": "StarterPlayer.StarterPlayerScripts",
+ "why": "Starts NaranxiaLang on each client (table, saved choice or Roblox locale, watcher).",
+ "test": "Play with Studio's locale set to fr-fr (or pick Français on the title): the title menu reads Jouer, Options, Tutoriel.",
+ "source": "-- NaranxiaLangClient: starts the translations on this client (NaranxiaLang watches every text under PlayerGui)\nrequire(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"NaranxiaLang\")).start()\n"
+}

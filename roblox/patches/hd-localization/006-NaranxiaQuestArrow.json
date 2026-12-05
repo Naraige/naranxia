@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaQuestArrow",
+ "why": "The arrow found the Build / Train tab by its text; translated tabs no longer match, so it reads the English text NaranxiaLang keeps.",
+ "test": "Français, quest 3 (build a farm): the yellow arrow still bounces over the Construire tab.",
+ "edits": [
+  {
+   "old": "local lp = Players.LocalPlayer",
+   "new": "local lp = Players.LocalPlayer\nlocal LG = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"NaranxiaLang\"))"
+  },
+  {
+   "old": "if d:IsA(\"TextButton\") and d.Text:match(\"^%s*\" .. name .. \"$\") then return d end",
+   "new": "if d:IsA(\"TextButton\") and LG.src(d):match(\"^%s*\" .. name .. \"$\") then return d end"
+  }
+ ]
+}

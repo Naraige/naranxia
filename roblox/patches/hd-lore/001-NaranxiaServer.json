@@ -1,0 +1,63 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Story and HUD texts of the server made word for word the game's: quest complete, King level, the caravan and envoy events, Call to arms, crows, King fallen / heir / wave banners, egg hatch, best unit",
+ "test": "Play to wave 2: the WAVE banner reads 'Horde from S + ...', the caravan event reads 'Merchant caravan' with 'Take the goods now' / 'Escort it to market', a beaten wave reads 'Dawn is coming - next wave in 1:30'",
+ "edits": [
+  {
+   "old": "Fx:FireAllClients(\"msg\", \"Quest done: \" .. q[1])",
+   "new": "Fx:FireAllClients(\"msg\", \"Quest complete: \" .. q[1])"
+  },
+  {
+   "old": "msg(\"The King reaches level \" .. kLevel() .. \": a talent to choose\")",
+   "new": "msg(\"King level \" .. kLevel() .. \"!\")"
+  },
+  {
+   "old": "\t\tState:SetAttribute(\"EvT\", \"A merchant caravan\")\n\t\tState:SetAttribute(\"EvD\", \"Its goods: \" .. e.a.g .. \" gold, \" .. e.a.w .. \" wood, \" .. e.a.s .. \" stone\")\n\t\tState:SetAttribute(\"Ev0\", \"Take the goods\"); State:SetAttribute(\"Ev1\", \"Escort it: \" .. math.floor(e.a.g * EV_ESCK) .. \" gold in \" .. EV_ESC .. \" s\")\n\telse\n\t\tState:SetAttribute(\"EvT\", \"Rebel envoys\")\n\t\tState:SetAttribute(\"EvD\", \"They bring a tribute: \" .. e.a.g .. \" gold, \" .. e.a.f .. \" food\")\n\t\tState:SetAttribute(\"Ev0\", \"Accept the tribute\"); State:SetAttribute(\"Ev1\", \"Refuse: +1 renown\")",
+   "new": "\t\t-- the game's banner title and buttons; the line under it is the game's tooltip of each button (ui/event-bar.js)\n\t\tlocal em = (hasEmbassy and not e.emb) and 1.5 or 1\n\t\tState:SetAttribute(\"EvT\", \"Merchant caravan\")\n\t\tState:SetAttribute(\"EvD\", \"You receive \" .. math.floor(e.a.g * em + 0.5) .. \" gold, \" .. math.floor(e.a.w * em + 0.5) .. \" wood and \" .. math.floor(e.a.s * em + 0.5) .. \" stone now   |   Pays \" .. math.floor(e.a.g * EV_ESCK * em + 0.5) .. \" gold in \" .. EV_ESC .. \" s, no wood or stone\")\n\t\tState:SetAttribute(\"Ev0\", \"Take the goods now\"); State:SetAttribute(\"Ev1\", \"Escort it to market\")\n\telse\n\t\tlocal em = (hasEmbassy and not e.emb) and 1.5 or 1\n\t\tState:SetAttribute(\"EvT\", \"Rebel envoys\")\n\t\tState:SetAttribute(\"EvD\", \"You receive \" .. math.floor(e.a.g * em + 0.5) .. \" gold and \" .. math.floor(e.a.f * em + 0.5) .. \" food   |   Renown +1 (now \" .. (renown + 1) .. \")\")\n\t\tState:SetAttribute(\"Ev0\", \"Accept the tribute\"); State:SetAttribute(\"Ev1\", \"Refuse and gain renown\")"
+  },
+  {
+   "old": "msg(\"You accept the tribute: +\" .. e.a.g .. \" gold, +\" .. e.a.f .. \" food\")",
+   "new": "msg(\"Tribute of the rebel camps: +\" .. e.a.g .. \" gold, +\" .. e.a.f .. \" food\")"
+  },
+  {
+   "old": "msg(\"You send the envoys away: renown \" .. renown)",
+   "new": "msg(\"Tribute refused: renown \" .. renown)"
+  },
+  {
+   "old": "\t\tif n == 0 then Fx:FireClient(plr, \"msg\", \"No peasant near the King\") return end",
+   "new": "\t\tif n == 0 then Fx:FireClient(plr, \"msg\", \"No idle peasant near the King\") return end\n\t\t-- the game's words when peasants take up spears\n\t\tkingSay(\"Peasants of Naranxia, take up your spears!\")\n\t\tFx:FireClient(plr, \"msg\", \"Call to arms! \" .. n .. \" peasants take up spears for a minute\")"
+  },
+  {
+   "old": "\t\tfor _, z in pairs(units) do if z.team == \"zombie\" then addWild(\"crow\", z.x, z.z, z.y + 14) break end end",
+   "new": "\t\tfor _, z in pairs(units) do if z.team == \"zombie\" then addWild(\"crow\", z.x, z.z, z.y + 14) break end end\n\t\t-- the first crows of a wave: the game's warning and the King's word (odd waves / even waves)\n\t\tif CROWW ~= wave then\n\t\t\tCROWW = wave\n\t\t\tmsg(\"Crows of the dead fly over the walls: archers bring them down\")\n\t\t\tkingSay(wave % 2 == 1 and \"The sky goes black. Guard the peasants!\" or \"Crows! Archers, bring them down!\")\n\t\tend"
+  },
+  {
+   "old": "banner(\"The King has fallen!\", \"A new King will rise when the wave is beaten\")",
+   "new": "banner(\"KING NARAIGE HAS FALLEN\", \"His royal guard fights on\")"
+  },
+  {
+   "old": "\tbanner(\"WAVE \" .. wave, (wave == 1) and \"The dead come out of the portal - to the walls!\" or \"To the walls!\")",
+   "new": "\t-- the game's line: where the horde comes from (a portal's compass point, as world/routes.js names them), brutes every fifth wave\n\tlocal DIRS, dl = { \"E\", \"SE\", \"S\", \"SW\", \"W\", \"NW\", \"N\", \"NE\" }, {}\n\tfor _, L in ipairs(lanes) do dl[#dl + 1] = DIRS[(math.floor(L.a / 0.7854 + 0.5) % 8) + 1] end\n\tbanner(\"WAVE \" .. wave, \"Horde from \" .. table.concat(dl, \" + \") .. ((wave % 5 == 0) and \"  -  BRUTES!\" or \"\"))"
+  },
+  {
+   "old": "\t\tbanner(\"WAVE \" .. wave .. \" BEATEN\", \"Long live the new King! +\" .. bonus .. \" gold\")\n\telse\n\t\tbanner(\"WAVE \" .. wave .. \" BEATEN\", \"Dawn is coming - +\" .. bonus .. \" gold\")",
+   "new": "\t\tbanner(\"LONG LIVE KING NARAIGE\", \"King Naraige rides out with his royal guard\")\n\t\tmsg(\"An heir takes the crown - He learnt half of what his father knew\")\n\telse\n\t\tlocal t = math.max(0, math.ceil(timer))\n\t\tbanner(\"WAVE \" .. wave .. \" BEATEN\", \"Dawn is coming - next wave in \" .. (t // 60) .. \":\" .. string.format(\"%02d\", t % 60))"
+  },
+  {
+   "old": "newDragon(nil); msg(\"A dragon hatches and flies for the kingdom!\");",
+   "new": "newDragon(nil); banner(\"THE EGG HAS HATCHED\", \"A dragon flies for your kingdom\");"
+  },
+  {
+   "old": "State:SetAttribute(\"GO_BestUnit\", best .. \" (\" .. bn .. \")\")",
+   "new": "State:SetAttribute(\"GO_BestUnit\", (bn > 0) and (best .. \" (\" .. bn .. \" kills)\") or \"-\")"
+  },
+  {
+   "old": "msg(\"Four towers become a keep\")",
+   "new": "msg(\"Four towers merged into a keep\")"
+  },
+  {
+   "old": "if bonus > 0 then msg(\"+\" .. bonus .. \" gold for calling the wave early\") end",
+   "new": "if bonus > 0 then msg(\"Wave called early: +\" .. bonus .. \" gold\") end"
+  }
+ ]
+}

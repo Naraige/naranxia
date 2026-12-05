@@ -1,0 +1,35 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Co-op ownership and saving: a building remembers who placed it (Owner attribute, saved), another player on the server cannot demolish it; test mode (DEVU) survived a save/reload as off, which unblocked achievements and the best wave; the Save button could be spammed into DataStore throttling.",
+ "test": "Two players (Studio Test > 2 players): player 1 builds a house, player 2 selects it and presses Demolish: refused with 'This building belongs to ...'; player 1 can demolish it. Solo: F10 test mode, save, rejoin: the DEVU attribute is still true. Press Save twice in a row: one DataStore write.",
+ "edits": [
+  {
+   "old": "\t\tlocal st = addStruct(t, b, c, y, false, tonumber(d) or 0)\n",
+   "new": "\t\t-- the rotation is a quarter turn 0 to 3 (anything else made the model's CFrame NaN)\n\t\tlocal rot = tonumber(d)\n\t\tif rot ~= 1 and rot ~= 2 and rot ~= 3 then rot = 0 end\n\t\tlocal st = addStruct(t, b, c, y, false, rot)\n\t\t-- OWNERSHIP: the building is the placer's (game co-op: s.pl); clients may tint it with his colours\n\t\tif st then st.by = plr.UserId; st.m:SetAttribute(\"Owner\", plr.UserId) end\n"
+  },
+  {
+   "old": "\t\tlocal s = structs[a]\n\t\tif s and s ~= castle then structs[s.id] = nil; s.m:Destroy() end",
+   "new": "\t\tlocal s = structs[a]\n\t\t-- a building placed by another player who is still here is his to pull down (game co-op: each demolishes his own)\n\t\tlocal ow = s and s.by and s.by ~= plr.UserId and game.Players:GetPlayerByUserId(s.by)\n\t\tif ow then Fx:FireClient(plr, \"msg\", \"This building belongs to \" .. ow.DisplayName) return end\n\t\tif s and s ~= castle then structs[s.id] = nil; s.m:Destroy() end"
+  },
+  {
+   "old": "\tif op == \"save\" then\n\t\tlocal ok, r = pcall(saveKingdom)\n\t\tFx:FireClient(plr, \"msg\", (ok and r) and \"The kingdom is saved\" or \"Saving is not available here\")",
+   "new": "\tif op == \"save\" then\n\t\t-- one DataStore write per 10 s whoever asks (the same key cannot be written more than once every 6 s)\n\t\tif os.clock() >= (SAVECD or 0) then\n\t\t\tSAVECD = os.clock() + 10\n\t\t\tlocal ok, r = pcall(saveKingdom)\n\t\t\tSAVEOK = ok and r\n\t\tend\n\t\tFx:FireClient(plr, \"msg\", SAVEOK and \"The kingdom is saved\" or \"Saving is not available here\")"
+  },
+  {
+   "old": "\tlocal D = { v = 1, best = BESTW or 0, seed = SEED,",
+   "new": "\tlocal D = { v = 1, devu = DEVU and 1 or 0, best = BESTW or 0, seed = SEED,"
+  },
+  {
+   "old": "st.up or 0, st.cat and 1 or 0, st.tier or 0 }",
+   "new": "st.up or 0, st.cat and 1 or 0, st.tier or 0, st.by or 0 }"
+  },
+  {
+   "old": "\tBESTW = D.best or 0\n",
+   "new": "\tBESTW = D.best or 0\n\t-- a game played in test mode stays in test mode after a reload\n\tDEVU = D.devu == 1\n\tState:SetAttribute(\"DEVU\", DEVU)\n"
+  },
+  {
+   "old": "\t\t\t\tif cat == 1 then st.cat = true; st.m:SetAttribute(\"Cat\", true) end\n",
+   "new": "\t\t\t\tif cat == 1 then st.cat = true; st.m:SetAttribute(\"Cat\", true) end\n\t\t\t\tif (e[10] or 0) > 0 then st.by = e[10]; st.m:SetAttribute(\"Owner\", e[10]) end\n"
+  }
+ ]
+}

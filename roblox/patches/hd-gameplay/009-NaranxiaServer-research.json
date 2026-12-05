@@ -1,0 +1,39 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game combat.js / workers.js / economy.js research and training: steel x1.2, fletching x1.25, Iron age +10 %, plate and chain mail cut damage taken (x0.78, x0.85, every man) instead of raising life, Bastion walls cut damage to buildings x0.72 instead of +50 % life, Better tools a 25 % shorter cut, training x0.65 away from the castle, Drill x0.75, Quartermaster x0.8",
+ "test": "Research plate: a knight keeps 130 life and takes 22 % less; knight at a barracks trains in 14.3 s (22 x 0.65)",
+ "edits": [
+  {
+   "old": "\treturn d.hp * ((done.bastion and d.fort) and 1.5 or 1)\n",
+   "new": "\treturn d.hp\n"
+  },
+  {
+   "old": "\tif team ~= \"player\" or t == \"peasant\" then return 1 end\n\treturn (done.plate and 1.25 or 1) * (done.mail and 1.2 or 1)\n",
+   "new": "\t-- armour no longer adds life: it cuts the damage taken (damageUnit), as in the game\n\treturn 1\n"
+  },
+  {
+   "old": "\tif u.statue then dmg *= 0.85 end\n",
+   "new": "\tif u.statue then dmg *= 0.85 end\n\tif u.team == \"player\" then dmg *= (done.plate and 0.78 or 1) * (done.mail and 0.85 or 1) * ((u.cryT and u.cryT > os.clock() and u.cryW) or 1) end\n"
+  },
+  {
+   "old": "\tif not structs[s.id] then return end\n\ts.hp -= dmg\n",
+   "new": "\tif not structs[s.id] then return end\n\tif done.bastion then dmg *= 0.72 end\n\ts.hp -= dmg\n"
+  },
+  {
+   "old": "\t\tif u.d.ranged then d *= done.fletch and 1.3 or 1\n\t\telse d *= (done.iron and 1.25 or 1) * (done.steel and 1.25 or 1) end\n",
+   "new": "\t\td *= (done.iron and 1.25 or 1) * (done.steel and 1.2 or 1) * (done.era and 1.1 or 1)\n\t\tif u.d.ranged then d *= done.fletch and 1.25 or 1 end\n"
+  },
+  {
+   "old": "\t\tu.work += dt * (done.tools and 1.25 or 1)\n",
+   "new": "\t\tu.work += dt / (done.tools and 0.75 or 1)\n"
+  },
+  {
+   "old": "\t\t\t\ts.qt += dt * ((KT_HAS and KT_HAS(15)) and 1.2 or 1) * (hasWarroom and 1.15 or 1)\n\t\t\t\tlocal t = s.queue[1]\n\t\t\t\tif s.qt >= U[t].train then\n",
+   "new": "\t\t\t\ts.qt += dt * (hasWarroom and 1.15 or 1)\n\t\t\t\tlocal t = s.queue[1]\n\t\t\t\t-- game economy.js train: x0.65 away from the castle, Drill training x0.75, the Quartermaster King x0.8\n\t\t\t\tlocal tt = U[t].train * ((s.t == \"castle\") and 1 or 0.65) * (done.drill and 0.75 or 1) * ((KT_HAS and KT_HAS(15)) and 0.8 or 1)\n\t\t\t\tif s.qt >= tt then\n"
+  },
+  {
+   "old": "\t\t\t\ts.m:SetAttribute(\"Progress\", s.qt / U[t].train)\n",
+   "new": "\t\t\t\ts.m:SetAttribute(\"Progress\", s.qt / tt)\n"
+  }
+ ]
+}

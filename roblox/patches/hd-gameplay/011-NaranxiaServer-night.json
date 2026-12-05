@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game lighting.js: the dark hurts from night level 0.55, 1 % of the unit's base life every half second (0.3 at least), not 2 a second",
+ "test": "Night: a knight (130) outside the light loses 2.6 life a second, a peasant 0.6",
+ "edits": [
+  {
+   "old": "\tif nightLv >= 0.5 then\n",
+   "new": "\tif nightLv >= 0.55 then\n"
+  },
+  {
+   "old": "\t\t\tif u.team == \"player\" and u.t ~= \"bannerman\" and u.t ~= \"captain\" and not litAt(u.x, u.z) then damageUnit(u, 2 * dt) end\n",
+   "new": "\t\t\tif u.team == \"player\" and u.t ~= \"bannerman\" and u.t ~= \"captain\" and not litAt(u.x, u.z) then damageUnit(u, 2 * math.max(0.3, (u.d.hp or 30) * 0.01) * dt) end\n"
+  }
+ ]
+}

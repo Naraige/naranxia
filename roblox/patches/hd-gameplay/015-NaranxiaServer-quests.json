@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game quests.js: 'Master builders' and 'Friends in the wild' cannot be done in this port (no builder role, no rebel camp: AIK_N = 0, the game skips the envoy quest too); they are passed without reward instead of blocking the chain at quest 13; 'Engines of war' counts siege engines and cannons",
+ "test": "After 'Open for trade' the quest panel goes to 'Knowledge'; with Masonry a cannon finishes 'Engines of war'",
+ "edits": [
+  {
+   "old": "function() return 0, 2 end, { w = 40 }, 5, function() return not B.guild end },",
+   "new": "function() return 0, 2 end, { w = 40 }, 5, function() return true end },"
+  },
+  {
+   "old": "function() return 0, 2 end, { g = 60 }, 7, function() return not U.envoy end },",
+   "new": "function() return 0, 2 end, { g = 60 }, 7, function() return true end },"
+  },
+  {
+   "old": "local function siegeN() local n = 0 for _, st in pairs(structs) do if st.built >= 1 and ((st.up or 0) > 0 or st.cat) then n += 1 end end return n end\n",
+   "new": "-- game quests.js siege: ballistas, trebuchets and cannons (the port also counts a tower upgrade or a wall catapult, its engines)\nlocal function siegeN() local n = 0 for _, st in pairs(structs) do if st.built >= 1 and ((st.up or 0) > 0 or st.cat or st.t == \"ballista\" or st.t == \"trebuchet\") then n += 1 end end for _, u in pairs(units) do if u.t == \"cannon\" and u.team == \"player\" then n += 1 end end return n end\n"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaKingSay",
+ "why": "Same as the guide: the King's lines keep Naraige so they match the game's keys; NaranxiaLang names the player's king.",
+ "test": "Français: the King's speech bubbles are French and use your name.",
+ "edits": [
+  {
+   "old": "\ts = s:gsub(\"Naraige\", lp.DisplayName)\n",
+   "new": "\t-- (NaranxiaLang translates the bubble and puts the player's name for Naraige)\n"
+  }
+ ]
+}

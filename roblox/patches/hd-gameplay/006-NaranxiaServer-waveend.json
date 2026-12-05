@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game waves.js waveTick: a wave ends when no more than max(6, 2 %) of it is left or after 15 min; the treasury pays 3 % of the gold (60 at most), a flawless wave 20 + 5 x wave, a respite 40, the Treasurer 25 (no flat 20); an heir comes with his two guards",
+ "test": "Beat wave 1 with no man lost and 100 gold: +3 + 25 = 28 gold (was 20 + 3); wave 6 beaten: +40 more",
+ "edits": [
+  {
+   "old": "\t\tif alive <= math.max(3, math.ceil(spawned * 0.02)) and not BOSSALIVE and #SPAWNQ == 0 then endWave() end\n",
+   "new": "\t\tif (alive <= math.max(6, spawned * 0.02) or os.clock() - (WAVET0 or 0) > 900) and not BOSSALIVE and #SPAWNQ == 0 then endWave() end\n"
+  },
+  {
+   "old": "\tlocal bonus = 20 + math.min(60, math.floor(res.g * 0.03)) + ((KT_HAS and KT_HAS(14)) and 25 or 0)\n",
+   "new": "\t-- the treasury (3 % of the gold, 60 at most), a flawless wave, a respite, the Treasurer King (game waves.js waveTick)\n\tlocal fl = (WAVELOSS == 0 and kills > (WAVEK0 or 0)) and (20 + 5 * wave) or 0\n\tlocal bonus = math.min(60, math.floor(math.max(0, res.g) * 0.03)) + fl + ((wave > 5 and wave % 5 == 1) and 40 or 0) + ((KT_HAS and KT_HAS(14)) and 25 or 0)\n"
+  },
+  {
+   "old": "\t\tspawnUnit(\"king\", castle.x, castle.z + castle.half + 6, \"player\")\n",
+   "new": "\t\tspawnUnit(\"king\", castle.x, castle.z + castle.half + 6, \"player\")\n\t\tspawnUnit(\"guard\", castle.x - 6, castle.z + castle.half + 7, \"player\")\n\t\tspawnUnit(\"guard\", castle.x + 6, castle.z + castle.half + 7, \"player\")\n"
+  }
+ ]
+}

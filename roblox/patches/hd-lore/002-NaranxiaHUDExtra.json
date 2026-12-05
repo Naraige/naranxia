@@ -1,0 +1,43 @@
+{
+ "script": "NaranxiaHUDExtra",
+ "why": "Quest log, quest complete, event timer, achievement toast and the game over screen read the game's exact English (ui/quest-panel.js, ui/event-bar.js, ui/hud.js)",
+ "test": "Open the quest log (button 'Log'): title 'Quest log', passed quests say 'Skipped'; finish a quest: 'Quest complete!'; lose the castle: 'Your kingdom fell!' with 'Naranxia has fallen to the horde' and an ambience line",
+ "edits": [
+  {
+   "old": "Text = \"Journal\", TextColor3",
+   "new": "Text = \"Log\", TextColor3"
+  },
+  {
+   "old": "\"Kingdom journal\", 18,",
+   "new": "\"Quest log\", 18,"
+  },
+  {
+   "old": "QT[i] .. '  <font color=\"#808088\">(passed)</font>'",
+   "new": "QT[i] .. '  <font color=\"#808088\">Skipped</font>'"
+  },
+  {
+   "old": "qr.Text = '<font color=\"#8ee08a\">Quest done!</font>'",
+   "new": "qr.Text = '<font color=\"#8ee08a\">Quest complete!</font>'"
+  },
+  {
+   "old": "\tetm.Text = tostring(math.max(0, math.ceil((State:GetAttribute(\"EvExp\") or 0) - workspace:GetServerTimeNow()))) .. \"s\"",
+   "new": "\tetm.Text = tostring(math.max(0, math.ceil((State:GetAttribute(\"EvExp\") or 0) - workspace:GetServerTimeNow()))) .. \" s\""
+  },
+  {
+   "old": "\"Advancement Made!\", 16,",
+   "new": "\"Achievement\", 16,"
+  },
+  {
+   "old": "local gT = gl(12, 40, 34, Color3.fromRGB(230, 70, 70), Enum.Font.Arcade)\nlocal gS = gl(56, 30, 26, Color3.new(1, 1, 1), Enum.Font.BuilderSansBold)\nlocal gW = gl(88, 22, 17, Color3.fromRGB(224, 224, 224))\nlocal gE = gl(112, 22, 16, Color3.fromRGB(210, 210, 210))\nlocal gK = gl(136, 44, 15, Color3.fromRGB(200, 200, 210))",
+   "new": "local gT = gl(8, 38, 34, Color3.fromRGB(233, 185, 60), Enum.Font.Arcade)\nlocal gF = gl(46, 18, 16, Color3.fromRGB(224, 224, 224))\nlocal gA = gl(64, 18, 14, Color3.fromRGB(201, 184, 154))\nlocal gS = gl(84, 28, 24, Color3.new(1, 1, 1), Enum.Font.BuilderSansBold)\nlocal gW = gl(114, 20, 16, Color3.fromRGB(224, 224, 224))\nlocal gE = gl(136, 20, 15, Color3.fromRGB(240, 220, 168))\nlocal gK = gl(158, 22, 14, Color3.fromRGB(200, 200, 210))\n-- the game's ambience line under the title, one per wave number (ui/hud.js)\nlocal GOAMB = { \"The last light goes out. Only the walls remember.\", \"The rebels will tell it: the bastion held until the end.\", \"Dawn did not come. Not this time.\",\n\t\"The horde walks on. The old world was lost twice.\", \"The banner of King Naraige falls, but it can be raised again.\", \"Rise again, King. The bastion needs you.\" }"
+  },
+  {
+   "old": "\tgT.Text = \"THE CASTLE HAS FALLEN\"",
+   "new": "\tgT.Text = \"Your kingdom fell!\"\n\tgF.Text = \"Naranxia has fallen to the horde\"\n\tgA.Text = GOAMB[((State:GetAttribute(\"Wave\") or 0) % 6) + 1]"
+  },
+  {
+   "old": "\tif ok then gE.Text = string.format('Earned: <font color=\"#e8c45a\">%d gold</font>   <font color=\"#c8a070\">%d wood</font>   <font color=\"#c8c8d0\">%d stone</font>   <font color=\"#9fd27a\">%d food</font>', e[1] or 0, e[2] or 0, e[3] or 0, e[4] or 0) end",
+   "new": "\tif ok then gE.Text = string.format(\"Earned: %d gold    %d wood    %d stone    %d food\", e[1] or 0, e[2] or 0, e[3] or 0, e[4] or 0) end"
+  }
+ ]
+}

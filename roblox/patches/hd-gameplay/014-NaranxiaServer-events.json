@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game waves.js: the merchant caravan brings 40 + 10 x wave gold, 30 + 6 x wave wood, 20 + 5 x wave stone (was 8, 5, 4 a wave)",
+ "test": "Wave 2 caravan: 60 gold, 42 wood, 30 stone",
+ "edits": [
+  {
+   "old": "\t\tif wave % 4 == 2 then evPush({ k = \"car\", a = { g = 40 + wave * 8, w = 30 + wave * 5, s = 20 + wave * 4 } }) end\n",
+   "new": "\t\tif wave % 4 == 2 then evPush({ k = \"car\", a = { g = 40 + wave * 10, w = 30 + wave * 6, s = 20 + wave * 5 } }) end\n"
+  }
+ ]
+}

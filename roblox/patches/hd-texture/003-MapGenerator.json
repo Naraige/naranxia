@@ -1,0 +1,35 @@
+{
+ "script": "MapGenerator",
+ "why": "Terrain as rendering/terrain.js: grass varies by dryness like topCol (lush/dry, same green), hills fade to grey-green from 8 levels up, side blocks follow sideCol (2 dirt blocks under the top, snow above the snow line, stone high up), river beds take the game's dirt/grey under the teal depth tint with dirt/stone textures, water gets the game's colour, opacity and small waves, trees and rocks carry block kinds (bark 31, leaves 30, rock 33) so they get textures and seasons.",
+ "test": "New map, King view by a river at day: grass tiles vary yellow/green not light/dark, cliffs show 2 dirt rows then grey, water reads like dist/qa/ref/15_picker.jpg (about RGB 141,176,185, bed barely visible); trees show bark/leaves pixels.",
+ "edits": [
+  {
+   "old": "\t{ Color3.fromRGB(160, 146, 112), SP }, -- 6 fond profond\n\t{ Color3.fromRGB(222, 204, 152), SP }, -- 7 fond peu profond\n\t{ Color3.fromRGB(133, 153, 60), SP }, -- 8 herbe sombre\n\t{ Color3.fromRGB(160, 171, 69), SP }, -- 9 herbe claire\n}",
+   "new": "\t{ Color3.fromRGB(65, 87, 99), SP }, -- 6 deep bed: the game's grey bed (0.5, 0.5, 0.52) under its teal depth tint (0.09, 0.24, 0.3)\n\t{ Color3.fromRGB(101, 86, 69), SP }, -- 7 shallow bed: DIRT under the depth tint\n\t{ Color3.fromRGB(130, 162, 61), SP }, -- 8 lush grass: the game's grass varies by dryness (GRASS -> red up, same green), not by brightness\n\t{ Color3.fromRGB(160, 162, 66), SP }, -- 9 dry grass\n}"
+  },
+  {
+   "old": "TKIND = { 21, 22, 24, 23, 25, 24, 24, 21, 21 }",
+   "new": "TKIND = { 21, 22, 24, 23, 25, 23, 22, 21, 21 }\n-- topCol: grass high up fades to a grey green from 8 levels above the land (full at 20), the same rectangles, one colour per level\nlocal HILL = Color3.fromRGB(140, 146, 100)\nlocal function colAt(key, L)\n\tlocal c = COLORS[key][1]\n\tif key == 1 or key == 8 or key == 9 then\n\t\tlocal t = (L - LAND - 8) / 12\n\t\tif t > 0 then return c:Lerp(HILL, math.min(1, t)) end\n\tend\n\treturn c\nend"
+  },
+  {
+   "old": "\t\t\t\tif L == h then\n\t\t\t\t\tkk = tk\n\t\t\t\telseif L == h - 1 or tk == 3 or tk == 6 or tk == 7 then\n\t\t\t\t\tkk = SIDE[tk]\n\t\t\t\telse\n\t\t\t\t\tkk = 4\n\t\t\t\tend",
+   "new": "\t\t\t\t-- side blocks as terrain.js sideCol: snow above the snow line, stone high up or under rock, two blocks of dirt\n\t\t\t\t-- under the top (all dirt in a high column), grey stone deeper in low land\n\t\t\t\tif L == h then\n\t\t\t\t\tkk = tk\n\t\t\t\telseif tk == 3 or tk == 6 or tk == 7 then\n\t\t\t\t\tkk = SIDE[tk]\n\t\t\t\telseif L >= SNOW then\n\t\t\t\t\tkk = 5\n\t\t\t\telseif L - 1 >= LAND + 9 or tk == 4 or tk == 5 then\n\t\t\t\t\tkk = 4\n\t\t\t\telseif L >= h - 2 or h - LAND >= 9 then\n\t\t\t\t\tkk = 2\n\t\t\t\telse\n\t\t\t\t\tkk = 4\n\t\t\t\tend"
+  },
+  {
+   "old": "\t\t\t\t\t\t\tCOLORS[key][1],\n\t\t\t\t\t\t\tCOLORS[key][2]",
+   "new": "\t\t\t\t\t\t\tcolAt(key, L),\n\t\t\t\t\t\t\tCOLORS[key][2]"
+  },
+  {
+   "old": "\tTerrain:Clear()\n",
+   "new": "\tTerrain:Clear()\n\t-- the game's water (materials.js matWater: tile colour (0.26, 0.34, 0.36), opacity 0.84, waves of 0.025 tile); seen lit about RGB 141, 176, 185\n\tTerrain.WaterColor = Color3.fromRGB(84, 140, 150)\n\tTerrain.WaterTransparency = 0.16\n\tTerrain.WaterReflectance = 0.3\n\tTerrain.WaterWaveSize = 0.05\n\tTerrain.WaterWaveSpeed = 6\n"
+  },
+  {
+   "old": "\t\t\t\t\t\t\tblock(cx, top + 4, cz, 1.4, 8, 1.4, Color3.fromRGB(104, 76, 46), M.Wood).Parent = rf\n\t\t\t\t\t\t\tblock(cx, top + 9, cz, B, 5, B, Color3.fromRGB(52, 108, 46), M.LeafyGrass).Parent = rf",
+   "new": "\t\t\t\t\t\t\t-- block kinds for the textures and the seasons: bark 31, leaves 30, rock 33 (rendering/blocks.js BK)\n\t\t\t\t\t\t\tlocal tk = block(cx, top + 4, cz, 1.4, 8, 1.4, Color3.fromRGB(104, 76, 46), M.Wood)\n\t\t\t\t\t\t\ttk:SetAttribute(\"K\", 31)\n\t\t\t\t\t\t\ttk.Parent = rf\n\t\t\t\t\t\t\tlocal lf = block(cx, top + 9, cz, B, 5, B, Color3.fromRGB(52, 108, 46), M.LeafyGrass)\n\t\t\t\t\t\t\tlf:SetAttribute(\"K\", 30)\n\t\t\t\t\t\t\tlf.Parent = rf"
+  },
+  {
+   "old": "\t\t\t\t\t\t\tblock(cx, top + 1.2, cz, 3.2, 2.4, 3.2, Color3.fromRGB(128, 130, 138), M.Slate).Parent = rf",
+   "new": "\t\t\t\t\t\t\tlocal rck = block(cx, top + 1.2, cz, 3.2, 2.4, 3.2, Color3.fromRGB(128, 130, 138), M.Slate)\n\t\t\t\t\t\t\trck:SetAttribute(\"K\", 33)\n\t\t\t\t\t\t\trck.Parent = rf"
+  }
+ ]
+}

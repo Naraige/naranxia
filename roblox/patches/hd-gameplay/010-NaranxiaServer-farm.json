@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game workplaces.js farm: FARMY food every FARMT s x Crop rotation 1.5 x season (spring 1, summer 2, autumn 1, winter 0) x 1.1 with a well within 8 tiles (not +25 % a well anywhere)",
+ "test": "Winter (waves 12 to 15): farms bring no food; summer: twice as much",
+ "edits": [
+  {
+   "old": "\t\t\t\t\tif s.t == \"farm\" then mul = (done.harvest and 1.5 or 1) * (1 + 0.25 * math.min(wells, 2)) end\n",
+   "new": "\t\t\t\t\tif s.t == \"farm\" then\n\t\t\t\t\t\tlocal wn = false\n\t\t\t\t\t\tfor _, w in pairs(structs) do if w.t == \"well\" and w.built >= 1 and math.max(math.abs(w.x - s.x), math.abs(w.z - s.z)) - s.half < 32 then wn = true break end end\n\t\t\t\t\t\tmul = (done.harvest and 1.5 or 1) * (({ 1, 2, 1, 0 })[(wave // 4) % 4 + 1]) * (wn and 1.1 or 1)\n\t\t\t\t\tend\n"
+  }
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Unit stats and movement speeds as the game: hp, speed, body radius, reach, damage, cooldown, training time and cost of every unit are read from the game's rules.js (roblox/data/hd-roblox-convert/simk.json, px -> studs /10) instead of retyped Config values; spdMul ports moveTo() of gameplay/movement.js factor by factor: the dead walk at SLOWK 0.22 of their speed (they were up to 4.5x too fast), path 1.7 / stone path 2.2, Royal charge 2.2, the mount 2 (King) after 5 s without fighting, dragon roar 0.35, snow 0.92, captain aura 1.1, chilled 0.6, tar 0.5, net 0. Aggro ranges as the game: soldiers 8.5 tiles (34 studs; cannon its range), the dead 150 px (15 studs).",
+ "test": "Wave 1: zombies walk ~3.3 studs/s (a knight outruns them at 11 studs/s); a runner ~4.7 studs/s; peasants 12 studs/s, 20 on a path. Output has no 'simk' warning once roblox/data/hd-roblox-convert/simk.json is committed.",
+ "edits": [
+  {
+   "old": "local U, B = CFG.UNITS, CFG.BUILD\n",
+   "new": "local U, B = CFG.UNITS, CFG.BUILD\n-- SIMK: the game's own unit stats and economy constants (gameplay/rules.js, exported by roblox/tools/simk.mjs); px -> studs = 4 / TS\nSIMK = nil\ndo\n\tlocal ok, body = pcall(function() return HS:GetAsync(\"https://raw.githubusercontent.com/Naraige/naranxia/\" .. \"roblox-port/roblox/data/hd-roblox-convert/simk.json\") end)\n\tlocal okJ, K = false, nil\n\tif ok then okJ, K = pcall(function() return HS:JSONDecode(body) end) end\n\tif okJ and type(K) == \"table\" and K.T then\n\t\tSIMK = K\n\t\tlocal PX: number = 4 / K.TS\n\t\t-- every unit the port knows takes the game's numbers; positions and lengths in studs, times in seconds\n\t\tfor t, s in pairs(K.T) do\n\t\t\tlocal d = U[t]\n\t\t\tif d then\n\t\t\t\td.hp, d.spd, d.r = s.hp, s.spd * PX, s.r * PX\n\t\t\t\tif s.dmg then d.dmg, d.cdt, d.rng = s.dmg, s.cdt, s.rng * PX end\n\t\t\t\tif K.TRAIN[t] then d.train = K.TRAIN[t] end\n\t\t\t\tif K.C[t] then d.cost = K.C[t] end\n\t\t\tend\n\t\tend\n\t\tCFG.GET, CFG.WORK = K.GET, K.WORK\n\t\tCFG.POPBASE, CFG.POPHOUSE, CFG.POPMAX = K.POPBASE, K.POPHOUSE, K.POPMAX\n\telse warn(\"Naranxia simk not loaded (Config values kept): \" .. tostring(ok and K or body)) end\nend\n"
+  },
+  {
+   "old": "function spdMul(u)\n\tlocal c, m = os.clock(), 1\n\tif u.chargeT and u.chargeT > c then m *= 2.2 end\n\tif hasStable and u.t == \"king\" and u.team == \"player\" and not u.target then m *= 2 end\n\tif u.chillT and u.chillT > c then m *= 0.5 end\n\tif pathMul then m *= pathMul(u.x, u.z) end\n\tif u.tarT and u.tarT > c then m *= 0.45 end\n\tif u.netT and u.netT > c then m = 0 end\n\treturn m\nend",
+   "new": "-- MOVEK: the speed factors of the game's moveTo (gameplay/movement.js), same values; SLOWK 0.22 slows every one of the dead (rendering/effects.js)\nlocal SLOWK: number = 0.22\nfunction spdMul(u)\n\tlocal c: number, m: number = os.clock(), 1\n\tif u.team == \"zombie\" then m = SLOWK end\n\tif pathMul then m *= pathMul(u.x, u.z) end\n\tif u.chargeT and u.chargeT > c then m *= 2.2 end\n\t-- the mount (#121): with a stable the King rides when he has neither struck nor been struck for 5 s\n\tif hasStable and u.t == \"king\" and u.team == \"player\" and c - (u.ftT or -99) > 5 then m *= 2 end\n\tif u.rslT and u.rslT > c then m *= 0.35 end\n\tif (wave // 4) % 4 == 3 then m *= 0.92 end\n\tif u.cb == 2 then m *= 1.1 end\n\tif u.chillT and u.chillT > c then m *= 0.6 end\n\tif u.tarT and u.tarT > c then m *= 0.5 end\n\tif u.netT and u.netT > c then m = 0 end\n\treturn m\nend"
+  },
+  {
+   "old": "if not (u.attackOrder and tg) then tg = nearestEnemy(u, Z, d.aggro or 14) end",
+   "new": "if not (u.attackOrder and tg) then tg = nearestEnemy(u, Z, (u.t == \"cannon\") and d.rng or 34) end -- game: TS * 8.5 (simulation.js)"
+  },
+  {
+   "old": "\t\tlocal e = nearestEnemy(u, P, 11)",
+   "new": "\t\tlocal e = nearestEnemy(u, P, 15) -- game: target(u, 150, 0) (ai/zombies.js)"
+  },
+  {
+   "old": "z.chillT = c + 5 + d.roarN end end",
+   "new": "z.rslT = c + 5 + d.roarN end end"
+  }
+ ]
+}

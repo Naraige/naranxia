@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaClient",
+ "why": "Clients lay the same rules over their Config copy so menus show the game's costs and times",
+ "test": "Build menu: wall 12 wood, tower 50 wood, barracks 100 wood; knight training 22 s (x0.65 at a barracks shown by the server timer)",
+ "edits": [
+  {
+   "old": "local CFG = require(NX:WaitForChild(\"Config\"))\n",
+   "new": "local CFG = require(NX:WaitForChild(\"Config\"))\n-- RULES: the game's numbers sent by the server (roblox/data/rules.json) over this client's Config\ntask.spawn(function() pcall(function() require(NX:WaitForChild(\"NaranxiaRules\")).applyClient(CFG) end) end)\n"
+  }
+ ]
+}

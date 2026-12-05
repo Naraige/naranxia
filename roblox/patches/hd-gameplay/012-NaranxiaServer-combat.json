@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game ai/zombies.js: a zombie goes for a man within 150 px (15 studs, was 11); a slain one drops 8 + 1.5 x wave gold one time in 25 (was 5)",
+ "test": "Zombies peel off for soldiers a little sooner; a coin drop at wave 4 is +14 gold",
+ "edits": [
+  {
+   "old": "\t\tlocal e = nearestEnemy(u, P, 11)\n",
+   "new": "\t\tlocal e = nearestEnemy(u, P, 15)\n"
+  },
+  {
+   "old": "\t\tif math.random(25) == 1 then res.g += 5 end\n",
+   "new": "\t\tif math.random(25) == 1 then res.g += 8 + math.round(wave * 1.5) end\n"
+  }
+ ]
+}

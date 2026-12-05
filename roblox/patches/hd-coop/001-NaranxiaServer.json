@@ -1,0 +1,59 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Command guard: a client could send NaN, infinite or huge numbers (units, the King, the dragon and building rotations became NaN), fractional talent and tower numbers (corrupted the talent mask, paid for nothing), teleport the dragon, aim fireballs across the map, and flood the server. Every number is now finite and on the island, each player sends at most 60 commands a second.",
+ "test": "Play solo: build, move, drive the King, terraform, traps, dragon, talents and tower upgrades all work as before; from the command bar Cmd:FireServer('move', ids, 0/0, 0) or ('kt', 1.5) changes nothing.",
+ "edits": [
+  {
+   "old": "local function groundY(x, z)\n\tlocal k = (math.floor(x / 4) + 20000)",
+   "new": "local function groundY(x, z)\n\t-- NaN, infinite or far-away points have no ground (they also broke the cache key)\n\tif not (x > -1e6 and x < 1e6 and z > -1e6 and z < 1e6) then return nil end\n\tlocal k = (math.floor(x / 4) + 20000)"
+  },
+  {
+   "old": "\tfor _, id in ipairs(ids) do local u = units[id]; if u and u.team == \"player\" then out[#out + 1] = u end end",
+   "new": "\tfor i, id in ipairs(ids) do if i > 400 then break end local u = units[id]; if u and u.team == \"player\" then out[#out + 1] = u end end"
+  },
+  {
+   "old": "Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)\n\tif op == \"focus\" then",
+   "new": "-- CMDGUARD: a number from a client must be finite and on the island (globals: the main chunk is near the 200 locals limit)\nfunction cmdFin(v, lim) lim = lim or 4000 return type(v) == \"number\" and v > -lim and v < lim end\nCMDN, CMDT = {}, {}\ngame.Players.PlayerRemoving:Connect(function(plr) CMDN[plr], CMDT[plr] = nil, nil end)\nCmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)\n\t-- a player sends at most 60 commands a second (the dragon and the King send 10 each); the rest of that second is ignored\n\tlocal now = os.clock()\n\tif now - (CMDT[plr] or 0) >= 1 then CMDT[plr], CMDN[plr] = now, 0 end\n\tCMDN[plr] = (CMDN[plr] or 0) + 1\n\tif CMDN[plr] > 60 or type(op) ~= \"string\" then return end\n\tif op == \"focus\" then"
+  },
+  {
+   "old": "\t\tif not B[t] or t == \"castle\" or type(b) ~= \"number\" or type(c) ~= \"number\" then return end",
+   "new": "\t\tif type(t) ~= \"string\" or not B[t] or t == \"castle\" or not cmdFin(b) or not cmdFin(c) then return end"
+  },
+  {
+   "old": "\telseif op == \"move\" then\n\t\tlocal list = playerUnits(a)",
+   "new": "\telseif op == \"move\" then\n\t\tif not cmdFin(b) or not cmdFin(c) then return end\n\t\tlocal list = playerUnits(a)"
+  },
+  {
+   "old": "\t\tlocal st, k = structs[a], tonumber(b)\n",
+   "new": "\t\tlocal st, k = structs[a], tonumber(b)\n\t\tif k ~= 1 and k ~= 2 and k ~= 3 and k ~= 4 then return end\n"
+  },
+  {
+   "old": "\t\tlocal x, z = tonumber(a), tonumber(b)\n\t\tif not x or not z then return end\n\t\tx, z = math.floor(x / 4 + 0.5) * 4",
+   "new": "\t\tlocal x, z = tonumber(a), tonumber(b)\n\t\tif not cmdFin(x) or not cmdFin(z) then return end\n\t\tx, z = math.floor(x / 4 + 0.5) * 4"
+  },
+  {
+   "old": "\t\t\t\tlocal vx, vz = tonumber(a) or 0, tonumber(b) or 0\n",
+   "new": "\t\t\t\tlocal vx, vz = cmdFin(a, 2) and a or 0, cmdFin(b, 2) and b or 0\n"
+  },
+  {
+   "old": "\tif type(x) ~= \"number\" or type(z) ~= \"number\" or (k ~= \"raise\" and k ~= \"lower\") then return end",
+   "new": "\tif not cmdFin(x) or not cmdFin(z) or (k ~= \"raise\" and k ~= \"lower\") then return end"
+  },
+  {
+   "old": "\tif not d or type(x) ~= \"number\" or type(z) ~= \"number\" then return end",
+   "new": "\tif not d or not cmdFin(x) or not cmdFin(z) then return end"
+  },
+  {
+   "old": "\tb = tonumber(b)\n\tif not b or b < 0 or b > 3 then return end",
+   "new": "\tb = tonumber(b)\n\tif b ~= 0 and b ~= 1 and b ~= 2 and b ~= 3 then return end"
+  },
+  {
+   "old": "\t\tif d.plr == plr and d.downT <= 0 and typeof(pos) == \"Vector3\" then\n",
+   "new": "\t\tif d.plr == plr and d.downT <= 0 and typeof(pos) == \"Vector3\" and cmdFin(pos.X) and cmdFin(pos.Z) and cmdFin(pos.Y, 3000) then\n\t\t\t-- DRAGONSTEP: the rider moves at most 130 studs a second (Mighty Wings III fly about 55), so a client cannot teleport the dragon\n\t\t\tlocal now = os.clock()\n\t\t\tlocal lim = 130 * math.min(1, now - (d.inT or 0)) + 10\n\t\t\td.inT = now\n\t\t\tlocal dx, dz = pos.X - d.x, pos.Z - d.z\n\t\t\tlocal dl = math.sqrt(dx * dx + dz * dz)\n\t\t\tif dl > lim then pos = Vector3.new(d.x + dx / dl * lim, pos.Y, d.z + dz / dl * lim) end\n"
+  },
+  {
+   "old": "\t\t\td.aim = (typeof(aim) == \"Vector3\") and aim or nil\n",
+   "new": "\t\t\t-- the aim is where the rider's mouse ray (600 studs) meets the ground: never farther than that from the dragon\n\t\t\td.aim = (typeof(aim) == \"Vector3\" and cmdFin(aim.Y, 3000) and cmdFin(aim.X) and cmdFin(aim.Z) and (aim.X - d.x) ^ 2 + (aim.Z - d.z) ^ 2 < 700 * 700) and aim or nil\n"
+  }
+ ]
+}

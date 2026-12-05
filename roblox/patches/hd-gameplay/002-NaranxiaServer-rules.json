@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Server reads roblox/data/rules.json (exported from gameplay/rules.js) and lays it over Config before anything uses it; the JSON is handed to the clients",
+ "test": "Output has no 'rules not loaded' warning; ReplicatedStorage.Naranxia.RulesJson exists; first wave timer starts at 10:00",
+ "edits": [
+  {
+   "old": "local U, B = CFG.UNITS, CFG.BUILD\n",
+   "new": "-- RULES: the game's numbers (roblox/data/rules.json, exported from gameplay/rules.js) laid over Config, then handed to the clients\ndo\n\tlocal base = \"https://raw.githubusercontent.com/Naraige/naranxia/roblox-port/roblox/data/\"\n\tlocal ok, body = pcall(function() return HS:GetAsync(base .. \"rules.json\") end)\n\tif ok then\n\t\tlocal okD, D = pcall(function() return HS:JSONDecode(body) end)\n\t\tif okD and require(NX:WaitForChild(\"NaranxiaRules\")).apply(CFG, D) then\n\t\t\tlocal sv = NX:FindFirstChild(\"RulesJson\") or Instance.new(\"StringValue\")\n\t\t\tsv.Name = \"RulesJson\"; sv.Value = body; sv.Parent = NX\n\t\telse warn(\"Naranxia rules unreadable\") end\n\telse warn(\"Naranxia rules not loaded: \" .. tostring(body)) end\nend\nlocal U, B = CFG.UNITS, CFG.BUILD\n"
+  }
+ ]
+}

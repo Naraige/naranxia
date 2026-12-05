@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game waves.js callWave: bonus round(10 + 4 x wave + seconds left x (0.15 + 0.02 x wave)), refused in the last 8 s",
+ "test": "Rest at 9:00 left before wave 1: call the wave, +91 gold (was +90 by chance; at wave 3 with 5:00 left +76 instead of +50)",
+ "edits": [
+  {
+   "old": "\t\tif phase == \"rest\" then\n\t\t\tlocal bonus = math.floor(timer / 6)\n",
+   "new": "\t\tif phase == \"rest\" and timer >= 8 then\n\t\t\tlocal bonus = math.round(10 + wave * 4 + timer * (0.15 + 0.02 * wave))\n"
+  }
+ ]
+}

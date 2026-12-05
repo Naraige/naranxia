@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game reset.js: a kingdom starts with 3 peasants (gold, wood, stone), 2 knights, 3 archers, its King and his 2 guards; start stock from rules.json (200 gold, 150 food)",
+ "test": "Found a castle: 2 knights and 3 archers stand by the gate, one peasant on each of gold, wood, stone; top bar 200 gold 0 wood 0 stone 150 food",
+ "edits": [
+  {
+   "old": "\tfor i = 1, 4 do local p = spawnUnit(\"peasant\", CX - 9 + i * 3.6, fz + 8, \"player\"); p.job = (i <= 3) and \"w\" or \"s\" end\n",
+   "new": "\t-- game reset.js: three peasants (gold, wood, stone), two knights and three archers (#108)\n\tlocal SU = (CFG.RULES and CFG.RULES.START_UNITS) or { \"peasant:g\", \"peasant:w\", \"peasant:s\", \"knight\", \"knight\", \"archer\", \"archer\", \"archer\" }\n\tlocal np, ns = 0, 0\n\tfor _, e in ipairs(SU) do\n\t\tlocal t, job = e:match(\"^(%w+):?(%w*)$\")\n\t\tif t == \"peasant\" then\n\t\t\tnp += 1\n\t\t\tlocal p = spawnUnit(\"peasant\", CX - 7.2 + np * 3.6, fz + 8, \"player\"); p.job = job\n\t\telseif U[t] then\n\t\t\tns += 1\n\t\t\tspawnUnit(t, CX - 12 + ns * 4, fz + 14, \"player\")\n\t\tend\n\tend\n"
+  }
+ ]
+}

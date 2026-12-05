@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Game economy.js popUsed/popCap: the King and a cannon take 2, guards none; a granary adds 4; the King is never kept out by the limit",
+ "test": "With 18/18 population the King can still be summoned; a granary raises the cap by 4",
+ "edits": [
+  {
+   "old": "\tfor _, u in pairs(units) do if u.team == \"player\" and u.t ~= \"king\" and u.t ~= \"guard\" then n += 1 end end\n\treturn n\n",
+   "new": "\t-- game popOf: cannon and King 2, guard 0, everyone else 1\n\tfor _, u in pairs(units) do if u.team == \"player\" then n += (u.t == \"guard\" and 0) or ((u.t == \"king\" or u.t == \"cannon\") and 2) or 1 end end\n\treturn n\n"
+  },
+  {
+   "old": "\tfor _, s in pairs(structs) do if s.t == \"house\" and s.built >= 1 then n += CFG.POPHOUSE end end\n",
+   "new": "\tfor _, s in pairs(structs) do if s.built >= 1 then if s.t == \"house\" then n += CFG.POPHOUSE elseif s.t == \"granary\" then n += 4 end end end\n"
+  },
+  {
+   "old": "\t\tif pop() + #s.queue >= popMax() then Fx:FireClient(plr, \"msg\", \"Not enough houses: build more houses\"); return end\n",
+   "new": "\t\tif t ~= \"king\" and pop() + #s.queue >= popMax() then Fx:FireClient(plr, \"msg\", \"Population limit: build houses\"); return end\n"
+  }
+ ]
+}

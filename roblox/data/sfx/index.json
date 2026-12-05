@@ -1,0 +1,1136 @@
+{
+ "click": {
+  "family": 0,
+  "gap": 0.02,
+  "len": 0.05,
+  "pitch": 0.02,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "click.ogg",
+    "sec": 1.471,
+    "peakDb": -48.25
+   }
+  ]
+ },
+ "hover": {
+  "family": 0,
+  "gap": 0.05,
+  "len": 0.03,
+  "pitch": 0.03,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "hover.ogg",
+    "sec": 1.681,
+    "peakDb": -57.04
+   }
+  ]
+ },
+ "tab": {
+  "family": 0,
+  "gap": 0.05,
+  "len": 0.05,
+  "pitch": 0.03,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "tab.ogg",
+    "sec": 1.601,
+    "peakDb": -51.78
+   }
+  ]
+ },
+ "open": {
+  "family": 0,
+  "gap": 0.15,
+  "len": 0.15,
+  "pitch": 0.04,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "open.ogg",
+    "sec": 1.441,
+    "peakDb": -47.29
+   }
+  ]
+ },
+ "close": {
+  "family": 0,
+  "gap": 0.15,
+  "len": 0.15,
+  "pitch": 0.04,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "close.ogg",
+    "sec": 1.681,
+    "peakDb": -53.08
+   }
+  ]
+ },
+ "tick": {
+  "family": 0,
+  "gap": 0.07,
+  "len": 0.04,
+  "pitch": 0.02,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "tick.ogg",
+    "sec": 1.651,
+    "peakDb": -49.64
+   }
+  ]
+ },
+ "ok": {
+  "family": 0,
+  "gap": 0.04,
+  "len": 0.15,
+  "pitch": 0.01,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "ok.ogg",
+    "sec": 1.291,
+    "peakDb": -37.13
+   }
+  ]
+ },
+ "back": {
+  "family": 0,
+  "gap": 0.04,
+  "len": 0.15,
+  "pitch": 0.01,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "back.ogg",
+    "sec": 1.361,
+    "peakDb": -39.26
+   }
+  ]
+ },
+ "notice": {
+  "family": 1,
+  "gap": 0.3,
+  "len": 0.4,
+  "pitch": 0,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "notice.ogg",
+    "sec": 1.181,
+    "peakDb": -32.95
+   }
+  ]
+ },
+ "caravan": {
+  "family": 1,
+  "gap": 2,
+  "len": 1.3,
+  "pitch": 0,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "caravan.ogg",
+    "sec": 2.131,
+    "peakDb": -26.2
+   }
+  ]
+ },
+ "convoy": {
+  "family": 1,
+  "gap": 1,
+  "len": 0.6,
+  "pitch": 0.02,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "convoy.ogg",
+    "sec": 1.451,
+    "peakDb": -26.18
+   }
+  ]
+ },
+ "meteor": {
+  "family": 1,
+  "gap": 2,
+  "len": 1.4,
+  "pitch": 0.04,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "meteor.ogg",
+    "sec": 2.221,
+    "peakDb": -19.69
+   }
+  ]
+ },
+ "bloodmoon": {
+  "family": 1,
+  "gap": 4,
+  "len": 2.8,
+  "pitch": 0,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "bloodmoon.ogg",
+    "sec": 3.52,
+    "peakDb": -19.67
+   }
+  ]
+ },
+ "wolves": {
+  "family": 1,
+  "gap": 3,
+  "len": 2.8,
+  "pitch": 0,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "wolves.ogg",
+    "sec": 4.071,
+    "peakDb": -31.37
+   }
+  ]
+ },
+ "eclipse": {
+  "family": 1,
+  "gap": 4,
+  "len": 3.2,
+  "pitch": 0,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "eclipse.ogg",
+    "sec": 2.801,
+    "peakDb": -21.25
+   }
+  ]
+ },
+ "envoy": {
+  "family": 1,
+  "gap": 2,
+  "len": 1.8,
+  "pitch": 0,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "envoy.ogg",
+    "sec": 2.609,
+    "peakDb": -23.53
+   }
+  ]
+ },
+ "ruin": {
+  "family": 1,
+  "gap": 1,
+  "len": 1.8,
+  "pitch": 0.03,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "ruin.ogg",
+    "sec": 2.181,
+    "peakDb": -27.67
+   }
+  ]
+ },
+ "select": {
+  "family": 0,
+  "gap": 0.03,
+  "len": 0.14,
+  "pitch": 0.02,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "select.ogg",
+    "sec": 1.361,
+    "peakDb": -35.99
+   }
+  ]
+ },
+ "order": {
+  "family": 0,
+  "gap": 0.03,
+  "len": 0.1,
+  "pitch": 0.03,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "order.ogg",
+    "sec": 1.621,
+    "peakDb": -43.2
+   }
+  ]
+ },
+ "err": {
+  "family": 0,
+  "gap": 0.08,
+  "len": 0.2,
+  "pitch": 0.02,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "err.ogg",
+    "sec": 1.751,
+    "peakDb": -38.7
+   }
+  ]
+ },
+ "build": {
+  "family": 3,
+  "gap": 0.12,
+  "len": 0.25,
+  "pitch": 0.06,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "build_1.ogg",
+    "sec": 1.291,
+    "peakDb": -24.45
+   },
+   {
+    "file": "build_2.ogg",
+    "sec": 1.171,
+    "peakDb": -23.4
+   },
+   {
+    "file": "build_3.ogg",
+    "sec": 1.391,
+    "peakDb": -24.48
+   }
+  ]
+ },
+ "path": {
+  "family": 3,
+  "gap": 0.05,
+  "len": 0.1,
+  "pitch": 0.08,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "path.ogg",
+    "sec": 0.951,
+    "peakDb": -35.98
+   }
+  ]
+ },
+ "spawn": {
+  "family": 3,
+  "gap": 0.1,
+  "len": 0.4,
+  "pitch": 0.01,
+  "vol": 0.85,
+  "takes": [
+   {
+    "file": "spawn_1.ogg",
+    "sec": 1.171,
+    "peakDb": -28.99
+   },
+   {
+    "file": "spawn_2.ogg",
+    "sec": 1.231,
+    "peakDb": -28.62
+   },
+   {
+    "file": "spawn_3.ogg",
+    "sec": 1.311,
+    "peakDb": -27.83
+   }
+  ]
+ },
+ "coin": {
+  "family": 0,
+  "gap": 0.08,
+  "len": 0.3,
+  "pitch": 0.03,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "coin.ogg",
+    "sec": 1.391,
+    "peakDb": -29.6
+   }
+  ]
+ },
+ "chop": {
+  "family": 3,
+  "gap": 0.1,
+  "len": 0.12,
+  "pitch": 0.08,
+  "vol": 0.7,
+  "takes": [
+   {
+    "file": "chop_1.ogg",
+    "sec": 1.711,
+    "peakDb": -33.48
+   },
+   {
+    "file": "chop_2.ogg",
+    "sec": 1.561,
+    "peakDb": -32.94
+   },
+   {
+    "file": "chop_3.ogg",
+    "sec": 1.711,
+    "peakDb": -32.81
+   }
+  ]
+ },
+ "mine": {
+  "family": 3,
+  "gap": 0.1,
+  "len": 0.14,
+  "pitch": 0.06,
+  "vol": 0.75,
+  "takes": [
+   {
+    "file": "mine_1.ogg",
+    "sec": 1.541,
+    "peakDb": -33.6
+   },
+   {
+    "file": "mine_2.ogg",
+    "sec": 1.571,
+    "peakDb": -34.01
+   },
+   {
+    "file": "mine_3.ogg",
+    "sec": 1.431,
+    "peakDb": -32.52
+   }
+  ]
+ },
+ "sword": {
+  "family": 2,
+  "gap": 0.06,
+  "len": 0.22,
+  "pitch": 0.07,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "sword_1.ogg",
+    "sec": 1.751,
+    "peakDb": -36.94
+   },
+   {
+    "file": "sword_2.ogg",
+    "sec": 1.491,
+    "peakDb": -32.84
+   },
+   {
+    "file": "sword_3.ogg",
+    "sec": 1.661,
+    "peakDb": -36.16
+   },
+   {
+    "file": "sword_4.ogg",
+    "sec": 1.531,
+    "peakDb": -33.74
+   }
+  ]
+ },
+ "zhit": {
+  "family": 2,
+  "gap": 0.06,
+  "len": 0.15,
+  "pitch": 0.1,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "zhit_1.ogg",
+    "sec": 1.741,
+    "peakDb": -32.74
+   },
+   {
+    "file": "zhit_2.ogg",
+    "sec": 1.701,
+    "peakDb": -32.18
+   },
+   {
+    "file": "zhit_3.ogg",
+    "sec": 1.651,
+    "peakDb": -33.69
+   }
+  ]
+ },
+ "arrow": {
+  "family": 2,
+  "gap": 0.07,
+  "len": 0.2,
+  "pitch": 0.09,
+  "vol": 0.85,
+  "takes": [
+   {
+    "file": "arrow_1.ogg",
+    "sec": 1.581,
+    "peakDb": -42.9
+   },
+   {
+    "file": "arrow_2.ogg",
+    "sec": 1.511,
+    "peakDb": -43.2
+   },
+   {
+    "file": "arrow_3.ogg",
+    "sec": 1.421,
+    "peakDb": -39.89
+   }
+  ]
+ },
+ "stone": {
+  "family": 2,
+  "gap": 0.09,
+  "len": 0.1,
+  "pitch": 0.1,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "stone_1.ogg",
+    "sec": 1.661,
+    "peakDb": -40.48
+   },
+   {
+    "file": "stone_2.ogg",
+    "sec": 1.611,
+    "peakDb": -37.63
+   },
+   {
+    "file": "stone_3.ogg",
+    "sec": 1.631,
+    "peakDb": -39.69
+   }
+  ]
+ },
+ "bolt": {
+  "family": 2,
+  "gap": 0.08,
+  "len": 0.28,
+  "pitch": 0.07,
+  "vol": 0.85,
+  "takes": [
+   {
+    "file": "bolt.ogg",
+    "sec": 1.671,
+    "peakDb": -36.38
+   }
+  ]
+ },
+ "trebl": {
+  "family": 2,
+  "gap": 0.2,
+  "len": 0.7,
+  "pitch": 0.06,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "trebl.ogg",
+    "sec": 1.541,
+    "peakDb": -34.48
+   }
+  ]
+ },
+ "boom": {
+  "family": 2,
+  "gap": 0.15,
+  "len": 1,
+  "pitch": 0.08,
+  "vol": 0.7,
+  "takes": [
+   {
+    "file": "boom.ogg",
+    "sec": 1.561,
+    "peakDb": -22.35
+   }
+  ]
+ },
+ "dragonbreath": {
+  "family": 2,
+  "gap": 0.24,
+  "len": 0.5,
+  "pitch": 0.08,
+  "vol": 0.6,
+  "takes": [
+   {
+    "file": "dragonbreath.ogg",
+    "sec": 1.351,
+    "peakDb": -35.11
+   }
+  ]
+ },
+ "dragonwing": {
+  "family": 2,
+  "gap": 0.4,
+  "len": 0.3,
+  "pitch": 0.1,
+  "vol": 0.5,
+  "takes": [
+   {
+    "file": "dragonwing.ogg",
+    "sec": 1.481,
+    "peakDb": -43.04
+   }
+  ]
+ },
+ "dragonhurt": {
+  "family": 2,
+  "gap": 0.9,
+  "len": 0.8,
+  "pitch": 0.06,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "dragonhurt.ogg",
+    "sec": 1.651,
+    "peakDb": -37.0
+   }
+  ]
+ },
+ "dragonball": {
+  "family": 2,
+  "gap": 0.2,
+  "len": 0.6,
+  "pitch": 0.05,
+  "vol": 0.7,
+  "takes": [
+   {
+    "file": "dragonball.ogg",
+    "sec": 1.451,
+    "peakDb": -34.64
+   }
+  ]
+ },
+ "kingcry": {
+  "family": 2,
+  "gap": 0.8,
+  "len": 1,
+  "pitch": 0.2,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "kingcry.ogg",
+    "sec": 1.43,
+    "peakDb": -34.52
+   }
+  ]
+ },
+ "kingcharge": {
+  "family": 2,
+  "gap": 0.6,
+  "len": 0.6,
+  "pitch": 0.2,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "kingcharge.ogg",
+    "sec": 1.23,
+    "peakDb": -37.51
+   }
+  ]
+ },
+ "veil": {
+  "family": 1,
+  "gap": 3,
+  "len": 2.8,
+  "pitch": 0,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "veil.ogg",
+    "sec": 2.121,
+    "peakDb": -25.36
+   }
+  ]
+ },
+ "dragonroar": {
+  "family": 2,
+  "gap": 1,
+  "len": 1.5,
+  "pitch": 0.3,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "dragonroar.ogg",
+    "sec": 1.711,
+    "peakDb": -20.88
+   }
+  ]
+ },
+ "dragonlevel": {
+  "family": 0,
+  "gap": 0.5,
+  "len": 0.6,
+  "pitch": 0.1,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "dragonlevel.ogg",
+    "sec": 1.551,
+    "peakDb": -28.82
+   }
+  ]
+ },
+ "dragonbuy": {
+  "family": 0,
+  "gap": 0.2,
+  "len": 0.4,
+  "pitch": 0.05,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "dragonbuy.ogg",
+    "sec": 1.371,
+    "peakDb": -33.22
+   }
+  ]
+ },
+ "groan": {
+  "family": 4,
+  "gap": 0.5,
+  "len": 0.9,
+  "pitch": 0.1,
+  "vol": 0.6,
+  "takes": [
+   {
+    "file": "groan_1.ogg",
+    "sec": 1.45,
+    "peakDb": -37.16
+   },
+   {
+    "file": "groan_2.ogg",
+    "sec": 1.2,
+    "peakDb": -36.34
+   },
+   {
+    "file": "groan_3.ogg",
+    "sec": 1.28,
+    "peakDb": -38.57
+   }
+  ]
+ },
+ "die": {
+  "family": 4,
+  "gap": 0.07,
+  "len": 0.4,
+  "pitch": 0.1,
+  "vol": 0.75,
+  "takes": [
+   {
+    "file": "die_1.ogg",
+    "sec": 1.33,
+    "peakDb": -36.89
+   },
+   {
+    "file": "die_2.ogg",
+    "sec": 1.29,
+    "peakDb": -35.5
+   },
+   {
+    "file": "die_3.ogg",
+    "sec": 1.2,
+    "peakDb": -35.29
+   }
+  ]
+ },
+ "horn": {
+  "family": 1,
+  "gap": 1,
+  "len": 1.6,
+  "pitch": 0,
+  "vol": 0.85,
+  "takes": [
+   {
+    "file": "horn.ogg",
+    "sec": 2.399,
+    "peakDb": -16.91
+   }
+  ]
+ },
+ "fanfare": {
+  "family": 1,
+  "gap": 1,
+  "len": 1.4,
+  "pitch": 0,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "fanfare.ogg",
+    "sec": 2.54,
+    "peakDb": -23.5
+   }
+  ]
+ },
+ "victory": {
+  "family": 1,
+  "gap": 2,
+  "len": 2.1,
+  "pitch": 0,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "victory.ogg",
+    "sec": 3.111,
+    "peakDb": -23.03
+   }
+  ]
+ },
+ "alarm": {
+  "family": 1,
+  "gap": 1.5,
+  "len": 0.9,
+  "pitch": 0,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "alarm.ogg",
+    "sec": 1.541,
+    "peakDb": -24.29
+   }
+  ]
+ },
+ "night": {
+  "family": 1,
+  "gap": 4,
+  "len": 3.2,
+  "pitch": 0,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "night.ogg",
+    "sec": 2.301,
+    "peakDb": -20.33
+   }
+  ]
+ },
+ "crumble": {
+  "family": 2,
+  "gap": 0.3,
+  "len": 1.3,
+  "pitch": 0.07,
+  "vol": 0.7,
+  "takes": [
+   {
+    "file": "crumble.ogg",
+    "sec": 1.741,
+    "peakDb": -23.85
+   }
+  ]
+ },
+ "gate": {
+  "family": 3,
+  "gap": 0.3,
+  "len": 0.7,
+  "pitch": 0.05,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "gate.ogg",
+    "sec": 1.301,
+    "peakDb": -22.58
+   }
+  ]
+ },
+ "heal": {
+  "family": 3,
+  "gap": 0.3,
+  "len": 0.45,
+  "pitch": 0.03,
+  "vol": 1,
+  "takes": [
+   {
+    "file": "heal.ogg",
+    "sec": 1.501,
+    "peakDb": -32.75
+   }
+  ]
+ },
+ "clank": {
+  "family": 2,
+  "gap": 0.06,
+  "len": 0.15,
+  "pitch": 0.08,
+  "vol": 0.85,
+  "takes": [
+   {
+    "file": "clank_1.ogg",
+    "sec": 1.551,
+    "peakDb": -37.71
+   },
+   {
+    "file": "clank_2.ogg",
+    "sec": 1.491,
+    "peakDb": -36.41
+   },
+   {
+    "file": "clank_3.ogg",
+    "sec": 1.481,
+    "peakDb": -37.31
+   }
+  ]
+ },
+ "dirt": {
+  "family": 3,
+  "gap": 0.08,
+  "len": 0.25,
+  "pitch": 0.1,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "dirt_1.ogg",
+    "sec": 1.591,
+    "peakDb": -43.23
+   },
+   {
+    "file": "dirt_2.ogg",
+    "sec": 1.661,
+    "peakDb": -43.55
+   }
+  ]
+ },
+ "fuse": {
+  "family": 2,
+  "gap": 0.4,
+  "len": 1.1,
+  "pitch": 0.05,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "fuse.ogg",
+    "sec": 1.311,
+    "peakDb": -27.03
+   }
+  ]
+ },
+ "spit": {
+  "family": 2,
+  "gap": 0.12,
+  "len": 0.2,
+  "pitch": 0.09,
+  "vol": 0.85,
+  "takes": [
+   {
+    "file": "spit.ogg",
+    "sec": 1.191,
+    "peakDb": -27.97
+   }
+  ]
+ },
+ "sizzle": {
+  "family": 2,
+  "gap": 0.5,
+  "len": 0.9,
+  "pitch": 0.06,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "sizzle.ogg",
+    "sec": 1.261,
+    "peakDb": -30.53
+   }
+  ]
+ },
+ "bark": {
+  "family": 2,
+  "gap": 0.25,
+  "len": 0.3,
+  "pitch": 0.12,
+  "vol": 0.7,
+  "takes": [
+   {
+    "file": "bark_1.ogg",
+    "sec": 1.511,
+    "peakDb": -47.14
+   },
+   {
+    "file": "bark_2.ogg",
+    "sec": 1.111,
+    "peakDb": -37.91
+   },
+   {
+    "file": "bark_3.ogg",
+    "sec": 1.061,
+    "peakDb": -36.93
+   }
+  ]
+ },
+ "growl": {
+  "family": 4,
+  "gap": 0.6,
+  "len": 0.6,
+  "pitch": 0.08,
+  "vol": 0.7,
+  "takes": [
+   {
+    "file": "growl.ogg",
+    "sec": 1.321,
+    "peakDb": -39.23
+   }
+  ]
+ },
+ "crow": {
+  "family": 4,
+  "gap": 1.2,
+  "len": 0.85,
+  "pitch": 0.1,
+  "vol": 0.55,
+  "takes": [
+   {
+    "file": "crow_1.ogg",
+    "sec": 1.49,
+    "peakDb": -43.69
+   },
+   {
+    "file": "crow_2.ogg",
+    "sec": 1.42,
+    "peakDb": -43.76
+   }
+  ]
+ },
+ "peck": {
+  "family": 2,
+  "gap": 0.3,
+  "len": 0.08,
+  "pitch": 0.1,
+  "vol": 0.6,
+  "takes": [
+   {
+    "file": "peck.ogg",
+    "sec": 1.381,
+    "peakDb": -43.74
+   }
+  ]
+ },
+ "chant": {
+  "family": 4,
+  "gap": 1.5,
+  "len": 1.2,
+  "pitch": 0.05,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "chant.ogg",
+    "sec": 1.501,
+    "peakDb": -33.65
+   }
+  ]
+ },
+ "frost": {
+  "family": 2,
+  "gap": 0.8,
+  "len": 0.4,
+  "pitch": 0.06,
+  "vol": 0.7,
+  "takes": [
+   {
+    "file": "frost.ogg",
+    "sec": 0.831,
+    "peakDb": -31.43
+   }
+  ]
+ },
+ "whoosh": {
+  "family": 2,
+  "gap": 0.6,
+  "len": 0.9,
+  "pitch": 0.05,
+  "vol": 0.85,
+  "takes": [
+   {
+    "file": "whoosh.ogg",
+    "sec": 1.571,
+    "peakDb": -29.66
+   }
+  ]
+ },
+ "net": {
+  "family": 3,
+  "gap": 0.4,
+  "len": 0.35,
+  "pitch": 0.1,
+  "vol": 0.8,
+  "takes": [
+   {
+    "file": "net.ogg",
+    "sec": 0.958,
+    "peakDb": -30.51
+   }
+  ]
+ },
+ "gate2": {
+  "family": 3,
+  "gap": 0.4,
+  "len": 1.4,
+  "pitch": 0.04,
+  "vol": 0.95,
+  "takes": [
+   {
+    "file": "gate2.ogg",
+    "sec": 1.721,
+    "peakDb": -18.2
+   }
+  ]
+ },
+ "stair": {
+  "family": 3,
+  "gap": 0.3,
+  "len": 0.6,
+  "pitch": 0.05,
+  "vol": 0.85,
+  "takes": [
+   {
+    "file": "stair.ogg",
+    "sec": 1.401,
+    "peakDb": -21.26
+   }
+  ]
+ },
+ "rampart": {
+  "family": 2,
+  "gap": 1,
+  "len": 1.2,
+  "pitch": 0.04,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "rampart.ogg",
+    "sec": 2.111,
+    "peakDb": -23.53
+   }
+  ]
+ },
+ "merc": {
+  "family": 1,
+  "gap": 2,
+  "len": 1.5,
+  "pitch": 0,
+  "vol": 0.9,
+  "takes": [
+   {
+    "file": "merc.ogg",
+    "sec": 2.441,
+    "peakDb": -23.35
+   }
+  ]
+ },
+ "falcon": {
+  "family": 3,
+  "gap": 5,
+  "len": 1,
+  "pitch": 0.06,
+  "vol": 0.45,
+  "takes": [
+   {
+    "file": "falcon_1.ogg",
+    "sec": 1.691,
+    "peakDb": -45.59
+   },
+   {
+    "file": "falcon_2.ogg",
+    "sec": 1.731,
+    "peakDb": -52.99
+   }
+  ]
+ }
+}

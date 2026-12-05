@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Two players on one King and dragon: both kdrive streams fought every tick (the King jittered); now one player steers the King and the other can take over 0.6 s after he lets go. The game has a single dragon rider (lobby: one rider, one castle holder); a second rider replaced nobody but added a second dragon.",
+ "test": "Studio Test with 2 players: both press W/D at once: the King follows the first one smoothly; release, the second takes him. Both choose Dragon on the title: the second gets 'X already flies the dragon' and plays on foot.",
+ "edits": [
+  {
+   "old": "\telseif op == \"kdrive\" then\n",
+   "new": "\telseif op == \"kdrive\" then\n\t\t-- KDRIVER: one player steers the King at a time; another takes him once the driver has let go for 0.6 s\n\t\tif KDRV and KDRV ~= plr and KDRV.Parent and os.clock() - (KDRVT or 0) < 0.6 then return end\n\t\tif a ~= 0 or b ~= 0 or c then KDRV, KDRVT = plr, os.clock() end\n"
+  },
+  {
+   "old": "\tfor _, d in ipairs(dragons) do if d.plr == plr then return end end\n",
+   "new": "\tfor _, d in ipairs(dragons) do if d.plr == plr then return end end\n\t-- one rider at a time, as in the game\n\tfor _, d in ipairs(dragons) do if d.plr and d.plr.Parent then Fx:FireClient(plr, \"msg\", d.plr.DisplayName .. \" already flies the dragon\") return end end\n"
+  }
+ ]
+}

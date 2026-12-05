@@ -1,0 +1,47 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Resource nodes (trees, rock and gold deposits) and the meadow decoration drawn with the game's own models from NaranxiaProps instead of the hand-made Mo.node boxes and the 0.8-stud flower cubes; on the tile grid as the game lays them; Mo.node stays as the fallback until the meshes are built.",
+ "test": "Found a kingdom: the starter grove is block trees (oak, birch or pine, 3-5 tiles wide), stone and gold are 2 x 2 block deposits (gold nuggets on grey ore); right-click a tree with peasants still gathers; the meadow has flowers, tufts, bushes, mushrooms, stumps, stones and ferns, none under a new building.",
+ "edits": [
+  {
+   "old": "local VR = require(SSS:WaitForChild(\"NaranxiaVoxel\"))",
+   "new": "local VR = require(SSS:WaitForChild(\"NaranxiaVoxel\"))\nlocal PR = require(SSS:WaitForChild(\"NaranxiaProps\"))"
+  },
+  {
+   "old": "-- FLOWERS: the game's meadow is a light, warm green sprinkled with small flowers\ntask.spawn(function()\n\tlocal vwf = workspace:FindFirstChild(\"VoxelWorld\")\n\tif not vwf then return end\n\t-- the meadow colour is now given by MapGenerator itself\n\tlocal fl = Instance.new(\"Folder\"); fl.Name = \"Flowers\"; fl.Parent = vwf\n\tlocal cols = { Color3.fromRGB(230, 70, 70), Color3.fromRGB(250, 220, 80), Color3.fromRGB(240, 240, 250), Color3.fromRGB(120, 110, 230), Color3.fromRGB(240, 140, 200) }\n\tlocal rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = { vwf }\n\tfor k = 1, 800 do\n\t\tlocal a, r = math.random() * 6.28, math.sqrt(math.random()) * 600\n\t\tlocal h = workspace:Raycast(Vector3.new(math.cos(a) * r, 600, math.sin(a) * r), Vector3.new(0, -1200, 0), rp)\n\t\tif h and h.Instance.Parent ~= fl and h.Normal.Y > 0.9 then\n\t\t\tlocal c = h.Instance.Color\n\t\t\tif c.G > c.R * 1.05 then\n\t\t\t\tlocal f = Instance.new(\"Part\")\n\t\t\t\tf.Anchored = true; f.CanCollide = false; f.CanQuery = false; f.CastShadow = false\n\t\t\t\tf.Size = Vector3.new(0.8, 0.5, 0.8); f.CFrame = CFrame.new(h.Position + Vector3.new(0, 0.25, 0))\n\t\t\t\tf.Color = cols[math.random(#cols)]; f.Material = Enum.Material.SmoothPlastic\n\t\t\t\tf.Parent = fl\n\t\t\tend\n\t\tend\n\t\tif k % 200 == 0 then task.wait() end\n\tend\nend)",
+   "new": "-- FLOWERS: the game's meadow plants (flowers, tufts, bushes, mushrooms, stumps, stones, ferns) as its own models, one per tile (NaranxiaProps)\ntask.spawn(function()\n\tlocal vwf = workspace:FindFirstChild(\"VoxelWorld\")\n\tif vwf then PR.scatter(vwf, 2400) end\nend)"
+  },
+  {
+   "old": "local function addNode(kind, x, z)\n\tlocal y = groundY(x, z)\n\tif not y then return end\n\tlocal m = Mo.node(kind)\n\tlocal id = newId()\n\tm:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, math.random() * 6.28, 0))",
+   "new": "-- PROPS: a node drawn with the game's own model (NaranxiaProps), laid on the tile grid as the game lays it: a tree on a tile centre,\n-- a deposit (2 x 2 tiles) on a tile corner at the lowest of its four tiles; no turn (the game's blocks keep their faces); nil until built\nlocal function propNode(kind, x, z, sp)\n\tlocal m = PR.node(kind, sp)\n\tif not m then return nil end\n\tlocal y\n\tif kind == \"w\" then\n\t\tx, z = math.floor(x / 4) * 4 + 2, math.floor(z / 4) * 4 + 2\n\t\ty = groundY(x, z)\n\telse\n\t\tx, z = math.floor(x / 4 + 0.5) * 4, math.floor(z / 4 + 0.5) * 4\n\t\tfor i = -1, 1, 2 do for j = -1, 1, 2 do local g = groundY(x + i * 2, z + j * 2) if g and (not y or g < y) then y = g end end end\n\tend\n\tif not y then m:Destroy() return nil end\n\tm:PivotTo(CFrame.new(x, y, z))\n\tm:SetAttribute(\"Mesh\", true)\n\tPR.clearDecor(x, z, kind == \"w\" and 2 or 4)\n\treturn m, x, z\nend\nlocal function addNode(kind, x, z, sp)\n\tlocal m, px, pz = propNode(kind, x, z, sp)\n\tif m then\n\t\tx, z = px, pz\n\telse\n\t\tlocal y = groundY(x, z)\n\t\tif not y then return end\n\t\tm = Mo.node(kind)\n\t\tm:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, math.random() * 6.28, 0))\n\tend\n\tlocal id = newId()"
+  },
+  {
+   "old": "for _ = 1, 22 do\n\t\tlocal a, d = rng:NextNumber() * 6.28, rng:NextNumber(130, 600)",
+   "new": "for _ = 1, 22 do\n\t\tlocal a, d = rng:NextNumber() * 6.28, rng:NextNumber(130, 600)\n\t\tlocal sp = PR.groveSp() -- one species per grove, as the game's woods come in patches"
+  },
+  {
+   "old": "if farOK(x, z) and clearNear(x, z, 7) then addNode(\"w\", x, z) end",
+   "new": "if farOK(x, z) and clearNear(x, z, 7) then addNode(\"w\", x, z, sp) end"
+  },
+  {
+   "old": "local ga = rng:NextNumber() * 6.283",
+   "new": "local ga, ssp = rng:NextNumber() * 6.283, PR.groveSp()"
+  },
+  {
+   "old": "local o = (i - (g[2] + 1) / 2) * ((g[1] == \"w\") and 5 or 8)",
+   "new": "-- spaced so that, once on the tile grid, no two trees share a tile and no two deposits overlap\n\t\t\tlocal o = (i - (g[2] + 1) / 2) * ((g[1] == \"w\") and 6 or 12)"
+  },
+  {
+   "old": "addNode(g[1], x, z)",
+   "new": "addNode(g[1], x, z, ssp)"
+  },
+  {
+   "old": "local function removeNode(n) nodes[n.id] = nil; n.m:Destroy() end",
+   "new": "local function removeNode(n) nodes[n.id] = nil; n.m:Destroy() end\n-- PROPS: nodes laid before the prop meshes were built take the game's models once they are\nPR.onReady(function()\n\tfor _, n in pairs(nodes) do\n\t\tif n.m.Parent and not n.m:GetAttribute(\"Mesh\") then\n\t\t\tlocal m, px, pz = propNode(n.kind, n.x, n.z)\n\t\t\tif m then\n\t\t\t\tfor k, v in pairs(n.m:GetAttributes()) do m:SetAttribute(k, v) end\n\t\t\t\tm.Parent = FN\n\t\t\t\tn.m:Destroy()\n\t\t\t\tn.m, n.x, n.z = m, px, pz\n\t\t\tend\n\t\tend\n\tend\nend)"
+  },
+  {
+   "old": "m:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, (rot or 0) * math.pi / 2, 0))",
+   "new": "m:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, (rot or 0) * math.pi / 2, 0))\n\tPR.clearDecor(x, z, S / 2) -- the plants under a new building go, as the game rebuilds its props round it"
+  }
+ ]
+}
