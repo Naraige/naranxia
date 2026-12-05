@@ -55,7 +55,7 @@ def newscript(num, script, kind, parent, why, test, source):
     print("wrote", name)
 
 
-os.makedirs(os.path.join(HERE, "applied"), exist_ok=True)
+os.makedirs(os.path.join(HERE, "applied"), exist_ok=True)  # full scripts after the patches, for review (not committed)
 
 # 001: the UI kit module
 newscript(1, "NaranxiaUI", "ModuleScript", "ReplicatedStorage",

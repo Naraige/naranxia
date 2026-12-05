@@ -92,7 +92,7 @@ function K.stairLine(p, x, y, w, h, s, col, a)
 	R(f, w - l, t, l, h - 2 * t, col, a)
 	for _, c in ipairs({ { s, s, 1, 1 }, { w - t, s, -1, 1 }, { s, h - t, 1, -1 }, { w - t, h - t, -1, -1 } }) do
 		-- one step of the stair at each corner: a short level and a short riser
-		R(f, c[1], c[3] > 0 and c[2] or c[2] + s - l, s, l, col, a)
+		R(f, c[1], c[4] > 0 and c[2] or c[2] + s - l, s, l, col, a)
 		R(f, c[3] > 0 and c[1] or c[1] + s - l, c[2], l, s, col, a)
 	end
 	return f
@@ -286,6 +286,9 @@ local FLAGS = {
 	de = { { "000000", 0, 0, 1, 1 / 3 }, { "dd0000", 0, 1 / 3, 1, 1 / 3 }, { "ffce00", 0, 2 / 3, 1, 1 / 3 } },
 	es = { { "aa151b", 0, 0, 1, 1 }, { "f1bf00", 0, 0.25, 1, 0.5 } },
 	pt = { { "046a38", 0, 0, 0.4, 1 }, { "da291c", 0.4, 0, 0.6, 1 } },
+	nl = { { "ae1c28", 0, 0, 1, 1 / 3 }, { "ffffff", 0, 1 / 3, 1, 1 / 3 }, { "21468b", 0, 2 / 3, 1, 1 / 3 } },
+	pl = { { "ffffff", 0, 0, 1, 0.5 }, { "dc143c", 0, 0.5, 1, 0.5 } },
+	tr = { { "e30a17", 0, 0, 1, 1 } },
 }
 function K.flag(p, code, x, y, w, h)
 	local W, H = math.round(w * Z), math.round(h * Z)
@@ -294,9 +297,12 @@ function K.flag(p, code, x, y, w, h)
 	local function rect(s, a, b, cc, d) local r, g, bb = rgb(s) c.fill(a * W, b * H, cc * W, d * H, r, g, bb, 1) end
 	if FLAGS[code] then
 		for _, q in ipairs(FLAGS[code]) do rect(q[1], q[2], q[3], q[4], q[5]) end
-		if code == "pt" then
+		-- discs drawn in order: { centre x / w, radius / h, colour }
+		local discs = code == "pt" and { { 0.4, 0.22, { 255, 224, 0 } } }
+			or code == "tr" and { { 0.38, 0.3, { 255, 255, 255 } }, { 0.43, 0.24, { 0xe3, 0x0a, 0x17 } }, { 0.6, 0.1, { 255, 255, 255 } } } or {}
+		for _, d in ipairs(discs) do
 			for yy = 0, H - 1 do for xx = 0, W - 1 do
-				if (xx + 0.5 - 0.4 * W) ^ 2 + (yy + 0.5 - 0.5 * H) ^ 2 <= (H * 0.22) ^ 2 then c.fill(xx, yy, 1, 1, 255, 224, 0, 1) end
+				if (xx + 0.5 - d[1] * W) ^ 2 + (yy + 0.5 - 0.5 * H) ^ 2 <= (H * d[2]) ^ 2 then c.fill(xx, yy, 1, 1, d[3][1], d[3][2], d[3][3], 1) end
 			end end
 		end
 	else
@@ -578,15 +584,19 @@ function K.plate(p, x, y, w, h, label, kind, fn, o)
 	end
 	-- icon (and padlock) left of the label, centred together like the game
 	if ic or lk then
-		task.defer(function()
-			local tb = l.TextBounds.X / Z
+		-- placed from the label's advance first, then again once the text is measured
+		local grp = box(lab, 0, 0, 0, 0)
+		local function lay(tb)
+			grp:ClearAllChildren()
 			local cx = (w - tb - iw - (lk and h * 0.5 or 0)) / 2
 			if lk then
-				K.lock(lab, cx + h * 0.2, h / 2, h * 0.46, hex("9aa3b4"))
+				K.lock(grp, cx + h * 0.2, h / 2, h * 0.46, hex("9aa3b4"))
 				cx += h * 0.5
 			end
-			if ic then K.icon(lab, ic, cx, h / 2 - h * 0.31, h * 0.62) end
-		end)
+			if ic then K.icon(grp, ic, cx, h / 2 - h * 0.31, h * 0.62) end
+		end
+		lay(#label * ((h >= 18 or o.pix) and math.min(15, math.max(8, h * 0.5 * (o.sc or 1))) * 0.6 or 9 * (o.sc or 1) * 0.55))
+		l:GetPropertyChangedSignal("TextBounds"):Connect(function() if l.TextBounds.X > 0 then lay(l.TextBounds.X / Z) end end)
 	end
 	local cur = kind
 	b.MouseEnter:Connect(function()
@@ -723,10 +733,12 @@ end
 function K.section(p, x, y, w, label)
 	local f = box(p, 0, 0, 0, 0)
 	local l = K.px(f, string.upper(label), x + 1, y + 6, 8, K.KC.sec, { sh = false, max = w })
-	task.defer(function()
+	-- the fading rule starts after the word (first from the font's advance, then from the measured text)
+	local r = R(f, x + #label * 4.8 + 9, y + 6, math.max(0, w - #label * 4.8 - 8), 1, K.KC.goldD, 1)
+	new("UIGradient", { Transparency = NumberSequence.new(0.6, 1) }, r)
+	l:GetPropertyChangedSignal("TextBounds"):Connect(function()
 		local lw = l.TextBounds.X / Z
-		local r = R(f, x + lw + 8, y + 6, math.max(0, w - lw - 8), 1, K.KC.goldD, 1)
-		new("UIGradient", { Transparency = NumberSequence.new(0.6, 1) }, r)
+		if lw > 0 then r.Position = U2(x + lw + 9, y + 6) r.Size = U2(math.max(0, w - lw - 8), 1) end
 	end)
 	return 14
 end
@@ -812,10 +824,11 @@ function K.skinPlate(btn, kind)
 	new("Frame", { Position = UDim2.new(0, 4, 0, 1), Size = UDim2.new(1, -8, 0, 2), BackgroundColor3 = WHITE, BackgroundTransparency = 0.92, BorderSizePixel = 0, ZIndex = 0 }, pl)
 	local lab
 	if btn:IsA("TextButton") then
+		local pix = btn.TextSize >= 18 or btn.Font == Enum.Font.Arcade
 		lab = new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = btn.Text, TextSize = btn.TextSize, TextScaled = btn.TextScaled, TextWrapped = btn.TextWrapped,
-			FontFace = (btn.TextSize >= 18 or btn.Font == Enum.Font.Arcade) and K.PIX or K.BODY, TextColor3 = hex("eef2fa"), RichText = btn.RichText, ZIndex = 2, Name = "Label",
+			FontFace = pix and K.PIX or K.BODY, TextColor3 = hex("eef2fa"), RichText = btn.RichText, ZIndex = 2, Name = "Label",
 			TextStrokeColor3 = BLACK, TextStrokeTransparency = 0.6 }, btn)
-		if lab.FontFace == K.PIX then lab.TextSize = math.max(8, math.round(btn.TextSize * 0.62)) end
+		if pix then lab.TextSize = math.max(8, math.round(btn.TextSize * 0.62)) end
 		btn.TextTransparency = 1
 		btn:GetPropertyChangedSignal("Text"):Connect(function() lab.Text = btn.Text end)
 		lab.TextColor3 = btn.TextColor3

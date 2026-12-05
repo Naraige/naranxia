@@ -2,7 +2,12 @@
 local K = require(game.ReplicatedStorage:WaitForChild("NaranxiaUI"))
 local hex = K.hex
 local GVER = "v109"
-local GREEN = Color3.fromRGB(78, 178, 60)
+-- the languages (hd-localization's NaranxiaLang when it is there: cycles the 9 languages, names kept in their own language)
+local LGm = game.ReplicatedStorage:FindFirstChild("NaranxiaLang")
+local LG = LGm and require(LGm)
+local function langName() return LG and LG.name() or "English" end
+local function langFlag() return LG and LG.flag() or "gb" end
+local function langNext() if LG then LG.set((LG.lang + 1) % #LG.LANGS) end end
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "NaranxiaTitle"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true; gui.DisplayOrder = 50
@@ -103,7 +108,7 @@ local function applyPrefs()
 end
 local ONOFF = { { "On", true }, { "Off", false } }
 local TABS = {
-	{ "Game", { { "General" }, { "Language", "English" }, { "Quests", ONOFF, "quests" }, { "Help text", ONOFF, "help" } } },
+	{ "Game", { { "General" }, { "Language", "lang" }, { "Quests", ONOFF, "quests" }, { "Help text", ONOFF, "help" } } },
 	{ "Display & sound", { { "Display" }, { "Shadows", ONOFF, "shadows" }, { "Sound" }, { "Sound", ONOFF, "sound" } } },
 	{ "Controls", { { "Camera" }, { "Camera speed", { { "Slow", 1 }, { "Normal", 2 }, { "Fast", 3 } }, "camspeed" }, { "Mouse and fixed keys" }, { "Move the view", "WASD / arrows" }, { "Turn", "Q  E" },
 		{ "Zoom", "Mouse wheel" }, { "Rotate a building", "R" }, { "Select", "Left drag" }, { "Order", "Right click" } } },
@@ -127,6 +132,14 @@ local function openSettings()
 			if i > 1 then y += 5 end
 			K.section(list, 0, y, b.w, r[1])
 			y += 14
+		elseif r[2] == "lang" then
+			-- the Language row: a click picks the next language
+			local _, a = K.kitRow(list, 0, y, b.w, 20, { label = r[1], value = langName(), fn = function() langNext() end })
+			if a.chips.value then
+				a.chips.value:SetAttribute("NoL", true)
+				if LG then LG.Changed:Connect(function() if a.chips.value.Parent then a.chips.value.Text = langName() end end) end
+			end
+			y += 23
 		elseif type(r[2]) == "string" then
 			K.kitRow(list, 0, y, b.w, 20, { label = r[1], value = r[2] })
 			y += 23
@@ -218,7 +231,7 @@ local function build()
 	local px, ph = m + 6, 40
 	local key = { { "Load game", "l", function() openPanel("Load game", { "Your kingdom lives on this server: when you come back, the castle and everything you built are still standing.", "Saves of the browser game cannot be opened here." }) end },
 		{ "Tutorial", "t", function() lp:SetAttribute("OpenGuide", true) end }, { "Options", "o", openSettings },
-		{ PREF.sound and "Sound: on" or "Sound: off", "", function() end, false, "sound" }, { "English", "", function() openPanel("Language", { "English" }) end, true } }
+		{ PREF.sound and "Sound: on" or "Sound: off", "", function() end, false, "sound" }, { langName(), "", function() langNext() end, true } }
 	local kh, kg = 20, 4
 	local avail = UW - m - 6 - (px + pw + 14)
 	local kw = {}
@@ -273,7 +286,8 @@ local function build()
 		for _, e in ipairs(r) do
 			local k, w = e[1], e[2]
 			if k[4] then
-				K.bevelBtn(UI, x, yy, w, kh, k[1], "dark", k[3], { sc = 0.9, al = "left", icw = 1.4, flag = "gb" })
+				local _, ll = K.bevelBtn(UI, x, yy, w, kh, k[1], "dark", k[3], { sc = 0.9, al = "left", icw = 1.4, flag = langFlag() })
+				ll:SetAttribute("NoL", true)
 			else
 				local _, l = K.bevelBtn(UI, x, yy, w, kh, k[1], "dark", k[5] == "sound" and function()
 					PREF.sound = not PREF.sound
@@ -314,5 +328,6 @@ local function build()
 	end
 end
 build()
+if LG then LG.Changed:Connect(function() if root.Visible then build() end end) end
 root:GetAttributeChangedSignal("UW"):Connect(function() if root.Visible then build() end end)
 
