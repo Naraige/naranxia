@@ -1,0 +1,35 @@
+{
+ "script": "NaranxiaKing",
+ "why": "Fight feel and camera: the left button held keeps striking (asked again every 0.15 s, the server paces the blows at the class period); soft aim (nearest of the dead in reach within a wide cone before the view, a gold square marks it, the yaw goes with \"hdrive\" when he strikes and is published as the player attribute AimYaw); the camera ray skips gates and a close blocker brings the view in instead of up.",
+ "test": "In a wave: hold the left button next to zombies, the hero keeps striking and turns to the nearest one (gold square under it) without touching the camera. Walk under a gate of the village wall: the view must not jump to a top view.",
+ "edits": [
+  {
+   "old": "\t\tif lp:GetAttribute(\"InGame\") then strike = true end",
+   "new": "\t\t-- KIDS: the button held keeps striking (HOLD, read every frame below)\n\t\tif lp:GetAttribute(\"InGame\") then strike = true; HOLD = true; HOLDT = os.clock() + 0.3 end"
+  },
+  {
+   "old": "\tif io.UserInputType ~= Enum.UserInputType.MouseButton2 or not KPRYT then return end",
+   "new": "\tif io.UserInputType == Enum.UserInputType.MouseButton1 then HOLD = false end\n\tif io.UserInputType ~= Enum.UserInputType.MouseButton2 or not KPRYT then return end"
+  },
+  {
+   "old": "\tsendT -= dt\n\tkeepT -= dt\n",
+   "new": "\tsendT -= dt\n\tkeepT -= dt\n\t-- KIDS HOLD: while the left button stays down the blow is asked again every 0.15 s. The server paces the blows at the class's own\n\t-- attack period (a request that comes while the blow is not ready is dropped), so the hero strikes as fast as his class can.\n\tif HOLD then\n\t\tif not UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or not lp:GetAttribute(\"InGame\") then HOLD = false\n\t\telseif os.clock() >= HOLDT then strike = true; HOLDT = os.clock() + 0.15 end\n\tend\n\t-- KIDS AIM: the blow, the shot and the abilities turn to the nearest of the dead within the class's reach, in a wide cone before\n\t-- the view (about 78 degrees each side; one that touches him counts whatever the side). Looked for 7 times a second, in the battle\n\t-- only. AIMYAW goes with \"hdrive\" when he strikes; the player attribute AimYaw is what NaranxiaBattleHUD sends with \"hskill\".\n\t-- A gold square on the ground marks the one he will hit.\n\tAIMT = (AIMT or 0) - dt\n\tif AIMT <= 0 then\n\t\tAIMT = 0.15\n\t\tAIMZ, AIMYAW = nil, yaw\n\t\tif lp:GetAttribute(\"InGame\") then\n\t\t\tif AIMC ~= lp:GetAttribute(\"Class\") then\n\t\t\t\tAIMC = lp:GetAttribute(\"Class\")\n\t\t\t\tAIMR = 16\n\t\t\t\tlocal okc, CL = pcall(require, game.ReplicatedStorage:WaitForChild(\"NaranxiaClasses\"))\n\t\t\t\tlocal c = okc and type(CL) == \"table\" and CL.CLASSES and CL.CLASSES[AIMC]\n\t\t\t\tif c and c.base and c.base.range then AIMR = (c.base.range >= 100) and (c.base.range * 0.1 + 8) or (c.base.range * 0.1 + 13) end\n\t\t\tend\n\t\t\tlocal fx, fz = -math.sin(yaw), -math.cos(yaw)\n\t\t\tlocal bd = (AIMR or 16) ^ 2\n\t\t\tfor _, z in ipairs(G.Units:GetChildren()) do\n\t\t\t\tif z:GetAttribute(\"Team\") == \"zombie\" then\n\t\t\t\t\tlocal q = z:GetPivot().Position\n\t\t\t\t\tlocal dx, dz = q.X - tp.X, q.Z - tp.Z\n\t\t\t\t\tlocal d2 = dx * dx + dz * dz\n\t\t\t\t\tif d2 < bd and math.abs(q.Y - tp.Y) < 24 and (d2 < 49 or dx * fx + dz * fz > 0.2 * math.sqrt(d2)) then\n\t\t\t\t\t\tbd = d2\n\t\t\t\t\t\tAIMZ, AIMYAW = z, math.atan2(-dx, -dz)\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\t\tlocal ay = math.floor((AIMYAW % 6.2832) * 100 + 0.5) / 100\n\t\tif lp:GetAttribute(\"AimYaw\") ~= ay then lp:SetAttribute(\"AimYaw\", ay) end\n\tend\n\tif AIMZ and AIMZ.Parent then\n\t\tif not AIMP then\n\t\t\tAIMP = Instance.new(\"Part\")\n\t\t\tAIMP.Name = \"NaranxiaAim\"; AIMP.Anchored = true; AIMP.CanCollide = false; AIMP.CanQuery = false; AIMP.CanTouch = false; AIMP.CastShadow = false\n\t\t\tAIMP.Material = Enum.Material.Neon; AIMP.Color = Color3.fromRGB(255, 214, 80); AIMP.Transparency = 0.35; AIMP.Size = Vector3.new(5, 0.25, 5)\n\t\t\tAIMP.Parent = workspace\n\t\tend\n\t\tAIMP.CFrame = CFrame.new(AIMZ:GetPivot().Position + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, os.clock() * 2, 0)\n\t\tAIMON = true\n\telseif AIMON then\n\t\tAIMON = false\n\t\tAIMP.CFrame = CFrame.new(0, -500, 0)\n\tend\n"
+  },
+  {
+   "old": "\tlocal m = king()\n\tif not m then return end\n",
+   "new": "\tlocal m = king()\n\tif not m then\n\t\tif AIMON then AIMON = false; AIMZ = nil; AIMP.CFrame = CFrame.new(0, -500, 0) end -- KIDS: no mark while he is down\n\t\treturn\n\tend\n"
+  },
+  {
+   "old": "\t\tCmd:FireServer(\"hdrive\", v.X, v.Y, strike, yaw % 6.2832)",
+   "new": "\t\tCmd:FireServer(\"hdrive\", v.X, v.Y, strike, ((strike and AIMYAW) or yaw) % 6.2832)"
+  },
+  {
+   "old": "\tif not RPSET then\n\t\tlocal lk = workspace:FindFirstChild(\"NaranxiaUnitLooks\")\n\t\tif lk then RPSET = true; rp.FilterType = Enum.RaycastFilterType.Exclude; rp.FilterDescendantsInstances = { G.Units, lk } end\n\tend\n",
+   "new": "\t-- KIDS: the ray skips the gates too (a hero who walks under one keeps his view: no jump over the wall); the list is made again\n\t-- every two seconds, as gates are built and fall\n\tif not RPSET or os.clock() - RPSET > 2 then\n\t\tlocal lk = workspace:FindFirstChild(\"NaranxiaUnitLooks\")\n\t\tif lk then\n\t\t\tRPSET = os.clock()\n\t\t\tlocal list = { G.Units, lk }\n\t\t\tlocal S = G:FindFirstChild(\"Structures\")\n\t\t\tif S then for _, s in ipairs(S:GetChildren()) do if string.sub(s.Name, 1, 4) == \"gate\" then list[#list + 1] = s end end end\n\t\t\trp.FilterType = Enum.RaycastFilterType.Exclude; rp.FilterDescendantsInstances = list\n\t\tend\n\tend\n"
+  },
+  {
+   "old": "\tif not campos then\n\t\tfor _, pp in ipairs({ pitch + 0.3, pitch + 0.6, 1.0, 1.3 }) do",
+   "new": "\t-- KIDS: a wall close behind him brings the view in before it rather than up to a top view, while that leaves him 5 studs of room\n\tif not campos then\n\t\tlocal o = offAt(pitch, dist)\n\t\tlocal hit = workspace:Raycast(head, o, rpc)\n\t\tif hit and (hit.Position - head).Magnitude > 6.5 then campos = hit.Position - o.Unit * 1.5 end\n\tend\n\tif not campos then\n\t\tfor _, pp in ipairs({ pitch + 0.3, pitch + 0.6, 1.0, 1.3 }) do"
+  }
+ ]
+}

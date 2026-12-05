@@ -98,8 +98,13 @@ end
 local function use(sl)
 	if not sl then return end
 	if (sl.ready or 0) - workspace:GetServerTimeNow() > 0.15 then return end
-	Cmd:FireServer("hskill", sl.key)
+	Cmd:FireServer("hskill", sl.key, lp:GetAttribute("AimYaw")) -- KIDS: cast toward the nearest of the dead (NaranxiaKing's soft aim); nil = the way he looks
 end
+-- KIDS: the kit's icon of an ability when it has one that fits (else two letters)
+local ABICON = { heal = "heart", sanctuary = "heart", revive = "plus", taunt = "skull", roar = "skull", whirl = "sword", rage = "sword", charge = "knight", smash = "hammer",
+	guard = "plate", ward = "plate", barrier = "wall", barricade = "wall", rally = "rally", banner = "bannerman", squad = "army", haste = "ff", blink = "ff",
+	volley = "archer", pierce_shot = "ballista", turret = "tower", repair = "repair", trap = "dig", snare = "dig", tar = "dig", bomb = "cannon", bombard = "trebuchet",
+	fire = "torch", breath = "torch" }
 local function buildAbilities()
 	if abBox then abBox:Destroy() abBox = nil end
 	SLOTS = {}
@@ -107,28 +112,40 @@ local function buildAbilities()
 	local n = math.min(9, #list)
 	if n == 0 then return end
 	local UW, UH = root:GetAttribute("UW") or 640, root:GetAttribute("UH") or 360
-	local s = n > 6 and 27 or 31
-	local gap = 5
-	local tot = n * s + (n - 1) * gap
-	local x0, y0 = math.floor(UW / 2 - tot / 2), UH - 42 - s
+	-- KIDS: the first four are big round buttons with their key (1 to 4); a late build's other abilities are small ones beside them
+	-- (keys 5 to 9 still work). A button is lit when its power is ready, dark with the seconds left while it waits.
+	local nb = math.min(4, n)
+	local s, s2, gap = 40, 24, 10
+	local tot = nb * s + (nb - 1) * gap + (n - nb) * (s2 + 5)
+	local x, y0 = math.floor(UW / 2 - tot / 2), UH - 46 - s
 	abBox = K.box(root, 0, 0, UW, UH)
 	abBox.Visible = lp:GetAttribute("InGame") == true and State:GetAttribute("Session") == "run"
 	for i = 1, n do
 		local a = tbl(list[i])
-		local x = x0 + (i - 1) * (s + gap)
-		K.panFrame(abBox, x, y0, s, s)
-		local btn = K.new("TextButton", { Position = K.U2(x, y0), Size = K.U2(s, s), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, ClipsDescendants = true }, abBox)
-		K.px(btn, letters(a.name, a.key), s / 2, s / 2 + 2, 12, hex("ffe9a8"), { al = "center", max = s - 6 })
-		-- the wait: a dark veil that sinks, and the seconds left
-		local veil = K.new("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = BLACK,
-			BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 2 }, btn)
-		local secs = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", FontFace = K.BODYB, TextSize = 26, TextColor3 = WHITE,
-			TextStrokeTransparency = 0.3, ZIndex = 3 }, btn)
-		K.keyChip(abBox, x - 3, y0 - 5, tostring(i))
-		K.T(abBox, tostring(a.name or a.key or ""), x + s / 2, y0 + s + 2, 0.8, K.KC.txt, { al = "center", w = s + gap + 6, fit = true })
-		local sl = { key = a.key, cd = tonumber(a.cd) or 0, ready = tonumber(a.ready) or 0, veil = veil, secs = secs }
+		local big = i <= nb
+		local d = big and s or s2
+		local cx, cy = x + d / 2, y0 + s - d / 2
+		K.disc(abBox, cx, cy + 1.5, d / 2 + 1, BLACK, 0.4)
+		local disc = K.disc(abBox, cx, cy, d / 2, hex("2a4370"), 0.96, K.KC.gold, 1)
+		local rim = disc:FindFirstChildOfClass("UIStroke")
+		if rim then rim.Thickness = big and 3 or 2 end
+		local btn = K.new("TextButton", { Position = K.U2(x, cy - d / 2), Size = K.U2(d, d), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, abBox)
+		local face
+		if ABICON[a.key] then face = K.icon(btn, ABICON[a.key], d * 0.19, d * 0.19, d * 0.62)
+		else face = K.px(btn, letters(a.name, a.key), d / 2, d / 2 + 1, big and 14 or 9, hex("ffe9a8"), { al = "center", max = d - 8 }) end
+		local secs = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", FontFace = K.PIX, TextSize = big and 30 or 16, TextColor3 = WHITE,
+			TextStrokeTransparency = 0.2, ZIndex = 3 }, btn)
+		if big then
+			-- its key in a small gold-rimmed disc at the lower left, its name under it
+			K.disc(abBox, x + 5, y0 + s - 4, 8, hex("12141b"), 1, K.KC.gold, 1).ZIndex = 4
+			local kl = K.px(abBox, tostring(i), x + 5, y0 + s - 3.5, 10, hex("ffe9a8"), { al = "center", max = 14, sh = false })
+			kl.ZIndex = 5
+			K.T(abBox, tostring(a.name or a.key or ""), cx, y0 + s + 5, 0.8, K.KC.txt, { al = "center", w = s + gap + 4, fit = true })
+		end
+		local sl = { key = a.key, cd = tonumber(a.cd) or 0, ready = tonumber(a.ready) or 0, disc = disc, rim = rim, face = face, secs = secs, lit = true }
 		SLOTS[i] = sl
 		btn.MouseButton1Click:Connect(function() use(sl) end)
+		x = x + d + (big and gap or 5)
 	end
 end
 local function readAbilities()
@@ -194,10 +211,19 @@ game:GetService("RunService").RenderStepped:Connect(function()
 		local sl = SLOTS[i]
 		local rem = sl.ready - now
 		if rem > 0.05 then
-			sl.veil.Size = UDim2.fromScale(1, sl.cd > 0 and math.clamp(rem / sl.cd, 0, 1) or 1)
-			sl.secs.Text = rem >= 10 and tostring(math.ceil(rem)) or string.format("%.1f", rem)
-		elseif sl.secs.Text ~= "" then
-			sl.veil.Size = UDim2.fromScale(1, 0)
+			if sl.lit then
+				sl.lit = false
+				sl.disc.BackgroundColor3 = hex("0e1118")
+				if sl.rim then sl.rim.Transparency = 0.65 end
+				if sl.face.ClassName == "ImageLabel" then sl.face.ImageTransparency = 0.75 else sl.face.TextTransparency = 0.75 end
+			end
+			local t = tostring(math.ceil(rem))
+			if sl.secs.Text ~= t then sl.secs.Text = t end
+		elseif not sl.lit then
+			sl.lit = true
+			sl.disc.BackgroundColor3 = hex("2a4370")
+			if sl.rim then sl.rim.Transparency = 0 end
+			if sl.face.ClassName == "ImageLabel" then sl.face.ImageTransparency = 0 else sl.face.TextTransparency = 0 end
 			sl.secs.Text = ""
 		end
 	end

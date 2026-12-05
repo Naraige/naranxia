@@ -21,13 +21,16 @@ local function label(pos, size, ts, col)
 	return l
 end
 -- the line over the button (lobby) or over the life bar (results)
-local info = label(UDim2.new(0.5, -360, 1, -150), UDim2.new(0, 720, 0, 26), 20, GOLD)
+local info = label(UDim2.new(0.5, -360, 1, -278), UDim2.new(0, 720, 0, 26), 20, GOLD) -- KIDS: over the class card (NaranxiaKids)
 -- the wait of a fallen hero, middle of the screen
-local mid = label(UDim2.new(0.5, -360, 0.5, -70), UDim2.new(0, 720, 0, 40), 30, Color3.fromRGB(255, 150, 130))
+local mid = label(UDim2.new(0.5, -360, 0.5, -100), UDim2.new(0, 720, 0, 64), 52, Color3.fromRGB(255, 150, 130))
 local play = Instance.new("TextButton")
-play.Position, play.Size = UDim2.new(0.5, -110, 1, -118), UDim2.new(0, 220, 0, 56)
+-- KIDS: one huge PLAY button (340 x 80), which breathes while it waits
+play.AnchorPoint = Vector2.new(0.5, 0.5)
+play.Position, play.Size = UDim2.new(0.5, 0, 1, -102), UDim2.new(0, 340, 0, 80)
+local playS = Instance.new("UIScale"); playS.Parent = play
 play.BackgroundColor3 = Color3.fromRGB(60, 150, 50); play.BorderSizePixel = 0; play.AutoButtonColor = true
-play.Text = "Play"; play.TextColor3 = Color3.new(1, 1, 1); play.Font = Enum.Font.Arcade; play.TextSize = 26
+play.Text = "PLAY"; play.TextColor3 = Color3.new(1, 1, 1); play.Font = Enum.Font.Arcade; play.TextSize = 46
 play.Parent = gui
 do
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 3); c.Parent = play
@@ -38,14 +41,19 @@ end
 play.MouseButton1Click:Connect(function() Cmd:FireServer("hplay") end)
 -- life bar, bottom centre
 local lifeBg = Instance.new("Frame")
-lifeBg.Position, lifeBg.Size = UDim2.new(0.5, -160, 1, -46), UDim2.new(0, 320, 0, 20)
+lifeBg.Position, lifeBg.Size = UDim2.new(0.5, -160, 1, -52), UDim2.new(0, 320, 0, 26)
 lifeBg.BackgroundColor3 = Color3.fromRGB(12, 17, 26); lifeBg.BackgroundTransparency = 0.2; lifeBg.BorderSizePixel = 0; lifeBg.Parent = gui
 do local s = Instance.new("UIStroke"); s.Color = GOLD; s.Thickness = 2; s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s.Parent = lifeBg end
 local lifeFill = Instance.new("Frame")
 lifeFill.Size = UDim2.new(1, 0, 1, 0); lifeFill.BackgroundColor3 = Color3.fromRGB(90, 200, 90); lifeFill.BorderSizePixel = 0; lifeFill.Parent = lifeBg
 local lifeT = Instance.new("TextLabel")
-lifeT.Size = UDim2.new(1, 0, 1, 0); lifeT.BackgroundTransparency = 1; lifeT.Font = Enum.Font.Arcade; lifeT.TextSize = 15
+lifeT.Size = UDim2.new(1, 0, 1, 0); lifeT.BackgroundTransparency = 1; lifeT.Font = Enum.Font.Arcade; lifeT.TextSize = 19
 lifeT.TextColor3 = Color3.new(1, 1, 1); lifeT.TextStrokeTransparency = 0.3; lifeT.Text = ""; lifeT.Parent = lifeBg
+-- KIDS: a heart in the bar instead of words
+pcall(function()
+	local ic = require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaIcons", 10)).label(lifeBg, "heart", UDim2.new(0, 4, 0.5, -10), UDim2.new(0, 20, 0, 20))
+	ic.ZIndex = 2
+end)
 
 -- the view is always the hero's: the old top view of the Build tab is gone (other scripts still read this attribute)
 lp:SetAttribute("KingCam", true)
@@ -87,15 +95,15 @@ while true do
 			-- the results panel (NaranxiaBattleHUD) carries the countdown when it is shown
 			it = lp:GetAttribute("ResultsShown") and "" or ("Back to the lobby in " .. math.max(0, math.ceil((State:GetAttribute("LobbyAt") or 0) - now)) .. " s")
 		elseif not inGame then
-			if ses == "idle" then it = "Step into the portal or press Play to start the battle"
+			if ses == "idle" then it = "" -- KIDS: the PLAY button says it
 			elseif ses == "run" then
 				local w = State:GetAttribute("Wave") or 0
-				if State:GetAttribute("Phase") == "rest" then it = "Wave " .. (w + 1) .. " comes in " .. (State:GetAttribute("Timer") or 0) .. " s  -  " .. n .. " in the battle"
-				else it = "Wave " .. w .. " is raging  -  " .. n .. " in the battle" end
-			else it = "A new world is rising..." end
+				if State:GetAttribute("Phase") == "rest" then it = "Wave " .. (w + 1) .. " in " .. (State:GetAttribute("Timer") or 0)
+				else it = "Wave " .. w .. "  -  join now!" end
+			else it = "New world..." end
 		end
 		local rs = lp:GetAttribute("Respawn") or 0
-		if inGame and ses == "run" and rs > now then mt = "You fell  -  back at the castle in " .. math.ceil(rs - now) .. " s" end
+		if inGame and ses == "run" and rs > now then mt = "Back in " .. math.ceil(rs - now) end
 		-- no hero yet though the title is closed (Play pressed while the server was still starting): ask again every two seconds
 		if not inGame and (lp:GetAttribute("HeroId") or 0) == 0 then
 			askN += 1
@@ -104,6 +112,7 @@ while true do
 		set(info, "Text", it)
 		set(mid, "Text", mt)
 		set(play, "Visible", not inGame and (ses == "idle" or ses == "run") and (lp:GetAttribute("HeroId") or 0) ~= 0)
+		set(playS, "Scale", (play.Visible and math.floor(os.clock() * 1.6) % 2 == 0) and 1.05 or 1)
 		local m = inGame and hero() or nil
 		set(lifeBg, "Visible", m ~= nil)
 		if m then
@@ -112,7 +121,7 @@ while true do
 			lifeFill.Size = UDim2.new(f, 0, 1, 0)
 			set(lifeFill, "BackgroundColor3", (f < 0.3) and Color3.fromRGB(220, 70, 60) or Color3.fromRGB(90, 200, 90))
 			local t = lp:GetAttribute("Class") or m:GetAttribute("Type") or ""
-			set(lifeT, "Text", (CNAME[t] or t) .. "   " .. math.ceil(hp) .. " / " .. math.floor(mx) .. "   Kills " .. (lp:GetAttribute("Kills") or 0))
+			set(lifeT, "Text", tostring(math.ceil(hp))) -- KIDS: his life as one number (class and kills are on the card and at the top)
 		end
 	end
 end

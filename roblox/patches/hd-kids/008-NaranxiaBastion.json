@@ -1,0 +1,47 @@
+{
+ "script": "NaranxiaBastion",
+ "why": "Forgiving rules (constants): respawn 3 s + 0.5 s a wave, 12 at most (was 5 + 1, 30); rest regeneration 8 % of life a second after 3 s (was 3 % after 6 s); first waves x0.5 and x0.75 (were x1.15 and x1.05). New M.horde(Z): State attributes \"Horde\" and \"CastleLife\" for the arrow and the castle bar. The hits of a blow go to the striker (KIT.flush). Portal sign: \"PLAY / Walk in!\".",
+ "test": "Die in wave 1: back after 3.5 s. Stop fighting 3 s: life climbs fast. Wave 1 brings about 13 husks for one player (was about 30). Portal sign reads PLAY / Walk in!.",
+ "edits": [
+  {
+   "old": "local HERO_REGEN = 0.03 -- of his life a second, six seconds after his last blow given or taken",
+   "new": "local HERO_REGEN = 0.08 -- KIDS (was 0.03): of his life a second, three seconds (was six) after his last blow given or taken\nlocal HERO_REST = 3 -- KIDS: seconds without a blow given or taken before his life comes back (was 6)\nlocal EARLY = { 0.5, 0.75, 0.95, 1, 1 } -- KIDS: the size of the first waves (the game's rules gave 1.15, 1.05, 0.95, 1, 1): the first two are small"
+  },
+  {
+   "old": "\tlocal t1, t2 = sign(top, \"TO THE BASTION\", \"Step in to start the battle\", 30, 7, 5)",
+   "new": "\tlocal t1, t2 = sign(top, \"PLAY\", \"Walk in!\", 30, 7, 5)"
+  },
+  {
+   "old": "\tlocal r = A.res()\n\tr.w += 120\n\tr.s += 40\n\tsetSession(\"run\")",
+   "new": "\tlocal r = A.res()\n\tr.w += 120\n\tr.s += 40\n\tA.CFG.EARLY = EARLY -- KIDS: small first waves (set again here: a reload of the rules would bring the game's own back)\n\tState:SetAttribute(\"CastleLife\", 100)\n\tState:SetAttribute(\"Horde\", nil)\n\tsetSession(\"run\")"
+  },
+  {
+   "old": "\tif u.hk and u.hk.st then return KIT.strike(u) end -- his class's blow; below, lot 1's blow (kept for a hero without numbers)",
+   "new": "\tif u.hk and u.hk.st then KIT.strike(u) return KIT.flush(u.hk) end -- his class's blow (and what it hit, to his screen); below, lot 1's blow (kept for a hero without numbers)"
+  },
+  {
+   "old": "-- a hero fell (the server's kill): he comes back at the castle after 5 s and one more a wave, 30 at most",
+   "new": "-- a hero fell (the server's kill): he comes back at the castle after 3 s and half a second more a wave, 12 at most (KIDS: was 5 + 1 a wave, 30 at most)"
+  },
+  {
+   "old": "\tlocal d = math.min(30, 5 + A.wave()) * KIT.respawnK(h)",
+   "new": "\tlocal d = math.min(12, 3 + 0.5 * A.wave()) * KIT.respawnK(h)"
+  },
+  {
+   "old": "-- ===== the lobby's walk: ten times a second, each hero standing there steps by his own input =====",
+   "new": "-- KIDS: what the clients' arrow and castle bar read when the world streamed round the hero does not show it: the spot of the dead nearest\n-- the castle (\"Horde\", snapped to 8 studs, nil when none) and the castle's life in hundredths (\"CastleLife\"). NaranxiaServer's tick calls\n-- it four times a second with its list of the dead; every other call does the work: one pass over that list.\nlocal hordeN = 0\nfunction M.horde(Z)\n\thordeN += 1\n\tif hordeN % 2 == 1 then return end\n\tlocal c = A.castle()\n\tif not c then return end\n\tlocal life = math.clamp(math.ceil((c.hp or 0) / math.max(1, c.max or 1) * 100), 0, 100)\n\tif State:GetAttribute(\"CastleLife\") ~= life then State:SetAttribute(\"CastleLife\", life) end\n\tlocal best, bd = nil, math.huge\n\tfor i = 1, #Z do\n\t\tlocal z = Z[i]\n\t\tlocal d = (z.x - c.x) ^ 2 + (z.z - c.z) ^ 2\n\t\tif d < bd then best, bd = z, d end\n\tend\n\tlocal v = nil\n\tif best then v = Vector3.new(math.floor(best.x / 8 + 0.5) * 8, 0, math.floor(best.z / 8 + 0.5) * 8) end\n\tif State:GetAttribute(\"Horde\") ~= v then State:SetAttribute(\"Horde\", v) end\nend\n\n-- ===== the lobby's walk: ten times a second, each hero standing there steps by his own input ====="
+  },
+  {
+   "old": "\t\t\t\tif slowN % 2 == 0 and u.hp < u.max and now - (u.ftT or 0) > 6 and A.units()[u.id] then",
+   "new": "\t\t\t\tif slowN % 2 == 0 and u.hp < u.max and now - (u.ftT or 0) > HERO_REST and A.units()[u.id] then"
+  },
+  {
+   "old": "\t\tif M.session == \"idle\" then t = \"Step in to start the battle\"",
+   "new": "\t\tif M.session == \"idle\" then t = \"Walk in!\""
+  },
+  {
+   "old": "\tA.CFG.REST = REST\n",
+   "new": "\tA.CFG.REST = REST\n\tA.CFG.EARLY = EARLY\n"
+  }
+ ]
+}

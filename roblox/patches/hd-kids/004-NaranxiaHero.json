@@ -1,0 +1,55 @@
+{
+ "script": "NaranxiaHero",
+ "why": "Lobby and life bar for children: one huge breathing PLAY button (340 x 80), no sentence to read in the lobby, \"Back in N\" big when fallen, the life bar taller with a heart and one number.",
+ "test": "Lobby: PLAY is the biggest thing on screen and pulses. Fall in battle: \"Back in 5\" in the middle. Life bar: a heart and a number.",
+ "edits": [
+  {
+   "old": "local info = label(UDim2.new(0.5, -360, 1, -150), UDim2.new(0, 720, 0, 26), 20, GOLD)",
+   "new": "local info = label(UDim2.new(0.5, -360, 1, -278), UDim2.new(0, 720, 0, 26), 20, GOLD) -- KIDS: over the class card (NaranxiaKids)"
+  },
+  {
+   "old": "local mid = label(UDim2.new(0.5, -360, 0.5, -70), UDim2.new(0, 720, 0, 40), 30, Color3.fromRGB(255, 150, 130))",
+   "new": "local mid = label(UDim2.new(0.5, -360, 0.5, -100), UDim2.new(0, 720, 0, 64), 52, Color3.fromRGB(255, 150, 130))"
+  },
+  {
+   "old": "play.Position, play.Size = UDim2.new(0.5, -110, 1, -118), UDim2.new(0, 220, 0, 56)",
+   "new": "-- KIDS: one huge PLAY button (340 x 80), which breathes while it waits\nplay.AnchorPoint = Vector2.new(0.5, 0.5)\nplay.Position, play.Size = UDim2.new(0.5, 0, 1, -102), UDim2.new(0, 340, 0, 80)\nlocal playS = Instance.new(\"UIScale\"); playS.Parent = play"
+  },
+  {
+   "old": "play.Text = \"Play\"; play.TextColor3 = Color3.new(1, 1, 1); play.Font = Enum.Font.Arcade; play.TextSize = 26",
+   "new": "play.Text = \"PLAY\"; play.TextColor3 = Color3.new(1, 1, 1); play.Font = Enum.Font.Arcade; play.TextSize = 46"
+  },
+  {
+   "old": "lifeBg.Position, lifeBg.Size = UDim2.new(0.5, -160, 1, -46), UDim2.new(0, 320, 0, 20)",
+   "new": "lifeBg.Position, lifeBg.Size = UDim2.new(0.5, -160, 1, -52), UDim2.new(0, 320, 0, 26)"
+  },
+  {
+   "old": "lifeT.Size = UDim2.new(1, 0, 1, 0); lifeT.BackgroundTransparency = 1; lifeT.Font = Enum.Font.Arcade; lifeT.TextSize = 15",
+   "new": "lifeT.Size = UDim2.new(1, 0, 1, 0); lifeT.BackgroundTransparency = 1; lifeT.Font = Enum.Font.Arcade; lifeT.TextSize = 19"
+  },
+  {
+   "old": "lifeT.TextColor3 = Color3.new(1, 1, 1); lifeT.TextStrokeTransparency = 0.3; lifeT.Text = \"\"; lifeT.Parent = lifeBg\n",
+   "new": "lifeT.TextColor3 = Color3.new(1, 1, 1); lifeT.TextStrokeTransparency = 0.3; lifeT.Text = \"\"; lifeT.Parent = lifeBg\n-- KIDS: a heart in the bar instead of words\npcall(function()\n\tlocal ic = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"NaranxiaIcons\", 10)).label(lifeBg, \"heart\", UDim2.new(0, 4, 0.5, -10), UDim2.new(0, 20, 0, 20))\n\tic.ZIndex = 2\nend)\n"
+  },
+  {
+   "old": "\t\t\tif ses == \"idle\" then it = \"Step into the portal or press Play to start the battle\"",
+   "new": "\t\t\tif ses == \"idle\" then it = \"\" -- KIDS: the PLAY button says it"
+  },
+  {
+   "old": "\t\t\t\tif State:GetAttribute(\"Phase\") == \"rest\" then it = \"Wave \" .. (w + 1) .. \" comes in \" .. (State:GetAttribute(\"Timer\") or 0) .. \" s  -  \" .. n .. \" in the battle\"\n\t\t\t\telse it = \"Wave \" .. w .. \" is raging  -  \" .. n .. \" in the battle\" end\n\t\t\telse it = \"A new world is rising...\" end",
+   "new": "\t\t\t\tif State:GetAttribute(\"Phase\") == \"rest\" then it = \"Wave \" .. (w + 1) .. \" in \" .. (State:GetAttribute(\"Timer\") or 0)\n\t\t\t\telse it = \"Wave \" .. w .. \"  -  join now!\" end\n\t\t\telse it = \"New world...\" end"
+  },
+  {
+   "old": "mt = \"You fell  -  back at the castle in \" .. math.ceil(rs - now) .. \" s\"",
+   "new": "mt = \"Back in \" .. math.ceil(rs - now)"
+  },
+  {
+   "old": "\t\tset(play, \"Visible\", not inGame and (ses == \"idle\" or ses == \"run\") and (lp:GetAttribute(\"HeroId\") or 0) ~= 0)",
+   "new": "\t\tset(play, \"Visible\", not inGame and (ses == \"idle\" or ses == \"run\") and (lp:GetAttribute(\"HeroId\") or 0) ~= 0)\n\t\tset(playS, \"Scale\", (play.Visible and math.floor(os.clock() * 1.6) % 2 == 0) and 1.05 or 1)"
+  },
+  {
+   "old": "\t\t\tset(lifeT, \"Text\", (CNAME[t] or t) .. \"   \" .. math.ceil(hp) .. \" / \" .. math.floor(mx) .. \"   Kills \" .. (lp:GetAttribute(\"Kills\") or 0))",
+   "new": "\t\t\tset(lifeT, \"Text\", tostring(math.ceil(hp))) -- KIDS: his life as one number (class and kills are on the card and at the top)"
+  }
+ ]
+}

@@ -17,7 +17,7 @@ local A, B, P -- the server's api, NaranxiaBastion, NaranxiaProfile
 
 -- ===== numbers to tune =====
 local PX, TILE = 0.1, 4
-local HP_K = 1 -- a hero's life is statsFor's (lot 1 gave three times a soldier's)
+local HP_K = 2.5 -- KIDS (was 1): a hero's life is two and a half times statsFor's (a class dragon's too)
 local RANGED_FROM = 100 -- a weapon reaching this far (px) shoots
 local SWEEP = 0.5 -- share of a melee blow the other bodies of the sweep take (the cleave stat adds to it, 1 at most)
 local SPLASH_K = 0.6 -- share of a hit the bodies inside the splash radius take
@@ -235,6 +235,14 @@ local function hurt(h, z, dmg, weapon)
 	z.lastH, z.lastHT = h, nw
 	local before = z.hp
 	A.damageUnit(z, dmg)
+	-- KIDS: what he hit is shown on his own screen (Fx "hits": x, y, z, damage, 1 if the body fell, five numbers a body; eight bodies
+	-- a message, twelve when the last ones fell). K.flush sends it once a blow, an ability or a step.
+	local hf = h.hf
+	if not hf then hf = {}; h.hf = hf end
+	local hn = #hf
+	if hn < 40 or (hn < 60 and not U[z.id]) then
+		hf[hn + 1], hf[hn + 2], hf[hn + 3], hf[hn + 4], hf[hn + 5] = math.floor(z.x), math.floor(z.y or 0), math.floor(z.z), math.floor(dmg + 0.5), U[z.id] and 0 or 1
+	end
 	if weapon and st.lifesteal > 0 and u and U[u.id] and u.hp < u.max then
 		u.hp = math.min(u.max, u.hp + math.min(dmg, before) * st.lifesteal / 100)
 		sset(u.m, "HP", math.floor(u.hp))
@@ -874,6 +882,7 @@ function K.skill(h, key, face)
 	if (h.ab[key] or 0) > nw then return end
 	if h.u and type(face) == "number" and face == face and face > -1000 and face < 1000 then h.u.face = face end
 	if f(h, b, a, nw) == false then return end
+	K.flush(h)
 	h.ab[key] = nw + math.max(MIN_CD, a.cd)
 	if h.u then
 		h.u.ftT = nw
@@ -912,6 +921,13 @@ function K.leave(h)
 	h.ab = {}
 	h.abJ = nil
 	if h.plr.Parent then sset(h.plr, "Abilities", "[]") end
+end
+-- KIDS: the bodies he hit since the last call, to his client (NaranxiaKids draws the numbers and the pops)
+function K.flush(h)
+	local hf = h and h.hf
+	if not hf then return end
+	h.hf = nil
+	if #hf > 0 and h.plr.Parent then A.fx(h.plr, "hits", hf) end
 end
 function K.respawnK(h)
 	return 1 - ((h.st and h.st.respawn) or 0) / 100
@@ -970,6 +986,7 @@ function K.tick()
 		end
 	end
 	zoneStep(nw, dt)
+	for i = 1, #HL do if HL[i].hf then K.flush(HL[i]) end end -- KIDS: the hits of grounds, posts and breath
 end
 
 -- a wave was beaten: xp, coins and pass xp to every hero in the battle; squads are filled again

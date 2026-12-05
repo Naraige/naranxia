@@ -4764,6 +4764,7 @@ local function tick(dt)
 		ASET(State, "Pop", pop()); ASET(State, "PopMax", popMax())
 		ASET(State, "Wave", wave); ASET(State, "Phase", phase); ASET(State, "Timer", math.max(0, math.floor(timer)))
 		ASET(State, "Zombies", #Z); ASET(State, "Kills", kills)
+		if BASTION and BASTION.horde then BASTION.horde(Z) end -- KIDS: "Horde" and "CastleLife" for the clients' arrow and castle bar
 		if questTick then local t0 = os.clock() pcall(questTick) PROFT("questTick", t0) end
 		if skillTick then local t0 = os.clock() pcall(skillTick) PROFT("skillTick", t0) end
 		if nightTick then local t0 = os.clock() pcall(nightTick) PROFT("nightTick", t0) end

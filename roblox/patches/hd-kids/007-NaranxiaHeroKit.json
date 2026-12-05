@@ -1,0 +1,27 @@
+{
+ "script": "NaranxiaHeroKit",
+ "why": "Forgiving: HP_K 1 -> 2.5 (hero life x2.5). Feedback: every body a hero hurts is listed and sent to his own client as the new Fx \"hits\" (server to client only), once a blow, an ability or a half-second step.",
+ "test": "A level 1 knight shows 325 life (130 x 2.5). Hitting zombies shows numbers over them on the striker's screen only.",
+ "edits": [
+  {
+   "old": "local HP_K = 1 -- a hero's life is statsFor's (lot 1 gave three times a soldier's)",
+   "new": "local HP_K = 2.5 -- KIDS (was 1): a hero's life is two and a half times statsFor's (a class dragon's too)"
+  },
+  {
+   "old": "\tlocal before = z.hp\n\tA.damageUnit(z, dmg)\n",
+   "new": "\tlocal before = z.hp\n\tA.damageUnit(z, dmg)\n\t-- KIDS: what he hit is shown on his own screen (Fx \"hits\": x, y, z, damage, 1 if the body fell, five numbers a body; eight bodies\n\t-- a message, twelve when the last ones fell). K.flush sends it once a blow, an ability or a step.\n\tlocal hf = h.hf\n\tif not hf then hf = {}; h.hf = hf end\n\tlocal hn = #hf\n\tif hn < 40 or (hn < 60 and not U[z.id]) then\n\t\thf[hn + 1], hf[hn + 2], hf[hn + 3], hf[hn + 4], hf[hn + 5] = math.floor(z.x), math.floor(z.y or 0), math.floor(z.z), math.floor(dmg + 0.5), U[z.id] and 0 or 1\n\tend\n"
+  },
+  {
+   "old": "\tif f(h, b, a, nw) == false then return end\n",
+   "new": "\tif f(h, b, a, nw) == false then return end\n\tK.flush(h)\n"
+  },
+  {
+   "old": "function K.respawnK(h)",
+   "new": "-- KIDS: the bodies he hit since the last call, to his client (NaranxiaKids draws the numbers and the pops)\nfunction K.flush(h)\n\tlocal hf = h and h.hf\n\tif not hf then return end\n\th.hf = nil\n\tif #hf > 0 and h.plr.Parent then A.fx(h.plr, \"hits\", hf) end\nend\nfunction K.respawnK(h)"
+  },
+  {
+   "old": "\tzoneStep(nw, dt)\n",
+   "new": "\tzoneStep(nw, dt)\n\tfor i = 1, #HL do if HL[i].hf then K.flush(HL[i]) end end -- KIDS: the hits of grounds, posts and breath\n"
+  }
+ ]
+}

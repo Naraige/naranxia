@@ -33,7 +33,8 @@ UIS.InputBegan:Connect(function(io, gpe)
 	if gpe or not active() then return end
 	if io.UserInputType == Enum.UserInputType.MouseButton1 then
 		-- every left click no menu took is a blow (in the battle; nobody fights in the lobby)
-		if lp:GetAttribute("InGame") then strike = true end
+		-- KIDS: the button held keeps striking (HOLD, read every frame below)
+		if lp:GetAttribute("InGame") then strike = true; HOLD = true; HOLDT = os.clock() + 0.3 end
 	end
 end)
 -- PARRY: a quick right click (under 0.22 s, the pointer moved under 8 px) raises the King's guard (game king-view.js kingViewMouse)
@@ -41,6 +42,7 @@ UIS.InputBegan:Connect(function(io, gpe)
 	if io.UserInputType == Enum.UserInputType.MouseButton2 and not gpe and active() then KPRYT, KPRYP = os.clock(), UIS:GetMouseLocation() end
 end)
 UIS.InputEnded:Connect(function(io)
+	if io.UserInputType == Enum.UserInputType.MouseButton1 then HOLD = false end
 	if io.UserInputType ~= Enum.UserInputType.MouseButton2 or not KPRYT then return end
 	local t, p = KPRYT, KPRYP
 	KPRYT = nil
@@ -78,7 +80,10 @@ RunS.RenderStepped:Connect(function(dt)
 		KLAST = m
 	else KLAST = nil end
 	local m = king()
-	if not m then return end
+	if not m then
+		if AIMON then AIMON = false; AIMZ = nil; AIMP.CFrame = CFrame.new(0, -500, 0) end -- KIDS: no mark while he is down
+		return
+	end
 	-- the camera follows the server's unit with the easing of its drawn body; a jump (the portal, a respawn) is taken at once
 	local tp = m:GetPivot().Position
 	if not SM or (tp - SM).Magnitude > 24 then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end
@@ -103,18 +108,78 @@ RunS.RenderStepped:Connect(function(dt)
 	-- (the server drops a walk it has not heard of for 0.6 s); standing still sends nothing. The yaw turns the hero when he strikes.
 	sendT -= dt
 	keepT -= dt
+	-- KIDS HOLD: while the left button stays down the blow is asked again every 0.15 s. The server paces the blows at the class's own
+	-- attack period (a request that comes while the blow is not ready is dropped), so the hero strikes as fast as his class can.
+	if HOLD then
+		if not UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) or not lp:GetAttribute("InGame") then HOLD = false
+		elseif os.clock() >= HOLDT then strike = true; HOLDT = os.clock() + 0.15 end
+	end
+	-- KIDS AIM: the blow, the shot and the abilities turn to the nearest of the dead within the class's reach, in a wide cone before
+	-- the view (about 78 degrees each side; one that touches him counts whatever the side). Looked for 7 times a second, in the battle
+	-- only. AIMYAW goes with "hdrive" when he strikes; the player attribute AimYaw is what NaranxiaBattleHUD sends with "hskill".
+	-- A gold square on the ground marks the one he will hit.
+	AIMT = (AIMT or 0) - dt
+	if AIMT <= 0 then
+		AIMT = 0.15
+		AIMZ, AIMYAW = nil, yaw
+		if lp:GetAttribute("InGame") then
+			if AIMC ~= lp:GetAttribute("Class") then
+				AIMC = lp:GetAttribute("Class")
+				AIMR = 16
+				local okc, CL = pcall(require, game.ReplicatedStorage:WaitForChild("NaranxiaClasses"))
+				local c = okc and type(CL) == "table" and CL.CLASSES and CL.CLASSES[AIMC]
+				if c and c.base and c.base.range then AIMR = (c.base.range >= 100) and (c.base.range * 0.1 + 8) or (c.base.range * 0.1 + 13) end
+			end
+			local fx, fz = -math.sin(yaw), -math.cos(yaw)
+			local bd = (AIMR or 16) ^ 2
+			for _, z in ipairs(G.Units:GetChildren()) do
+				if z:GetAttribute("Team") == "zombie" then
+					local q = z:GetPivot().Position
+					local dx, dz = q.X - tp.X, q.Z - tp.Z
+					local d2 = dx * dx + dz * dz
+					if d2 < bd and math.abs(q.Y - tp.Y) < 24 and (d2 < 49 or dx * fx + dz * fz > 0.2 * math.sqrt(d2)) then
+						bd = d2
+						AIMZ, AIMYAW = z, math.atan2(-dx, -dz)
+					end
+				end
+			end
+		end
+		local ay = math.floor((AIMYAW % 6.2832) * 100 + 0.5) / 100
+		if lp:GetAttribute("AimYaw") ~= ay then lp:SetAttribute("AimYaw", ay) end
+	end
+	if AIMZ and AIMZ.Parent then
+		if not AIMP then
+			AIMP = Instance.new("Part")
+			AIMP.Name = "NaranxiaAim"; AIMP.Anchored = true; AIMP.CanCollide = false; AIMP.CanQuery = false; AIMP.CanTouch = false; AIMP.CastShadow = false
+			AIMP.Material = Enum.Material.Neon; AIMP.Color = Color3.fromRGB(255, 214, 80); AIMP.Transparency = 0.35; AIMP.Size = Vector3.new(5, 0.25, 5)
+			AIMP.Parent = workspace
+		end
+		AIMP.CFrame = CFrame.new(AIMZ:GetPivot().Position + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, os.clock() * 2, 0)
+		AIMON = true
+	elseif AIMON then
+		AIMON = false
+		AIMP.CFrame = CFrame.new(0, -500, 0)
+	end
 	if sendT <= 0 and (strike or (v - lastV).Magnitude > 0.04 or (v.Magnitude > 0 and keepT <= 0)) then
 		sendT, keepT = 0.1, 0.25
-		Cmd:FireServer("hdrive", v.X, v.Y, strike, yaw % 6.2832)
+		Cmd:FireServer("hdrive", v.X, v.Y, strike, ((strike and AIMYAW) or yaw) % 6.2832)
 		strike = false
 		lastV = v
 	end
 	-- KCAMCOLL: when a wall stands between the King and the camera, the camera climbs over it (the game looks into the courtyard
 	-- from above, walls and all); only if no height clears it does it come in front of the wall
 	-- the camera's ray skips the units and their drawn bodies; the filter is set once, not rebuilt every frame
-	if not RPSET then
+	-- KIDS: the ray skips the gates too (a hero who walks under one keeps his view: no jump over the wall); the list is made again
+	-- every two seconds, as gates are built and fall
+	if not RPSET or os.clock() - RPSET > 2 then
 		local lk = workspace:FindFirstChild("NaranxiaUnitLooks")
-		if lk then RPSET = true; rp.FilterType = Enum.RaycastFilterType.Exclude; rp.FilterDescendantsInstances = { G.Units, lk } end
+		if lk then
+			RPSET = os.clock()
+			local list = { G.Units, lk }
+			local S = G:FindFirstChild("Structures")
+			if S then for _, s in ipairs(S:GetChildren()) do if string.sub(s.Name, 1, 4) == "gate" then list[#list + 1] = s end end end
+			rp.FilterType = Enum.RaycastFilterType.Exclude; rp.FilterDescendantsInstances = list
+		end
 	end
 	local rpc = rp
 	local head = p + Vector3.new(0, LIFT, 0)
@@ -124,6 +189,12 @@ RunS.RenderStepped:Connect(function(dt)
 	for _, d in ipairs({ dist, dist * 0.8, dist * 0.62, dist * 0.46, dist * 0.32 }) do
 		local o = offAt(pitch, d)
 		if not workspace:Raycast(head, o, rpc) then campos = head + o break end
+	end
+	-- KIDS: a wall close behind him brings the view in before it rather than up to a top view, while that leaves him 5 studs of room
+	if not campos then
+		local o = offAt(pitch, dist)
+		local hit = workspace:Raycast(head, o, rpc)
+		if hit and (hit.Position - head).Magnitude > 6.5 then campos = hit.Position - o.Unit * 1.5 end
 	end
 	if not campos then
 		for _, pp in ipairs({ pitch + 0.3, pitch + 0.6, 1.0, 1.3 }) do

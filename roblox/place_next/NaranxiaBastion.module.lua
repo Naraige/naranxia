@@ -27,7 +27,9 @@ local START_DELAY = 20 -- seconds between the first hero entering and the first 
 local REST = 45 -- seconds between two waves (the RTS gave ten minutes to build; the steward needs no such time)
 local RESULTS = 10 -- seconds of results before everyone goes back to the lobby
 local HERO_HP = 3 -- a hero has three times the life of the same soldier
-local HERO_REGEN = 0.03 -- of his life a second, six seconds after his last blow given or taken
+local HERO_REGEN = 0.08 -- KIDS (was 0.03): of his life a second, three seconds (was six) after his last blow given or taken
+local HERO_REST = 3 -- KIDS: seconds without a blow given or taken before his life comes back (was 6)
+local EARLY = { 0.5, 0.75, 0.95, 1, 1 } -- KIDS: the size of the first waves (the game's rules gave 1.15, 1.05, 0.95, 1, 1): the first two are small
 local LOBBY = Vector3.new(2400, 300, 0) -- the courtyard's floor centre, far from the island (which lies within 1100 studs of the origin)
 local LX, LZ = 45, 33 -- half sizes of the floor a hero can walk
 local PORTAL_R = 4.5 -- a hero this close to the portal's centre goes through
@@ -121,7 +123,7 @@ local function buildLobby()
 	local pl = Instance.new("PointLight"); pl.Color = PURPLE; pl.Range = 28; pl.Brightness = 1.4; pl.Parent = pane
 	local top = blk(0, 22, 0, 1, 1, 1, DARK)
 	top.Transparency = 1; top.CanCollide = false; top.CanQuery = false
-	local t1, t2 = sign(top, "TO THE BASTION", "Step in to start the battle", 30, 7, 5)
+	local t1, t2 = sign(top, "PLAY", "Walk in!", 30, 7, 5)
 	portalL = t2
 	-- the four stands of the next lots (armoury, skill wheel, wardrobe, pass): a counter, a coloured block, a name
 	for _, s in ipairs({ { -44, -14, "Armoury", Color3.fromRGB(190, 70, 60) }, { 44, -14, "Skill wheel", Color3.fromRGB(90, 190, 110) },
@@ -264,6 +266,9 @@ local function startBattle()
 	local r = A.res()
 	r.w += 120
 	r.s += 40
+	A.CFG.EARLY = EARLY -- KIDS: small first waves (set again here: a reload of the rules would bring the game's own back)
+	State:SetAttribute("CastleLife", 100)
+	State:SetAttribute("Horde", nil)
 	setSession("run")
 	A.banner("THE HORDE IS COMING", "The first wave in " .. START_DELAY .. " seconds")
 end
@@ -406,7 +411,7 @@ end
 -- a sweep before him for the classes that fight hand to hand (the third blow in a row is wider and harder), one arrow for the others
 local HIT = {}
 function M.strike(u)
-	if u.hk and u.hk.st then return KIT.strike(u) end -- his class's blow; below, lot 1's blow (kept for a hero without numbers)
+	if u.hk and u.hk.st then KIT.strike(u) return KIT.flush(u.hk) end -- his class's blow (and what it hit, to his screen); below, lot 1's blow (kept for a hero without numbers)
 	if (u.cd or 0) > 0 then return end
 	local d, h = u.d, u.hk
 	local now = os.clock()
@@ -450,13 +455,13 @@ function M.strike(u)
 	end
 end
 
--- a hero fell (the server's kill): he comes back at the castle after 5 s and one more a wave, 30 at most
+-- a hero fell (the server's kill): he comes back at the castle after 3 s and half a second more a wave, 12 at most (KIDS: was 5 + 1 a wave, 30 at most)
 function M.died(u)
 	local h = u.hk
 	if not h or h.u ~= u then return end
 	h.u = nil
 	KIT.fell(h, u)
-	local d = math.min(30, 5 + A.wave()) * KIT.respawnK(h)
+	local d = math.min(12, 3 + 0.5 * A.wave()) * KIT.respawnK(h)
 	h.resp = os.clock() + d
 	h.plr:SetAttribute("HeroId", 0)
 	h.plr:SetAttribute("Respawn", workspace:GetServerTimeNow() + d)
@@ -486,6 +491,28 @@ function M.waveEnd(w)
 	-- the heroes' share: xp, coins and pass xp
 	local ok, e = pcall(KIT.waveEnd, w)
 	if not ok then warn("NaranxiaBastion wave rewards: " .. tostring(e)) end
+end
+
+-- KIDS: what the clients' arrow and castle bar read when the world streamed round the hero does not show it: the spot of the dead nearest
+-- the castle ("Horde", snapped to 8 studs, nil when none) and the castle's life in hundredths ("CastleLife"). NaranxiaServer's tick calls
+-- it four times a second with its list of the dead; every other call does the work: one pass over that list.
+local hordeN = 0
+function M.horde(Z)
+	hordeN += 1
+	if hordeN % 2 == 1 then return end
+	local c = A.castle()
+	if not c then return end
+	local life = math.clamp(math.ceil((c.hp or 0) / math.max(1, c.max or 1) * 100), 0, 100)
+	if State:GetAttribute("CastleLife") ~= life then State:SetAttribute("CastleLife", life) end
+	local best, bd = nil, math.huge
+	for i = 1, #Z do
+		local z = Z[i]
+		local d = (z.x - c.x) ^ 2 + (z.z - c.z) ^ 2
+		if d < bd then best, bd = z, d end
+	end
+	local v = nil
+	if best then v = Vector3.new(math.floor(best.x / 8 + 0.5) * 8, 0, math.floor(best.z / 8 + 0.5) * 8) end
+	if State:GetAttribute("Horde") ~= v then State:SetAttribute("Horde", v) end
 end
 
 -- ===== the lobby's walk: ten times a second, each hero standing there steps by his own input =====
@@ -724,7 +751,7 @@ local function slow()
 				else toLobby(h) end
 			elseif u and h.inGame then
 				-- his life comes back when he has not fought for six seconds (written once a second)
-				if slowN % 2 == 0 and u.hp < u.max and now - (u.ftT or 0) > 6 and A.units()[u.id] then
+				if slowN % 2 == 0 and u.hp < u.max and now - (u.ftT or 0) > HERO_REST and A.units()[u.id] then
 					u.hp = math.min(u.max, u.hp + u.max * HERO_REGEN)
 					u.m:SetAttribute("HP", math.floor(u.hp))
 				end
@@ -766,7 +793,7 @@ local function slow()
 	end
 	if slowN % 2 == 0 and portalL then
 		local t
-		if M.session == "idle" then t = "Step in to start the battle"
+		if M.session == "idle" then t = "Walk in!"
 		elseif M.session == "run" then
 			local tm = math.max(0, math.floor(A.timer()))
 			t = ((A.phase() == "rest") and ("Wave " .. (A.wave() + 1) .. " in " .. tm .. " s") or ("Wave " .. A.wave())) .. "  -  " .. M.count .. " in the battle"
@@ -780,6 +807,7 @@ function M.init(api)
 	A = api
 	State = api.State
 	A.CFG.REST = REST
+	A.CFG.EARLY = EARLY
 	State:SetAttribute("Heroes", 0)
 	State:SetAttribute("LobbyAt", 0)
 	setSession("boot")

@@ -1,0 +1,27 @@
+{
+ "script": "NaranxiaClient",
+ "why": "Top bar cleaned for heroes: the stock row (gold, wood, stone, food, hearts, population, zombies, kingdom kills) and the old wave / timer / season row are parked in the hidden frame; the wave banner is two big words in the pixel font (\"WAVE 3!\"); the one-sentence help strip is no longer shown (NaranxiaKids gives the hints).",
+ "test": "In the lobby and in battle the top bar shows the name on the left and the menu / guide / settings / sound plates on the right, nothing else. A wave starts: \"WAVE 1!\" big and gold, no second line.",
+ "edits": [
+  {
+   "old": "local ban = label(gui, UDim2.new(0.5, -400, 0, 156), UDim2.new(0, 800, 0, 50), \"\", 40, GOLD)",
+   "new": "local ban = label(gui, UDim2.new(0.5, -450, 0, 140), UDim2.new(0, 900, 0, 66), \"\", 40, GOLD)\n-- KIDS: the banner (\"WAVE 3!\") in the pixel font, as big as its box allows\nban.FontFace = NUI.PIX; ban.TextScaled = true\ndo local c = Instance.new(\"UITextSizeConstraint\"); c.MaxTextSize = 58; c.MinTextSize = 14; c.Parent = ban end"
+  },
+  {
+   "old": "local ban2 = label(gui, UDim2.new(0.5, -400, 0, 204), UDim2.new(0, 800, 0, 30), \"\", 20)",
+   "new": "local ban2 = label(gui, UDim2.new(0.5, -400, 0, 212), UDim2.new(0, 800, 0, 30), \"\", 20)"
+  },
+  {
+   "old": "local function showBanner(a, b) ban.Text, ban2.Text = a or \"\", b or \"\"; banT = 6 end",
+   "new": "local function showBanner(a, b)\n\ta, b = a or \"\", b or \"\"\n\t-- KIDS: a wave's banner is its two words (\"WAVE 3!\", \"WAVE 3 BEATEN\"): where the horde comes from is the arrow's, the wait is the clock's\n\tif string.match(a, \"^WAVE %d+\") then\n\t\tb = \"\"\n\t\tif string.match(a, \"^WAVE %d+$\") then a = a .. \"!\" end\n\tend\n\tban.Text, ban2.Text = a, b; banT = (b == \"\") and 3.5 or 6\nend"
+  },
+  {
+   "old": "bar.Parent = HEROHID; panel.Parent = HEROHID; wv.Parent = HEROHID; pauseB.Parent = HEROHID; spdB.Parent = HEROHID",
+   "new": "bar.Parent = HEROHID; panel.Parent = HEROHID; wv.Parent = HEROHID; pauseB.Parent = HEROHID; spdB.Parent = HEROHID\n-- KIDS: a hero spends nothing: the stock row (gold, wood, stone, food, hearts, population, the dead) and the old wave / clock / season row\n-- leave the top bar. NaranxiaKids draws the wave, the clock, the castle's life and his kills at the top centre. The name and the menu,\n-- guide, settings and sound plates stay.\nRESROW.Parent = HEROHID; MIDROW.Parent = HEROHID"
+  },
+  {
+   "old": "\t\tif told or not lp:GetAttribute(\"KingCam\") or lp:GetAttribute(\"Title\")",
+   "new": "\t\tif HERO or told or not lp:GetAttribute(\"KingCam\") or lp:GetAttribute(\"Title\")"
+  }
+ ]
+}

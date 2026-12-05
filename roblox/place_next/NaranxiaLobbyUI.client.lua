@@ -328,7 +328,53 @@ local function buildWheel(h, b, p)
 	px(h, "Points left: " .. math.max(0, left), lx + sw / 2, b.y + 46, 10, left > 0 and GOOD or K.KC.sec, { al = "center", max = sw - 12 })
 	local lockT = lockLine(p, cid)
 	if lockT then txt(h, "Class locked: " .. lockT, lx + sw / 2, b.y + 54, 0.82, BAD, { al = "center", w = sw - 10, fit = true }) end
-	local sbox = K.box(h, lx, b.y + 64, sw, b.h - 64)
+	-- KIDS: "Auto" spends every free point on a build that works: the sector already started (the one mainSpec names, else the one with
+	-- the most nodes, else the first), ring by ring in the wheel's order, then the other sectors while points are left. Each node is
+	-- checked with canTake on the set as it grows and sent as a "node" op, 12 a second, in that order.
+	local AY = 0
+	if left > 0 and not lockT then
+		AY = 28
+		local busy = V.autoT ~= nil and os.clock() < V.autoT
+		K.bevelBtn(h, lx + 8, b.y + 58, sw - 16, 24, busy and "..." or "Auto", "go", function()
+			local have, plan, free = {}, {}, left
+			for id in pairs(taken) do have[id] = true end
+			local first = C.mainSpec(cid, have)
+			if not first then
+				local bn = 0
+				for i = 1, #c.specOrder do
+					local q = per[c.specOrder[i]] or 0
+					if q > bn then first, bn = c.specOrder[i], q end
+				end
+			end
+			first = first or c.specOrder[1]
+			local ids = { c.core }
+			for _, id in ipairs(c.specs[first].nodes) do ids[#ids + 1] = id end
+			for i = 1, #c.specOrder do
+				if c.specOrder[i] ~= first then for _, id in ipairs(c.specs[c.specOrder[i]].nodes) do ids[#ids + 1] = id end end
+			end
+			local moved = true
+			while free > 0 and moved do
+				moved = false
+				for i = 1, #ids do
+					local id = ids[i]
+					if not have[id] and C.canTake(cid, have, id, free) then
+						have[id] = true
+						free = free - c.nodes[id].cost
+						plan[#plan + 1] = id
+						moved = true
+						break
+					end
+				end
+			end
+			if #plan == 0 then say("Nothing to take") return end
+			V.autoT = os.clock() + #plan * 0.08 + 0.6
+			for i = 1, #plan do task.delay((i - 1) * 0.08, function() send("node", cid, plan[i]) end) end
+			task.delay(#plan * 0.08 + 0.7, function() if OPEN == "wheel" then build() end end)
+			say("")
+			build()
+		end, { dis = busy })
+	end
+	local sbox = K.box(h, lx, b.y + 64 + AY, sw, b.h - 64 - AY)
 	local function drawSummary(preview)
 		sbox:ClearAllChildren()
 		local st0 = C.statsFor(cid, lv, taken)
@@ -353,7 +399,7 @@ local function buildWheel(h, b, p)
 		local byName = {}
 		for i = 1, #a do byName[a[i][1]] = a[i] end
 		for i = 1, #bb do
-			if y + 11 > b.h - 64 - 4 then break end
+			if y + 11 > b.h - 64 - AY - 4 then break end
 			local r = bb[i]
 			local was = byName[r[1]]
 			local v0 = was and was[2] or 0
@@ -374,8 +420,8 @@ local function buildWheel(h, b, p)
 		nbox:ClearAllChildren()
 		local node = id and c.nodes[id]
 		if not node then
-			K.para(nbox, "Point at a node to read it. Click a lit node to take it.", 8, 8, sw - 16, 60, 0.95, K.KC.txt)
-			K.para(nbox, "One point a level. Each ring opens with the nodes of its own sector held in the rings before.", 8, 72, sw - 16, 80, 0.85, DIM)
+			K.para(nbox, "Click a glowing skill to learn it. Or press Auto!", 8, 8, sw - 16, 60, 0.95, K.KC.txt)
+			K.para(nbox, "1 level = 1 point.", 8, 72, sw - 16, 80, 0.85, DIM)
 			return
 		end
 		local si = specIndex(c, node)

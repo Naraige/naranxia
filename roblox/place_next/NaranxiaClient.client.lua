@@ -360,14 +360,25 @@ local callB = button(wv, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "Call the
 NUI.skinPlate(callB)
 callB.MouseButton1Click:Connect(function() Cmd:FireServer("callwave") end)
 
-local ban = label(gui, UDim2.new(0.5, -400, 0, 156), UDim2.new(0, 800, 0, 50), "", 40, GOLD)
+local ban = label(gui, UDim2.new(0.5, -450, 0, 140), UDim2.new(0, 900, 0, 66), "", 40, GOLD)
+-- KIDS: the banner ("WAVE 3!") in the pixel font, as big as its box allows
+ban.FontFace = NUI.PIX; ban.TextScaled = true
+do local c = Instance.new("UITextSizeConstraint"); c.MaxTextSize = 58; c.MinTextSize = 14; c.Parent = ban end
 ban.TextStrokeTransparency = 0.3
-local ban2 = label(gui, UDim2.new(0.5, -400, 0, 204), UDim2.new(0, 800, 0, 30), "", 20)
+local ban2 = label(gui, UDim2.new(0.5, -400, 0, 212), UDim2.new(0, 800, 0, 30), "", 20)
 ban2.TextStrokeTransparency = 0.4
 local toast = label(gui, UDim2.new(0.5, -300, 1, -210), UDim2.new(0, 600, 0, 26), "", 18, Color3.fromRGB(255, 230, 160))
 toast.TextStrokeTransparency = 0.3
 local banT, toastT = 0, 0
-local function showBanner(a, b) ban.Text, ban2.Text = a or "", b or ""; banT = 6 end
+local function showBanner(a, b)
+	a, b = a or "", b or ""
+	-- KIDS: a wave's banner is its two words ("WAVE 3!", "WAVE 3 BEATEN"): where the horde comes from is the arrow's, the wait is the clock's
+	if string.match(a, "^WAVE %d+") then
+		b = ""
+		if string.match(a, "^WAVE %d+$") then a = a .. "!" end
+	end
+	ban.Text, ban2.Text = a, b; banT = (b == "") and 3.5 or 6
+end
 local function showToast(a) toast.Text = a; toastT = 3 * (lp:GetAttribute("P_msgk") or 1) end -- Messages stay: Short, Normal, Long
 
 -- build bar
@@ -916,6 +927,10 @@ HERO = true
 HEROHID = Instance.new("Frame")
 HEROHID.Name = "HeroHidden"; HEROHID.Visible = false; HEROHID.Size = UDim2.new(); HEROHID.Parent = gui
 bar.Parent = HEROHID; panel.Parent = HEROHID; wv.Parent = HEROHID; pauseB.Parent = HEROHID; spdB.Parent = HEROHID
+-- KIDS: a hero spends nothing: the stock row (gold, wood, stone, food, hearts, population, the dead) and the old wave / clock / season row
+-- leave the top bar. NaranxiaKids draws the wave, the clock, the castle's life and his kills at the top centre. The name and the menu,
+-- guide, settings and sound plates stay.
+RESROW.Parent = HEROHID; MIDROW.Parent = HEROHID
 for _, b in pairs(tabBtns) do b.Parent = HEROHID end
 if PGDNB then PGDNB.Parent = HEROHID end
 
@@ -931,7 +946,7 @@ help.Visible = false
 do
 	local told = false
 	local function tell()
-		if told or not lp:GetAttribute("KingCam") or lp:GetAttribute("Title") or lp:GetAttribute("Picking") or lp:GetAttribute("Help") == false then return end
+		if HERO or told or not lp:GetAttribute("KingCam") or lp:GetAttribute("Title") or lp:GetAttribute("Picking") or lp:GetAttribute("Help") == false then return end
 		told = true
 		help.Visible = true
 		task.delay(7, function() help.Visible = false end)

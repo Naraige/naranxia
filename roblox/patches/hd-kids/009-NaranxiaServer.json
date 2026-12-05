@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaServer",
+ "why": "One line in the tick's 0.25 s block: hands the tick's list of the dead to NaranxiaBastion.horde (no new top-level local).",
+ "test": "While a wave runs, ReplicatedStorage.Naranxia.State has the attributes Horde (Vector3) and CastleLife (0 to 100).",
+ "edits": [
+  {
+   "old": "\t\tASET(State, \"Zombies\", #Z); ASET(State, \"Kills\", kills)",
+   "new": "\t\tASET(State, \"Zombies\", #Z); ASET(State, \"Kills\", kills)\n\t\tif BASTION and BASTION.horde then BASTION.horde(Z) end -- KIDS: \"Horde\" and \"CastleLife\" for the clients' arrow and castle bar"
+  }
+ ]
+}

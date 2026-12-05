@@ -1,0 +1,85 @@
+1280x720 none (no catalogue) armoury: 1330 instances, 12 hovers, 11 clicks
+1280x720 none (no catalogue) wheel: 1400 instances, 51 hovers, 50 clicks
+1280x720 none (no catalogue) wardrobe: 697 instances, 1 hovers, 1 clicks
+1280x720 none (no catalogue) pass: 697 instances, 1 hovers, 1 clicks
+1280x720 empty (no catalogue) armoury: 1329 instances, 12 hovers, 11 clicks
+1280x720 empty (no catalogue) wheel: 1400 instances, 51 hovers, 49 clicks
+1280x720 empty (no catalogue) wardrobe: 697 instances, 1 hovers, 1 clicks
+1280x720 empty (no catalogue) pass: 697 instances, 1 hovers, 1 clicks
+1280x720 partial (no catalogue) armoury: 1323 instances, 12 hovers, 11 clicks
+1280x720 partial (no catalogue) wheel: 1400 instances, 51 hovers, 50 clicks
+1280x720 partial (no catalogue) wardrobe: 697 instances, 1 hovers, 1 clicks
+1280x720 partial (no catalogue) pass: 697 instances, 1 hovers, 1 clicks
+1280x720 full (no catalogue) armoury: 1299 instances, 12 hovers, 11 clicks
+1280x720 full (no catalogue) wheel: 1376 instances, 50 hovers, 50 clicks
+1280x720 full (no catalogue) wardrobe: 697 instances, 1 hovers, 1 clicks
+1280x720 full (no catalogue) pass: 697 instances, 1 hovers, 1 clicks
+1280x720 odd (no catalogue) armoury: 1329 instances, 12 hovers, 11 clicks
+1280x720 odd (no catalogue) wheel: 1400 instances, 51 hovers, 49 clicks
+1280x720 odd (no catalogue) wardrobe: 697 instances, 1 hovers, 1 clicks
+1280x720 odd (no catalogue) pass: 697 instances, 1 hovers, 1 clicks
+1234x838 none armoury: 1257 instances, 12 hovers, 11 clicks
+1234x838 none wheel: 1328 instances, 51 hovers, 49 clicks
+1234x838 none wardrobe: 1205 instances, 15 hovers, 10 clicks
+1234x838 none pass: 5247 instances, 61 hovers, 1 clicks
+1234x838 empty armoury: 1257 instances, 12 hovers, 11 clicks
+1234x838 empty wheel: 1328 instances, 51 hovers, 50 clicks
+1234x838 empty wardrobe: 1655 instances, 21 hovers, 11 clicks
+1234x838 empty pass: 5247 instances, 61 hovers, 1 clicks
+1234x838 partial armoury: 1251 instances, 12 hovers, 11 clicks
+1234x838 partial wheel: 1328 instances, 51 hovers, 50 clicks
+1234x838 partial wardrobe: 1657 instances, 21 hovers, 13 clicks
+1234x838 partial pass: 5251 instances, 61 hovers, 4 clicks
+1234x838 full armoury: 1227 instances, 12 hovers, 11 clicks
+1234x838 full wheel: 1304 instances, 50 hovers, 50 clicks
+1234x838 full wardrobe: 1659 instances, 21 hovers, 13 clicks
+1234x838 full pass: 5242 instances, 61 hovers, 22 clicks
+1234x838 odd armoury: 1257 instances, 12 hovers, 11 clicks
+1234x838 odd wheel: 1328 instances, 51 hovers, 50 clicks
+1234x838 odd wardrobe: 1655 instances, 21 hovers, 11 clicks
+1234x838 odd pass: 5247 instances, 61 hovers, 1 clicks
+1920x1080 none armoury: 1329 instances, 12 hovers, 11 clicks
+1920x1080 none wheel: 1400 instances, 51 hovers, 49 clicks
+1920x1080 none wardrobe: 1727 instances, 21 hovers, 11 clicks
+1920x1080 none pass: 5319 instances, 61 hovers, 1 clicks
+1920x1080 empty armoury: 1329 instances, 12 hovers, 11 clicks
+1920x1080 empty wheel: 1400 instances, 51 hovers, 49 clicks
+1920x1080 empty wardrobe: 1727 instances, 21 hovers, 11 clicks
+1920x1080 empty pass: 5319 instances, 61 hovers, 1 clicks
+1920x1080 partial armoury: 1323 instances, 12 hovers, 11 clicks
+1920x1080 partial wheel: 1400 instances, 51 hovers, 51 clicks
+1920x1080 partial wardrobe: 1729 instances, 21 hovers, 13 clicks
+1920x1080 partial pass: 5323 instances, 61 hovers, 4 clicks
+1920x1080 full armoury: 1299 instances, 12 hovers, 11 clicks
+1920x1080 full wheel: 1376 instances, 50 hovers, 50 clicks
+1920x1080 full wardrobe: 1731 instances, 21 hovers, 13 clicks
+1920x1080 full pass: 5314 instances, 61 hovers, 22 clicks
+1920x1080 odd armoury: 1329 instances, 12 hovers, 11 clicks
+1920x1080 odd wheel: 1400 instances, 51 hovers, 49 clicks
+1920x1080 odd wardrobe: 1727 instances, 21 hovers, 11 clicks
+1920x1080 odd pass: 5319 instances, 61 hovers, 1 clicks
+800x900 none armoury: 1520 instances, 12 hovers, 11 clicks
+800x900 none wheel: 1591 instances, 51 hovers, 49 clicks
+800x900 none wardrobe: 1918 instances, 21 hovers, 11 clicks
+800x900 none pass: 5510 instances, 61 hovers, 1 clicks
+800x900 empty armoury: 1520 instances, 12 hovers, 11 clicks
+800x900 empty wheel: 1591 instances, 51 hovers, 50 clicks
+800x900 empty wardrobe: 1918 instances, 21 hovers, 11 clicks
+800x900 empty pass: 5510 instances, 61 hovers, 1 clicks
+800x900 partial armoury: 1514 instances, 12 hovers, 11 clicks
+800x900 partial wheel: 1591 instances, 51 hovers, 50 clicks
+800x900 partial wardrobe: 1920 instances, 21 hovers, 13 clicks
+800x900 partial pass: 5514 instances, 61 hovers, 4 clicks
+800x900 full armoury: 1490 instances, 12 hovers, 11 clicks
+800x900 full wheel: 1573 instances, 50 hovers, 50 clicks
+800x900 full wardrobe: 1922 instances, 21 hovers, 13 clicks
+800x900 full pass: 5505 instances, 61 hovers, 22 clicks
+800x900 odd armoury: 1520 instances, 12 hovers, 11 clicks
+800x900 odd wheel: 1591 instances, 51 hovers, 50 clicks
+800x900 odd wardrobe: 1918 instances, 21 hovers, 11 clicks
+800x900 odd pass: 5510 instances, 61 hovers, 1 clicks
+battle texts: LV 6 / LV 30 / LV 9 / LV 10 / LV 11 / Level 11 / The castle has fallen / Level / Back to the lobby in 8 s
+sent: node knight knight.core | node knight knight.core | node knight knight.core | node knight knight.core | node knight knight.core | node knight knight.core | node archer archer.marksman.11 | node archer archer.marksman.12 | node archer archer.marksman.13 | node archer archer.ranger.12 | node archer archer.ranger.13 | node archer archer.ranger.21 | node archer archer.hunter.11 | node archer archer.hunter.12 | node archer archer.hunter.13 | node archer archer.marksman.11 | node archer archer.marksman.12 | node archer archer.marksman.13 | node archer archer.ranger.12 | node archer archer.ranger.13 | node archer archer.ranger.21 | node archer archer.hunter.11 | node archer archer.hunter.12 | node archer archer.hunter.13 | node knight knight.core | node knight knight.core | node knight knight.core | node knight knight.core | equip helmet helmet1 | equip helmet helmet6 | equip helmet helmet1 | equip helmet helmet6 | equip colors colors1 | equip colors colors11 | equip colors colors6 | node knight knight.core | node knight knight.core | node knight knight.core | node knight knight.core | equip colors colors1 | equip colors colors11 | equip colors colors6 | equip colors colors1 | equip colors colors11 | equip colors colors6 | equip colors colors1 | equip colors colors11 | equip colors colors6 | node archer archer.marksman.11 | node archer archer.marksman.12 | node archer archer.marksman.13 | node archer archer.ranger.12 | node archer archer.ranger.13 | node archer archer.ranger.21 | no
+signs: Armoury / Walk up or press 1 / Skill wheel / Walk up or press 2 / Wardrobe / Walk up or press 3 / Pass / Walk up or press 4
+ability clicks 3
+no warning

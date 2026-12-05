@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaPrefs",
+ "why": "A saved option \"kh\" (string): the first-time hints already shown, so each is shown once per player and not once per visit.",
+ "test": "See a hint, leave and come back (with API access on): the hint does not show again.",
+ "edits": [
+  {
+   "old": "\tkeys = {}, seenIntro = false,",
+   "new": "\tkeys = {}, seenIntro = false,\n\tkh = \"\", -- KIDS: the first-time hints already shown (one letter each, NaranxiaKids)"
+  }
+ ]
+}

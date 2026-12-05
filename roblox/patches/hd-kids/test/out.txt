@@ -1,0 +1,8 @@
+knight lv 30 auto: 30 nodes, left 0, abilities 5
+auto: 250 plans, 2930 nodes, all accepted in order
+lobby card: 10 classes shown, 7 looks at a locked one
+hints saved: wc
+icons asked: archer bannerman captain castle clock crown engineer envoy heart knight skull spearman sword torch
+sent: class knight | class archer | hplay | class knight | class archer | hplay | class knight | class archer | hplay | class knight | class archer | hplay | class knight | class archer | hplay | class knight | class archer | hplay | class knight | class archer | hplay | class knight | class archer | hplay | class knight | class archer | hplay | class knight | class archer | hplay | class knight | class
+texts: PLAY / ARCHER / LV 1 / Walk: W A S D / KNIGHT / LV 3 / SPEARMAN / BANNERMAN / Reach level 5 / ENGINEER / Reach level 10 / CAPTAIN / Reach level 15 / MAGE / Reach level 20 / PRIEST / Reach level 25 / KING / Game pass / DRAGON / WAVE 1 / Zombies this way! / Save the castle! / Protect the castle! / Back in 4 / Back to the lobby in 8 s / New world...
+no warning
