@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaClient",
+ "why": "place_next/NaranxiaClient has a comment in the middle of a one-line function (the wave row's fit): it swallows the rest of the line, its 'end' included, so the do-block opened at line 302 is never closed and the script cannot compile (no HUD at all). The comment goes on its own line. Standalone: skip this patch if Studio's copy already has the line break.",
+ "test": "The HUD script compiles (no red error for NaranxiaClient in the Output) and the top bar shows.",
+ "edits": [
+  {
+   "old": "-- (content size is on screen, after the HUD scale) MIDROW.Position",
+   "new": "MIDROW.Position"
+  }
+ ]
+}

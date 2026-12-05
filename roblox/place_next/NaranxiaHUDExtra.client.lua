@@ -120,8 +120,12 @@ local land = new("ImageLabel", { BackgroundTransparency = 1, AnchorPoint = Vecto
 task.spawn(function()
 	local vw = workspace:WaitForChild("VoxelWorld", 120)
 	if not vw then return end
-	while not State:GetAttribute("Founded") do task.wait(0.5) end
-	task.wait(1)
+	-- HERO: the land is read again for each new world, once the player stands on the map (the island streams round his hero)
+	while true do
+	while not (State:GetAttribute("Founded") and lp:GetAttribute("InGame")) or workspace:GetAttribute("MapBusy") do task.wait(0.5) end
+	task.wait(2)
+	vw = workspace:WaitForChild("VoxelWorld", 120)
+	if not vw then return end
 	local AS = game:GetService("AssetService")
 	local ok, img = pcall(function() return AS:CreateEditableImage({ Size = Vector2.new(MAPN, MAPN) }) end)
 	if not ok or not img then return end
@@ -144,6 +148,8 @@ task.spawn(function()
 	end
 	img:WritePixelsBuffer(Vector2.zero, Vector2.new(MAPN, MAPN), buf)
 	land.ImageContent = Content.fromObject(img)
+	repeat task.wait(1) until lp:GetAttribute("InGame") and State:GetAttribute("CastlePos") ~= cp
+	end
 end)
 local dots = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, mm)
 local view = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, 40, 0, 30) }, mm)
@@ -353,6 +359,12 @@ rim(kb, GOLD, 2)
 local kxpBar = new("Frame", { Position = UDim2.new(0, 360, 0, 89), Size = UDim2.new(0, 512, 0, 4), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.3, BorderSizePixel = 0 }, hud)
 do local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(233, 185, 60); st.Transparency = 0.45; st.Thickness = 1; st.Parent = kxpBar end
 local kxpFill = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(233, 185, 60), BorderSizePixel = 0 }, kxpBar)
+-- HERO (revamp): the players lead no King and have no quests: his skills and orders, his level button, his xp line and the quest panel
+-- live in a hidden frame (their code is left for lot 7)
+do
+	local hid = new("Frame", { Name = "HeroHidden", Visible = false, Size = UDim2.new() }, hud)
+	sb.Parent = hid; kb.Parent = hid; kxpBar.Parent = hid; qp.Parent = hid
+end
 local tree = new("Frame", { Position = UDim2.new(0.5, -330, 0.5, -170), Size = UDim2.new(0, 660, 0, 340), BackgroundColor3 = Color3.fromRGB(24, 26, 32), BorderSizePixel = 0, Visible = false, ZIndex = 20 }, hud)
 rim(tree, GOLD, 2)
 local tt = text(tree, UDim2.new(0, 20, 0, 12), UDim2.new(1, -80, 0, 34), "", 22, Color3.fromRGB(240, 196, 64), Enum.Font.Arcade)

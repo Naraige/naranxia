@@ -1,0 +1,71 @@
+{
+ "script": "NaranxiaServer",
+ "why": "The server becomes the heroes' game (HEROMODE): the players' RTS ops are dropped (only the hero ops, the settings, an event's vote and the Studio test tools pass), every player's own unit is walked and strikes through NaranxiaBastion, a fallen hero is not a lost man, heroes take no population and are not held by the night's veil, waves grow with the heroes in the battle (BASTION.zk bodies, zh life, zcap 400 alive at once), the kingdom is not saved or restored (a session ends when the castle falls), solo options (Peaceful, Gentle, Daily rule) are off, and the end block hands the simulation to the module. No new top-level local (still 198).",
+ "test": "Studio, 1 player: Output has no error from NaranxiaServer or NaranxiaBastion; State.Session goes boot -> idle; State.Phase is rest. Play: workspace.Game.Units has one unit with attribute Owner at about (2400, 300, 20); the player has HeroId ~= 0. Command bar (server): game.ReplicatedStorage.Naranxia.Cmd is ignored for 'build' / 'train' (nothing happens).",
+ "edits": [
+  {
+   "old": "WAVELOSS = 0\nGSPEED, GPAUSED = 1, false\n",
+   "new": "WAVELOSS = 0\nGSPEED, GPAUSED = 1, false\n-- HEROMODE (revamp \"Heroes of the bastion\"): every player is one unit, the kingdom runs itself, a session ends when the castle falls.\n-- The module NaranxiaBastion holds the new logic (BASTION, set at the end of this script).\nHEROMODE = true\n"
+  },
+  {
+   "old": "SEED = (SAVED and SAVED.seed) or math.random(1, 999999)\n",
+   "new": "if HEROMODE then SAVED = nil end -- a session is never carried over: no kingdom is restored\nSEED = (SAVED and SAVED.seed) or math.random(1, 999999)\n"
+  },
+  {
+   "old": "\tif u.team == \"player\" and achLost then achLost() end\n",
+   "new": "\t-- HERO: a fallen hero comes back (NaranxiaBastion); the kingdom lost no man\n\tif u.owner then if BASTION then BASTION.died(u) end return end\n\tif u.team == \"player\" and achLost then achLost() end\n"
+  },
+  {
+   "old": "n += (u.t == \"guard\" and 0) or ((u.t == \"king\" or u.t == \"cannon\") and 2) or 1 end end",
+   "new": "n += ((u.t == \"guard\" or u.owner) and 0) or ((u.t == \"king\" or u.t == \"cannon\") and 2) or 1 end end -- heroes take no room"
+  },
+  {
+   "old": "\tlocal hpK = 1 + 0.05 * wave\n",
+   "new": "\tlocal hpK = (1 + 0.05 * wave) * ((BASTION and BASTION.zh) or 1) -- BASTION: more life when many heroes fight\n"
+  },
+  {
+   "old": "* ((CFG.RULES and CFG.RULES.ZM) or 1)\n",
+   "new": "* ((CFG.RULES and CFG.RULES.ZM) or 1) * ((BASTION and BASTION.zk) or 1) -- BASTION: more bodies with the heroes in the battle\n"
+  },
+  {
+   "old": "\t\t\tif zcount >= 720 then break end",
+   "new": "\t\t\tif zcount >= ((BASTION and BASTION.zcap) or 720) then break end"
+  },
+  {
+   "old": "\tPEACE, ADPON, ADPW = hostPref(\"pz\"), hostPref(\"adp\"), nil\n",
+   "new": "\tPEACE, ADPON, ADPW = hostPref(\"pz\"), hostPref(\"adp\"), nil\n\tif HEROMODE then PEACE, ADPON = false, false end -- one player's solo options do not rule the server's battle\n"
+  },
+  {
+   "old": "\tif hostPref(\"dly\") then\n",
+   "new": "\tif hostPref(\"dly\") and not HEROMODE then\n"
+  },
+  {
+   "old": "function saveKingdom()\n\tif not KStore then return false end\n",
+   "new": "function saveKingdom()\n\tif not KStore or HEROMODE then return false end -- the heroes' game keeps no kingdom between sessions\n"
+  },
+  {
+   "old": "\tif u.t == \"bannerman\" or u.t == \"captain\" then return false end\n",
+   "new": "\tif u.t == \"bannerman\" or u.t == \"captain\" or u.owner then return false end -- a hero walks where his player wants\n"
+  },
+  {
+   "old": "\tif CMDN[plr] > 60 or type(op) ~= \"string\" then return end\n",
+   "new": "\tif CMDN[plr] > 60 or type(op) ~= \"string\" then return end\n\t-- BASTION (hero mode): the players command nothing of the kingdom. Their hero's ops go to NaranxiaBastion; of the old ops only the\n\t-- settings, the vote of an event and (in Studio) the test tools still pass. The stream's focus is the server's (the hero's spot).\n\tif HEROMODE then\n\t\tif not BASTION then return end\n\t\tif op == \"play\" or op == \"hdrive\" or op == \"hplay\" or op == \"hskill\" or op == \"hleave\" then BASTION.cmd(plr, op, a, b, c, d) return end\n\t\tif op ~= \"prefs\" and op ~= \"ev\" and not (RunService:IsStudio() and (op == \"test\" or string.sub(op, 1, 3) == \"dbg\")) then return end\n\tend\n"
+  },
+  {
+   "old": "\t\t\tlocal drive = u.t == \"king\" and u.drive and (os.clock() - u.drive.t < 0.4)\n\t\t\tif u.t == \"king\" and u.strikeReq then\n",
+   "new": "\t\t\t-- HERO: a player's own unit (u.owner) is walked by him and strikes when he asks (NaranxiaBastion.strike), as the King once was;\n\t\t\t-- his walk is repeated every 0.25 s by his client and dropped after 0.6 s of silence\n\t\t\tlocal hero = u.owner ~= nil\n\t\t\tlocal drive = (hero or u.t == \"king\") and u.drive and (os.clock() - u.drive.t < (hero and 0.6 or 0.4))\n\t\t\tif hero then\n\t\t\t\tif u.strikeReq then u.strikeReq = false; BASTION.strike(u) end\n\t\t\telseif u.t == \"king\" and u.strikeReq then\n"
+  },
+  {
+   "old": "\t\t\telseif u.t == \"peasant\" then updatePeasant(u, dt) else updateSoldier(u, dt, Z) end\n",
+   "new": "\t\t\telseif hero then u.cd = math.max(0, (u.cd or 0) - dt) -- a hero does nothing by himself\n\t\t\telseif u.t == \"peasant\" then updatePeasant(u, dt) else updateSoldier(u, dt, Z) end\n"
+  },
+  {
+   "old": "\tif drWaveEnd then pcall(drWaveEnd, wave) end\n",
+   "new": "\tif drWaveEnd then pcall(drWaveEnd, wave) end\n\tif BASTION then pcall(BASTION.waveEnd, wave) end -- the realm's tribute to the steward\n"
+  },
+  {
+   "old": "\tf.Parent = game.ReplicatedStorage:WaitForChild(\"Naranxia\")\nend)\n",
+   "new": "\tf.Parent = game.ReplicatedStorage:WaitForChild(\"Naranxia\")\nend)\n-- BASTION (hero mode, patches hd-revamp1): the session, the lobby, the heroes and the steward live in the ModuleScript NaranxiaBastion.\n-- This block hands it the simulation's tables and calls. Globals and closures only: the main chunk is at its limit of 200 locals.\nif HEROMODE then\n\t-- the State attributes the clients read while the simulation is stopped (the tick writes them only while it runs)\n\tfunction BSYNC()\n\t\tState:SetAttribute(\"Phase\", phase); State:SetAttribute(\"Wave\", wave); State:SetAttribute(\"Timer\", math.max(0, math.floor(timer)))\n\t\tState:SetAttribute(\"Kills\", kills); State:SetAttribute(\"Zombies\", 0)\n\tend\n\tBAPI = {\n\t\tState = State, CFG = CFG, U = U, B = B,\n\t\tunits = function() return units end, structs = function() return structs end, res = function() return res end,\n\t\tcastle = function() return (castle and structs[castle.id] == castle) and castle or nil end,\n\t\tking = function() return KINGNOW end,\n\t\tphase = function() return phase end, wave = function() return wave end, timer = function() return timer end,\n\t\tsetTimer = function(t) timer = t end,\n\t\tsetStarted = function(v) started = v; State:SetAttribute(\"Started\", v) end,\n\t\tsync = BSYNC,\n\t\tspawnUnit = spawnUnit, damageUnit = damageUnit, groundY = groundY, canPlace = canPlace, place = place,\n\t\tafford = afford, pay = pay, pop = pop, popMax = popMax, hitDmg = hitDmg, arrow = arrow, banner = banner, msg = msg,\n\t\ttell = function(plr, t) Fx:FireClient(plr, \"msg\", t) end,\n\t\t-- the live dead inside a square (this tick's grid; the list is reused by the next call)\n\t\tzbox = function(x, z, h) return GRIDBOX(ZG, x, z, h) end,\n\t\t-- the player's stream follows his hero (lobby or map), not a camera spot sent by his client\n\t\tfocus = function(plr, x, y, z) focusPart(plr).Position = Vector3.new(x, y, z) end,\n\t\tsite = function() return CX, CZ end,\n\t\tregen = regenWorld,\n\t\t-- the same world again, kingdom new (when no site or no island could be made)\n\t\trestart = function()\n\t\t\tstartGame()\n\t\t\tState:SetAttribute(\"Founded\", true)\n\t\t\tState:SetAttribute(\"CastlePos\", Vector3.new(CX, CY, CZ))\n\t\t\tBSYNC()\n\t\tend,\n\t\t-- the kingdom founded at a spot: the rules and the steps of the players' old \"found\" op (land under the castle, 12 studs of slope)\n\t\tfound = function(x, z)\n\t\t\tx, z = math.floor(x / 4 + 0.5) * 4, math.floor(z / 4 + 0.5) * 4\n\t\t\tlocal y = groundY(x, z)\n\t\t\tif not y then return false end\n\t\t\tlocal S2 = B.castle.size * 4\n\t\t\tlocal lo, hi = y, y\n\t\t\tfor i = -2, 2 do for j = -2, 2 do\n\t\t\t\tlocal yy = groundY(x + i * S2 / 4.4, z + j * S2 / 4.4)\n\t\t\t\tif not yy then return false end\n\t\t\t\tlo, hi = math.min(lo, yy), math.max(hi, yy)\n\t\t\tend end\n\t\t\tif hi - lo > 12 then return false end\n\t\t\tState:SetAttribute(\"Founded\", true)\n\t\t\tfor _, nd in pairs(nodes) do if nd.m then nd.m:Destroy() end end\n\t\t\tfor k in pairs(nodes) do nodes[k] = nil end\n\t\t\tFN:ClearAllChildren()\n\t\t\tCX, CZ, CY = x, z, lo\n\t\t\tstartGame()\n\t\t\tState:SetAttribute(\"CastlePos\", Vector3.new(CX, CY, CZ))\n\t\t\ttask.spawn(function() pcall(buildFlow) end)\n\t\t\tBSYNC()\n\t\t\treturn true\n\t\tend,\n\t\t-- one building of the steward's plan: the players' old \"build\" op without a player (paid, laid as a site, a foundation on a slope)\n\t\tbuild = function(t, x, z, rot)\n\t\t\tif not B[t] or not afford(B[t].cost) then return nil end\n\t\t\tlocal ok, y, lo = canPlace(t, x, z)\n\t\t\tif not ok then return nil end\n\t\t\tpay(B[t].cost)\n\t\t\tlocal st = addStruct(t, x, z, y, false, rot or 0)\n\t\t\tif st and lo and y - lo > 0.5 then\n\t\t\t\tlocal S2 = B[t].size * 4\n\t\t\t\tlocal f = Instance.new(\"Part\")\n\t\t\t\tf.Anchored = true; f.CanCollide = true; f.Name = \"Foundation\"\n\t\t\t\tf.Size = Vector3.new(S2, y - lo + 3, S2); f.CFrame = CFrame.new(x, (y + lo) / 2 - 1.5, z)\n\t\t\t\tf.Color = Color3.fromRGB(122, 112, 98); f.Material = Enum.Material.SmoothPlastic\n\t\t\t\tf.TopSurface = Enum.SurfaceType.Smooth; f.BottomSurface = Enum.SurfaceType.Smooth\n\t\t\t\tf.Parent = st.m\n\t\t\tend\n\t\t\treturn st\n\t\tend,\n\t\t-- one free archer of the kingdom walks to a wall, gate, tower or keep that has room (what a right click on it ordered)\n\t\tgarrison = function()\n\t\t\tlocal a\n\t\t\tlocal going = {}\n\t\t\tfor _, u in pairs(units) do\n\t\t\t\tif u.goG and not u.gar then going[u.goG] = (going[u.goG] or 0) + 1\n\t\t\t\telseif not a and u.t == \"archer\" and u.team == \"player\" and not u.owner and not u.gar and not u.cap and not u.order and not u.target and not u.rgj then a = u end\n\t\t\tend\n\t\t\tif not a then return end\n\t\t\tfor _, s in pairs(structs) do\n\t\t\t\tlocal room = ((s.built >= 1 and GCAP[s.t]) or 0) - (going[s.id] or 0)\n\t\t\t\tif room > 0 then\n\t\t\t\t\tfor _, g in ipairs(s.garr or {}) do if units[g.id] and g.gar == s.id then room -= 1 end end\n\t\t\t\t\tif room > 0 then\n\t\t\t\t\t\ta.hold, a.attackOrder, a.node = nil, nil, nil\n\t\t\t\t\t\ta.goG, a.order = s.id, { s.x, s.z }\n\t\t\t\t\t\treturn\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\tend\n\t\tend,\n\t}\n\t-- no quest log in the heroes' game\n\tQOFF = true\n\tState:SetAttribute(\"QuestsOn\", false)\n\tBASTION = require(SSS:WaitForChild(\"NaranxiaBastion\"))\n\tBASTION.init(BAPI)\nend\n"
+  }
+ ]
+}

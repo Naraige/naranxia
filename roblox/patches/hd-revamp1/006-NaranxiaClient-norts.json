@@ -1,0 +1,43 @@
+{
+ "script": "NaranxiaClient",
+ "why": "No RTS for the players: the build bar, the Train / Build / Command tabs, the selection panel, the wave call and the pause and speed plates are put in a hidden frame (their code is left for lot 7); clicks select and order nothing; the keyboard keeps Backspace (world map off, else the game menu), the world map key and the sound key; the view is always the hero's; the Play again / Title Screen buttons of the end screen are gone (the server sends everyone back to the lobby); reminders about population, idle peasants and the King are off. Kept: top bar (stocks, hearts, wave, timer, season), banners, toasts, minimap.",
+ "test": "In the lobby and in the battle: no bottom-left bar, no tabs, no 'Call the wave'; dragging the mouse draws no box; keys 1-5, B, Q, E do nothing; Backspace opens the game menu; M opens the world map.",
+ "edits": [
+  {
+   "old": "\tlp:SetAttribute(\"KingCam\", name ~= \"Build\")\n",
+   "new": "\tlp:SetAttribute(\"KingCam\", true) -- HERO: the top view of the Build tab is gone\n"
+  },
+  {
+   "old": "over.Visible = false\n\n-- HELPSTRIP",
+   "new": "over.Visible = false\n-- HERO (revamp): the players command nothing. The build bar, the tabs, the selection panel, the wave call and the pause and speed\n-- plates go into a hidden frame (globals: this script is close to its 200 locals)\nHERO = true\nHEROHID = Instance.new(\"Frame\")\nHEROHID.Name = \"HeroHidden\"; HEROHID.Visible = false; HEROHID.Size = UDim2.new(); HEROHID.Parent = gui\nbar.Parent = HEROHID; panel.Parent = HEROHID; wv.Parent = HEROHID; pauseB.Parent = HEROHID; spdB.Parent = HEROHID\nfor _, b in pairs(tabBtns) do b.Parent = HEROHID end\nif PGDNB then PGDNB.Parent = HEROHID end\n\n-- HELPSTRIP"
+  },
+  {
+   "old": "help.Text = \"Keys walk the King, left click strikes, right-drag turns the view. Build menu: view from above\"\n",
+   "new": "help.Text = \"Keys walk your hero, left click strikes, right-drag turns the view. Step into the portal to join the battle\"\n"
+  },
+  {
+   "old": "UIS.InputBegan:Connect(function(io, gpe)\n\tif gpe then return end\n\tif lp:GetAttribute(\"Dragon\") and",
+   "new": "UIS.InputBegan:Connect(function(io, gpe)\n\tif gpe or HERO then return end -- HERO: nothing is selected, placed or ordered\n\tif lp:GetAttribute(\"Dragon\") and"
+  },
+  {
+   "old": "\t\tover.Visible = ph == \"over\"\n",
+   "new": "\t\tover.Visible = false -- HERO: no Play again: the server sends everyone back to the lobby\n"
+  },
+  {
+   "old": "\t\tlocal k = io.KeyCode\n\t\tlocal ctrl = ",
+   "new": "\t\tlocal k = io.KeyCode\n\t\t-- HERO: no RTS keys. Backspace puts the world map away, else opens the game menu; the world map and sound keys stay\n\t\tif HERO then\n\t\t\tif k == KC.Backspace then\n\t\t\t\tif lp:GetAttribute(\"WorldMap\") then lp:SetAttribute(\"WorldMap\", false) else lp:SetAttribute(\"OpenGameMenu\", true) end\n\t\t\telse\n\t\t\t\tlocal ha = NP.act(io)\n\t\t\t\tif ha == \"map\" or ha == \"sound\" then act(ha) end\n\t\t\tend\n\t\t\treturn\n\t\tend\n\t\tlocal ctrl = "
+  },
+  {
+   "old": "\t\t\t\tif full and not N.popF and rm then",
+   "new": "\t\t\t\tif full and not N.popF and rm and not HERO then"
+  },
+  {
+   "old": "\t\t\t\tif rm and N.idleT >= 60 then",
+   "new": "\t\t\t\tif rm and not HERO and N.idleT >= 60 then"
+  },
+  {
+   "old": "\t\t\t\tif kl and not N.kl and rm then",
+   "new": "\t\t\t\tif kl and not N.kl and rm and not HERO then"
+  }
+ ]
+}

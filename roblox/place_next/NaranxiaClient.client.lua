@@ -301,7 +301,7 @@ local function shortN(v) local a = math.abs(v) if a >= 1e6 then return string.fo
 local MIDROW = Instance.new("Frame"); MIDROW.BackgroundTransparency = 1; MIDROW.Position = UDim2.new(0, 650, 0, 0); MIDROW.Size = UDim2.new(1, -650 - 290, 1, 0); MIDROW.Parent = top
 do -- the wave and timer row starts after the stock row, which grows with its numbers (no overlap)
 	local rl = RESROW:FindFirstChildOfClass("UIListLayout")
-	local function fit() local k = math.max(0.01, RESROW.AbsoluteSize.X / 620) local x = math.max(650, 168 + rl.AbsoluteContentSize.X / k + 24) -- (content size is on screen, after the HUD scale) MIDROW.Position = UDim2.new(0, x, 0, 0) MIDROW.Size = UDim2.new(1, -x - 290, 1, 0) end
+	local function fit() local k = math.max(0.01, RESROW.AbsoluteSize.X / 620) local x = math.max(650, 168 + rl.AbsoluteContentSize.X / k + 24) MIDROW.Position = UDim2.new(0, x, 0, 0) MIDROW.Size = UDim2.new(1, -x - 290, 1, 0) end
 	rl:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit) fit()
 end
 local mlay = Instance.new("UIListLayout"); mlay.FillDirection = Enum.FillDirection.Horizontal; mlay.Padding = UDim.new(0, 22); mlay.VerticalAlignment = Enum.VerticalAlignment.Center; mlay.HorizontalAlignment = Enum.HorizontalAlignment.Center; mlay.SortOrder = Enum.SortOrder.LayoutOrder; mlay.Parent = MIDROW
@@ -837,7 +837,7 @@ end
 local tabBtns = {}
 local function showTab(name)
 	for k, l in pairs(tabLists) do l.Visible = (k == name) end
-	lp:SetAttribute("KingCam", name ~= "Build")
+	lp:SetAttribute("KingCam", true) -- HERO: the top view of the Build tab is gone
 	for k, b in pairs(tabBtns) do b.BackgroundColor3 = (k == name) and Color3.fromRGB(40, 46, 70) or Color3.fromRGB(24, 26, 34); b.TextColor3 = (k == name) and Color3.new(1, 1, 1) or Color3.fromRGB(150, 150, 160); b:SetAttribute("PlateKind", (k == name) and "tabon" or "taboff") end
 end
 for i, name in ipairs({ "Train", "Build", "Command" }) do
@@ -910,6 +910,14 @@ do
 end
 restartB.MouseButton1Click:Connect(function() Cmd:FireServer("restart") end)
 over.Visible = false
+-- HERO (revamp): the players command nothing. The build bar, the tabs, the selection panel, the wave call and the pause and speed
+-- plates go into a hidden frame (globals: this script is close to its 200 locals)
+HERO = true
+HEROHID = Instance.new("Frame")
+HEROHID.Name = "HeroHidden"; HEROHID.Visible = false; HEROHID.Size = UDim2.new(); HEROHID.Parent = gui
+bar.Parent = HEROHID; panel.Parent = HEROHID; wv.Parent = HEROHID; pauseB.Parent = HEROHID; spdB.Parent = HEROHID
+for _, b in pairs(tabBtns) do b.Parent = HEROHID end
+if PGDNB then PGDNB.Parent = HEROHID end
 
 -- HELPSTRIP: the game's hint strip, top centre under the King's orders
 local help = label(gui, UDim2.new(0, 372, 0, 138), UDim2.new(0, 0, 0, 28), "Keys walk the King, left click to strike, hold right click to turn the view. Build menu: top view", 15, Color3.fromRGB(235, 235, 235))
@@ -918,7 +926,7 @@ help.BackgroundTransparency = 0.25; help.BackgroundColor3 = Color3.fromRGB(18, 1
 do local p = Instance.new("UIPadding") p.PaddingLeft = UDim.new(0, 14) p.PaddingRight = UDim.new(0, 14) p.Parent = help end
 help.TextStrokeTransparency = 1
 -- the game says it once, for 7 s, the first time the King's view opens (input/king-view.js), then the strip goes
-help.Text = "Keys walk the King, left click strikes, right-drag turns the view. Build menu: view from above"
+help.Text = "Keys walk your hero, left click strikes, right-drag turns the view. Step into the portal to join the battle"
 help.Visible = false
 do
 	local told = false
@@ -1008,7 +1016,7 @@ local function myUnits(sel)
 end
 
 UIS.InputBegan:Connect(function(io, gpe)
-	if gpe then return end
+	if gpe or HERO then return end -- HERO: nothing is selected, placed or ordered
 	if lp:GetAttribute("Dragon") and (io.UserInputType == Enum.UserInputType.MouseButton1 or io.UserInputType == Enum.UserInputType.MouseButton2) then return end
 	if io.UserInputType == Enum.UserInputType.MouseButton1 then
 		if placing == "demolish" then
@@ -1419,7 +1427,7 @@ RunService.RenderStepped:Connect(function(dt)
 			timerL.Text = (State:GetAttribute("Kills") or 0) .. " dead slain"
 			callB.Visible = false
 		end
-		over.Visible = ph == "over"
+		over.Visible = false -- HERO: no Play again: the server sends everyone back to the lobby
 		refreshPanel() pcall(UNITCARD)
 	end
 end)
@@ -1548,6 +1556,16 @@ do
 		if io.UserInputType == Enum.UserInputType.MouseButton1 and AUTOP and State:GetAttribute("Paused") then AUTOP = false Cmd:FireServer("pause", false) end
 		if gpe or io.UserInputType ~= Enum.UserInputType.Keyboard or NP.typing() or not inGame() or modal() then return end
 		local k = io.KeyCode
+		-- HERO: no RTS keys. Backspace puts the world map away, else opens the game menu; the world map and sound keys stay
+		if HERO then
+			if k == KC.Backspace then
+				if lp:GetAttribute("WorldMap") then lp:SetAttribute("WorldMap", false) else lp:SetAttribute("OpenGameMenu", true) end
+			else
+				local ha = NP.act(io)
+				if ha == "map" or ha == "sound" then act(ha) end
+			end
+			return
+		end
 		local ctrl = UIS:IsKeyDown(KC.LeftControl) or UIS:IsKeyDown(KC.RightControl)
 		local shift = UIS:IsKeyDown(KC.LeftShift) or UIS:IsKeyDown(KC.RightShift)
 		if k == KC.Backspace then
@@ -1718,10 +1736,10 @@ do
 			if inGame() and State:GetAttribute("Started") and not State:GetAttribute("Paused") then
 				local rm = NP.get("rmd")
 				local full = (State:GetAttribute("Pop") or 0) >= (State:GetAttribute("PopMax") or 1)
-				if full and not N.popF and rm then showToast("Population limit reached: build houses for more") snd("err") end
+				if full and not N.popF and rm and not HERO then showToast("Population limit reached: build houses for more") snd("err") end
 				N.popF = full
 				N.idleT += 1
-				if rm and N.idleT >= 60 then
+				if rm and not HERO and N.idleT >= 60 then
 					local n = 0
 					for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Team") == "player" and idle(m) then n += 1 end end
 					N.idleT = 0
@@ -1734,7 +1752,7 @@ do
 				local K, C
 				for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Type") == "king" and m:GetAttribute("Team") == "player" then K = m break end end
 				local kl = K and (K:GetAttribute("HP") or 1) > 0 and (K:GetAttribute("HP") or 1) < (K:GetAttribute("MaxHP") or 1) * 0.33
-				if kl and not N.kl and rm then showToast("King Naraige is badly hurt - pull him back") snd("alarm") end
+				if kl and not N.kl and rm and not HERO then showToast("King Naraige is badly hurt - pull him back") snd("alarm") end
 				N.kl = kl
 				C = FS:FindFirstChild("castle")
 				local cl = C and (C:GetAttribute("HP") or 1) > 0 and (C:GetAttribute("HP") or 1) < (C:GetAttribute("MaxHP") or 1) * 0.5

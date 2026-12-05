@@ -234,8 +234,8 @@ local function build()
 		lbN = math.min(10, math.floor(room / lbR))
 		if lbN >= 3 then ch = ch2 else lbN = 0 end
 	end
-	-- mode band: current mode | Change
-	do
+	-- (revamp: no mode band any more: Play sends every player to the lobby; the old band's code is kept unbuilt for lot 7)
+	if false then
 		local band = new("TextButton", { Position = K.U2(px, by), Size = K.U2(pw + 1, 19), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, UI)
 		K.R(band, 1, 2, pw, 17, Color3.new(0, 0, 0), 0.4)
 		local body = K.R(band, 0, 0, pw, 17, Color3.fromRGB(10, 12, 20), 0.88)
@@ -256,7 +256,7 @@ local function build()
 			modeIcon(ic, modes[mi][2], 11, 8.5, 0.8)
 		end)
 	end
-	play, playL = K.bevelBtn(UI, px, py, pw, ph, State:GetAttribute("Started") and "Join the kingdom" or "Play", "go", function() start() end, { sc = 1.05 })
+	play, playL = K.bevelBtn(UI, px, py, pw, ph, "Play", "go", function() start() end, { sc = 1.05 })
 	-- compact buttons with key chips, right-aligned rows
 	local kLeft = UW
 	for ri, r in ipairs(rows) do
@@ -317,7 +317,6 @@ root:GetAttributeChangedSignal("UW"):Connect(function() if root.Visible then bui
 function start()
 	if not gui.Enabled or not root.Visible then return end
 	Cmd:FireServer("play")
-	if modes[mi][2] == "dragon" then Cmd:FireServer("role", "dragon") end
 	closeOverlay()
 	TS:Create(shade, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 	TS:Create(root, TweenInfo.new(0.4), { GroupTransparency = 1 }):Play()
@@ -358,7 +357,7 @@ game:GetService("RunService").Heartbeat:Connect(function()
 end)
 
 -- a game already running: Play joins it
-local function playLabel() if playL then playL.Text = State:GetAttribute("Started") and "Join the kingdom" or "Play" end end
+local function playLabel() if playL then playL.Text = "Play" end end
 State:GetAttributeChangedSignal("Started"):Connect(playLabel)
 playLabel()
 
@@ -603,4 +602,4 @@ local function openPicker()
 		script:Destroy()
 	end)
 end
-lp:GetAttributeChangedSignal("Title"):Connect(function() if not lp:GetAttribute("Title") then task.wait(0.3) openPicker() end end)
+-- (revamp: the site picker never opens: the server founds the kingdom itself at a good site, NaranxiaBastion)

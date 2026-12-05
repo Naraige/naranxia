@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaFocus",
+ "why": "The server now keeps each player's ReplicationFocus on his hero (lobby or map) and drops the client's \"focus\" op: the script stops before its loop, so 200 clients do not send a remote the server ignores.",
+ "test": "Nothing to see: the lobby and the island around the hero stream in as he moves between them.",
+ "edits": [
+  {
+   "old": "local last\nwhile true do\n",
+   "new": "local last\ndo return end -- HERO: the server keeps each player's stream on his hero (NaranxiaBastion); nothing to send\nwhile true do\n"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "script": "NaranxiaKing",
+ "why": "The King's third-person control becomes every player's: it follows the unit whose Id is the player's attribute HeroId (lobby and map), sends \"hdrive\" (direction, blow, view yaw) only when the walk changes, on a blow, or every 0.25 s while walking, never more than 10 a second, and \"hskill parry\" on a quick right click. A left click strikes whatever is under the pointer (no selection any more). The camera eases to the server's unit itself (it used to look for the nearest drawn King) and its ray filter is built once.",
+ "test": "In the lobby: W A S D walk the knight, right drag turns the view, the wheel zooms. Through the portal: the camera jumps to the castle, left click swings the sword towards where the camera looks (the knight turns), zombies in front lose life. Stand still: no hdrive is sent (check with a print in BASTION.cmd if in doubt).",
+ "edits": [
+  {
+   "old": "-- The King is walked by the player (game: keys move the King, left click strikes, right drag turns the view);\n-- the Build tab shows the kingdom from above.\n",
+   "new": "-- The hero's view and control (the King's third-person view of the game, input/king-view.js, given to every player): keys walk the\n-- player's own unit (the one whose Id is his attribute HeroId), left click strikes, right drag turns the view, a quick right click\n-- raises his guard. The walk goes to the server as \"hdrive\": when it changes, on a blow, or every 0.25 s while it lasts; 10 a second at most.\n"
+  },
+  {
+   "old": "local sendT, lastV = 0, Vector2.zero\n",
+   "new": "local sendT, keepT, lastV = 0, 0, Vector2.zero\n"
+  },
+  {
+   "old": "-- KINGCACHE: the King's unit and his look are remembered while they stand, instead of scanning every unit each frame\nlocal KM, KL\nlocal function king()\n\tif KM and KM.Parent == G.Units then return KM end\n\tKM = nil\n\tfor _, m in ipairs(G.Units:GetChildren()) do if m:GetAttribute(\"Type\") == \"king\" and m:GetAttribute(\"Team\") == \"player\" then KM = m return m end end\nend\nlocal function kingLook(m)\n\tif KL and KL.Parent and (KL:GetPivot().Position - m:GetPivot().Position).Magnitude < 30 then return KL end\n\tKL = nil\n\tlocal V = workspace:FindFirstChild(\"NaranxiaUnitLooks\")\n\tlocal best, bd = nil, 30\n\tif V then for _, l in ipairs(V:GetChildren()) do if l.Name == \"king\" then local d = (l:GetPivot().Position - m:GetPivot().Position).Magnitude if d < bd then best, bd = l, d end end end end\n\tKL = best\n\treturn best\nend\nlocal function active() return lp:GetAttribute(\"KingCam\") and not lp:GetAttribute(\"Title\") and not lp:GetAttribute(\"Dragon\") and not lp:GetAttribute(\"Picking\") end\n",
+   "new": "-- HEROCACHE: the player's own unit is remembered while it stands; while it is not there (fallen, or not streamed in yet) the units\n-- are searched five times a second at most\nlocal KM, KID, KSCAN = nil, 0, 0\nlocal SM -- the eased spot the camera looks at (the drawn bodies follow the server's ten moves a second with the same easing)\nlocal function king()\n\tlocal id = lp:GetAttribute(\"HeroId\") or 0\n\tif id == 0 then KM = nil return nil end\n\tif KM and KID == id and KM.Parent == G.Units then return KM end\n\tKM = nil\n\tlocal c = os.clock()\n\tif c - KSCAN < 0.2 then return nil end\n\tKSCAN = c\n\tfor _, m in ipairs(G.Units:GetChildren()) do if m:GetAttribute(\"Id\") == id then KM, KID = m, id return m end end\nend\nlocal function active() return not lp:GetAttribute(\"Title\") and not lp:GetAttribute(\"Dragon\") and (lp:GetAttribute(\"HeroId\") or 0) ~= 0 end\n"
+  },
+  {
+   "old": "\t\t-- a click on a unit or a building selects it (handled by the HUD); elsewhere the King strikes\n\t\trp.FilterDescendantsInstances = { G.Units, G.Structures }\n\t\tlocal ml = UIS:GetMouseLocation()\n\t\tlocal r = cam:ViewportPointToRay(ml.X, ml.Y)\n\t\tif not workspace:Raycast(r.Origin, r.Direction * 500, rp) then strike = true end\n",
+   "new": "\t\t-- every left click no menu took is a blow (in the battle; nobody fights in the lobby)\n\t\tif lp:GetAttribute(\"InGame\") then strike = true end\n"
+  },
+  {
+   "old": "Cmd:FireServer(\"skill\", \"parry\")",
+   "new": "Cmd:FireServer(\"hskill\", \"parry\")"
+  },
+  {
+   "old": "\tif not told and NX:WaitForChild(\"State\"):GetAttribute(\"Founded\") then tell() end\n\tlocal m = king()\n\tif not m then return end\n\tlocal look = kingLook(m)\n\tlocal p = (look and look:GetPivot().Position or m:GetPivot().Position) + Vector3.new(0, 6, 0)\n",
+   "new": "\tlocal m = king()\n\tif not m then return end\n\t-- the camera follows the server's unit with the easing of its drawn body; a jump (the portal, a respawn) is taken at once\n\tlocal tp = m:GetPivot().Position\n\tif not SM or (tp - SM).Magnitude > 24 then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end\n\tlocal p = SM + Vector3.new(0, 10.4, 0) -- his shoulders, 2.6 tiles over his feet\n"
+  },
+  {
+   "old": "\tsendT -= dt\n\tif strike or (sendT <= 0 and (v.Magnitude > 0 or lastV.Magnitude > 0)) then\n\t\tsendT = 0.1\n\t\tCmd:FireServer(\"kdrive\", v.X, v.Y, strike)\n\t\tstrike = false\n\t\tlastV = v\n\tend\n",
+   "new": "\t-- HDRIVE: sent when the walk changes or a blow is asked, 10 times a second at most; a steady walk is said again every 0.25 s\n\t-- (the server drops a walk it has not heard of for 0.6 s); standing still sends nothing. The yaw turns the hero when he strikes.\n\tsendT -= dt\n\tkeepT -= dt\n\tif sendT <= 0 and (strike or (v - lastV).Magnitude > 0.04 or (v.Magnitude > 0 and keepT <= 0)) then\n\t\tsendT, keepT = 0.1, 0.25\n\t\tCmd:FireServer(\"hdrive\", v.X, v.Y, strike, yaw % 6.2832)\n\t\tstrike = false\n\t\tlastV = v\n\tend\n"
+  },
+  {
+   "old": "\tlocal excl = {}\n\tlocal g = workspace:FindFirstChild(\"Game\") if g and g:FindFirstChild(\"Units\") then table.insert(excl, g.Units) end\n\tlocal lk = workspace:FindFirstChild(\"NaranxiaUnitLooks\") if lk then table.insert(excl, lk) end\n\tlocal rpc = RaycastParams.new() rpc.FilterType = Enum.RaycastFilterType.Exclude rpc.FilterDescendantsInstances = excl\n",
+   "new": "\t-- the camera's ray skips the units and their drawn bodies; the filter is set once, not rebuilt every frame\n\tif not RPSET then\n\t\tlocal lk = workspace:FindFirstChild(\"NaranxiaUnitLooks\")\n\t\tif lk then RPSET = true; rp.FilterType = Enum.RaycastFilterType.Exclude; rp.FilterDescendantsInstances = { G.Units, lk } end\n\tend\n\tlocal rpc = rp\n"
+  }
+ ]
+}

@@ -1,5 +1,6 @@
--- The King is walked by the player (game: keys move the King, left click strikes, right drag turns the view);
--- the Build tab shows the kingdom from above.
+-- The hero's view and control (the King's third-person view of the game, input/king-view.js, given to every player): keys walk the
+-- player's own unit (the one whose Id is his attribute HeroId), left click strikes, right drag turns the view, a quick right click
+-- raises his guard. The walk goes to the server as "hdrive": when it changes, on a blow, or every 0.25 s while it lasts; 10 a second at most.
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunS = game:GetService("RunService")
@@ -10,34 +11,29 @@ local G = workspace:WaitForChild("Game")
 local cam = workspace.CurrentCamera
 local yaw, pitch, dist = 0, 0.3, 30 -- the game's King view (input/king-view.js): 7.5 tiles back, 0.3 rad, looking at his shoulders 2.6 tiles up
 local LIFT = 0 -- p (his look's centre + 6) is already 10.4 studs (2.6 tiles) over his feet
-local sendT, lastV = 0, Vector2.zero
+local sendT, keepT, lastV = 0, 0, Vector2.zero
 local strike = false
--- KINGCACHE: the King's unit and his look are remembered while they stand, instead of scanning every unit each frame
-local KM, KL
+-- HEROCACHE: the player's own unit is remembered while it stands; while it is not there (fallen, or not streamed in yet) the units
+-- are searched five times a second at most
+local KM, KID, KSCAN = nil, 0, 0
+local SM -- the eased spot the camera looks at (the drawn bodies follow the server's ten moves a second with the same easing)
 local function king()
-	if KM and KM.Parent == G.Units then return KM end
+	local id = lp:GetAttribute("HeroId") or 0
+	if id == 0 then KM = nil return nil end
+	if KM and KID == id and KM.Parent == G.Units then return KM end
 	KM = nil
-	for _, m in ipairs(G.Units:GetChildren()) do if m:GetAttribute("Type") == "king" and m:GetAttribute("Team") == "player" then KM = m return m end end
+	local c = os.clock()
+	if c - KSCAN < 0.2 then return nil end
+	KSCAN = c
+	for _, m in ipairs(G.Units:GetChildren()) do if m:GetAttribute("Id") == id then KM, KID = m, id return m end end
 end
-local function kingLook(m)
-	if KL and KL.Parent and (KL:GetPivot().Position - m:GetPivot().Position).Magnitude < 30 then return KL end
-	KL = nil
-	local V = workspace:FindFirstChild("NaranxiaUnitLooks")
-	local best, bd = nil, 30
-	if V then for _, l in ipairs(V:GetChildren()) do if l.Name == "king" then local d = (l:GetPivot().Position - m:GetPivot().Position).Magnitude if d < bd then best, bd = l, d end end end end
-	KL = best
-	return best
-end
-local function active() return lp:GetAttribute("KingCam") and not lp:GetAttribute("Title") and not lp:GetAttribute("Dragon") and not lp:GetAttribute("Picking") end
+local function active() return not lp:GetAttribute("Title") and not lp:GetAttribute("Dragon") and (lp:GetAttribute("HeroId") or 0) ~= 0 end
 local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include
 UIS.InputBegan:Connect(function(io, gpe)
 	if gpe or not active() then return end
 	if io.UserInputType == Enum.UserInputType.MouseButton1 then
-		-- a click on a unit or a building selects it (handled by the HUD); elsewhere the King strikes
-		rp.FilterDescendantsInstances = { G.Units, G.Structures }
-		local ml = UIS:GetMouseLocation()
-		local r = cam:ViewportPointToRay(ml.X, ml.Y)
-		if not workspace:Raycast(r.Origin, r.Direction * 500, rp) then strike = true end
+		-- every left click no menu took is a blow (in the battle; nobody fights in the lobby)
+		if lp:GetAttribute("InGame") then strike = true end
 	end
 end)
 -- PARRY: a quick right click (under 0.22 s, the pointer moved under 8 px) raises the King's guard (game king-view.js kingViewMouse)
@@ -49,7 +45,7 @@ UIS.InputEnded:Connect(function(io)
 	local t, p = KPRYT, KPRYP
 	KPRYT = nil
 	local m = UIS:GetMouseLocation()
-	if active() and os.clock() - t < 0.22 and math.abs(m.X - p.X) + math.abs(m.Y - p.Y) < 8 then Cmd:FireServer("skill", "parry") end
+	if active() and os.clock() - t < 0.22 and math.abs(m.X - p.X) + math.abs(m.Y - p.Y) < 8 then Cmd:FireServer("hskill", "parry") end
 end)
 UIS.InputChanged:Connect(function(io, gpe)
 	if not active() then return end
@@ -81,11 +77,12 @@ RunS.RenderStepped:Connect(function(dt)
 		if KLAST then local d = m - KLAST yaw -= d.X * 0.006; pitch = math.clamp(pitch + d.Y * 0.004, math.rad(8), math.rad(70)) end
 		KLAST = m
 	else KLAST = nil end
-	if not told and NX:WaitForChild("State"):GetAttribute("Founded") then tell() end
 	local m = king()
 	if not m then return end
-	local look = kingLook(m)
-	local p = (look and look:GetPivot().Position or m:GetPivot().Position) + Vector3.new(0, 6, 0)
+	-- the camera follows the server's unit with the easing of its drawn body; a jump (the portal, a respawn) is taken at once
+	local tp = m:GetPivot().Position
+	if not SM or (tp - SM).Magnitude > 24 then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end
+	local p = SM + Vector3.new(0, 10.4, 0) -- his shoulders, 2.6 tiles over his feet
 	local v = Vector2.zero
 	if not UIS:GetFocusedTextBox() then
 		local fwd = Vector2.new(-math.sin(yaw), -math.cos(yaw))
@@ -102,19 +99,24 @@ RunS.RenderStepped:Connect(function(dt)
 		if kd("rotR") then yaw -= 1.6 * dt end
 	end
 	if v.Magnitude > 0 then v = v.Unit end
+	-- HDRIVE: sent when the walk changes or a blow is asked, 10 times a second at most; a steady walk is said again every 0.25 s
+	-- (the server drops a walk it has not heard of for 0.6 s); standing still sends nothing. The yaw turns the hero when he strikes.
 	sendT -= dt
-	if strike or (sendT <= 0 and (v.Magnitude > 0 or lastV.Magnitude > 0)) then
-		sendT = 0.1
-		Cmd:FireServer("kdrive", v.X, v.Y, strike)
+	keepT -= dt
+	if sendT <= 0 and (strike or (v - lastV).Magnitude > 0.04 or (v.Magnitude > 0 and keepT <= 0)) then
+		sendT, keepT = 0.1, 0.25
+		Cmd:FireServer("hdrive", v.X, v.Y, strike, yaw % 6.2832)
 		strike = false
 		lastV = v
 	end
 	-- KCAMCOLL: when a wall stands between the King and the camera, the camera climbs over it (the game looks into the courtyard
 	-- from above, walls and all); only if no height clears it does it come in front of the wall
-	local excl = {}
-	local g = workspace:FindFirstChild("Game") if g and g:FindFirstChild("Units") then table.insert(excl, g.Units) end
-	local lk = workspace:FindFirstChild("NaranxiaUnitLooks") if lk then table.insert(excl, lk) end
-	local rpc = RaycastParams.new() rpc.FilterType = Enum.RaycastFilterType.Exclude rpc.FilterDescendantsInstances = excl
+	-- the camera's ray skips the units and their drawn bodies; the filter is set once, not rebuilt every frame
+	if not RPSET then
+		local lk = workspace:FindFirstChild("NaranxiaUnitLooks")
+		if lk then RPSET = true; rp.FilterType = Enum.RaycastFilterType.Exclude; rp.FilterDescendantsInstances = { G.Units, lk } end
+	end
+	local rpc = rp
 	local head = p + Vector3.new(0, LIFT, 0)
 	local campos
 	-- the game's camRoom: a building in the King's back brings the camera in; only when even close it is blocked does it climb

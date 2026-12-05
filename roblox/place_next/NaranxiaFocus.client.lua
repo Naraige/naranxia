@@ -5,6 +5,7 @@ local NX = game:GetService("ReplicatedStorage"):WaitForChild("Naranxia")
 local Cmd, State = NX:WaitForChild("Cmd"), NX:WaitForChild("State")
 local cam = workspace.CurrentCamera
 local last
+do return end -- HERO: the server keeps each player's stream on his hero (NaranxiaBastion); nothing to send
 while true do
 	task.wait(0.4)
 	local cp = State:GetAttribute("CastlePos")

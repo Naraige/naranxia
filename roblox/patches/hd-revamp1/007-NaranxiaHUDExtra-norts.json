@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaHUDExtra",
+ "why": "The King's skill bar and army orders, his level button and xp line, and the quest panel are put in a hidden frame (the players lead no King and have no quests). The minimap's land is read again for each new world, once the player stands on the map (it was read once per session, and the island streams round the hero, not round the lobby).",
+ "test": "No Cry / Charge / Follow / Hold buttons top centre, no quest panel top left. After a second game on a new island the minimap shows the new land (within what is streamed).",
+ "edits": [
+  {
+   "old": "local kxpFill = new(\"Frame\", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(233, 185, 60), BorderSizePixel = 0 }, kxpBar)\n",
+   "new": "local kxpFill = new(\"Frame\", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(233, 185, 60), BorderSizePixel = 0 }, kxpBar)\n-- HERO (revamp): the players lead no King and have no quests: his skills and orders, his level button, his xp line and the quest panel\n-- live in a hidden frame (their code is left for lot 7)\ndo\n\tlocal hid = new(\"Frame\", { Name = \"HeroHidden\", Visible = false, Size = UDim2.new() }, hud)\n\tsb.Parent = hid; kb.Parent = hid; kxpBar.Parent = hid; qp.Parent = hid\nend\n"
+  },
+  {
+   "old": "\twhile not State:GetAttribute(\"Founded\") do task.wait(0.5) end\n\ttask.wait(1)\n\tlocal AS = game:GetService(\"AssetService\")\n",
+   "new": "\t-- HERO: the land is read again for each new world, once the player stands on the map (the island streams round his hero)\n\twhile true do\n\twhile not (State:GetAttribute(\"Founded\") and lp:GetAttribute(\"InGame\")) or workspace:GetAttribute(\"MapBusy\") do task.wait(0.5) end\n\ttask.wait(2)\n\tvw = workspace:WaitForChild(\"VoxelWorld\", 120)\n\tif not vw then return end\n\tlocal AS = game:GetService(\"AssetService\")\n"
+  },
+  {
+   "old": "\tland.ImageContent = Content.fromObject(img)\nend)",
+   "new": "\tland.ImageContent = Content.fromObject(img)\n\trepeat task.wait(1) until lp:GetAttribute(\"InGame\") and State:GetAttribute(\"CastlePos\") ~= cp\n\tend\nend)"
+  }
+ ]
+}

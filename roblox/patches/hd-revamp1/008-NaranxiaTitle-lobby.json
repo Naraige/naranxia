@@ -1,0 +1,27 @@
+{
+ "script": "NaranxiaTitle",
+ "why": "No Solo / Co-op / Dragon choice any more: the mode band is not built, Play (always labelled Play) sends the player to the lobby (the server's \"play\" now makes his hero there), no dragon role is asked, and the site picker never opens (the server founds the kingdom itself).",
+ "test": "Title: no band over the Play button. Play: the title fades and the player stands in the courtyard as a knight; no site picker.",
+ "edits": [
+  {
+   "old": "\t-- mode band: current mode | Change\n\tdo\n\t\tlocal band = new(\"TextButton\"",
+   "new": "\t-- (revamp: no mode band any more: Play sends every player to the lobby; the old band's code is kept unbuilt for lot 7)\n\tif false then\n\t\tlocal band = new(\"TextButton\""
+  },
+  {
+   "old": "ph, State:GetAttribute(\"Started\") and \"Join the kingdom\" or \"Play\", \"go\"",
+   "new": "ph, \"Play\", \"go\""
+  },
+  {
+   "old": "\tif modes[mi][2] == \"dragon\" then Cmd:FireServer(\"role\", \"dragon\") end\n",
+   "new": ""
+  },
+  {
+   "old": "if playL then playL.Text = State:GetAttribute(\"Started\") and \"Join the kingdom\" or \"Play\" end",
+   "new": "if playL then playL.Text = \"Play\" end"
+  },
+  {
+   "old": "lp:GetAttributeChangedSignal(\"Title\"):Connect(function() if not lp:GetAttribute(\"Title\") then task.wait(0.3) openPicker() end end)",
+   "new": "-- (revamp: the site picker never opens: the server founds the kingdom itself at a good site, NaranxiaBastion)"
+  }
+ ]
+}
