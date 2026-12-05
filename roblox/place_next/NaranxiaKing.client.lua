@@ -52,6 +52,7 @@ end)
 local told = false
 local function tell()
 	told = true
+	do return end -- the HUD's own strip says it once (NaranxiaClient help, which follows the Help setting): no second copy
 	local g = Instance.new("ScreenGui"); g.Name = "NaranxiaKingHint"; g.ResetOnSpawn = false; g.DisplayOrder = 5; g.Parent = lp:WaitForChild("PlayerGui")
 	local l = Instance.new("TextLabel")
 	l.AnchorPoint = Vector2.new(0, 0); l.Position = UDim2.new(0, 376, 0, 152); -- right of the quest panel, as in the game l.AutomaticSize = Enum.AutomaticSize.X; l.Size = UDim2.new(0, 0, 0, 30)
