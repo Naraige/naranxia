@@ -40,6 +40,17 @@ UIS.InputBegan:Connect(function(io, gpe)
 		if not workspace:Raycast(r.Origin, r.Direction * 500, rp) then strike = true end
 	end
 end)
+-- PARRY: a quick right click (under 0.22 s, the pointer moved under 8 px) raises the King's guard (game king-view.js kingViewMouse)
+UIS.InputBegan:Connect(function(io, gpe)
+	if io.UserInputType == Enum.UserInputType.MouseButton2 and not gpe and active() then KPRYT, KPRYP = os.clock(), UIS:GetMouseLocation() end
+end)
+UIS.InputEnded:Connect(function(io)
+	if io.UserInputType ~= Enum.UserInputType.MouseButton2 or not KPRYT then return end
+	local t, p = KPRYT, KPRYP
+	KPRYT = nil
+	local m = UIS:GetMouseLocation()
+	if active() and os.clock() - t < 0.22 and math.abs(m.X - p.X) + math.abs(m.Y - p.Y) < 8 then Cmd:FireServer("skill", "parry") end
+end)
 UIS.InputChanged:Connect(function(io, gpe)
 	if not active() then return end
 	if false then -- (the right drag is read every frame below)

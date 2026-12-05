@@ -1261,12 +1261,202 @@ local function blockedBy(u, nx, nz)
 		if structs[s.id] and math.abs(nx - s.x) < s.half + r and math.abs(nz - s.z) < s.half + r then return s end
 	end
 end
+-- FORTNAV (game world/traversal.js solid() and world/pathfinding.js): our units cannot walk through walls, towers or the posts of a gate,
+-- and pass through a gate's opening (the dead are kept out of it by blockedBy). The fortifications lie on a grid of 4-stud cells, built again
+-- only when a building is added or a fortification is found gone; a unit whose straight way is cut follows an A* path of cells.
+-- Globals only (FNAV): the server's main chunk is at its 200 local limit.
+do
+	local N = { n = 0, ver = 0, gen = -1, dirty = false, bud = 0, bt = 0 }
+	FNAV = N
+	local G = {} -- cell key -> the fortification standing on it
+	local FORT = { wall = 1, tower = 1, tower1 = 1, gate = 2, gate2 = 2 }
+	local C, R, OFF = 4, 1.2, 40000
+	local function key(i, j) return (i + OFF) * 80000 + (j + OFF) end
+	-- every cell a fortification covers; a gate leaves its opening free (one cell wide, two for the double gate, across its long side)
+	local function rebuild()
+		table.clear(G)
+		local n = 0
+		for _, s in pairs(structs) do
+			local f = FORT[s.t]
+			if f then
+				local h = s.half
+				local pw = (f == 2) and math.min((s.t == "gate2") and 16 or 8, h - 3) or -1
+				local ax = (s.rot or 0) % 2 == 0
+				for i = math.floor((s.x - h + 0.01) / C), math.floor((s.x + h - 0.01) / C) do
+					for j = math.floor((s.z - h + 0.01) / C), math.floor((s.z + h - 0.01) / C) do
+						local o = ax and ((i + 0.5) * C - s.x) or ((j + 0.5) * C - s.z)
+						if not (pw > 0 and math.abs(o) + C / 2 <= pw + 0.01) then G[key(i, j)] = s; n += 1 end
+					end
+				end
+			end
+		end
+		N.n, N.ver, N.dirty = n, N.ver + 1, false
+	end
+	-- the fortification on a point (a fallen one marks the grid for rebuilding)
+	local function at(x, z)
+		local s = G[key(math.floor(x / C), math.floor(z / C))]
+		if s and structs[s.id] ~= s then N.dirty = true return nil end
+		return s
+	end
+	-- a body 1.2 studs round the point touches a fortification
+	local function hit(x, z) return at(x - R, z - R) or at(x + R, z - R) or at(x - R, z + R) or at(x + R, z + R) end
+	N.hit = hit
+	local function free(i, j) local s = G[key(i, j)] return not s or structs[s.id] ~= s end
+	-- a straight walk from a to b touches no fortification (a sample every 1.5 studs)
+	local function clear(ax, az, bx, bz)
+		local dx, dz = bx - ax, bz - az
+		local n = math.ceil(math.sqrt(dx * dx + dz * dz) / 1.5)
+		for k = 1, n do local t = k / n if hit(ax + dx * t, az + dz * t) then return false end end
+		return true
+	end
+	-- the open list: a binary heap of cell keys by estimated cost (tables reused by every search)
+	local GS, PA, CL, HK, HF, CELLS = {}, {}, {}, {}, {}, {}
+	local function push(k, f)
+		local n = #HK + 1
+		HK[n], HF[n] = k, f
+		while n > 1 do
+			local p = n // 2
+			if HF[p] <= HF[n] then break end
+			HK[p], HK[n], HF[p], HF[n] = HK[n], HK[p], HF[n], HF[p]
+			n = p
+		end
+	end
+	local function pop()
+		local k, n = HK[1], #HK
+		HK[1], HF[1] = HK[n], HF[n]
+		HK[n], HF[n] = nil, nil
+		n -= 1
+		local i = 1
+		while true do
+			local l = i * 2
+			if l > n then break end
+			local m = (l + 1 <= n and HF[l + 1] < HF[l]) and l + 1 or l
+			if HF[i] <= HF[m] then break end
+			HK[i], HK[m], HF[i], HF[m] = HK[m], HK[i], HF[m], HF[i]
+			i = m
+		end
+		return k
+	end
+	local function centre(k) return (k // 80000 - OFF + 0.5) * C, (k % 80000 - OFF + 0.5) * C end
+	-- A* over the cells (4 neighbours, Manhattan estimate) in a window 24 cells round both ends, at most 4000 cells opened;
+	-- a goal on a fortification becomes the nearest free cell (alt: the walk ends there, as the game sends a group to the closest reachable tile)
+	local function search(sx, sz, tx, tz)
+		local si, sj = math.floor(sx / C), math.floor(sz / C)
+		local gi, gj = math.floor(tx / C), math.floor(tz / C)
+		local alt = false
+		if not free(gi, gj) then
+			local bi, bj, bd
+			for r = 1, 10 do
+				for a = -r, r do
+					for b = -r, r do
+						if math.max(math.abs(a), math.abs(b)) == r and free(gi + a, gj + b) then
+							local d = (gi + a - si) ^ 2 + (gj + b - sj) ^ 2
+							if not bd or d < bd then bi, bj, bd = gi + a, gj + b, d end
+						end
+					end
+				end
+				if bi then break end
+			end
+			if not bi then return nil end
+			gi, gj, alt = bi, bj, true
+		end
+		local i0, i1 = math.min(si, gi) - 24, math.max(si, gi) + 24
+		local j0, j1 = math.min(sj, gj) - 24, math.max(sj, gj) + 24
+		table.clear(GS); table.clear(PA); table.clear(CL); table.clear(HK); table.clear(HF)
+		local s0, g0 = key(si, sj), key(gi, gj)
+		GS[s0] = 0
+		push(s0, math.abs(si - gi) + math.abs(sj - gj))
+		local found, cnt = false, 0
+		while HK[1] do
+			local k = pop()
+			if not CL[k] then
+				CL[k] = true
+				if k == g0 then found = true break end
+				cnt += 1
+				if cnt > 4000 then break end
+				local i, j = k // 80000 - OFF, k % 80000 - OFF
+				local g = GS[k] + 1
+				for d = 1, 4 do
+					local ni = i + ((d == 1) and 1 or (d == 2) and -1 or 0)
+					local nj = j + ((d == 3) and 1 or (d == 4) and -1 or 0)
+					if ni >= i0 and ni <= i1 and nj >= j0 and nj <= j1 then
+						local nk = key(ni, nj)
+						if not CL[nk] and (GS[nk] == nil or g < GS[nk]) and free(ni, nj) then
+							GS[nk], PA[nk] = g, k
+							push(nk, g + math.abs(ni - gi) + math.abs(nj - gj))
+						end
+					end
+				end
+			end
+		end
+		N.bud -= cnt
+		if not found then return nil end
+		-- the cells from the start to the goal, then only the corners a straight walk cannot cut (looking at most 12 cells ahead)
+		table.clear(CELLS)
+		local k = g0
+		while k and k ~= s0 do CELLS[#CELLS + 1] = k; k = PA[k] end
+		local wp = {}
+		local ax, az = sx, sz
+		local idx = #CELLS
+		while idx >= 1 do
+			local best, q = idx, idx - 1
+			while q >= 1 and q >= idx - 12 do
+				local cx, cz = centre(CELLS[q])
+				if clear(ax, az, cx, cz) then best = q; q -= 1 else break end
+			end
+			local cx, cz = centre(CELLS[best])
+			wp[#wp + 1] = cx; wp[#wp + 1] = cz
+			ax, az = cx, cz
+			idx = best - 1
+		end
+		return wp, alt
+	end
+	-- the point a unit walking to (tx, tz) steers to now (nil: straight to the target), and true when it stands as close as it can get.
+	-- A path is planned again only when the target moves 6 studs or a fortification is added; a straight walk is checked every 0.6 s.
+	-- Searches share 3000 opened cells a tick (a unit over budget tries again next tick).
+	function N.step(u, tx, tz)
+		if (SGEN or 0) ~= N.gen or N.dirty then N.gen = SGEN or 0 rebuild() end
+		if N.n == 0 then u.nwp = nil return nil end
+		local now = os.clock()
+		if now - N.bt > 0.01 then N.bt, N.bud = now, 3000 end
+		local need = not u.ntx or math.abs(tx - u.ntx) + math.abs(tz - u.ntz) > 6 or u.nver ~= N.ver
+		if need or (not u.nwp and not u.nfail and now > (u.nT or 0)) then
+			u.nT = now + 0.6
+			if clear(u.x, u.z, tx, tz) then
+				u.nwp, u.nfail, u.nalt = nil, nil, nil
+				u.ntx, u.ntz, u.nver = tx, tz, N.ver
+			elseif N.bud > 0 then
+				local wp, alt = search(u.x, u.z, tx, tz)
+				u.nwp, u.nwi, u.nalt, u.nfail = wp, 1, alt, (wp == nil) or nil
+				u.ntx, u.ntz, u.nver = tx, tz, N.ver
+			else u.nT = now end
+		end
+		local wp = u.nwp
+		if not wp then return nil end
+		local i = u.nwi or 1
+		while wp[2 * i - 1] and (wp[2 * i - 1] - u.x) ^ 2 + (wp[2 * i] - u.z) ^ 2 < 6.25 do i += 1 end
+		u.nwi = i
+		if not wp[2 * i - 1] then
+			u.nwp = nil
+			if u.nalt then return nil, true end
+			return nil
+		end
+		return wp[2 * i - 1], wp[2 * i]
+	end
+end
 local function moveToward(u, tx, tz, dt, stop)
 	local dx, dz = tx - u.x, tz - u.z
 	local dist = math.sqrt(dx * dx + dz * dz)
 	if dist <= (stop or 0.5) then return true end
 	local stepL = math.min(dist, u.d.spd * (spdMul and spdMul(u) or 1) * dt)
 	local ux, uz = dx / dist, dz / dist
+	-- FORTNAV: our units steer to the next corner of their way round the fortifications (the driven King only bumps into them)
+	local pl = u.team == "player"
+	if pl and not u.nnav then
+		local wx, wz, al = FNAV.step(u, tx, tz)
+		if al then return true end
+		if wx then local ex, ez = wx - u.x, wz - u.z local el = math.sqrt(ex * ex + ez * ez) if el > 0.01 then ux, uz = ex / el, ez / el end end
+	end
 	u.face = math.atan2(-ux, -uz)
 	for i = 1, 5 do
 		local vx, vz
@@ -1277,7 +1467,7 @@ local function moveToward(u, tx, tz, dt, stop)
 		else vx, vz = uz, -ux end
 		local nx, nz = u.x + vx * stepL, u.z + vz * stepL
 		local y = groundY(nx, nz)
-		if y and math.abs(y - u.y) < ((u.team == "zombie") and 13 or 8.5) and not (veilBars and veilBars(u, nx, nz, tx, tz)) then
+		if y and math.abs(y - u.y) < ((u.team == "zombie") and 13 or 8.5) and not (veilBars and veilBars(u, nx, nz, tx, tz)) and not (pl and FNAV.n > 0 and FNAV.hit(nx, nz) and not FNAV.hit(u.x, u.z)) then
 			if u.team == "zombie" then
 				local s = blockedBy(u, nx, nz)
 				if s then
@@ -1351,6 +1541,7 @@ function hitDmg(u, e, isS: boolean): number
 	end
 	if e.team == "player" then
 		if e.cb and e.cb > 0 then m *= 0.8 end
+		if e.pryT and e.pryT > os.clock() then m *= 0.15 end -- a parried blow (game combat.js pryT)
 	elseif not z and (wave // 4) % 4 == 3 then m *= 1.15 end
 	if u.t == "spearman" and (e.boss or e.t == "brute") then m *= ((CFG.RULES and CFG.RULES.SPEAR_BIG) or 1.6) end
 	if u.t == "knight" and not z then
@@ -1484,6 +1675,8 @@ local function updatePeasant(u, dt)
 		if moveToward(u, u.order[1], u.order[2], dt, 1) then u.order = nil end
 		return
 	end
+	-- ROLES: a builder or repairer of the guild does only that work (ROLEWORK)
+	if u.role and ROLEWORK then ROLEWORK(u, dt) return end
 	-- BUILDER (game ai/workers.js job "r"): walk to the site and work from its edge (a repairer mends a damaged building, paying for it);
 	-- when it stands, take a free farm or go back to the old work
 	if u.job == "r" then
@@ -1691,6 +1884,7 @@ local function updateZombie(u, dt, P)
 			if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("AtkS", false); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
 				local dm = hitDmg(u, tg, false)
 				if u.t == "husk" then local c = os.clock() tg.bud = math.min(24, (tg.bud or 24) + 24 * (c - (tg.budT or c))); tg.budT = c; dm = math.min(dm, tg.bud); tg.bud -= dm end
+				if tg.pryT and tg.pryT > os.clock() then u.cd += 0.8; sfx("sword", Vector3.new(tg.x, tg.y, tg.z)) end -- parried: the dead one reels
 				damageUnit(tg, dm) end
 		end
 	else
@@ -1876,6 +2070,7 @@ local function startGame()
 	QI = 1
 	-- a new game starts the quest log, the King's experience and talents, his orders and the traps afresh
 	QDONE, QGATH, QTR, QSK = {}, { g = 0, w = 0, s = 0, f = 0 }, 0, false
+	if ROLES then ROLES.b, ROLES.r, ROLES.t = 0, 0, 0 end
 	kxp, kt, ARMYFOLLOW, KBAN = 0, 0, false, nil
 	for _, t in ipairs(traps or {}) do if t.m then t.m:Destroy() end end
 	if traps then table.clear(traps) end
@@ -2031,7 +2226,7 @@ function saveKingdom()
 	if not KStore then return false end
 	if phase == "over" then pcall(function() KStore:RemoveAsync("main") end) return true end
 	local D = { v = 1, devu = DEVU and 1 or 0, best = BESTW or 0, seed = SEED, res = { g = res.g, w = res.w, s = res.s, f = res.f }, wave = wave, timer = (phase == "rest") and timer or CFG.REST, kills = kills,
-		done = {}, qi = QI, kxp = kxp, kt = kt, renown = renown, st = {}, un = {}, tr = {} }
+		done = {}, qi = QI, ro = ROLES and { ROLES.b, ROLES.r, ROLES.t } or nil, kxp = kxp, kt = kt, renown = renown, st = {}, un = {}, tr = {} }
 	for k in pairs(done) do D.done[#D.done + 1] = k end
 	for _, st in pairs(structs) do
 		D.st[#D.st + 1] = { st.t, math.floor(st.x * 10) / 10, math.floor(st.z * 10) / 10, st.rot or 0, math.floor(st.hp), (st.built >= 1) and 1 or math.floor(st.built * 100) / 100, st.up or 0, st.cat and 1 or 0, st.tier or 0, st.by or 0 }
@@ -2056,6 +2251,7 @@ function restoreKingdom(D)
 	done = {}
 	for _, k in ipairs(D.done or {}) do done[k] = true end
 	QI = D.qi or 1
+	if ROLES and type(D.ro) == "table" then ROLES.b, ROLES.r, ROLES.t = tonumber(D.ro[1]) or 0, tonumber(D.ro[2]) or 0, tonumber(D.ro[3]) or 0 end
 	BESTW = D.best or 0
 	-- a game played in test mode stays in test mode after a reload
 	DEVU = D.devu == 1
@@ -3265,7 +3461,7 @@ end
 kSync()
 -- ===== king skills (game: War cry, Royal charge, Royal heal, Iron banner, Call to arms, Rampart) and army orders =====
 KSK = { cry = { cd = 45, name = "War cry" }, charge = { cd = 35, name = "Royal charge" }, heal = { cd = 55, name = "Royal heal" },
-	iron = { cd = 60, name = "Iron banner" }, arms = { cd = 90, name = "Call to arms" }, rmp = { cd = 75, name = "Rampart" } }
+	iron = { cd = 60, name = "Iron banner" }, arms = { cd = 90, name = "Call to arms" }, rmp = { cd = 75, name = "Rampart" }, parry = { cd = 1.2, name = "Parry" } }
 local KR = 40 -- 10 tiles
 local tempWalls = {}
 local function theKing() for _, u in pairs(units) do if u.t == "king" and u.team == "player" then return u end end end
@@ -3283,6 +3479,8 @@ function useSkill(plr, k)
 	local K = theKing()
 	if not K then Fx:FireClient(plr, "msg", "The King has fallen") return end
 	local c = os.clock()
+	-- PARRY (game kingSkill0): the King raises his guard for half a second; nothing else (no ring, no horn)
+	if k == "parry" then K.pryT = c + 0.5; State:SetAttribute("KCD_parry", now + sk.cd) return end
 	local near = {}
 	for _, u in pairs(units) do
 		if u.team == "player" and (u.x - K.x) ^ 2 + (u.z - K.z) ^ 2 <= KR * KR then near[#near + 1] = u end
@@ -3533,7 +3731,7 @@ QUESTS = {
 	{ "Sharp welcome", "Place 3 spike traps where the zombies walk", function() return trapsN(), 3 end, { g = 30 }, 4 },
 	{ "The first night", "Survive wave 1: keep your castle standing", function() return wavesDone(), 1 end, { g = 60 }, 4 },
 	{ "Open for trade", "Build a market, then sell, buy or swap something there", function() return two(countStruct("market") > 0 or QTR > 0, QTR > 0), 2 end, { w = 40 }, 5 },
-	{ "Master builders", "Build a builders guild and ask for a builder there", function() return 0, 2 end, { w = 40 }, 5, function() return true end },
+	{ "Master builders", "Build a builders guild and ask for a builder there", function() return two(countStruct("guild"), ROLES and (ROLES.b + ROLES.r + ROLES.t) or 0), 2 end, { w = 40 }, 5 },
 	{ "Knowledge", "Build an academy and finish a research", function() return two(countStruct("academy") > 0 or anyRes() > 0, anyRes() > 0), 2 end, { g = 60 }, 5 },
 	{ "Long live the King", "Summon King Naraige at the castle", function() return countUnit("king"), 1 end, { f = 50 }, 6 },
 	{ "Royal might", "Use War cry or Royal charge with the King", function() return QSK and 1 or 0, 1 end, { g = 40 }, 6 },
@@ -3750,6 +3948,9 @@ CMDH = function(plr, op, a, b, c, d)
 	if op == "build" then
 		local t = a
 		if type(t) ~= "string" or not B[t] or t == "castle" or not cmdFin(b) or not cmdFin(c) then return end
+		-- one guild, academy, tavern and statue per kingdom (game construction.js UNIQB)
+		local un = ({ guild = "Guild", academy = "Academy", tavern = "Tavern", statue = "Statue of the King" })[t]
+		if un then for _, s in pairs(structs) do if s.t == t then Fx:FireClient(plr, "msg", "Only one " .. un .. " per kingdom") return end end end
 		if not afford(B[t].cost) then Fx:FireClient(plr, "msg", "Not enough resources"); return end
 		local ok, y, lo = canPlace(t, b, c)
 		if not ok then Fx:FireClient(plr, "msg", "You can't build here"); return end
@@ -3929,7 +4130,7 @@ CMDH = function(plr, op, a, b, c, d)
 		st.m:SetAttribute("Tier", 1); st.m:SetAttribute("MaxHP", math.floor(st.max)); st.m:SetAttribute("HP", math.floor(st.hp))
 		msg(d.name .. " upgraded to stone")
 	elseif op == "role" then
-		if a == "dragon" then dragonRole(plr) end
+		if a == "dragon" then dragonRole(plr) elseif ROLESET then ROLESET(plr, a) end
 	elseif op == "dg" then
 		dragonInput(plr, a, b, c)
 	elseif op == "dbuy" then
@@ -4192,6 +4393,101 @@ function CALLBUILDER(s)
 	end
 	if best then best.pjob = best.job; best.job, best.rb, best.rk, best.node, best.work = "r", s.id, nil, nil, 0 end
 end
+-- ROLES (game ai/worker-roles.js): while a builders' guild stands, it keeps as many builders (b) and repairers (r) as the players asked for
+-- there; they do only that work (builders the sites, defences first; repairers the damaged buildings, paying as they mend) and wait by the
+-- guild when there is none. Terraformers are not ported. ROLETICK runs once a second from the sync step.
+ROLES, RHAS = { b = 0, r = 0, t = 0 }, { b = 0, r = 0, t = 0 }
+function GUILDOF(x, z)
+	local best, bd = nil, 1e18
+	for _, s in pairs(structs) do
+		if s.t == "guild" and s.built >= 1 then local d2 = (s.x - x) ^ 2 + (s.z - z) ^ 2 if d2 < bd then best, bd = s, d2 end end
+	end
+	return best
+end
+function ROLEON(u, r)
+	if u.cap and u.cap.sq then local i = table.find(u.cap.sq, u) if i then table.remove(u.cap.sq, i) end end
+	u.cap = nil
+	if u.job ~= "r" and u.job ~= "f" then u.pjob = u.job end
+	u.role, u.job, u.rb, u.rk, u.node, u.work, u.rsc = r, "r", nil, nil, nil, 0, 0
+end
+function ROLEOFF(u)
+	u.role, u.rb, u.rk, u.work = nil, nil, nil, 0
+	u.job = (u.pjob and CFG.GET[u.pjob]) and u.pjob or "w"
+	u.pjob = nil
+end
+-- the "Add / Remove a builder" buttons of the guild (game roleAdj0: 0 to 30 each; the guild must stand)
+function ROLESET(plr, a)
+	if type(a) ~= "string" then return end
+	local r, sg = a:match("^r([br])([%+%-])$")
+	if not r then return end
+	ROLES[r] = math.clamp(ROLES[r] + ((sg == "+") and 1 or -1), 0, 30)
+	if not GUILDOF(0, 0) then Fx:FireClient(plr, "msg", "Build a guild first") return end
+	local n = ROLES[r]
+	Fx:FireClient(plr, "msg", n .. " " .. ((r == "b") and "builder" or "repairer") .. ((n == 1) and "" or "s") .. " wanted")
+	ROLETICK(1)
+end
+-- the wanted numbers kept filled: extra role peasants go back to gathering; missing ones are the free peasants nearest the guild
+function ROLETICK(dt)
+	RTACC = (RTACC or 0) + dt
+	if RTACC < 1 then return end
+	RTACC = 0
+	local Gd = GUILDOF((castle and castle.x) or 0, (castle and castle.z) or 0)
+	ROLEG = Gd
+	for _, r in ipairs({ "b", "r" }) do
+		local W = Gd and ROLES[r] or 0
+		local cur = {}
+		for _, u in pairs(units) do if u.role == r and u.team == "player" then cur[#cur + 1] = u end end
+		table.sort(cur, function(a, b) return a.id < b.id end)
+		local has = #cur
+		if has > W then
+			for i = W + 1, has do ROLEOFF(cur[i]) end
+			has = W
+		elseif has < W then
+			local C2 = {}
+			for _, u in pairs(units) do
+				if u.t == "peasant" and u.team == "player" and not u.role and not u.gar and not u.order and u.job ~= "f" then C2[#C2 + 1] = u end
+			end
+			table.sort(C2, function(a, b) return (a.x - Gd.x) ^ 2 + (a.z - Gd.z) ^ 2 < (b.x - Gd.x) ^ 2 + (b.z - Gd.z) ^ 2 end)
+			for i = 1, math.min(#C2, W - has) do ROLEON(C2[i], r) end
+			has += math.min(#C2, W - has)
+		end
+		RHAS[r] = has
+	end
+	local s = ROLES.b .. "," .. RHAS.b .. "," .. ROLES.r .. "," .. RHAS.r
+	if s ~= ROLESTR then ROLESTR = s; State:SetAttribute("Roles", s) end
+end
+-- one tick of a role peasant (called by updatePeasant): his site or damaged building, else a stroll back to the guild
+function ROLEWORK(u, dt)
+	u.job = "r"
+	local s = u.rb and structs[u.rb]
+	if s and not (s.built < 1 or (u.rk and s.hp < s.max)) then s = nil end
+	if not s then
+		u.rb = nil
+		u.rsc = (u.rsc or 0) - dt
+		if u.rsc <= 0 then
+			u.rsc = 1
+			local best, bd = nil, 1e18
+			for _, q in pairs(structs) do
+				local ok = (u.role == "b" and q.built < 1) or (u.role == "r" and q.built >= 1 and q.hp < q.max and not q.tmp and os.clock() > (q.rpm or 0))
+				if ok then
+					local d2 = (q.x - u.x) ^ 2 + (q.z - u.z) ^ 2 - ((u.role == "b" and B[q.t] and B[q.t].fort) and 1e8 or 0)
+					if d2 < bd then best, bd = q, d2 end
+				end
+			end
+			if best then s = best; u.rb, u.rk = best.id, (u.role == "r") or nil end
+		end
+	end
+	if s then
+		if edgeDist(s, u.x, u.z) < 6.4 then
+			u.wk = true
+			u.face = math.atan2(-(s.x - u.x), -(s.z - u.z))
+			if s.built < 1 then s.bwC = (s.bwC or 0) + 1 elseif not REPTICK(s, dt) then u.rb = nil; u.rsc = 4 end
+		else moveToward(u, s.x, s.z, dt, s.half + 3) end
+		return
+	end
+	local Gd = ROLEG and structs[ROLEG.id] and ROLEG
+	if Gd and edgeDist(Gd, u.x, u.z) > 20 then moveToward(u, Gd.x, Gd.z, dt, Gd.half + 8) end
+end
 -- REPAIR (game worker-roles.js repTick): a peasant mends max(20, 3 % of its life) a second; the building's cost is paid as it mends
 -- (half of it for a full repair); false when the kingdom cannot pay
 function REPTICK(s, dt)
@@ -4378,7 +4674,7 @@ local function tick(dt)
 			if drive then
 				u.cd = math.max(0, (u.cd or 0) - dt)
 				local v = u.drive
-				if v.x ~= 0 or v.z ~= 0 then moveToward(u, u.x + v.x * 10, u.z + v.z * 10, dt, 0.1) end
+				if v.x ~= 0 or v.z ~= 0 then u.nnav = true moveToward(u, u.x + v.x * 10, u.z + v.z * 10, dt, 0.1) u.nnav = nil end
 				u.order, u.target, u.attackOrder = nil, nil, nil
 			elseif u.t == "peasant" then updatePeasant(u, dt) else updateSoldier(u, dt, Z) end
 			if u.x ~= ox or u.z ~= oz or u.face ~= of then place(u) end
@@ -4443,6 +4739,7 @@ local function tick(dt)
 		if pathTick then local t0 = os.clock() pcall(pathTick) PROFT("pathTick", t0) end
 		if achTick then local t0 = os.clock() pcall(achTick) PROFT("achTick", t0) end
 		if keepTick then local t0 = os.clock() pcall(keepTick) PROFT("keepTick", t0) end
+		if ROLETICK then pcall(ROLETICK, 0.25) end
 		if featureTick then local t0 = os.clock() local ok, e = pcall(featureTick) PROFT("featureTick", t0) if not ok then warn(e) end end
 		if bossTrapTick then local t0 = os.clock() local ok, e = pcall(bossTrapTick) PROFT("bossTrapTick", t0) if not ok then warn(e) end end
 		if seasonTick then local t0 = os.clock() pcall(seasonTick) PROFT("seasonTick", t0) end

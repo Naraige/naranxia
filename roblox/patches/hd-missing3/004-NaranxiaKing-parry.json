@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaKing",
+ "why": "Game input/king-view.js: in the King view a quick right click (under 220 ms, moved under 8 px; the right drag still turns the view) is kingSkill('parry').",
+ "test": "King view: a short right click sends the parry (server 002); a right drag still turns the camera and does not parry.",
+ "edits": [
+  {
+   "old": "UIS.InputChanged:Connect(function(io, gpe)\n",
+   "new": "-- PARRY: a quick right click (under 0.22 s, the pointer moved under 8 px) raises the King's guard (game king-view.js kingViewMouse)\nUIS.InputBegan:Connect(function(io, gpe)\n\tif io.UserInputType == Enum.UserInputType.MouseButton2 and not gpe and active() then KPRYT, KPRYP = os.clock(), UIS:GetMouseLocation() end\nend)\nUIS.InputEnded:Connect(function(io)\n\tif io.UserInputType ~= Enum.UserInputType.MouseButton2 or not KPRYT then return end\n\tlocal t, p = KPRYT, KPRYP\n\tKPRYT = nil\n\tlocal m = UIS:GetMouseLocation()\n\tif active() and os.clock() - t < 0.22 and math.abs(m.X - p.X) + math.abs(m.Y - p.Y) < 8 then Cmd:FireServer(\"skill\", \"parry\") end\nend)\nUIS.InputChanged:Connect(function(io, gpe)\n"
+  }
+ ]
+}

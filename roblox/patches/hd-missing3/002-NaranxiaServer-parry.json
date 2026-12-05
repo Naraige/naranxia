@@ -1,0 +1,23 @@
+{
+ "script": "NaranxiaServer",
+ "why": "The King's Parry (game king-skills.js KSK.parry cd 1.2, kingSkill0: pryT = time + 0.5; combat.js: a blow on a parrying unit does 15 %, and a parried dead one reels: its cooldown +0.8 s, a sword sound) was missing.",
+ "test": "In the King view, let zombies hit the King and quick-right-click (under 0.22 s, no drag): for half a second their blows take only 15 % and they pause; the sword sound plays. Spamming is held to one parry per 1.2 s.",
+ "edits": [
+  {
+   "old": "rmp = { cd = 75, name = \"Rampart\" } }",
+   "new": "rmp = { cd = 75, name = \"Rampart\" }, parry = { cd = 1.2, name = \"Parry\" } }"
+  },
+  {
+   "old": "\tlocal c = os.clock()\n\tlocal near = {}\n",
+   "new": "\tlocal c = os.clock()\n\t-- PARRY (game kingSkill0): the King raises his guard for half a second; nothing else (no ring, no horn)\n\tif k == \"parry\" then K.pryT = c + 0.5; State:SetAttribute(\"KCD_parry\", now + sk.cd) return end\n\tlocal near = {}\n"
+  },
+  {
+   "old": "if e.cb and e.cb > 0 then m *= 0.8 end",
+   "new": "if e.cb and e.cb > 0 then m *= 0.8 end\n\t\tif e.pryT and e.pryT > os.clock() then m *= 0.15 end -- a parried blow (game combat.js pryT)"
+  },
+  {
+   "old": "\t\t\t\tdamageUnit(tg, dm) end",
+   "new": "\t\t\t\tif tg.pryT and tg.pryT > os.clock() then u.cd += 0.8; sfx(\"sword\", Vector3.new(tg.x, tg.y, tg.z)) end -- parried: the dead one reels\n\t\t\t\tdamageUnit(tg, dm) end"
+  }
+ ]
+}

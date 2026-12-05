@@ -1,0 +1,43 @@
+{
+ "script": "NaranxiaServer",
+ "why": "The builders' guild did nothing and the quest Master builders was skipped. Game ai/worker-roles.js: Add / Remove a builder or a repairer (0-30 each, needs a finished guild, 'N builders wanted'), the wanted numbers kept filled each second from the free peasants nearest the guild; role peasants only build (defences first) or repair (paying, REPTICK) and wait by the guild otherwise. Quest progress is the game's two(guild, roles). Also game construction.js UNIQB: one guild, academy, tavern and statue per kingdom. Roles are saved and reset with a new game.",
+ "test": "Build a guild, select it, click Add a builder twice: 'N builders wanted', two peasants walk to the guild; lay a house: they build it, then go back to the guild. The quest Master builders shows 1/2 after the guild, completes on the first click. Add a repairer: he mends a damaged wall. Try to lay a second guild: 'Only one Guild per kingdom'.",
+ "edits": [
+  {
+   "old": "\t-- BUILDER (game ai/workers.js job \"r\")",
+   "new": "\t-- ROLES: a builder or repairer of the guild does only that work (ROLEWORK)\n\tif u.role and ROLEWORK then ROLEWORK(u, dt) return end\n\t-- BUILDER (game ai/workers.js job \"r\")"
+  },
+  {
+   "old": "{ \"Master builders\", \"Build a builders guild and ask for a builder there\", function() return 0, 2 end, { w = 40 }, 5, function() return true end },",
+   "new": "{ \"Master builders\", \"Build a builders guild and ask for a builder there\", function() return two(countStruct(\"guild\"), ROLES and (ROLES.b + ROLES.r + ROLES.t) or 0), 2 end, { w = 40 }, 5 },"
+  },
+  {
+   "old": "if a == \"dragon\" then dragonRole(plr) end",
+   "new": "if a == \"dragon\" then dragonRole(plr) elseif ROLESET then ROLESET(plr, a) end"
+  },
+  {
+   "old": "if keepTick then local t0 = os.clock() pcall(keepTick) PROFT(\"keepTick\", t0) end",
+   "new": "if keepTick then local t0 = os.clock() pcall(keepTick) PROFT(\"keepTick\", t0) end\n\t\tif ROLETICK then pcall(ROLETICK, 0.25) end"
+  },
+  {
+   "old": "-- REPAIR (game worker-roles.js repTick)",
+   "new": "-- ROLES (game ai/worker-roles.js): while a builders' guild stands, it keeps as many builders (b) and repairers (r) as the players asked for\n-- there; they do only that work (builders the sites, defences first; repairers the damaged buildings, paying as they mend) and wait by the\n-- guild when there is none. Terraformers are not ported. ROLETICK runs once a second from the sync step.\nROLES, RHAS = { b = 0, r = 0, t = 0 }, { b = 0, r = 0, t = 0 }\nfunction GUILDOF(x, z)\n\tlocal best, bd = nil, 1e18\n\tfor _, s in pairs(structs) do\n\t\tif s.t == \"guild\" and s.built >= 1 then local d2 = (s.x - x) ^ 2 + (s.z - z) ^ 2 if d2 < bd then best, bd = s, d2 end end\n\tend\n\treturn best\nend\nfunction ROLEON(u, r)\n\tif u.cap and u.cap.sq then local i = table.find(u.cap.sq, u) if i then table.remove(u.cap.sq, i) end end\n\tu.cap = nil\n\tif u.job ~= \"r\" and u.job ~= \"f\" then u.pjob = u.job end\n\tu.role, u.job, u.rb, u.rk, u.node, u.work, u.rsc = r, \"r\", nil, nil, nil, 0, 0\nend\nfunction ROLEOFF(u)\n\tu.role, u.rb, u.rk, u.work = nil, nil, nil, 0\n\tu.job = (u.pjob and CFG.GET[u.pjob]) and u.pjob or \"w\"\n\tu.pjob = nil\nend\n-- the \"Add / Remove a builder\" buttons of the guild (game roleAdj0: 0 to 30 each; the guild must stand)\nfunction ROLESET(plr, a)\n\tif type(a) ~= \"string\" then return end\n\tlocal r, sg = a:match(\"^r([br])([%+%-])$\")\n\tif not r then return end\n\tROLES[r] = math.clamp(ROLES[r] + ((sg == \"+\") and 1 or -1), 0, 30)\n\tif not GUILDOF(0, 0) then Fx:FireClient(plr, \"msg\", \"Build a guild first\") return end\n\tlocal n = ROLES[r]\n\tFx:FireClient(plr, \"msg\", n .. \" \" .. ((r == \"b\") and \"builder\" or \"repairer\") .. ((n == 1) and \"\" or \"s\") .. \" wanted\")\n\tROLETICK(1)\nend\n-- the wanted numbers kept filled: extra role peasants go back to gathering; missing ones are the free peasants nearest the guild\nfunction ROLETICK(dt)\n\tRTACC = (RTACC or 0) + dt\n\tif RTACC < 1 then return end\n\tRTACC = 0\n\tlocal Gd = GUILDOF((castle and castle.x) or 0, (castle and castle.z) or 0)\n\tROLEG = Gd\n\tfor _, r in ipairs({ \"b\", \"r\" }) do\n\t\tlocal W = Gd and ROLES[r] or 0\n\t\tlocal cur = {}\n\t\tfor _, u in pairs(units) do if u.role == r and u.team == \"player\" then cur[#cur + 1] = u end end\n\t\ttable.sort(cur, function(a, b) return a.id < b.id end)\n\t\tlocal has = #cur\n\t\tif has > W then\n\t\t\tfor i = W + 1, has do ROLEOFF(cur[i]) end\n\t\t\thas = W\n\t\telseif has < W then\n\t\t\tlocal C2 = {}\n\t\t\tfor _, u in pairs(units) do\n\t\t\t\tif u.t == \"peasant\" and u.team == \"player\" and not u.role and not u.gar and not u.order and u.job ~= \"f\" then C2[#C2 + 1] = u end\n\t\t\tend\n\t\t\ttable.sort(C2, function(a, b) return (a.x - Gd.x) ^ 2 + (a.z - Gd.z) ^ 2 < (b.x - Gd.x) ^ 2 + (b.z - Gd.z) ^ 2 end)\n\t\t\tfor i = 1, math.min(#C2, W - has) do ROLEON(C2[i], r) end\n\t\t\thas += math.min(#C2, W - has)\n\t\tend\n\t\tRHAS[r] = has\n\tend\n\tlocal s = ROLES.b .. \",\" .. RHAS.b .. \",\" .. ROLES.r .. \",\" .. RHAS.r\n\tif s ~= ROLESTR then ROLESTR = s; State:SetAttribute(\"Roles\", s) end\nend\n-- one tick of a role peasant (called by updatePeasant): his site or damaged building, else a stroll back to the guild\nfunction ROLEWORK(u, dt)\n\tu.job = \"r\"\n\tlocal s = u.rb and structs[u.rb]\n\tif s and not (s.built < 1 or (u.rk and s.hp < s.max)) then s = nil end\n\tif not s then\n\t\tu.rb = nil\n\t\tu.rsc = (u.rsc or 0) - dt\n\t\tif u.rsc <= 0 then\n\t\t\tu.rsc = 1\n\t\t\tlocal best, bd = nil, 1e18\n\t\t\tfor _, q in pairs(structs) do\n\t\t\t\tlocal ok = (u.role == \"b\" and q.built < 1) or (u.role == \"r\" and q.built >= 1 and q.hp < q.max and not q.tmp and os.clock() > (q.rpm or 0))\n\t\t\t\tif ok then\n\t\t\t\t\tlocal d2 = (q.x - u.x) ^ 2 + (q.z - u.z) ^ 2 - ((u.role == \"b\" and B[q.t] and B[q.t].fort) and 1e8 or 0)\n\t\t\t\t\tif d2 < bd then best, bd = q, d2 end\n\t\t\t\tend\n\t\t\tend\n\t\t\tif best then s = best; u.rb, u.rk = best.id, (u.role == \"r\") or nil end\n\t\tend\n\tend\n\tif s then\n\t\tif edgeDist(s, u.x, u.z) < 6.4 then\n\t\t\tu.wk = true\n\t\t\tu.face = math.atan2(-(s.x - u.x), -(s.z - u.z))\n\t\t\tif s.built < 1 then s.bwC = (s.bwC or 0) + 1 elseif not REPTICK(s, dt) then u.rb = nil; u.rsc = 4 end\n\t\telse moveToward(u, s.x, s.z, dt, s.half + 3) end\n\t\treturn\n\tend\n\tlocal Gd = ROLEG and structs[ROLEG.id] and ROLEG\n\tif Gd and edgeDist(Gd, u.x, u.z) > 20 then moveToward(u, Gd.x, Gd.z, dt, Gd.half + 8) end\nend\n-- REPAIR (game worker-roles.js repTick)"
+  },
+  {
+   "old": "done = {}, qi = QI, kxp = kxp,",
+   "new": "done = {}, qi = QI, ro = ROLES and { ROLES.b, ROLES.r, ROLES.t } or nil, kxp = kxp,"
+  },
+  {
+   "old": "\tQI = D.qi or 1\n",
+   "new": "\tQI = D.qi or 1\n\tif ROLES and type(D.ro) == \"table\" then ROLES.b, ROLES.r, ROLES.t = tonumber(D.ro[1]) or 0, tonumber(D.ro[2]) or 0, tonumber(D.ro[3]) or 0 end\n"
+  },
+  {
+   "old": "\tQDONE, QGATH, QTR, QSK = {}, { g = 0, w = 0, s = 0, f = 0 }, 0, false\n",
+   "new": "\tQDONE, QGATH, QTR, QSK = {}, { g = 0, w = 0, s = 0, f = 0 }, 0, false\n\tif ROLES then ROLES.b, ROLES.r, ROLES.t = 0, 0, 0 end\n"
+  },
+  {
+   "old": "\t\tif not afford(B[t].cost) then Fx:FireClient(plr, \"msg\", \"Not enough resources\"); return end\n",
+   "new": "\t\t-- one guild, academy, tavern and statue per kingdom (game construction.js UNIQB)\n\t\tlocal un = ({ guild = \"Guild\", academy = \"Academy\", tavern = \"Tavern\", statue = \"Statue of the King\" })[t]\n\t\tif un then for _, s in pairs(structs) do if s.t == t then Fx:FireClient(plr, \"msg\", \"Only one \" .. un .. \" per kingdom\") return end end end\n\t\tif not afford(B[t].cost) then Fx:FireClient(plr, \"msg\", \"Not enough resources\"); return end\n"
+  }
+ ]
+}
