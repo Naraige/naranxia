@@ -601,9 +601,8 @@ local function frame(dt)
 			a.x += math.sin(TT * 0.4 + a.R.st.ph0) * dt * 0.03
 		end
 		local pos = W(a.x, 0, a.z)
-		-- men beyond 100 studs are posed every second frame, beyond 170 every fourth
 		local dd = (pos - camPos).Magnitude
-		local every = dd > 170 and 4 or dd > 100 and 2 or 1
+		local every = dd > 170 and 4 or 2 -- idle men: half of them posed each frame (30 poses a second), the far ones a quarter
 		if every == 1 or (hf + i) % every == 0 then
 			TIN.dt = dt * every
 			TIN.ty, TIN.wl, TIN.atk = a.ty, a.cap == true, a.atkT
