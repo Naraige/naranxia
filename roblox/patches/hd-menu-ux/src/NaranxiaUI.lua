@@ -530,8 +530,10 @@ function K.newPill(p, x, cy, right, text)
 end
 
 -- night-blue plate with a gold rim (drawing.js menuPlate): every pill of the menus, the picker and the HUD. kind: rest | ok | bad | off
-local MPLATE = { rest = { "27385a", "18233b" }, hv = { "37507c", "233657" }, ok = { "1b5a66", "10404a" }, okh = { "25808e", "165662" }, bad = { "5c2231", "3a1521" }, off = { "161b25", "10141b" } }
-local MRIM = { rest = { "c9a24f", 0.88 }, hv = { "f0cd73", 1 }, ok = { "79dede", 1 }, okh = { "a8f6f6", 1 }, bad = { "e0707a", 1 }, off = { "b8954c", 0.32 } }
+local MPLATE = { rest = { "27385a", "18233b" }, hv = { "37507c", "233657" }, ok = { "1b5a66", "10404a" }, okh = { "25808e", "165662" }, bad = { "5c2231", "3a1521" }, off = { "161b25", "10141b" },
+	tabon = { "2e466e", "182238" }, taboff = { "10161f", "0c101a" } }
+local MRIM = { rest = { "c9a24f", 0.88 }, hv = { "f0cd73", 1 }, ok = { "79dede", 1 }, okh = { "a8f6f6", 1 }, bad = { "e0707a", 1 }, off = { "b8954c", 0.32 },
+	tabon = { "f0cd73", 1 }, taboff = { "b8954c", 0.75 } }
 function K.plate(p, x, y, w, h, label, kind, fn, o)
 	o = o or {}
 	kind = o.dis and "off" or kind or "rest"
@@ -801,7 +803,9 @@ function K.skinPlate(btn, kind)
 	btn.AutoButtonColor = false
 	btn.BackgroundTransparency = 1
 	for _, c in ipairs(btn:GetChildren()) do if c:IsA("UIStroke") or c:IsA("UICorner") then c:Destroy() end end
-	local pl = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 0, Name = "Plate" }, btn)
+	-- tabs (drawing.js tabPlate) are open at the bottom: their plate runs 4 px below the button
+	local tab = kind == "tabon" or kind == "taboff"
+	local pl = new("Frame", { Size = tab and UDim2.new(1, 0, 1, 4) or UDim2.fromScale(1, 1), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 0, Name = "Plate" }, btn)
 	local gr = vgrad(pl, hex(MPLATE[kind][1]), hex(MPLATE[kind][2]))
 	new("UICorner", { CornerRadius = UDim.new(0, 3) }, pl)
 	local st = new("UIStroke", { Color = hex(MRIM[kind][1]), Transparency = 1 - MRIM[kind][2], Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pl)
@@ -814,18 +818,16 @@ function K.skinPlate(btn, kind)
 		if lab.FontFace == K.PIX then lab.TextSize = math.max(8, math.round(btn.TextSize * 0.62)) end
 		btn.TextTransparency = 1
 		btn:GetPropertyChangedSignal("Text"):Connect(function() lab.Text = btn.Text end)
-		btn:GetPropertyChangedSignal("TextColor3"):Connect(function()
-			local c = btn.TextColor3
-			if c.R + c.G + c.B < 2.9 then lab.TextColor3 = c end
-		end)
+		lab.TextColor3 = btn.TextColor3
+		btn:GetPropertyChangedSignal("TextColor3"):Connect(function() lab.TextColor3 = btn.TextColor3 end)
 	end
 	local cur = kind
 	local function paint(k)
 		gr.Color = ColorSequence.new(hex(MPLATE[k][1]), hex(MPLATE[k][2]))
 		st.Color = hex(MRIM[k][1]) st.Transparency = 1 - MRIM[k][2]
 	end
-	btn.MouseEnter:Connect(function() if cur ~= "off" then paint(cur == "ok" and "okh" or "hv") if lab then lab.TextColor3 = hex("ffe08a") end end end)
-	btn.MouseLeave:Connect(function() paint(cur) if lab then lab.TextColor3 = hex("eef2fa") end end)
+	btn.MouseEnter:Connect(function() if cur ~= "off" and cur ~= "tabon" then paint(cur == "ok" and "okh" or "hv") if lab then lab.TextColor3 = hex("ffe08a") end end end)
+	btn.MouseLeave:Connect(function() paint(cur) if lab then lab.TextColor3 = btn.TextColor3 end end)
 	btn:SetAttribute("PlateKind", kind)
 	btn:GetAttributeChangedSignal("PlateKind"):Connect(function() cur = btn:GetAttribute("PlateKind") or "rest" paint(cur) end)
 	return pl, lab

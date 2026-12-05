@@ -1,0 +1,31 @@
+{
+ "script": "MapGenerator",
+ "why": "Island ~11 s. The relief pass calls the value noise about 63M times (403k tiles x 13 fbm x 3 octaves x 4 corners), and 23 % of those were the lake and river noises read even with LAKES = false. (1) Those three noises are read only when LAKES is on. (2) vn remembers each lattice corner hash per seed offset (only ~0.4-1M distinct corners for 63M reads), so hs and its five 32-bit multiplies run once per corner. (3) The blocks are built into an unparented VoxelWorld and it is parented once at the end, so the MERGEUP growth (about 16k resizes) touches no live part. (4) MG_<phase> attributes (ms) and MG_total time each phase. Same seed = same island, bit for bit (pure functions memoised).",
+ "test": "Same seed before/after: MapParts equal and the island looks the same; compare MG_total (expected 11 s -> 4 to 6 s; MG_relief should fall the most) and the TITLEFIRST + island wait before Play is enabled.",
+ "edits": [
+  {
+   "old": "local function vn(x, y, s)\n\tlocal xi, yi = floor(x), floor(y)\n\tlocal xf, yf = x - xi, y - yi\n\tlocal u, v = xf * xf * (3 - 2 * xf), yf * yf * (3 - 2 * yf)\n\tlocal a, b, c, d = hs(xi, yi, s), hs(xi + 1, yi, s), hs(xi, yi + 1, s), hs(xi + 1, yi + 1, s)",
+   "new": "-- HSMEMO: each lattice corner's hash is computed once per seed offset and remembered (63M reads, under 1M distinct corners)\nlocal HSC = {}\nlocal function vn(x, y, s)\n\tlocal xi, yi = floor(x), floor(y)\n\tlocal xf, yf = x - xi, y - yi\n\tlocal u, v = xf * xf * (3 - 2 * xf), yf * yf * (3 - 2 * yf)\n\tlocal t = HSC[s]\n\tif not t then t = {} HSC[s] = t end\n\tlocal k = xi * 65536 + yi\n\tlocal a = t[k] if a == nil then a = hs(xi, yi, s) t[k] = a end\n\tlocal b = t[k + 65536] if b == nil then b = hs(xi + 1, yi, s) t[k + 65536] = b end\n\tlocal c = t[k + 1] if c == nil then c = hs(xi, yi + 1, s) t[k + 1] = c end\n\tlocal d = t[k + 65537] if d == nil then d = hs(xi + 1, yi + 1, s) t[k + 65537] = d end"
+  },
+  {
+   "old": "local function report(txt)\n\tworkspace:SetAttribute(\"MapGenStatus\", txt)\nend",
+   "new": "-- MGTIME: wall time of each phase (first word of the status), written as MG_<phase> in ms when the map is done\nlocal MGT, MGPH, MGT0 = {}, nil, 0\nlocal function report(txt)\n\tlocal now, ph = os.clock(), txt:match(\"^%S+\")\n\tif MGPH then MGT[MGPH] = (MGT[MGPH] or 0) + (now - MGT0) end\n\tMGPH, MGT0 = ph, now\n\tif ph == \"fini\" then\n\t\tfor k, v in pairs(MGT) do workspace:SetAttribute(\"MG_\" .. k, math.floor(v * 1000)) end\n\t\ttable.clear(MGT)\n\t\tMGPH = nil\n\tend\n\tworkspace:SetAttribute(\"MapGenStatus\", txt)\nend"
+  },
+  {
+   "old": "\tlocal lk = fb(x * 0.0042, y * 0.0042, sd + 1300)\n\tlocal rv1 = math.abs(fb(x * 0.0065, y * 0.0065, sd + 900) - 0.5)\n\tlocal rv2 = math.abs(fb(x * 0.011, y * 0.011, sd + 950) - 0.5)",
+   "new": "\t-- NOLAKENOISE: the lake and river noises are read only when lakes are on (with LAKES = false they changed nothing)\n\tlocal lk, rv1, rv2 = 1, 1, 1\n\tif LAKES then\n\t\tlk = fb(x * 0.0042, y * 0.0042, sd + 1300)\n\t\trv1 = math.abs(fb(x * 0.0065, y * 0.0065, sd + 900) - 0.5)\n\t\trv2 = math.abs(fb(x * 0.011, y * 0.011, sd + 950) - 0.5)\n\tend"
+  },
+  {
+   "old": "\tworkspace:SetAttribute(\"MapBusy\", true)",
+   "new": "\tworkspace:SetAttribute(\"MapBusy\", true)\n\tlocal MGSTART = os.clock()\n\tHSC = {}"
+  },
+  {
+   "old": "\tlocal folder = Instance.new(\"Folder\")\n\tfolder.Name = \"VoxelWorld\"\n\tfolder.Parent = workspace",
+   "new": "\t-- LATEPARENT: the world is built out of the workspace (MERGEUP resizes touch no live part) and parented once, at the end\n\tlocal folder = Instance.new(\"Folder\")\n\tfolder.Name = \"VoxelWorld\""
+  },
+  {
+   "old": "\tworkspace:SetAttribute(\"MapParts\", parts)",
+   "new": "\tfolder.Parent = workspace\n\tHSC = {}\n\tworkspace:SetAttribute(\"MG_total\", math.floor((os.clock() - MGSTART) * 1000))\n\tworkspace:SetAttribute(\"MapParts\", parts)"
+  }
+ ]
+}

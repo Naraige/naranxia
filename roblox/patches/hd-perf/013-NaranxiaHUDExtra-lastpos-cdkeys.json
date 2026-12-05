@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaHUDExtra",
+ "why": "Every frame the HUD read the pivot of every unit (for the death puff) and built six \"KCD_\" strings for the skill cooldowns. The server moves units ten times a second, so their last spot is now read ten times a second; the cooldown attribute names are built once.",
+ "test": "A wave near the camera: puffs still rise where the dead fall; skill buttons still shade and count down.",
+ "edits": [
+  {
+   "old": "RunS.Heartbeat:Connect(function()\n\tfor m in pairs(lastPos) do if m.Parent then lastPos[m] = m:GetPivot().Position end end\nend)",
+   "new": "-- LASTPOS10: the server moves units ten times a second, so their last spot is read ten times a second, not every frame\nlocal lpAcc = 0\nRunS.Heartbeat:Connect(function(dt)\n\tlpAcc += dt\n\tif lpAcc < 0.1 then return end\n\tlpAcc = 0\n\tfor m in pairs(lastPos) do if m.Parent then lastPos[m] = m:GetPivot().Position end end\nend)"
+  },
+  {
+   "old": "\tcds[k[1]] = { shade = shade, t = t, cd = k[3] }",
+   "new": "\tcds[k[1]] = { shade = shade, t = t, cd = k[3], key = \"KCD_\" .. k[1] }"
+  },
+  {
+   "old": "\t\tlocal left = (State:GetAttribute(\"KCD_\" .. k) or 0) - now",
+   "new": "\t\tlocal left = (State:GetAttribute(c.key) or 0) - now"
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "script": "NaranxiaClient",
+ "why": "The unit card diamonds were found every frame by listing every child of the HUD (a new array per frame). The two diamonds are kept in a list when made.",
+ "test": "Select a unit: the two gold diamonds still sit on the card top and bottom edges.",
+ "edits": [
+  {
+   "old": "local UCDIAM = Instance.new(\"Folder\")",
+   "new": "local UCDIAM = Instance.new(\"Folder\")\nlocal UCD = {} -- the card's two diamonds, kept when made (they were searched among the HUD's children every frame)"
+  },
+  {
+   "old": "\td:SetAttribute(\"Y\", y)",
+   "new": "\td:SetAttribute(\"Y\", y)\n\tUCD[#UCD + 1] = d"
+  },
+  {
+   "old": "\tfor _, d in ipairs(gui:GetChildren()) do\n\t\tif d.Name == \"Diamond\" then",
+   "new": "\tfor _, d in ipairs(UCD) do\n\t\tif d.Name == \"Diamond\" then"
+  }
+ ]
+}

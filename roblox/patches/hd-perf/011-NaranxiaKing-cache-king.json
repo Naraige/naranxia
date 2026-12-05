@@ -1,0 +1,11 @@
+{
+ "script": "NaranxiaKing",
+ "why": "In the King view, every frame scanned all units (two attribute reads each) to find the King and all unit looks to find his model: with 500 units, 1000 attribute reads and two arrays per frame. Both are now remembered while they stand (the look while it is still within 30 studs of him).",
+ "test": "King view during a wave: the camera follows the King as before, also after he falls and a new one rises; MicroProfiler time of NaranxiaKing drops to near zero.",
+ "edits": [
+  {
+   "old": "local function king()\n\tfor _, m in ipairs(G.Units:GetChildren()) do if m:GetAttribute(\"Type\") == \"king\" and m:GetAttribute(\"Team\") == \"player\" then return m end end\nend\nlocal function kingLook(m)\n\tlocal V = workspace:FindFirstChild(\"NaranxiaUnitLooks\")\n\tlocal best, bd = nil, 30\n\tif V then for _, l in ipairs(V:GetChildren()) do if l.Name == \"king\" then local d = (l:GetPivot().Position - m:GetPivot().Position).Magnitude if d < bd then best, bd = l, d end end end end\n\treturn best\nend",
+   "new": "-- KINGCACHE: the King's unit and his look are remembered while they stand, instead of scanning every unit each frame\nlocal KM, KL\nlocal function king()\n\tif KM and KM.Parent == G.Units then return KM end\n\tKM = nil\n\tfor _, m in ipairs(G.Units:GetChildren()) do if m:GetAttribute(\"Type\") == \"king\" and m:GetAttribute(\"Team\") == \"player\" then KM = m return m end end\nend\nlocal function kingLook(m)\n\tif KL and KL.Parent and (KL:GetPivot().Position - m:GetPivot().Position).Magnitude < 30 then return KL end\n\tKL = nil\n\tlocal V = workspace:FindFirstChild(\"NaranxiaUnitLooks\")\n\tlocal best, bd = nil, 30\n\tif V then for _, l in ipairs(V:GetChildren()) do if l.Name == \"king\" then local d = (l:GetPivot().Position - m:GetPivot().Position).Magnitude if d < bd then best, bd = l, d end end end end\n\tKL = best\n\treturn best\nend"
+  }
+ ]
+}

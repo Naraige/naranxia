@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaQuestArrow",
+ "why": "While a quest step is shown, every frame scanned the HUD children (a pattern match each), all buildings (two attribute reads each) and measured the target with GetBoundingBox. The tab button and the built target are now remembered while they still fit, a missing target is looked for 5 times a second, and the box is measured once per target.",
+ "test": "New game, quest steps 3 to 15: the arrow still points at the Build / Train tab or bobs over the barracks, market, academy, castle; it appears at most 0.2 s after the building is finished.",
+ "edits": [
+  {
+   "old": "local function tabButton(name)\n\tfor _, d in ipairs(hud:GetChildren()) do\n\t\tif d:IsA(\"TextButton\") and d.Text:match(\"^%s*\" .. name .. \"$\") then return d end\n\tend\nend\nlocal function built(t)\n\tfor _, m in ipairs(FS:GetChildren()) do if m:GetAttribute(\"Type\") == t and (m:GetAttribute(\"Built\") or 0) >= 1 then return m end end\nend",
+   "new": "-- ARROWCACHE: the tab button and the built target are remembered while they still fit (no scan of the HUD and buildings every frame)\nlocal TABC, BUILTC, BUILTT, ARROWT, ARROWSZ = {}, {}, {}, nil, nil\nlocal function tabButton(name)\n\tlocal c = TABC[name]\n\tif c and c.Parent == hud and c.Text:match(\"^%s*\" .. name .. \"$\") then return c end\n\tTABC[name] = nil\n\tfor _, d in ipairs(hud:GetChildren()) do\n\t\tif d:IsA(\"TextButton\") and d.Text:match(\"^%s*\" .. name .. \"$\") then TABC[name] = d return d end\n\tend\nend\nlocal function built(t)\n\tlocal c = BUILTC[t]\n\tif c and c.Parent == FS then return c end\n\tBUILTC[t] = nil\n\t-- none standing yet: look again five times a second\n\tlocal now = os.clock()\n\tif now - (BUILTT[t] or -1) < 0.2 then return nil end\n\tBUILTT[t] = now\n\tfor _, m in ipairs(FS:GetChildren()) do if m:GetAttribute(\"Type\") == t and (m:GetAttribute(\"Built\") or 0) >= 1 then BUILTC[t] = m return m end end\nend"
+  },
+  {
+   "old": "\t\tlocal _, sz = target:GetBoundingBox()",
+   "new": "\t\tif target ~= ARROWT then ARROWT, ARROWSZ = target, select(2, target:GetBoundingBox()) end\n\t\tlocal sz = ARROWSZ"
+  }
+ ]
+}
