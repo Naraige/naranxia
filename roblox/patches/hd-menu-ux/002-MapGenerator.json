@@ -1,0 +1,11 @@
+{
+ "script": "MapGenerator",
+ "why": "The picker shows 'Map #' + (SEED * 1000 | 0) like the game (site-picker.js); the generator now publishes that number.",
+ "test": "Play, the picker's bottom line reads 'Map #123456' (6 digits), it changes after New map.",
+ "edits": [
+  {
+   "old": "\tSEED = rng:NextNumber() * 500\n",
+   "new": "\tSEED = rng:NextNumber() * 500\n\t-- the number the picker shows (game: Map # = SEED * 1000 | 0)\n\tworkspace:SetAttribute(\"MapNum\", math.floor(SEED * 1000))\n"
+  }
+ ]
+}

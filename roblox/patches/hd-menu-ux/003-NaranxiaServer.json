@@ -1,0 +1,15 @@
+{
+ "script": "NaranxiaServer",
+ "why": "Picker buttons New map, Daily map and Paste map code (site-picker.js codedMap / dailyMap / mapFromCode): a 'newmap' op regenerates the island from a number before the kingdom is founded and moves the castle site.",
+ "test": "Play, in the picker press New map: 'Generating the island...' then a new island, the castle on its new site, 'Copy map code' becomes active; Daily map gives the same island all day.",
+ "edits": [
+  {
+   "old": "\t-- (the game opens without a title banner)\nend\nfunction gameOver()",
+   "new": "\t-- (the game opens without a title banner)\nend\n-- NEWMAP: a new island from a number (picker: New map, Daily map, Paste map code), then the castle site, resources and men move to it\nfunction regenWorld(n)\n\tState:SetAttribute(\"Banner\", \"Generating the island...\")\n\tSEED = n\n\tlocal ok, out = pcall(MapGen.generate, n)\n\tif not ok or not out then warn(\"MapGenerator: \" .. tostring(out)) State:SetAttribute(\"Banner\", \"\") return end\n\t-- the ground queries and the flow field read the new island\n\tvw = workspace:WaitForChild(\"VoxelWorld\", 30)\n\tgp.FilterDescendantsInstances = { vw }\n\ttable.clear(gcache)\n\ttable.clear(FLOWH)\n\ttable.clear(FLOW)\n\tFLOWREADY = false\n\tlocal p = out.Spawn\n\tif typeof(p) == \"CFrame\" then p = p.Position end\n\tif typeof(p) ~= \"Vector3\" then local s2 = workspace:FindFirstChildOfClass(\"SpawnLocation\") p = s2 and s2.Position end\n\tif typeof(p) == \"Vector3\" then CX, CZ = p.X, p.Z end\n\tCY = groundY(CX, CZ) or 50\n\tstartGame()\n\tState:SetAttribute(\"Seed\", n % 1000000)\n\tState:SetAttribute(\"MapCode\", n)\n\tState:SetAttribute(\"CastlePos\", Vector3.new(CX, CY, CZ))\n\tState:SetAttribute(\"Banner\", \"\")\nend\nfunction gameOver()"
+  },
+  {
+   "old": "\telseif op == \"found\" then\n",
+   "new": "\telseif op == \"newmap\" then\n\t\t-- the picker's New map (random number), Daily map (the day's number) and Paste map code (the number of the code)\n\t\tif State:GetAttribute(\"Founded\") or wave > 0 or workspace:GetAttribute(\"MapBusy\") then return end\n\t\tlocal n\n\t\tif a == \"daily\" then n = ((os.time() // 86400) * 2654435761) % 4294967296\n\t\telseif type(a) == \"number\" and a == a and a >= 1 and a < 4294967296 then n = math.floor(a)\n\t\telse n = math.random(1, 4294967294) end\n\t\ttask.spawn(regenWorld, n)\n\telseif op == \"found\" then\n"
+  }
+ ]
+}

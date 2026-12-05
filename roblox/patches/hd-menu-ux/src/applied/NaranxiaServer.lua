@@ -1,0 +1,2862 @@
+PROF = {}
+function PROFT(k, t0) local ms = (os.clock() - t0) * 1000 PROF[k] = math.max((PROF[k] or 0) * 0.97, ms) end
+-- UNITMESH: the game's own unit models (every mesh: body, gear, weapons, shields, capes), exported from the browser game
+-- (roblox/tools/u5.mjs), fetched once at start and built here as meshes (the server has the memory for it; clients do not).
+-- The templates go to ReplicatedStorage; each client copies them for its units. Without them the old box skins stay.
+task.spawn(function()
+	local HS = game:GetService("HttpService")
+	local AS = game:GetService("AssetService")
+	local URL = "https://raw.githubusercontent.com/Naraige/naranxia/b9fbb15c241e53c116d24f0151c53a7fc799e610/roblox/data/units5.json"
+	workspace:SetAttribute("UM_t0", os.clock())
+	local ok, body = pcall(function() return HS:GetAsync(URL, true) end)
+	workspace:SetAttribute("UM_fetch", os.clock())
+	if not ok then warn("Naranxia unit models not fetched: " .. tostring(body)) return end
+	local ok2, data = pcall(function() return HS:JSONDecode(body) end)
+	workspace:SetAttribute("UM_decode", os.clock())
+	if not ok2 then warn("Naranxia unit models unreadable") return end
+	local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+	local DEC = {}
+	for i = 1, 64 do DEC[B64:byte(i)] = i - 1 end
+	local function unb64(str)
+		str = str:gsub("[^%w%+/]", "")
+		local n = #str
+		local out = buffer.create(math.floor(n * 3 / 4) + 3)
+		local o = 0
+		for i = 1, n, 4 do
+			local x1, x2, x3, x4 = DEC[str:byte(i)] or 0, DEC[str:byte(i + 1)] or 0, DEC[str:byte(i + 2) or 61] or 0, DEC[str:byte(i + 3) or 61] or 0
+			local v = x1 * 262144 + x2 * 4096 + x3 * 64 + x4
+			buffer.writeu8(out, o, bit32.rshift(v, 16)); o += 1
+			if i + 2 <= n then buffer.writeu8(out, o, bit32.band(bit32.rshift(v, 8), 255)); o += 1 end
+			if i + 3 <= n then buffer.writeu8(out, o, bit32.band(v, 255)); o += 1 end
+		end
+		return out, o
+	end
+	local function buildMesh(g)
+		local em = AS:CreateEditableMesh()
+		local q = unb64(g.q)
+		local vid = table.create(g.n)
+		local mn, mx = { 1e9, 1e9, 1e9 }, { -1e9, -1e9, -1e9 }
+		for i = 0, g.n - 1 do
+			-- the game mirrors its units on x and looks down +z; Roblox looks down -z: reflect z
+			local x, y, z = buffer.readi16(q, i * 6), buffer.readi16(q, i * 6 + 2), buffer.readi16(q, i * 6 + 4)
+			mn[1], mn[2], mn[3] = math.min(mn[1], x), math.min(mn[2], y), math.min(mn[3], z)
+			mx[1], mx[2], mx[3] = math.max(mx[1], x), math.max(mx[2], y), math.max(mx[3], z)
+			vid[i + 1] = em:AddVertex(Vector3.new(x / 1000, y / 1000, -z / 1000))
+		end
+		-- a flat piece (banner cloth, cape, blade) is seen from both sides: its faces are laid twice, back to back
+		local flat = math.min(mx[1] - mn[1], mx[2] - mn[2], mx[3] - mn[3]) < 40
+		local cols = {}
+		for i, hx in ipairs(g.pal) do cols[i - 1] = em:AddColor(Color3.fromHex(hx), 1) end
+		local t, nt = unb64(g.t)
+		local k = unb64(g.k)
+		for f = 0, nt // 6 - 1 do
+			local va, vb, vc = vid[buffer.readu16(t, f * 6) + 1], vid[buffer.readu16(t, f * 6 + 2) + 1], vid[buffer.readu16(t, f * 6 + 4) + 1]
+			local fid = em:AddFace(va, vc, vb)
+			local ci = cols[buffer.readu8(k, f)]
+			if ci then em:SetFaceColors(fid, { ci, ci, ci }) end
+			if flat then
+				local fb = em:AddFace(va, vb, vc)
+				if ci then em:SetFaceColors(fb, { ci, ci, ci }) end
+				-- each side its own normal (shared ones would cancel out and turn the cloth black)
+				local nf, nb = em:AddNormal(), em:AddNormal()
+				em:SetFaceNormals(fid, { nf, nf, nf })
+				em:SetFaceNormals(fb, { nb, nb, nb })
+			end
+		end
+		local res, content = AS:CreateDataModelContentAsync(Content.fromObject(em))
+		local mp
+		if res == Enum.CreateContentResult.Success then
+			mp = AS:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box })
+			em:Destroy()
+		else
+			mp = AS:CreateMeshPartAsync(Content.fromObject(em), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		end
+		mp.Anchored = true; mp.CanCollide = false; mp.CanQuery = false; mp.CanTouch = false
+		mp.Material = Enum.Material.SmoothPlastic
+		return mp
+	end
+	local root = Instance.new("Folder")
+	root.Name = "UnitTpl"
+	local NXF = game:GetService("ReplicatedStorage"):WaitForChild("Naranxia")
+	-- TITLEFIRST: the men of the title scene are built first and shown at once (the menu waits on them); the rest once the island is made
+	local ORDER = {}
+	local FIRST = { knight = 1, archer = 2, bannerman = 3, king = 4, guard = 5, zombie = 6, husk = 7, runner = 8, brute = 9 }
+	for t in pairs(data) do table.insert(ORDER, t) end
+	table.sort(ORDER, function(a, b) return (FIRST[a] or 99) < (FIRST[b] or 99) end)
+	root.Parent = NXF
+	for _, t in ipairs(ORDER) do
+		local d = data[t]
+		if not FIRST[t] then
+			while workspace:GetAttribute("MapBusy") or not workspace:FindFirstChild("VoxelWorld") do task.wait(0.25) end
+		end
+		local okT, err = pcall(function()
+			local f = Instance.new("Folder")
+			f.Name = t
+			f:SetAttribute("sc", d.sc) f:SetAttribute("hip", d.hip)
+			for i, m in ipairs(d.meshes) do
+				local mp = buildMesh(m.g)
+				mp.Name = m.name
+				mp:SetAttribute("i", i)
+				mp:SetAttribute("parent", m.parent)
+				mp:SetAttribute("pos", Vector3.new(m.pos[1], m.pos[2], m.pos[3]))
+				if m.rot then mp:SetAttribute("rot", Vector3.new(m.rot[1], m.rot[2], m.rot[3])) end
+				mp:SetAttribute("c", Vector3.new(m.g.c[1], m.g.c[2], m.g.c[3]))
+				if m.hidden then mp:SetAttribute("hidden", true) end
+				mp.Parent = f
+				if not FIRST[t] then task.wait() end
+			end
+			f.Parent = root
+			workspace:SetAttribute("UM_" .. t, os.clock())
+		end)
+		if not okT then warn("Naranxia unit model " .. t .. ": " .. tostring(err)) end
+	end
+	root:SetAttribute("Done", true)
+end)
+function kingSay(s, t) pcall(function() game:GetService("ReplicatedStorage").Naranxia.Fx:FireAllClients("ksay", s, t or 3.5) end) end
+WAVELOSS = 0
+GSPEED, GPAUSED = 1, false
+--!nocheck
+-- Naranxia (Roblox port): server. One shared kingdom for every player (co-op), lockstep-free authoritative simulation at 10 Hz.
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local SSS = game:GetService("ServerScriptService")
+local RunService = game:GetService("RunService")
+Players.CharacterAutoLoads = false
+local NX = RS:WaitForChild("Naranxia")
+local CFG = require(NX:WaitForChild("Config"))
+local Mo = require(SSS:WaitForChild("NaranxiaModels"))
+local VR = require(SSS:WaitForChild("NaranxiaVoxel"))
+local HS = game:GetService("HttpService")
+do
+	local base = "https://raw.githubusercontent.com/Naraige/naranxia/roblox-port/roblox/data/"
+	local ok, body = pcall(function() return HS:GetAsync(base .. "models.json") end)
+	if ok then VR.load(HS:JSONDecode(body)) else warn("Naranxia models not loaded: " .. tostring(body)) end
+	-- BLOCKTEX: the 16 x 16 grey maps of the game's block textures, drawn by the clients over the near blocks
+	task.spawn(function()
+		local okT, bodyT = pcall(function() return HS:GetAsync("https://raw.githubusercontent.com/Naraige/naranxia/1d6fa00284bfb116710b51fb44f30012e2e0de09/roblox/data/blocktex/tex16.json") end)
+		if okT then
+			local v = Instance.new("StringValue")
+			v.Name = "BlockTex"
+			v.Value = bodyT
+			v.Parent = game:GetService("ReplicatedStorage"):WaitForChild("Naranxia")
+		else warn("Naranxia block textures not loaded: " .. tostring(bodyT)) end
+	end)
+	local ok2, body2 = pcall(function() return HS:GetAsync(base .. "unitskins.json") end)
+	if ok2 then
+		Mo.SK = HS:JSONDecode(body2)
+		local sv = NX:FindFirstChild("UnitSkins") or Instance.new("StringValue")
+		sv.Name = "UnitSkins"; sv.Value = body2; sv.Parent = NX
+	else warn("Naranxia unit skins not loaded: " .. tostring(body2)) end
+end
+local Cmd, Fx, State = NX.Cmd, NX.Fx, NX.State
+local U, B = CFG.UNITS, CFG.BUILD
+
+State:SetAttribute("Ready", false)
+State:SetAttribute("Phase", "loading")
+State:SetAttribute("Banner", "Generating the island...")
+
+-- ===== world (the Naranxia island generator) =====
+local MapGen = require(SSS:WaitForChild("MapGenerator"))
+-- the kingdom is kept between sessions (DataStore): same island seed, buildings, army, resources, research, wave, King
+local DSS = game:GetService("DataStoreService")
+local KStore
+pcall(function() KStore = DSS:GetDataStore("NaranxiaKingdom") end)
+SAVED = nil
+if KStore then
+	local ok, v = pcall(function() return KStore:GetAsync("main") end)
+	if ok then SAVED = v else warn("Naranxia save not loaded: " .. tostring(v)) end
+end
+SEED = (SAVED and SAVED.seed) or math.random(1, 999999)
+-- TITLEFIRST: the men of the title scene are built before the island (the menu shows them; the island is needed only after Play): up to 8 s
+do
+	local t0 = os.clock()
+	while os.clock() - t0 < 8 do
+		local tp = NX:FindFirstChild("UnitTpl")
+		if tp and #tp:GetChildren() >= 9 then break end
+		task.wait(0.1)
+	end
+end
+State:SetAttribute("Seed", SEED % 1000000)
+local okGen, errGen = pcall(MapGen.generate, SEED)
+if not okGen then warn("MapGenerator: " .. tostring(errGen)) end
+-- FLOWERS: the game's meadow is a light, warm green sprinkled with small flowers
+task.spawn(function()
+	local vwf = workspace:FindFirstChild("VoxelWorld")
+	if not vwf then return end
+	-- the meadow colour is now given by MapGenerator itself
+	local fl = Instance.new("Folder"); fl.Name = "Flowers"; fl.Parent = vwf
+	local cols = { Color3.fromRGB(230, 70, 70), Color3.fromRGB(250, 220, 80), Color3.fromRGB(240, 240, 250), Color3.fromRGB(120, 110, 230), Color3.fromRGB(240, 140, 200) }
+	local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include; rp.FilterDescendantsInstances = { vwf }
+	for k = 1, 800 do
+		local a, r = math.random() * 6.28, math.sqrt(math.random()) * 600
+		local h = workspace:Raycast(Vector3.new(math.cos(a) * r, 600, math.sin(a) * r), Vector3.new(0, -1200, 0), rp)
+		if h and h.Instance.Parent ~= fl and h.Normal.Y > 0.9 then
+			local c = h.Instance.Color
+			if c.G > c.R * 1.05 then
+				local f = Instance.new("Part")
+				f.Anchored = true; f.CanCollide = false; f.CanQuery = false; f.CastShadow = false
+				f.Size = Vector3.new(0.8, 0.5, 0.8); f.CFrame = CFrame.new(h.Position + Vector3.new(0, 0.25, 0))
+				f.Color = cols[math.random(#cols)]; f.Material = Enum.Material.SmoothPlastic
+				f.Parent = fl
+			end
+		end
+		if k % 200 == 0 then task.wait() end
+	end
+end)
+local vw = workspace:WaitForChild("VoxelWorld", 120)
+local sp = workspace:FindFirstChildOfClass("SpawnLocation")
+local CX, CZ = 0, 0
+if sp then CX, CZ = sp.Position.X, sp.Position.Z; sp.Transparency = 1; sp.CanCollide = false; for _, d in ipairs(sp:GetChildren()) do if d:IsA("Decal") then d:Destroy() end end end
+
+local GF = workspace:FindFirstChild("Game")
+if GF then GF:Destroy() end
+GF = Instance.new("Folder"); GF.Name = "Game"; GF.Parent = workspace
+local function sub(n) local f = Instance.new("Folder"); f.Name = n; f.Parent = GF; return f end
+local FU, FS, FN, FP = sub("Units"), sub("Structures"), sub("Nodes"), sub("Portals")
+
+local gp = RaycastParams.new()
+gp.FilterType = Enum.RaycastFilterType.Include
+gp.FilterDescendantsInstances = { vw }
+local gcache = {}
+local function groundY(x, z)
+	local k = (math.floor(x / 4) + 20000) * 40000 + (math.floor(z / 4) + 20000)
+	local v = gcache[k]
+	if v == nil then
+		local r = workspace:Raycast(Vector3.new(x, 900, z), Vector3.new(0, -1400, 0), gp)
+		v = r and r.Position.Y or false
+		gcache[k] = v
+	end
+	return v or nil
+end
+local CY = groundY(CX, CZ) or 50
+-- a flow field toward the castle over the walkable land (8-stud cells, steps the units can climb), so the horde finds its way round cliffs
+local FLOW, FLOWH, FLOWREADY = {}, {}, false
+local FC, FR = 8, 220
+local function fkey(i, j) return (i + FR) * (2 * FR + 1) + (j + FR) end
+local function fcell(x, z) return math.floor((x - CX) / FC + 0.5), math.floor((z - CZ) / FC + 0.5) end
+local function fh(i, j)
+	local k = fkey(i, j)
+	local v = FLOWH[k]
+	if v == nil then v = groundY(CX + i * FC, CZ + j * FC) or false; FLOWH[k] = v end
+	return v
+end
+function buildFlow()
+	-- FLOWGEN: a newer run (the kingdom founded elsewhere) replaces an older one still at work
+	FLOWGEN = (FLOWGEN or 0) + 1
+	local gen = FLOWGEN
+	FLOW, FLOWH, FLOWREADY = {}, {}, false
+	local FLOW = FLOW
+	local qi, qj, head = {}, {}, 1
+	local ci, cj = fcell(CX, CZ)
+	local R = math.ceil(((castleRef and castleRef()) and castleRef().half or 40) / FC) + 1
+	for i = ci - R, ci + R do for j = cj - R, cj + R do FLOW[fkey(i, j)] = 0; qi[#qi + 1] = i; qj[#qj + 1] = j; fh(i, j) end end
+	local steps = 0
+	while head <= #qi do
+		local i, j = qi[head], qj[head]
+		head += 1
+		if gen ~= FLOWGEN then return end
+		local d = FLOW[fkey(i, j)] or 0
+		local h0 = fh(i, j)
+		for _, o in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+			local a, b = i + o[1], j + o[2]
+			if math.abs(a) <= FR and math.abs(b) <= FR then
+				local k = fkey(a, b)
+				if FLOW[k] == nil then
+					local h = fh(a, b)
+					if h and h0 and math.abs(h - h0) <= 8.5 then FLOW[k] = d + 1; qi[#qi + 1] = a; qj[#qj + 1] = b end
+				end
+			end
+		end
+		steps += 1
+		if steps % 1500 == 0 then task.wait() end
+	end
+	if gen ~= FLOWGEN then return end
+	FLOWREADY = true
+end
+local function flowStep(u)
+	if not FLOWREADY then return nil end
+	local i, j = fcell(u.x, u.z)
+	local k = fkey(i, j)
+	local d = FLOW[k]
+	local best, bi, bj = d or 1e9, nil, nil
+	for _, o in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }) do
+		local v = FLOW[fkey(i + o[1], j + o[2])]
+		if v and v < best then best, bi, bj = v, i + o[1], j + o[2] end
+	end
+	if bi then return CX + bi * FC, CZ + bj * FC end
+	-- off the field (thrown off a ledge, spawned on a shelf): head for the nearest cell of the field
+	if not d then
+		for r = 1, 8 do
+			local bb, bx, bz = 1e9, nil, nil
+			for di = -r, r do for dj = -r, r do
+				if math.abs(di) == r or math.abs(dj) == r then
+					local v = FLOW[fkey(i + di, j + dj)]
+					if v and v < bb then bb, bx, bz = v, i + di, j + dj end
+				end
+			end end
+			if bx then return CX + bx * FC, CZ + bz * FC end
+		end
+	end
+	return nil
+end
+
+-- ===== state =====
+local res, done = {}, {}
+local units, structs, nodes, portals = {}, {}, {}, {}
+local nextId = 0
+local wave, phase, timer = 0, "rest", CFG.FIRST_WAVE
+local researching, researchT = nil, 0
+local spawned, kills = 0, 0
+local lanes = {}
+local castle
+local function newId() nextId += 1; return nextId end
+local function msg(t) Fx:FireAllClients("msg", t) end
+local function banner(t, t2) State:SetAttribute("Banner", t); State:SetAttribute("Banner2", t2 or ""); Fx:FireAllClients("banner", t, t2 or "") end
+local function afford(c) for k, v in pairs(c or {}) do if (res[k] or 0) < v then return false end end; return true end
+local function pay(c) for k, v in pairs(c or {}) do res[k] -= v end end
+local function gain(c, mul) for k, v in pairs(c or {}) do res[k] = (res[k] or 0) + v * (mul or 1) end end
+
+-- ===== resource nodes =====
+local function addNode(kind, x, z)
+	local y = groundY(x, z)
+	if not y then return end
+	local m = Mo.node(kind)
+	local id = newId()
+	m:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, math.random() * 6.28, 0))
+	m:SetAttribute("Id", id); m:SetAttribute("Kind", "Node"); m:SetAttribute("Res", kind)
+	local amt = (kind == "w") and 60 or 150
+	m:SetAttribute("Amount", amt)
+	m.Parent = FN
+	nodes[id] = { id = id, kind = kind, x = x, z = z, amt = amt, r = (kind == "w") and 1.5 or 3.5, m = m }
+end
+local function clearNear(x, z, r)
+	for _, n in pairs(nodes) do if (n.x - x) ^ 2 + (n.z - z) ^ 2 < r * r then return false end end
+	return true
+end
+local function spawnNodes()
+	for _, n in pairs(nodes) do n.m:Destroy() end
+	nodes = {}
+	local rng = Random.new()
+	-- MEADOW: the heart around the castle stays open (game world/terrain.js: no grove within CHALF + 16 tiles), groves beyond
+	local OPEN = 104
+	local function farOK(x, z) return math.max(math.abs(x - CX), math.abs(z - CZ)) > OPEN end
+	for _ = 1, 22 do
+		local a, d = rng:NextNumber() * 6.28, rng:NextNumber(130, 600)
+		local fx, fz = CX + math.cos(a) * d, CZ + math.sin(a) * d
+		for _ = 1, 9 do
+			local x, z = fx + rng:NextNumber(-28, 28), fz + rng:NextNumber(-28, 28)
+			if farOK(x, z) and clearNear(x, z, 7) then addNode("w", x, z) end
+		end
+	end
+	for _ = 1, 40 do
+		local a, d = rng:NextNumber() * 6.28, rng:NextNumber(130, 650)
+		local x, z = CX + math.cos(a) * d, CZ + math.sin(a) * d
+		if farOK(x, z) and clearNear(x, z, 16) then addNode("s", x, z) end
+	end
+	for _ = 1, 20 do
+		local a, d = rng:NextNumber() * 6.28, rng:NextNumber(140, 650)
+		local x, z = CX + math.cos(a) * d, CZ + math.sin(a) * d
+		if farOK(x, z) and clearNear(x, z, 16) then addNode("g", x, z) end
+	end
+	-- the starter deposits (game: starterTiles): gold, stone and a grove of five trees, a little way out from the castle wall
+	local ga = rng:NextNumber() * 6.283
+	for k, g in ipairs({ { "g", 3 }, { "s", 3 }, { "w", 5 } }) do
+		local ang = ga + (k - 1) * 2.094
+		local r = 74
+		local bx, bz = CX + math.cos(ang) * r, CZ + math.sin(ang) * r
+		local tx, tz = -math.sin(ang), math.cos(ang)
+		for i = 1, g[2] do
+			local o = (i - (g[2] + 1) / 2) * ((g[1] == "w") and 5 or 8)
+			local x, z = bx + tx * o + math.cos(ang) * ((i % 2) * 3), bz + tz * o + math.sin(ang) * ((i % 2) * 3)
+			addNode(g[1], x, z)
+		end
+	end
+end
+local function removeNode(n) nodes[n.id] = nil; n.m:Destroy() end
+
+-- ===== structures =====
+local function structHp(t)
+	local d = B[t]
+	return d.hp * ((done.bastion and d.fort) and 1.5 or 1)
+end
+local function addStruct(t, x, z, y, built, rot, tier)
+	local d = B[t]
+	local S = d.size * 4
+	tier = tier or 0
+	local key = d.model
+	local vr = d.variants and math.random(0, d.variants - 1) or 0
+	if d.variants then key = t .. ":" .. tier .. ":" .. vr elseif key then key = key:gsub("^([%w]+):%d", "%1:" .. tier) end
+	local m = (key and VR.build(key)) or Mo.building(t, S)
+	m.Name = t
+	local id = newId()
+	m:PivotTo(CFrame.new(x, y, z) * CFrame.Angles(0, (rot or 0) * math.pi / 2, 0))
+	local s = { id = id, t = t, rot = rot or 0, tier = tier, vr = vr, x = x, z = z, y = y, half = S / 2, hp = structHp(t), max = structHp(t), built = built and 1 or 0, m = m, queue = {}, qt = 0, cd = 0, pt = 0 }
+	m:SetAttribute("Id", id); m:SetAttribute("Kind", "Building"); m:SetAttribute("Type", t)
+	if tier == 0 and d.fort then s.max = math.floor(s.max * 0.5); s.hp = s.max end
+	m:SetAttribute("Tier", tier)
+	m:SetAttribute("HP", s.hp); m:SetAttribute("MaxHP", s.max); m:SetAttribute("Built", s.built); m:SetAttribute("Queue", "")
+	if not built then Mo.setBuilt(m, 0) end
+	m.Parent = FS
+	structs[id] = s
+	return s
+end
+local gameOver
+local function damageStruct(s, dmg)
+	if not structs[s.id] then return end
+	s.hp -= dmg
+	s.m:SetAttribute("HP", math.max(0, math.floor(s.hp)))
+	if s.hp <= 0 then
+		structs[s.id] = nil
+		s.m:Destroy()
+		if s == castle then gameOver() else msg(B[s.t].name .. " destroyed") end
+	end
+end
+local function canPlace(t, x, z)
+	local S = B[t].size * 4
+	local h = S / 2
+	local lo, hi = 1e9, -1e9
+	for i = -2, 2 do for j = -2, 2 do
+		local y = groundY(x + i * h / 2.2, z + j * h / 2.2)
+		if not y then return false end
+		lo, hi = math.min(lo, y), math.max(hi, y)
+	end end
+	if hi - lo > math.max(8.5, S * 0.16) then return false end
+	for _, s in pairs(structs) do if math.abs(s.x - x) < s.half + h - 0.1 and math.abs(s.z - z) < s.half + h - 0.1 then return false end end
+	for _, n in pairs(nodes) do if math.abs(n.x - x) < h + n.r and math.abs(n.z - z) < h + n.r then return false end end
+	return true, (hi - lo > 1) and (lo + (hi - lo) * 0.6) or lo, lo
+end
+
+-- ===== units =====
+local function unitHpMul(t, team)
+	if team ~= "player" or t == "peasant" then return 1 end
+	return (done.plate and 1.25 or 1) * (done.mail and 1.2 or 1)
+end
+local NXR = game:GetService("ReplicatedStorage"):WaitForChild("Naranxia")
+local function spawnUnit(t, x, z, team, hpMul)
+	local d = U[t]
+	local m = Mo.unit(t, d)
+	-- ONEBOX: once the clients draw every unit from the game's own models, the server keeps one box per unit (its hit box);
+	-- six parts moved ten times a second for each of hundreds of units was most of the network and server cost
+	if NXR:FindFirstChild("UnitTpl") and NXR.UnitTpl:FindFirstChild(t) then
+		local piv = m:GetPivot()
+		local cf, sz = m:GetBoundingBox()
+		local body = m:FindFirstChild("Body")
+		if body then
+			for _, p in ipairs(m:GetChildren()) do if p:IsA("BasePart") and p ~= body then p:Destroy() end end
+			body.Size = sz
+			body.CFrame = cf
+			body.Transparency = 1
+			m.PrimaryPart = body
+			body.PivotOffset = body.CFrame:ToObjectSpace(piv)
+		end
+	end
+	local id = newId()
+	local hp = d.hp * (hpMul or 1) * unitHpMul(t, team)
+	local u = { id = id, t = t, d = d, team = team, x = x, z = z, y = groundY(x, z) or CY, hp = hp, max = hp, m = m, cd = 0, scan = 0, face = 0, carry = 0, work = 0, job = (t == "peasant") and "w" or nil }
+	m:SetAttribute("Id", id); m:SetAttribute("Kind", "Unit"); m:SetAttribute("Type", t); m:SetAttribute("Team", team)
+	m:SetAttribute("HP", math.floor(hp)); m:SetAttribute("MaxHP", math.floor(hp))
+	m:PivotTo(CFrame.new(x, u.y, z))
+	m.Parent = FU
+	units[id] = u
+	return u
+end
+local function kill(u)
+	if not units[u.id] then return end
+	units[u.id] = nil
+	u.m:Destroy()
+	if u.team == "player" and achLost then achLost() end
+	if u.team == "player" and GST then GST.lost += 1 end
+	if u.team == "player" and u.t ~= "militia" then WAVELOSS += 1 end
+	if u.team == "zombie" and GST then local k = (u.lastBy == "tower" or u.lastBy == "cannon") and "Towers and cannons" or (u.lastBy and U[u.lastBy] and U[u.lastBy].name) or "other"; GST.by[k] = (GST.by[k] or 0) + 1; GST.wave[wave] = (GST.wave[wave] or 0) + 1 end
+	if u.team == "zombie" then
+		kills += 1
+		if kingXpKill and phase ~= "rest" then pcall(kingXpKill, u) end
+		if u.lastDragon then u.lastDragon.k = (u.lastDragon.k or 0) + 1 end
+		if math.random(25) == 1 then res.g += 5 end
+	elseif u.t == "king" then
+		if achLost then achLost() end
+		banner("The King has fallen!", "A new King will rise when the wave is beaten")
+	end
+end
+local function damageUnit(u, dmg)
+	if not units[u.id] then return end
+	if u.ironT and u.ironT > os.clock() then dmg *= 0.7 end
+	if u.t == "king" and KT_HAS and KT_HAS(5) then dmg *= 0.8 end
+	if u.statue then dmg *= 0.85 end
+	u.hp -= dmg
+	u.m:SetAttribute("HP", math.max(0, math.floor(u.hp)))
+	if u.hp <= 0 then kill(u) end
+end
+local function pop()
+	local n = 0
+	for _, u in pairs(units) do if u.team == "player" and u.t ~= "king" and u.t ~= "guard" then n += 1 end end
+	return n
+end
+local function popMax()
+	local n = CFG.POPBASE
+	for _, s in pairs(structs) do if s.t == "house" and s.built >= 1 then n += CFG.POPHOUSE end end
+	return math.min(CFG.POPMAX, n)
+end
+
+-- movement on the voxel island; zombies are stopped by structures and attack them
+local SGRID, SGRIDT = {}, -1
+local function sgridBuild()
+	SGRID = {}
+	for _, s in pairs(structs) do
+		local r = s.half + 3
+		for i = math.floor((s.x - r) / 32), math.floor((s.x + r) / 32) do
+			for j = math.floor((s.z - r) / 32), math.floor((s.z + r) / 32) do
+				local k = i * 100000 + j
+				local l = SGRID[k]
+				if not l then l = {} SGRID[k] = l end
+				l[#l + 1] = s
+			end
+		end
+	end
+end
+local function blockedBy(u, nx, nz)
+	local now = os.clock()
+	if now - SGRIDT > 0.1 then SGRIDT = now sgridBuild() end
+	local l = SGRID[math.floor(nx / 32) * 100000 + math.floor(nz / 32)]
+	if not l then return nil end
+	local r = u.d.r
+	for _, s in ipairs(l) do
+		if structs[s.id] and math.abs(nx - s.x) < s.half + r and math.abs(nz - s.z) < s.half + r then return s end
+	end
+end
+local function moveToward(u, tx, tz, dt, stop)
+	local dx, dz = tx - u.x, tz - u.z
+	local dist = math.sqrt(dx * dx + dz * dz)
+	if dist <= (stop or 0.5) then return true end
+	local stepL = math.min(dist, u.d.spd * (spdMul and spdMul(u) or 1) * dt)
+	local ux, uz = dx / dist, dz / dist
+	u.face = math.atan2(-ux, -uz)
+	for i = 1, 5 do
+		local vx, vz
+		if i == 1 then vx, vz = ux, uz
+		elseif i == 2 then vx, vz = ux * 0.7 - uz * 0.7, uz * 0.7 + ux * 0.7
+		elseif i == 3 then vx, vz = ux * 0.7 + uz * 0.7, uz * 0.7 - ux * 0.7
+		elseif i == 4 then vx, vz = -uz, ux
+		else vx, vz = uz, -ux end
+		local nx, nz = u.x + vx * stepL, u.z + vz * stepL
+		local y = groundY(nx, nz)
+		if y and math.abs(y - u.y) < ((u.team == "zombie") and 13 or 8.5) and not (veilBars and veilBars(u, nx, nz, tx, tz)) then
+			if u.team == "zombie" then
+				local s = blockedBy(u, nx, nz)
+				if s then
+					if i == 1 then u.target = s; u.tkind = "s" end
+					return false
+				end
+			end
+			u.x, u.z, u.y = nx, nz, y
+			u.stuckT = 0
+			return false
+		end
+	end
+	-- cliffs and water delay the horde but never keep it out (game: swarm.js): a dead one held too long climbs or drops through
+	if u.team == "zombie" then
+		u.stuckT = (u.stuckT or 0) + dt
+		if u.stuckT > 2.5 then
+			local nx, nz = u.x + ux * stepL, u.z + uz * stepL
+			local y = groundY(nx, nz)
+			if y and not blockedBy(u, nx, nz) then u.x, u.z, u.y = nx, nz, y
+			elseif u.stuckT > 4 and u.ftx then
+				-- no ground ahead (water, a gap): the horde wades through to the next cell of its way
+				local fy = groundY(u.ftx, u.ftz)
+				if fy then u.x, u.z, u.y = u.ftx, u.ftz, fy; u.stuckT = 0 end
+			end
+		end
+	end
+	return false
+end
+-- BULKMOVE: one-box units are moved together once per tick (workspace:BulkMoveTo), not one PivotTo each
+local MOVEP, MOVEC = {}, {}
+function flushMoves()
+	if #MOVEP > 0 then
+		workspace:BulkMoveTo(MOVEP, MOVEC, Enum.BulkMoveMode.FireCFrameChanged)
+		table.clear(MOVEP) table.clear(MOVEC)
+	end
+end
+local function place(u)
+	local cf = CFrame.new(u.x, u.y, u.z) * CFrame.Angles(0, u.face, 0)
+	local m = u.m
+	local pp = m.PrimaryPart
+	if pp and #MOVEP < 4000 then
+		if not u.pinv then u.pinv = pp.PivotOffset:Inverse() end
+		MOVEP[#MOVEP + 1] = pp
+		MOVEC[#MOVEC + 1] = cf * u.pinv
+	else
+		m:PivotTo(cf)
+	end
+end
+local function edgeDist(s, x, z)
+	local ex, ez = math.max(0, math.abs(x - s.x) - s.half), math.max(0, math.abs(z - s.z) - s.half)
+	return math.sqrt(ex * ex + ez * ez)
+end
+local function dmgOf(u)
+	local d = u.d.dmg
+	if u.team == "player" then
+		if u.d.ranged then d *= done.fletch and 1.3 or 1
+		else d *= (done.iron and 1.25 or 1) * (done.steel and 1.25 or 1) end
+	end
+	return d
+end
+local function arrow(a, b) Fx:FireAllClients("arrow", a, b) end
+local function nearestEnemy(u, list, range)
+	local best, bd = nil, range * range
+	for _, e in ipairs(list) do
+		local d2 = (e.x - u.x) ^ 2 + (e.z - u.z) ^ 2
+		if d2 < bd then best, bd = e, d2 end
+	end
+	return best
+end
+local function nearestDepot(x, z)
+	local best, bd = nil, 1e18
+	for _, s in pairs(structs) do
+		if s.built >= 1 and (s.t == "castle" or s.t == "storage") then
+			local d2 = (s.x - x) ^ 2 + (s.z - z) ^ 2
+			if d2 < bd then best, bd = s, d2 end
+		end
+	end
+	return best
+end
+local function nearestNode(kind, x, z)
+	local best, bd = nil, 1e18
+	for _, n in pairs(nodes) do
+		if n.kind == kind and n.amt > 0 then
+			local d2 = (n.x - x) ^ 2 + (n.z - z) ^ 2
+			if d2 < bd then best, bd = n, d2 end
+		end
+	end
+	return best
+end
+
+local function updatePeasant(u, dt)
+	if u.order then
+		if moveToward(u, u.order[1], u.order[2], dt, 1) then u.order = nil end
+		return
+	end
+	local load = CFG.GET[u.job] * (done.logi and 1.5 or 1)
+	local n = u.node and nodes[u.node]
+	if u.carry >= load or (u.carry > 0 and not n) then
+		local dep = nearestDepot(u.x, u.z)
+		if not dep then return end
+		if moveToward(u, dep.x, dep.z, dt, dep.half + 1.5) then
+			res[u.ctype] += u.carry
+			QGATH[u.ctype] = (QGATH[u.ctype] or 0) + u.carry
+			u.carry = 0
+		end
+		return
+	end
+	if not n or n.amt <= 0 then
+		n = nearestNode(u.job, u.x, u.z)
+		u.node = n and n.id
+		if not n then return end
+	end
+	if moveToward(u, n.x, n.z, dt, n.r + 1.2) then
+		u.work += dt * (done.tools and 1.25 or 1)
+		if u.work >= CFG.WORK then
+			u.work = 0
+			local take = math.min(load, n.amt)
+			n.amt -= take
+			n.m:SetAttribute("Amount", n.amt)
+			u.carry, u.ctype = take, n.kind
+			if n.amt <= 0 then removeNode(n); u.node = nil end
+		end
+	end
+end
+local function updateSoldier(u, dt, Z)
+	local d = u.d
+	if u.order and not u.attackOrder then
+		if moveToward(u, u.order[1], u.order[2], dt, 1) then u.order = nil end
+		return
+	end
+	u.scan -= dt
+	local tg = u.target and units[u.target.id] and u.target
+	if not tg or u.scan <= 0 then
+		u.scan = 0.5
+		if not (u.attackOrder and tg) then tg = nearestEnemy(u, Z, d.aggro or 14) end
+		u.target = tg
+	end
+	if not tg then u.attackOrder = nil; return end
+	local dist = math.sqrt((tg.x - u.x) ^ 2 + (tg.z - u.z) ^ 2)
+	local reach = d.rng + d.r + tg.d.r
+	if dist > reach then
+		moveToward(u, tg.x, tg.z, dt, reach * 0.9)
+	else
+		u.face = math.atan2(-(tg.x - u.x), -(tg.z - u.z))
+		u.cd -= dt
+		if u.cd <= 0 then
+			u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+			if d.ranged then arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(tg.x, tg.y + 2, tg.z)) end
+			u.bossHit = tg.boss; tg.lastBy = u.t; damageUnit(tg, dmgOf(u) * (buffMul and buffMul(u) or 1) * ((u.t == "spearman" and tg.t == "brute") and 1.6 or 1))
+		end
+	end
+end
+local function updateZombie(u, dt, P)
+	local d = u.d
+	u.scan -= dt
+	local tg = u.target
+	if tg and ((u.tkind == "u" and not units[tg.id]) or (u.tkind == "s" and not structs[tg.id])) then tg = nil end
+	if not tg or (u.scan <= 0 and u.tkind ~= "s") then
+		u.scan = 0.5
+		local e = nearestEnemy(u, P, 11)
+		if e then tg, u.tkind = e, "u"
+		elseif not tg then tg, u.tkind = castle, "s" end
+		u.target = tg
+	end
+	if not tg then return end
+	if u.tkind == "u" then
+		local dist = math.sqrt((tg.x - u.x) ^ 2 + (tg.z - u.z) ^ 2)
+		local reach = d.rng + d.r + tg.d.r
+		if dist > reach then moveToward(u, tg.x, tg.z, dt, reach * 0.9)
+		else
+			u.cd -= dt
+			if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+				local dm = d.dmg
+				if u.t == "husk" then local c = os.clock() tg.bud = math.min(24, (tg.bud or 24) + 24 * (c - (tg.budT or c))); tg.budT = c; dm = math.min(dm, tg.bud); tg.bud -= dm end
+				damageUnit(tg, dm) end
+		end
+	else
+		if edgeDist(tg, u.x, u.z) > d.rng + d.r + 0.6 then
+			local tx, tz = math.clamp(u.x, tg.x - tg.half, tg.x + tg.half), math.clamp(u.z, tg.z - tg.half, tg.z + tg.half)
+			if tg == castle and edgeDist(tg, u.x, u.z) > 24 then
+				local fx, fz = flowStep(u)
+				if not u.jx then u.jx, u.jz = (math.random() - 0.5) * 6, (math.random() - 0.5) * 6 end
+				if fx then tx, tz = fx + u.jx, fz + u.jz; u.ftx, u.ftz = fx, fz end
+			end
+			moveToward(u, tx, tz, dt, 0.2)
+		else
+			u.cd -= dt
+			if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1); local dm = d.dmg
+				if u.t == "husk" then local c = os.clock() tg.bud = math.min(32, (tg.bud or 32) + 32 * (c - (tg.budT or c))); tg.budT = c; dm = math.min(dm * 1.6, tg.bud); tg.bud -= dm end
+				damageStruct(tg, dm) end
+		end
+	end
+end
+
+-- ===== waves =====
+local function laneSpawn(a)
+	local dx, dz = math.cos(a), math.sin(a)
+	local last
+	for dd = 40, 1800, 8 do
+		local x, z = CX + dx * dd, CZ + dz * dd
+		if FLOWREADY then
+			local i, j = fcell(x, z)
+			if FLOW[fkey(i, j)] then last = dd end
+		elseif groundY(x, z) then last = dd else if last and dd - last > 24 then break end end
+	end
+	if not last then return nil end
+	return CX + dx * (last - 20), CZ + dz * (last - 20)
+end
+local function addLane()
+	for _ = 1, 30 do
+		local a = math.random() * math.pi * 2
+		local far = true
+		for _, l in ipairs(lanes) do local da = math.abs((a - l.a + math.pi) % (2 * math.pi) - math.pi); if da < 1.2 then far = false end end
+		if far then
+			local x, z = laneSpawn(a)
+			if x then
+				local m = Mo.portal()
+				m:PivotTo(CFrame.new(x, groundY(x, z), z) * CFrame.Angles(0, -a + math.pi / 2, 0))
+				m.Parent = FP
+				lanes[#lanes + 1] = { a = a, x = x, z = z, m = m }
+				return true
+			end
+		end
+	end
+end
+SPAWNQ = {}
+local function startWave()
+	wave += 1
+	phase = "wave"
+	WAVELOSS = 0
+	kingSay((wave % 5 == 3 and wave >= 8) and "The moon is red... stand together!" or "To the walls!")
+	local want = 1 + (wave >= 4 and 1 or 0) + (wave >= 8 and 1 or 0)
+	while #lanes < want do if not addLane() then break end end
+	spawned = 0
+	local em = CFG.EARLY[wave] or 1
+	local zcount = 0
+	for _, u in pairs(units) do if u.team == "zombie" then zcount += 1 end end
+	for _, L in ipairs(lanes) do
+		local k = 1 / #lanes * (#lanes == 1 and 1 or 1.4)
+		local list = {
+			{ "husk", math.min(260, math.round((16 + wave * 10) * em * k)) },
+			{ "zombie", math.round(wave * 2.2 * em * k) },
+			{ "runner", wave >= 3 and math.round(wave * 0.8 * k) or 0 },
+			{ "brute", (wave % 5 == 0) and math.ceil(wave / 5 * k) or (wave >= 12 and math.round((wave - 10) / 8 * k) or 0) },
+		}
+		for _, e in ipairs(list) do
+			for _ = 1, e[2] do
+				if zcount >= 280 then break end
+				local x, z = L.x + math.random(-12, 12), L.z + math.random(-12, 12)
+				if groundY(x, z) then
+					SPAWNQ[#SPAWNQ + 1] = { e[1], x, z }
+					zcount += 1
+					spawned += 1
+				end
+			end
+		end
+	end
+	banner("WAVE " .. wave, (wave == 1) and "The dead come out of the portal - to the walls!" or "To the walls!")
+end
+local function endWave()
+	phase = "rest"
+	kingSay(WAVELOSS == 0 and "Not one man lost. Well fought!" or "Well fought! Rest while you can.")
+	timer = CFG.REST
+	for _, u in pairs(units) do if u.team == "zombie" then kill(u) end end
+	local bonus = 20 + math.min(60, math.floor(res.g * 0.03)) + ((KT_HAS and KT_HAS(14)) and 25 or 0)
+	if kingXp then pcall(kingXp, 3) end
+	if drWaveEnd then pcall(drWaveEnd, wave) end
+	if achWaveEnd then pcall(achWaveEnd, wave) end
+	res.g += bonus
+	local hasKing = false
+	for _, u in pairs(units) do if u.t == "king" then hasKing = true end end
+	if not hasKing and castle and structs[castle.id] then
+		spawnUnit("king", castle.x, castle.z + castle.half + 6, "player")
+		if ach then pcall(ach, "heir") end
+		banner("WAVE " .. wave .. " BEATEN", "Long live the new King! +" .. bonus .. " gold")
+	else
+		banner("WAVE " .. wave .. " BEATEN", "Dawn is coming - +" .. bonus .. " gold")
+	end
+end
+
+-- ===== game lifecycle =====
+local function startGame()
+	for _, u in pairs(units) do u.m:Destroy() end
+	for _, s in pairs(structs) do s.m:Destroy() end
+	for _, l in ipairs(lanes) do l.m:Destroy() end
+	units, structs, lanes = {}, {}, {}
+	res = { g = CFG.START.g, w = CFG.START.w, s = CFG.START.s, f = CFG.START.f }
+	done, researching, researchT = {}, nil, 0
+	wave, phase, timer, spawned, kills = 0, "rest", CFG.FIRST_WAVE, 0, 0
+	spawnNodes()
+	QI = 1
+	DEVU = false
+	State:SetAttribute("DEVU", false)
+	GST = { earned = { g = 0, w = 0, s = 0, f = 0 }, by = {}, wave = {}, lost = 0, prev = nil }
+	PTH = {}
+	do local g = workspace:FindFirstChild("Game") local pf = g and g:FindFirstChild("Paths") if pf then pf:ClearAllChildren() end end
+	castle = addStruct("castle", CX, CZ, CY, true, 0)
+	local fz = CZ + castle.half + 6
+	-- the King and his guards stand before the castle gate, facing it (game: the opening view)
+	spawnUnit("king", CX, fz - 1, "player")
+	spawnUnit("guard", CX - 6, fz, "player")
+	spawnUnit("guard", CX + 6, fz, "player")
+	for i = 1, 4 do local p = spawnUnit("peasant", CX - 9 + i * 3.6, fz + 8, "player"); p.job = (i <= 3) and "w" or "s" end
+	if worldFeatures then pcall(worldFeatures) end
+	-- (the game opens without a title banner)
+end
+-- NEWMAP: a new island from a number (picker: New map, Daily map, Paste map code), then the castle site, resources and men move to it
+function regenWorld(n)
+	State:SetAttribute("Banner", "Generating the island...")
+	SEED = n
+	local ok, out = pcall(MapGen.generate, n)
+	if not ok or not out then warn("MapGenerator: " .. tostring(out)) State:SetAttribute("Banner", "") return end
+	-- the ground queries and the flow field read the new island
+	vw = workspace:WaitForChild("VoxelWorld", 30)
+	gp.FilterDescendantsInstances = { vw }
+	table.clear(gcache)
+	table.clear(FLOWH)
+	table.clear(FLOW)
+	FLOWREADY = false
+	local p = out.Spawn
+	if typeof(p) == "CFrame" then p = p.Position end
+	if typeof(p) ~= "Vector3" then local s2 = workspace:FindFirstChildOfClass("SpawnLocation") p = s2 and s2.Position end
+	if typeof(p) == "Vector3" then CX, CZ = p.X, p.Z end
+	CY = groundY(CX, CZ) or 50
+	startGame()
+	State:SetAttribute("Seed", n % 1000000)
+	State:SetAttribute("MapCode", n)
+	State:SetAttribute("CastlePos", Vector3.new(CX, CY, CZ))
+	State:SetAttribute("Banner", "")
+end
+function gameOver()
+	phase = "over"
+	State:SetAttribute("Phase", "over"); State:SetAttribute("EvId", 0); State:SetAttribute("BossName", "")
+	-- the end of the game, as in the game's screen: score, waves, kills by who, best unit, men lost, kills wave by wave
+	pcall(function()
+		local HS = game:GetService("HttpService")
+		local held = math.max(0, wave - 1)
+		if not DEVU then BESTW = math.max(BESTW or 0, held) end
+		local best, bn = "-", 0
+		for k, v in pairs(GST.by) do if k ~= "other" and k ~= "Towers and cannons" and v > bn then best, bn = k, v end end
+		local wl = {}
+		for i = 1, math.max(1, wave) do wl[i] = GST.wave[i] or 0 end
+		State:SetAttribute("GO_Score", held * 100 + kills); State:SetAttribute("GO_Waves", held); State:SetAttribute("GO_Kills", kills); State:SetAttribute("GO_Best", BESTW)
+		State:SetAttribute("GO_Earned", HS:JSONEncode({ math.floor(GST.earned.g), math.floor(GST.earned.w), math.floor(GST.earned.s), math.floor(GST.earned.f) }))
+		State:SetAttribute("GO_By", HS:JSONEncode(GST.by)); State:SetAttribute("GO_BestUnit", best .. " (" .. bn .. ")"); State:SetAttribute("GO_Lost", GST.lost)
+		State:SetAttribute("GO_Wave", HS:JSONEncode(wl))
+	end)
+	banner("", "")
+end
+
+-- ===== the market (game: gameplay/economy.js): prices move with every trade, fatigue for selling the same thing, drift back every 5 s =====
+local MBASE = { w = 0.8, s = 1.3, f = 0.8 }
+local PRICE = { w = 0.8, s = 1.3, f = 0.8 }
+local FAT = { w = 0, s = 0, f = 0 }
+local mktV, priceT = 0, 0
+local RN = { w = "wood", s = "stone", f = "food", g = "gold" }
+local function merch() return KT_HAS and KT_HAS(12) end
+local function tradeGain(k) return math.max(1, math.floor(50 * PRICE[k] * 0.8 * (merch() and 1.1 or 1) + 0.5)) end
+local function tradeCost(k) return math.max(1, math.floor(50 * PRICE[k] * 1.25 * (merch() and 0.9 or 1) + 0.5)) end
+local function barterGet(a, b) return math.max(1, math.floor(((50 * PRICE[a]) / PRICE[b]) * 0.9)) end
+local function mktSync()
+	mktV += 1
+	for k in pairs(MBASE) do State:SetAttribute("MktSell_" .. k, tradeGain(k)); State:SetAttribute("MktBuy_" .. k, tradeCost(k)) end
+	State:SetAttribute("MktX_ws", barterGet("w", "s")); State:SetAttribute("MktX_sw", barterGet("s", "w")); State:SetAttribute("MktX_fw", barterGet("f", "w"))
+	State:SetAttribute("MktV", mktV)
+end
+function marketTrade(plr, k)
+	local has = false
+	for _, st in pairs(structs) do if st.t == "market" and st.built >= 1 then has = true end end
+	if not has then return end
+	if k:sub(1, 4) == "sell" then
+		local r = k:sub(5, 5)
+		if not PRICE[r] then return end
+		if res[r] < 50 then Fx:FireClient(plr, "msg", "You need 50 " .. RN[r] .. " to sell") return end
+		local g = tradeGain(r)
+		res[r] -= 50; res.g += g
+		PRICE[r] = math.max(0.3, PRICE[r] * math.max(0.8, 0.95 - 0.012 * FAT[r]))
+		FAT[r] = math.min(8, FAT[r] + 1)
+		Fx:FireClient(plr, "msg", "Sold 50 " .. RN[r] .. " for " .. g .. " gold")
+	elseif k:sub(1, 3) == "buy" then
+		local r = k:sub(4, 4)
+		if not PRICE[r] then return end
+		local c = tradeCost(r)
+		if res.g < c then Fx:FireClient(plr, "msg", "You need " .. c .. " gold to buy 50 " .. RN[r]) return end
+		res.g -= c; res[r] += 50
+		PRICE[r] = math.min(4, PRICE[r] * 1.05)
+		Fx:FireClient(plr, "msg", "Bought 50 " .. RN[r] .. " for " .. c .. " gold")
+	elseif k:sub(1, 1) == "x" then
+		local a, b = k:sub(2, 2), k:sub(3, 3)
+		if not PRICE[a] or not PRICE[b] or a == b then return end
+		if res[a] < 50 then Fx:FireClient(plr, "msg", "You need 50 " .. RN[a]) return end
+		local n = barterGet(a, b)
+		res[a] -= 50; res[b] += n
+		PRICE[a] = math.max(0.3, PRICE[a] * math.max(0.85, 0.97 - 0.008 * FAT[a]))
+		PRICE[b] = math.min(4, PRICE[b] * 1.03)
+		FAT[a] = math.min(8, FAT[a] + 1)
+		Fx:FireClient(plr, "msg", "Bartered 50 " .. RN[a] .. " for " .. n .. " " .. RN[b])
+	end
+	mktSync()
+end
+function priceTick()
+	if os.clock() < priceT then return end
+	priceT = os.clock() + 5
+	for k in pairs(MBASE) do
+		local d = MBASE[k] - PRICE[k]
+		if math.abs(d) > 0.002 then PRICE[k] += d * 0.12 / (1 + 0.5 * FAT[k]) end
+		if FAT[k] > 0 then FAT[k] = math.max(0, FAT[k] - 0.1) end
+	end
+	mktSync()
+end
+-- ===== saving and restoring the kingdom =====
+function saveKingdom()
+	if not KStore then return false end
+	if phase == "over" then pcall(function() KStore:RemoveAsync("main") end) return true end
+	local D = { v = 1, best = BESTW or 0, seed = SEED, res = { g = res.g, w = res.w, s = res.s, f = res.f }, wave = wave, timer = (phase == "rest") and timer or CFG.REST, kills = kills,
+		done = {}, qi = QI, kxp = kxp, kt = kt, renown = renown, st = {}, un = {}, tr = {} }
+	for k in pairs(done) do D.done[#D.done + 1] = k end
+	for _, st in pairs(structs) do
+		D.st[#D.st + 1] = { st.t, math.floor(st.x * 10) / 10, math.floor(st.z * 10) / 10, st.rot or 0, math.floor(st.hp), (st.built >= 1) and 1 or math.floor(st.built * 100) / 100, st.up or 0, st.cat and 1 or 0, st.tier or 0 }
+	end
+	for _, u in pairs(units) do
+		if u.team == "player" and u.t ~= "militia" then D.un[#D.un + 1] = { u.t, math.floor(u.x * 10) / 10, math.floor(u.z * 10) / 10, math.floor(u.hp) } end
+	end
+	for _, t in ipairs(traps or {}) do D.tr[#D.tr + 1] = { t.k, t.x, t.z, t.hp } end
+	D.tf = {}
+	for k, col in pairs(TERRA or {}) do if #col > 0 then D.tf[#D.tf + 1] = { k, #col, col[1].Position.X, col[1].Position.Z } end end
+	local ok, e = pcall(function() KStore:SetAsync("main", D) end)
+	if not ok then warn("Naranxia save failed: " .. tostring(e)) end
+	return ok
+end
+function restoreKingdom(D)
+	if type(D) ~= "table" or not D.st then return end
+	for _, u in pairs(units) do u.m:Destroy() end
+	units = {}
+	for id, st in pairs(structs) do if st ~= castle then st.m:Destroy(); structs[id] = nil end end
+	res = { g = D.res.g, w = D.res.w, s = D.res.s, f = D.res.f }
+	wave, phase, timer, kills = D.wave or 0, "rest", math.max(60, D.timer or CFG.REST), D.kills or 0
+	done = {}
+	for _, k in ipairs(D.done or {}) do done[k] = true end
+	QI = D.qi or 1
+	BESTW = D.best or 0
+	kxp, kt, renown = D.kxp or 0, D.kt or 0, D.renown or 0
+	for _, e in ipairs(D.st) do
+		local t, x, z, rot, hp, b, up, cat, tier = e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9]
+		if t == "castle" then
+			castle.hp = math.min(castle.max, hp); castle.m:SetAttribute("HP", math.floor(castle.hp))
+		elseif B[t] then
+			local y = groundY(x, z)
+			if y then
+				local st = addStruct(t, x, z, y, b >= 1, rot, tier)
+				st.hp = math.min(st.max, hp); st.m:SetAttribute("HP", math.floor(st.hp))
+				if b < 1 then st.built = b; Mo.setBuilt(st.m, b); st.m:SetAttribute("Built", b) end
+				if up and up > 0 then st.up = up; st.m:SetAttribute("Up", up) end
+				if cat == 1 then st.cat = true; st.m:SetAttribute("Cat", true) end
+			end
+		end
+	end
+	for _, e in ipairs(D.un or {}) do
+		if U[e[1]] then local u = spawnUnit(e[1], e[2], e[3], "player"); u.hp = math.min(u.max, e[4]); u.m:SetAttribute("HP", math.floor(u.hp)) end
+	end
+	for _, e in ipairs(D.tr or {}) do
+		local k = e[1]
+		local cost = ({ spikes = { g = 10, w = 15 }, tar = { w = 10, g = 5 }, net = { w = 12, g = 4 } })[k]
+		if cost then gain(cost); pcall(placeTrap, nil, k, e[2], e[3]) end
+	end
+	for _, e in ipairs(D.tf or {}) do for _ = 1, e[2] do pcall(terraform, nil, "raise", e[3], e[4]) end end
+	State:SetAttribute("Founded", true)
+	if kingXp then pcall(kingXp, 0) end
+	msg("Your kingdom is back: wave " .. wave .. ", " .. #D.un .. " men, " .. #D.st .. " buildings")
+end
+-- ===== paths laid by the kingdom (game: gameplay/auto-paths.js): a finished building is linked to the castle door by a path; units walk 1.7x faster on it, 2.2x on stone =====
+PTH = {}
+local pathFolder
+local NOLINK = { wall = true, castle = true, lamppost = true, hedge = true, flowerbed = true, bench = true }
+local function tileKey(x, z) return math.floor(x / 4) .. "," .. math.floor(z / 4) end
+function pathMul(x, z)
+	local v = PTH[tileKey(x, z)]
+	return (v == 2 and 2.2) or (v and 1.7) or 1
+end
+local function inStruct(x, z)
+	for _, st in pairs(structs) do if math.abs(st.x - x) < st.half and math.abs(st.z - z) < st.half then return true end end
+	return false
+end
+function layPath(st)
+	if not castle or not structs[castle.id] then return end
+	if not pathFolder or not pathFolder.Parent then pathFolder = Instance.new("Folder"); pathFolder.Name = "Paths"; pathFolder.Parent = workspace:FindFirstChild("Game") or workspace end
+	local stone = done.masonry and 2 or 1
+	local ax, az = castle.x, castle.z + castle.half + 2
+	local bx, bz = st.x, st.z + ((st.z > castle.z) and -(st.half + 2) or (st.half + 2))
+	-- an L: along x first, then along z (the game finds the cheapest way; this is the short one)
+	local pts = {}
+	local sx = (bx > ax) and 4 or -4
+	for x = ax, bx, sx do pts[#pts + 1] = { x, az } end
+	local sz = (bz > az) and 4 or -4
+	for z = az, bz, sz do pts[#pts + 1] = { bx, z } end
+	for _, p in ipairs(pts) do
+		local x, z = math.floor(p[1] / 4) * 4 + 2, math.floor(p[2] / 4) * 4 + 2
+		local k = tileKey(x, z)
+		if (PTH[k] or 0) < stone and not inStruct(x, z) then
+			local y = groundY(x, z)
+			if y then
+				PTH[k] = stone
+				local t = Instance.new("Part")
+				t.Anchored = true; t.CanCollide = false; t.CanQuery = false; t.CastShadow = false
+				t.Size = Vector3.new(4, 0.2, 4); t.CFrame = CFrame.new(x, y + 0.08, z)
+				t.Color = (stone == 2) and Color3.fromRGB(150, 146, 140) or Color3.fromRGB(176, 146, 100)
+				t.Material = Enum.Material.SmoothPlastic; t.TopSurface = Enum.SurfaceType.Smooth
+				t.Name = k
+				local old = pathFolder:FindFirstChild(k) if old then old:Destroy() end
+				t.Parent = pathFolder
+			end
+		end
+	end
+end
+function pathTick()
+	for _, st in pairs(structs) do
+		if st.built >= 1 and not st.lnk and not NOLINK[st.t] then st.lnk = true; pcall(layPath, st) end
+	end
+end
+-- ===== terraforming (game: gameplay/terraforming.js): raise the ground one block, or take back a raised block; free, near the kingdom =====
+TERRA = {}
+local terraFolder
+function terraform(plr, k, x, z)
+	if type(x) ~= "number" or type(z) ~= "number" or (k ~= "raise" and k ~= "lower") then return end
+	x, z = math.floor(x / 4) * 4 + 2, math.floor(z / 4) * 4 + 2
+	if not castle or (x - castle.x) ^ 2 + (z - castle.z) ^ 2 > 260 * 260 then Fx:FireClient(plr, "msg", "Too far from the castle") return end
+	for _, st in pairs(structs) do if math.abs(st.x - x) < st.half + 2 and math.abs(st.z - z) < st.half + 2 then Fx:FireClient(plr, "msg", "Not under a building") return end end
+	for _, u in pairs(units) do if math.abs(u.x - x) < 2.5 and math.abs(u.z - z) < 2.5 then Fx:FireClient(plr, "msg", "Someone stands there") return end end
+	if not terraFolder or not terraFolder.Parent then terraFolder = Instance.new("Folder"); terraFolder.Name = "Terraform"; terraFolder.Parent = vw end
+	local key = math.floor(x / 4) .. "," .. math.floor(z / 4)
+	local col = TERRA[key] or {}
+	local gk = (math.floor(x / 4) + 20000) * 40000 + (math.floor(z / 4) + 20000)
+	if k == "raise" then
+		if #col >= 4 then Fx:FireClient(plr, "msg", "The ground is high enough here") return end
+		local y = groundY(x, z)
+		if not y then return end
+		local p = Instance.new("Part")
+		p.Anchored = true; p.Size = Vector3.new(4, 4, 4); p.CFrame = CFrame.new(x, y + 2, z)
+		p.Color = Color3.fromRGB(104, 168, 70); p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Parent = terraFolder
+		local under = col[#col]
+		if under then under.Color = Color3.fromRGB(134, 98, 64) end
+		col[#col + 1] = p
+	else
+		local p = table.remove(col)
+		if not p then Fx:FireClient(plr, "msg", "Only raised ground can be taken back") return end
+		p:Destroy()
+		if col[#col] then col[#col].Color = Color3.fromRGB(104, 168, 70) end
+	end
+	TERRA[key] = col
+	gcache[gk] = nil
+end
+-- ===== advancements (game: gameplay/achievements.js): Minecraft-style toasts, kept per player =====
+ACHD = {
+	house = { "Home Sweet Home", "Build a house" }, barracks = { "Call to Arms", "Build a barracks" }, academy = { "Enchanter", "Build an academy" },
+	farm = { "A Seedy Place", "Build a farm" }, storage = { "Storage Box", "Build a storage" }, tower = { "Watchtower", "Build a tower" },
+	wall = { "Stone Wall", "Build a wall" }, gate = { "Open Sesame", "Build a gate" },
+	w1 = { "Survivor", "Survive your first wave" }, w5 = { "Night Watch", "Survive 5 waves" }, w10 = { "Monsters Hunted", "Survive 10 waves" },
+	k1 = { "Monster Hunter", "Slay a zombie" }, k100 = { "Zombie Slayer", "Slay 100 zombies" }, k500 = { "The End?", "Slay 500 zombies" },
+	res = { "Getting an Upgrade", "Finish a research" }, col = { "Giant Slayer", "Fell the Colossus" }, heir = { "Long Live the King", "An heir takes the crown" },
+	egg = { "Hatchling", "The dragon egg hatches" }, duo5 = { "Shoulder to Shoulder", "Survive 5 waves in co-op" }, duo10 = { "Brothers in Arms", "Survive 10 waves in co-op" },
+	w20 = { "Unbreakable", "Survive 20 waves" }, w30 = { "Last Bastion", "Survive 30 waves" }, k2000 = { "Bane of the Dead", "Slay 2000 zombies" },
+	flaw = { "Not a Scratch", "Beat a wave without losing a man" }, boss = { "Boss Breaker", "Slay a wave boss" }, wise = { "Wise King", "Learn four talents" },
+	chest = { "Treasure Hunter", "Pick up a chest" },
+	keep = { "Keep Calm", "Merge four towers into a keep" },
+}
+local AStore
+pcall(function() AStore = game:GetService("DataStoreService"):GetDataStore("NaranxiaAch") end)
+local ACHP = {}
+local function achOf(plr)
+	local a = ACHP[plr.UserId]
+	if a then return a end
+	a = {}
+	if AStore then
+		local ok, v = pcall(function() return AStore:GetAsync("u" .. plr.UserId) end)
+		if ok and type(v) == "table" then for _, k in ipairs(v) do a[k] = true end end
+	end
+	ACHP[plr.UserId] = a
+	local l = {}
+	for k in pairs(a) do l[#l + 1] = k end
+	plr:SetAttribute("Ach", table.concat(l, ","))
+	return a
+end
+function ach(k)
+	if not ACHD[k] or DEVU then return end
+	for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do
+		local a = achOf(plr)
+		if not a[k] then
+			a[k] = true
+			local l = {}
+			for x in pairs(a) do l[#l + 1] = x end
+			plr:SetAttribute("Ach", table.concat(l, ","))
+			Fx:FireClient(plr, "ach", ACHD[k][1], ACHD[k][2])
+			if AStore then task.spawn(function() pcall(function() AStore:SetAsync("u" .. plr.UserId, l) end) end) end
+		end
+	end
+end
+game:GetService("Players").PlayerAdded:Connect(function(plr) task.spawn(achOf, plr) end)
+for _, plr in ipairs(game:GetService("Players"):GetPlayers()) do task.spawn(achOf, plr) end
+local achDone, lostWave, lastWave = 0, false, 0
+GST = GST or { earned = { g = 0, w = 0, s = 0, f = 0 }, by = {}, wave = {}, lost = 0 }
+BESTW = BESTW or 0
+function achTick()
+	-- stuck-wave safety (game: waves.js): a wave that has not lost a zombie for two minutes ends, unless a giant still walks
+	if phase == "wave" then
+		if kills ~= (STUCKK or -1) then STUCKK, STUCKT = kills, os.clock() end
+		if os.clock() - (STUCKT or os.clock()) > 120 and not BOSSALIVE then
+			STUCKT = os.clock()
+			for _, u in pairs(units) do if u.team == "zombie" then u.hp = 0; damageUnit(u, 1) end end
+		end
+	end
+	if GST then
+		if GST.prev then for k, v in pairs(GST.prev) do local d = (res[k] or 0) - v if d > 0 and d < 2000 then GST.earned[k] += d end end end
+		GST.prev = { g = res.g, w = res.w, s = res.s, f = res.f }
+	end
+	for _, st in pairs(structs) do if st.built >= 1 and not st.achd then st.achd = true; if ACHD[st.t] then ach(st.t) end end end
+	if kills >= 1 then ach("k1") end
+	if kills >= 100 then ach("k100") end
+	if kills >= 500 then ach("k500") end
+	if kills >= 2000 then ach("k2000") end
+	local n = 0
+	for _ in pairs(done) do n += 1 end
+	if n > achDone then if achDone > 0 or n > 0 then ach("res") end achDone = n end
+	if kt and KT_HAS then local c = 0 for i = 0, 15 do if KT_HAS(i) then c += 1 end end if c >= 4 then ach("wise") end end
+end
+function achWaveEnd(w)
+	if w >= 1 then ach("w1") end
+	if w >= 5 then ach("w5") end
+	if w >= 10 then ach("w10") end
+	if w >= 20 then ach("w20") end
+	if w >= 30 then ach("w30") end
+	if #game:GetService("Players"):GetPlayers() >= 2 then if w >= 5 then ach("duo5") end if w >= 10 then ach("duo10") end end
+	if not lostWave then ach("flaw") end
+	lostWave = false
+end
+function achLost() if phase == "wave" then lostWave = true end end
+-- ===== the rider's progress (game: gameplay/dragon-skills.js, dragon-prog.js): xp, renown, dragon gold and the skill tree, kept per player =====
+local DR_TREE = {
+	{ "f1", "fire", "Searing Breath", "+30% breath damage", 30, 1, "" }, { "f2", "fire", "Searing Breath II", "+30% breath damage", 80, 3, "f1" },
+	{ "b1", "ball", "Fireball", "Key F: an explosive shot", 150, 5, "f2" }, { "f3", "fire", "Searing Breath III", "+30% breath damage", 260, 8, "b1" },
+	{ "b2", "ball", "Meteor", "Fireball: wider blast, +35% damage", 420, 11, "f3" }, { "f4", "fire", "Inferno", "+30% breath damage", 700, 15, "b2" },
+	{ "l1", "lungs", "Forge Lungs", "The dragon mends faster", 40, 2, "f1" }, { "l2", "lungs", "Forge Lungs II", "The dragon mends faster", 160, 6, "l1" },
+	{ "l3", "lungs", "Forge Lungs III", "The dragon mends faster", 340, 10, "l2" }, { "b3", "ball", "Cataclysm", "Fireball: wider blast, +35% damage", 600, 13, "l3" },
+	{ "w1", "wings", "Mighty Wings", "+8% speed", 30, 1, "" }, { "w2", "wings", "Mighty Wings II", "+8% speed", 100, 4, "w1" },
+	{ "g1", "grow", "Growth", "The dragon grows 6% larger, +10% life", 200, 6, "w2" }, { "w3", "wings", "Mighty Wings III", "+8% speed", 300, 9, "g1" },
+	{ "g2", "grow", "Growth II", "The dragon grows 6% larger, +10% life", 450, 12, "w3" }, { "g3", "grow", "Titan", "The dragon grows 6% larger, +10% life", 800, 16, "g2" },
+	{ "r1", "roar", "Roar", "Key G: slows the horde around the dragon", 90, 3, "w1" }, { "r2", "roar", "Thunder Roar", "The roar slows the horde 1 s longer", 220, 7, "r1" },
+	{ "r3", "roar", "Dread Roar", "The roar slows the horde 1 s longer", 480, 13, "r2" },
+	{ "k1", "wide", "Wide Flame", "+10% breath radius", 30, 1, "" }, { "k2", "wide", "Wide Flame II", "+10% breath radius", 100, 4, "k1" },
+	{ "k3", "wide", "Wide Flame III", "+10% breath radius", 240, 8, "k2" }, { "k4", "wide", "Wide Flame IV", "+10% breath radius", 400, 12, "k3" },
+	{ "k5", "wide", "Wide Flame V", "+10% breath radius", 750, 17, "k4" },
+	{ "t1", "gold", "Tribute", "+15% gold earned", 60, 2, "k1" }, { "x1", "bond", "Rider Bond", "+10% dragon XP", 140, 5, "t1" },
+	{ "t2", "gold", "Royal Tribute", "+15% gold earned", 300, 9, "x1" }, { "x2", "bond", "Old Bond", "+10% dragon XP", 500, 14, "t2" },
+}
+local DR_RANKS = { { 0, "Recruit" }, { 30, "Sentinel" }, { 100, "Sky Scout" }, { 250, "Wing Knight" }, { 500, "Warden of the Gate" }, { 900, "Dragon Knight" }, { 1500, "Dragonlord" }, { 2500, "Shield of Naranxia" }, { 4000, "King's Wing" } }
+local DR_STAGES, DR_EVS = { "Wyrmling", "Drake", "Wyvern", "Elder Wyvern", "Ancient", "Legend" }, { 0.85, 0.95, 1.04, 1.12, 1.2, 1.28 }
+local DRBY = {}
+for _, n in ipairs(DR_TREE) do DRBY[n[1]] = n end
+local DStore
+pcall(function() DStore = game:GetService("DataStoreService"):GetDataStore("NaranxiaDragon") end)
+DP = {}
+local function drLvl(xp) return math.min(20, 1 + math.floor(math.sqrt(math.max(0, xp) / 40))) end
+local function drEv(l) return (l >= 20 and 5) or (l >= 16 and 4) or (l >= 12 and 3) or (l >= 8 and 2) or (l >= 4 and 1) or 0 end
+function drCount(p, fx) local n = 0 for id in pairs(p.tree) do if DRBY[id] and DRBY[id][2] == fx then n += 1 end end return n end
+local function drRankName(r) local nm = DR_RANKS[1][2] for _, k in ipairs(DR_RANKS) do if r >= k[1] then nm = k[2] end end return nm end
+function drProg(plr)
+	local p = DP[plr.UserId]
+	if p then return p end
+	p = { xp = 0, ren = 0, gold = 0, tree = {} }
+	if DStore then
+		local ok, v = pcall(function() return DStore:GetAsync("u" .. plr.UserId) end)
+		if ok and type(v) == "table" then p.xp, p.ren, p.gold = v.xp or 0, v.ren or 0, v.gold or 0; for _, id in ipairs(v.tree or {}) do p.tree[id] = true end end
+	end
+	DP[plr.UserId] = p
+	return p
+end
+function drSync(plr)
+	local p = drProg(plr)
+	local l = drLvl(p.xp)
+	local ids = {}
+	for id in pairs(p.tree) do ids[#ids + 1] = id end
+	plr:SetAttribute("DLvl", l); plr:SetAttribute("DXP", math.floor(p.xp)); plr:SetAttribute("DNext", 40 * l * l)
+	plr:SetAttribute("DGold", math.floor(p.gold)); plr:SetAttribute("DRank", drRankName(p.ren)); plr:SetAttribute("DStage", DR_STAGES[drEv(l) + 1])
+	plr:SetAttribute("DTree", table.concat(ids, ","))
+	plr:SetAttribute("DWing", drCount(p, "wings"))
+end
+function drSave(plr)
+	local p = DP[plr.UserId]
+	if not p or not DStore then return end
+	local ids = {}
+	for id in pairs(p.tree) do ids[#ids + 1] = id end
+	pcall(function() DStore:SetAsync("u" .. plr.UserId, { xp = p.xp, ren = p.ren, gold = p.gold, tree = ids }) end)
+end
+function drBuy(plr, id)
+	local p = drProg(plr)
+	local n = DRBY[id]
+	if not n or p.tree[id] then return end
+	if drLvl(p.xp) < n[6] then Fx:FireClient(plr, "msg", "Needs dragon level " .. n[6]) return end
+	if n[7] ~= "" and not p.tree[n[7]] then Fx:FireClient(plr, "msg", "Learn " .. DRBY[n[7]][3] .. " first") return end
+	if p.gold < n[5] then Fx:FireClient(plr, "msg", "Not enough dragon gold") return end
+	p.gold -= n[5]
+	p.tree[id] = true
+	Fx:FireClient(plr, "msg", "Dragon skill: " .. n[3])
+	drSync(plr); drSave(plr)
+	for _, d in ipairs(dragons or {}) do if d.plr == plr then drApply(d) end end
+end
+function drApply(d)
+	if not d.plr then return end
+	local p = drProg(d.plr)
+	local l = drLvl(p.xp)
+	local g = drCount(p, "grow")
+	local f = d.max > 0 and d.hp / d.max or 1
+	d.max = math.floor((220 + 25 * (l - 1)) * (1 + 0.1 * g))
+	d.hp = d.max * f
+	d.fireK = 1 + 0.3 * drCount(p, "fire")
+	d.radK = 1 + 0.1 * drCount(p, "wide")
+	d.ballN = drCount(p, "ball")
+	d.roarN = drCount(p, "roar")
+	d.mendK = 1 + 0.3 * drCount(p, "lungs")
+	local sc = DR_EVS[drEv(l) + 1] * (1 + 0.06 * g)
+	if d.sc ~= sc then pcall(function() d.m:ScaleTo(sc) end) d.sc = sc end
+end
+function drWaveEnd(w)
+	for _, d in ipairs(dragons or {}) do
+		if d.plr and d.plr.Parent then
+			local p = drProg(d.plr)
+			local k = d.k or 0
+			d.k = 0
+			local l0 = drLvl(p.xp)
+			p.xp += (k * 2 + (10 + w * 5)) * (1 + 0.1 * drCount(p, "bond"))
+			p.ren += k * 0.4 + w * 2
+			p.gold += math.floor((k + 20 + w * 10) * (1 + 0.15 * drCount(p, "gold")) + 0.5)
+			if drLvl(p.xp) > l0 then Fx:FireClient(d.plr, "msg", "Your dragon reaches level " .. drLvl(p.xp)) end
+			drSync(d.plr); drApply(d); drSave(d.plr)
+		end
+	end
+end
+game:GetService("Players").PlayerRemoving:Connect(function(plr) drSave(plr) end)
+-- ===== the dragon (game: gameplay/dragon.js): a player may fly it (role Dragon); in a game without a rider it hatches at wave 10 and flies itself =====
+local DRAGON = { dps = 85, rad = 10.4, reach = 72, ballCool = 6, roarCool = 18, roarRad = 144, roarSlow = 0.35, hp = 220, low = 24, claw = 14, clawR = 18,
+	calm = 4, mend = 5, down = 20, diveCool = 14, diveR = 22, diveDmg = 260, eggWave = 10, aiSpd = 36 }
+dragons = {}
+local function dragonModel(col)
+	local m = Instance.new("Model"); m.Name = "Dragon"
+	local function b(name, cf, size, c)
+		local p = Instance.new("Part")
+		p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.Size = size; p.CFrame = cf; p.Color = c or col; p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth; p.Name = name; p.Parent = m
+		return p
+	end
+	local belly = Color3.fromRGB(230, 196, 120)
+	local root = b("Body", CFrame.new(0, 0, 0), Vector3.new(5, 4, 9))
+	b("Belly", CFrame.new(0, -1.6, 0), Vector3.new(4, 1, 8), belly)
+	b("Neck", CFrame.new(0, 1.6, -5.6) * CFrame.Angles(0.5, 0, 0), Vector3.new(2.4, 2.4, 4))
+	b("Head", CFrame.new(0, 3, -8.4), Vector3.new(3.2, 2.6, 3.6))
+	b("Snout", CFrame.new(0, 2.6, -10.8), Vector3.new(2.2, 1.6, 2))
+	b("EyeL", CFrame.new(-1.62, 3.5, -9.2), Vector3.new(0.2, 0.6, 0.6), Color3.fromRGB(255, 210, 60))
+	b("EyeR", CFrame.new(1.62, 3.5, -9.2), Vector3.new(0.2, 0.6, 0.6), Color3.fromRGB(255, 210, 60))
+	b("HornL", CFrame.new(-1, 4.8, -7.4) * CFrame.Angles(-0.6, 0, 0), Vector3.new(0.6, 2, 0.6), belly)
+	b("HornR", CFrame.new(1, 4.8, -7.4) * CFrame.Angles(-0.6, 0, 0), Vector3.new(0.6, 2, 0.6), belly)
+	b("Tail1", CFrame.new(0, 0.4, 6.4), Vector3.new(2.6, 2.4, 4.4))
+	b("Tail2", CFrame.new(0, 0.8, 10), Vector3.new(1.6, 1.6, 3.6))
+	b("Tail3", CFrame.new(0, 1.2, 13), Vector3.new(1, 1, 3), belly)
+	b("WingL", CFrame.new(-8, 1.8, -0.5) * CFrame.Angles(0, 0, 0.18), Vector3.new(11, 0.4, 7))
+	b("WingR", CFrame.new(8, 1.8, -0.5) * CFrame.Angles(0, 0, -0.18), Vector3.new(11, 0.4, 7))
+	for _, x in ipairs({ -1.8, 1.8 }) do for _, z in ipairs({ -2.6, 2.6 }) do b("Leg", CFrame.new(x, -3, z), Vector3.new(1.2, 2.4, 1.4)) end end
+	m.PrimaryPart = root
+	return m
+end
+local function newDragon(plr)
+	local d = { plr = plr, x = castle.x, z = castle.z + castle.half + 20, y = castle.y + 80, face = 0, hp = DRAGON.hp, max = DRAGON.hp, ball = 0, roar = 0, dive = 0, hurtT = 0, downT = 0, ai = plr == nil, aim = nil, breath = false }
+	d.m = dragonModel(plr and Color3.fromRGB(176, 40, 36) or Color3.fromRGB(60, 120, 70))
+	d.fireK, d.radK, d.ballN, d.roarN, d.mendK, d.k = 1, 1, 1, 1, 1, 0
+	d.m:SetAttribute("Kind", "Dragon"); d.m:SetAttribute("Rider", plr and plr.Name or "")
+	d.m.Parent = workspace:FindFirstChild("Game") or workspace
+	dragons[#dragons + 1] = d
+	return d
+end
+function dragonRole(plr)
+	for _, d in ipairs(dragons) do if d.plr == plr then return end end
+	for i, d in ipairs(dragons) do if d.ai then d.m:Destroy(); table.remove(dragons, i) break end end
+	local d = newDragon(plr)
+	plr:SetAttribute("Dragon", true)
+	drSync(plr); drApply(d)
+	msg(plr.DisplayName .. " flies the dragon")
+	return d
+end
+function dragonInput(plr, pos, aim, breath)
+	for _, d in ipairs(dragons) do
+		if d.plr == plr and d.downT <= 0 and typeof(pos) == "Vector3" then
+			local g = groundY(pos.X, pos.Z) or castle.y
+			local lowOk = (d.lowT or 0) > os.clock()
+			local top = g
+			for _, st in pairs(structs) do if math.abs(st.x - pos.X) < st.half + 6 and math.abs(st.z - pos.Z) < st.half + 6 then top = math.max(top, st.y + ((st.t == "castle") and 70 or 30)) end end
+			d.x, d.z, d.y = pos.X, pos.Z, math.clamp(pos.Y, lowOk and (g + 6) or math.max(g + 20, top), g + 180)
+			d.aim = (typeof(aim) == "Vector3") and aim or nil
+			d.breath = breath == true
+		end
+	end
+end
+function dragonSkill(plr, k)
+	for _, d in ipairs(dragons) do
+		if d.plr == plr and d.downT <= 0 then
+			local c = os.clock()
+			if k == "ball" and d.ball <= c and d.aim and d.ballN > 0 then
+				d.ball = c + DRAGON.ballCool
+				local a = d.aim
+				Fx:FireAllClients("ring", a, "charge")
+				local br, bd = 16 * (1 + 0.25 * (d.ballN - 1)), 120 * (1 + 0.35 * (d.ballN - 1))
+				task.delay(0.7, function() for _, z in pairs(units) do if z.team == "zombie" and (z.x - a.X) ^ 2 + (z.z - a.Z) ^ 2 < br * br then z.lastDragon = d; damageUnit(z, bd) end end end)
+			elseif k == "roar" and d.roar <= c and d.roarN > 0 then
+				d.roar = c + DRAGON.roarCool
+				Fx:FireAllClients("ring", Vector3.new(d.x, d.y, d.z), "cry")
+				for _, z in pairs(units) do if z.team == "zombie" and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.roarRad ^ 2 then z.chillT = c + 5 + d.roarN end end
+			elseif k == "dive" and d.dive <= c then
+				d.dive = c + DRAGON.diveCool
+				local g = groundY(d.x, d.z) or castle.y
+				d.y = g + 6
+				d.lowT = c + 2
+				Fx:FireAllClients("ring", Vector3.new(d.x, g, d.z), "stomp")
+				local n = 0
+				for _, z in pairs(units) do if z.team == "zombie" and n < 60 and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.diveR ^ 2 then n += 1; z.lastDragon = d; damageUnit(z, DRAGON.diveDmg) end end
+			end
+		end
+	end
+end
+local dClock = os.clock()
+function dragonTick()
+	local c = os.clock()
+	local dt = math.min(0.5, c - dClock)
+	dClock = c
+	if not castle or not structs[castle.id] then return end
+	-- the solo dragon hatches at wave 10 when nobody rides one
+	if #dragons == 0 and wave >= DRAGON.eggWave then newDragon(nil); msg("A dragon hatches and flies for the kingdom!"); if ach then pcall(ach, "egg") end end
+	for i = #dragons, 1, -1 do
+		local d = dragons[i]
+		if d.plr and not d.plr.Parent then d.m:Destroy(); table.remove(dragons, i) continue end
+		if d.downT > 0 then
+			d.downT -= dt
+			if d.downT <= 0 then d.hp = d.max; d.x, d.z, d.y = castle.x, castle.z + castle.half + 20, castle.y + 80; d.m.Parent = workspace:FindFirstChild("Game") or workspace end
+			continue
+		end
+		local g = groundY(d.x, d.z) or castle.y
+		if d.ai then
+			-- fly to the thick of the horde, breathe on it, come home when it is clear
+			local tx, tz, best = castle.x, castle.z + castle.half + 20, 0
+			for _, z in pairs(units) do
+				if z.team == "zombie" then
+					local w = 1 / (1 + ((z.x - castle.x) ^ 2 + (z.z - castle.z) ^ 2) / 40000)
+					if w > best then best, tx, tz = w, z.x, z.z end
+				end
+			end
+			local dx, dz = tx - d.x, tz - d.z
+			local dist = math.sqrt(dx * dx + dz * dz)
+			if dist > 30 then d.x += dx / dist * DRAGON.aiSpd * dt; d.z += dz / dist * DRAGON.aiSpd * dt; d.face = math.atan2(-dx, -dz) end
+			d.y += ((g + 40) - d.y) * math.min(1, dt * 2)
+			d.aim = best > 0 and Vector3.new(tx, groundY(tx, tz) or g, tz) or nil
+			d.breath = best > 0 and dist < DRAGON.reach
+			if best > 0 and d.ball <= c then d.ball = c + DRAGON.ballCool * 1.5 end
+		elseif d.aim then
+			d.face = math.atan2(-(d.aim.X - d.x), -(d.aim.Z - d.z))
+		end
+		-- the breath burns what stands in it
+		if d.breath and d.aim and (Vector3.new(d.aim.X, 0, d.aim.Z) - Vector3.new(d.x, 0, d.z)).Magnitude < DRAGON.reach then
+			for _, z in pairs(units) do
+				if z.team == "zombie" and (z.x - d.aim.X) ^ 2 + (z.z - d.aim.Z) ^ 2 < (DRAGON.rad * d.radK) ^ 2 then z.lastDragon = d; damageUnit(z, DRAGON.dps * d.fireK * dt) end
+			end
+		end
+		-- the horde claws it when it flies low over them
+		if d.y - g < DRAGON.low then
+			local n = 0
+			for _, z in pairs(units) do if z.team == "zombie" and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.clawR ^ 2 then n += 1 end end
+			if n > 0 then d.hp -= DRAGON.claw * (1 + 0.03 * wave) * dt; d.hurtT = c end
+		end
+		if c - d.hurtT > DRAGON.calm and d.hp < d.max then
+			local home = (d.x - castle.x) ^ 2 + (d.z - castle.z) ^ 2 < (castle.half + 40) ^ 2
+			d.hp = math.min(d.max, d.hp + DRAGON.mend * d.mendK * (home and 3 or 1) * dt)
+		end
+		if d.hp <= 0 then
+			d.downT = DRAGON.down
+			d.m.Parent = nil
+			msg("The dragon falls - it will fly again in " .. DRAGON.down .. " s")
+		else
+			d.m:PivotTo(CFrame.new(d.x, d.y, d.z) * CFrame.Angles(0, d.face, 0))
+			d.m:SetAttribute("HP", math.floor(d.hp)); d.m:SetAttribute("MaxHP", d.max)
+			d.m:SetAttribute("Breath", d.breath and d.aim ~= nil)
+			if d.aim then d.m:SetAttribute("Aim", d.aim) end
+			d.m:SetAttribute("CdBall", d.ball); d.m:SetAttribute("CdRoar", d.roar); d.m:SetAttribute("CdDive", d.dive)
+		end
+	end
+end
+RunService.Heartbeat:Connect(function() if State:GetAttribute("Started") then local ok, e = pcall(dragonTick) if not ok then warn("dragon: " .. tostring(e)) end end end)
+-- ===== wild animals (game: gameplay/wildlife.js) and the dragon's hunters (game: gameplay/dragon.js) =====
+-- deer graze and give food, wolves hunt at deep night and never step into the light, crows of the dead fly with the horde from wave 8,
+-- winged hunters come for a dragon from wave 6
+local WLD = {}
+local wildFolder
+local WCOL = { deer = Color3.fromRGB(150, 96, 56), wolf = Color3.fromRGB(120, 122, 128), crow = Color3.fromRGB(30, 30, 36), hunt = Color3.fromRGB(70, 40, 90) }
+local function wbox(m, cf, size, col)
+	local p = Instance.new("Part")
+	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.Size = size; p.CFrame = cf; p.Color = col; p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth; p.Parent = m
+	return p
+end
+local function wildModel(k)
+	local m = Instance.new("Model"); m.Name = k
+	local c = WCOL[k]
+	if k == "deer" or k == "wolf" then
+		local h = (k == "deer") and 2.6 or 1.6
+		local root = wbox(m, CFrame.new(0, h + 0.9, 0), Vector3.new(1.8, 1.6, 3.6), c)
+		wbox(m, CFrame.new(0, h + 1.9, -2.2), Vector3.new(1.2, 1.2, 1.6), c)
+		wbox(m, CFrame.new(0, h + 1.8, -3.2), Vector3.new(0.7, 0.6, 0.8), (k == "deer") and Color3.fromRGB(60, 40, 30) or Color3.fromRGB(40, 40, 44))
+		for _, x in ipairs({ -0.6, 0.6 }) do for _, z in ipairs({ -1.3, 1.3 }) do wbox(m, CFrame.new(x, h / 2, z), Vector3.new(0.4, h, 0.4), c) end end
+		if k == "deer" then
+			wbox(m, CFrame.new(0, h + 1.2, 1.9), Vector3.new(1, 0.8, 0.3), Color3.fromRGB(236, 226, 206))
+			for _, x in ipairs({ -0.5, 0.5 }) do wbox(m, CFrame.new(x, h + 3, -2.2) * CFrame.Angles(0, 0, x * 0.8), Vector3.new(0.25, 1.6, 0.25), Color3.fromRGB(200, 180, 140)) end
+		else
+			wbox(m, CFrame.new(0, h + 1.2, 2.2) * CFrame.Angles(0.6, 0, 0), Vector3.new(0.5, 0.5, 1.6), c)
+			for _, x in ipairs({ -0.35, 0.35 }) do wbox(m, CFrame.new(x, h + 2.6, -2), Vector3.new(0.3, 0.5, 0.3), c) end
+		end
+		m.PrimaryPart = root
+	else
+		local big = (k == "hunt") and 1.8 or 1
+		local root = wbox(m, CFrame.new(), Vector3.new(0.8, 0.8, 1.6) * big, c)
+		wbox(m, CFrame.new(-1.4 * big, 0.2, 0), Vector3.new(2.2 * big, 0.15, 1.2 * big), c)
+		wbox(m, CFrame.new(1.4 * big, 0.2, 0), Vector3.new(2.2 * big, 0.15, 1.2 * big), c)
+		wbox(m, CFrame.new(0, 0.1, -1 * big), Vector3.new(0.3, 0.3, 0.5) * big, (k == "hunt") and Color3.fromRGB(255, 80, 80) or Color3.fromRGB(230, 180, 60))
+		m.PrimaryPart = root
+	end
+	return m
+end
+local function addWild(k, x, z, y)
+	if not wildFolder or not wildFolder.Parent then wildFolder = Instance.new("Folder"); wildFolder.Name = "Wildlife"; wildFolder.Parent = workspace:FindFirstChild("Game") or workspace end
+	local w = { k = k, x = x, z = z, y = y or groundY(x, z) or castle.y, hp = ({ deer = 30, wolf = 40, crow = 12, hunt = 80 })[k], tx = x, tz = z, think = 0, face = 0 }
+	w.m = wildModel(k)
+	w.m:SetAttribute("Kind", "Wild"); w.m:SetAttribute("Type", k)
+	w.m.Parent = wildFolder
+	WLD[#WLD + 1] = w
+	return w
+end
+local function nearestUnit(x, z, r, filter)
+	local best, bd = nil, r * r
+	for _, u in pairs(units) do
+		if u.team == "player" and (not filter or filter(u)) then
+			local d2 = (u.x - x) ^ 2 + (u.z - z) ^ 2
+			if d2 < bd then best, bd = u, d2 end
+		end
+	end
+	return best, math.sqrt(bd)
+end
+local wClock = os.clock()
+function wildTick()
+	local c = os.clock()
+	local dt = math.min(0.5, c - wClock)
+	wClock = c
+	if not castle or not structs[castle.id] then return end
+	local cnt = { deer = 0, wolf = 0, crow = 0, hunt = 0 }
+	for _, w in ipairs(WLD) do cnt[w.k] += 1 end
+	-- spawning
+	if cnt.deer < 6 and math.random() < dt * 0.2 then
+		for _ = 1, 20 do
+			local a, r = math.random() * 6.28, 160 + math.random() * 260
+			local x, z = castle.x + math.cos(a) * r, castle.z + math.sin(a) * r
+			if groundY(x, z) then addWild("deer", x, z) break end
+		end
+	end
+	local deep = (nightLv or 0) >= 0.5
+	local wantW = deep and math.min(8, 2 + wave // 5) or 0
+	if cnt.wolf < wantW and math.random() < dt * 0.5 then
+		for _ = 1, 20 do
+			local a, r = math.random() * 6.28, 120 + math.random() * 120
+			local x, z = castle.x + math.cos(a) * r, castle.z + math.sin(a) * r
+			if groundY(x, z) and not (litAt and litAt(x, z)) then addWild("wolf", x, z) break end
+		end
+	end
+	local wantC = (phase == "wave" and wave >= 8) and math.min(8, 2 + (wave - 8) // 4) or 0
+	if cnt.crow < wantC and math.random() < dt * 0.5 then
+		for _, z in pairs(units) do if z.team == "zombie" then addWild("crow", z.x, z.z, z.y + 14) break end end
+	end
+	local rider
+	for _, d in ipairs(dragons or {}) do if d.downT <= 0 then rider = d break end end
+	if rider and wave >= 6 and phase == "wave" and cnt.hunt < math.min(4, 1 + (wave - 6) // 4) and math.random() < dt * 0.3 and #lanes > 0 then
+		local L = lanes[math.random(#lanes)]
+		addWild("hunt", L.x, L.z, (groundY(L.x, L.z) or castle.y) + 40)
+	end
+	-- behaviour
+	for i = #WLD, 1, -1 do
+		local w = WLD[i]
+		local g = groundY(w.x, w.z) or w.y
+		local spd, gone = 6, false
+		if w.k == "deer" then
+			local u, d = nearestUnit(w.x, w.z, 24)
+			if u then
+				local dx, dz = w.x - u.x, w.z - u.z
+				local l = math.max(0.1, math.sqrt(dx * dx + dz * dz))
+				w.tx, w.tz, spd = w.x + dx / l * 20, w.z + dz / l * 20, 16
+				local hunter = nearestUnit(w.x, w.z, 28, function(v) return v.t == "archer" end)
+				local melee = nearestUnit(w.x, w.z, 8.8, function(v) return v.t ~= "peasant" end)
+				if melee or hunter then res.f += 20; msg("A deer is brought down: +20 food"); gone = true end
+			else
+				w.think -= dt
+				if w.think <= 0 then w.think = 3 + math.random() * 4; w.tx, w.tz = w.x + (math.random() - 0.5) * 30, w.z + (math.random() - 0.5) * 30 end
+				spd = 3
+			end
+		elseif w.k == "wolf" then
+			if not deep then gone = true end
+			local u = nearestUnit(w.x, w.z, 200, function(v) return v.t == "peasant" end) or nearestUnit(w.x, w.z, 200)
+			if u then
+				w.tx, w.tz, spd = u.x, u.z, 15
+				if (u.x - w.x) ^ 2 + (u.z - w.z) ^ 2 < 4.8 * 4.8 then damageUnit(u, 12 * dt) end
+			end
+			local s2 = nearestUnit(w.x, w.z, 6, function(v) return v.t ~= "peasant" end)
+			if s2 then w.hp -= 20 * dt end
+			if w.hp <= 0 then res.f += 8; gone = true end
+		elseif w.k == "crow" or w.k == "hunt" then
+			local tx, tz, ty
+			if w.k == "crow" then
+				if phase ~= "wave" then gone = true end
+				local u = nearestUnit(w.x, w.z, 400, function(v) return v.t == "peasant" end) or nearestUnit(w.x, w.z, 400)
+				if u then tx, tz, ty = u.x, u.z, u.y + 3; if (u.x - w.x) ^ 2 + (u.z - w.z) ^ 2 < 9 then damageUnit(u, 6 * dt) end end
+				local a = nearestUnit(w.x, w.z, 28, function(v) return v.t == "archer" end) or nearestUnit(w.x, w.z, 6, function(v) return v.t ~= "peasant" end)
+				if a then w.hp -= 10 * dt end
+			else
+				if not rider or phase ~= "wave" then gone = true
+				else
+					tx, tz, ty = rider.x, rider.z, rider.y
+					if (rider.x - w.x) ^ 2 + (rider.z - w.z) ^ 2 + (rider.y - w.y) ^ 2 < 10.4 ^ 2 then rider.hp -= 8 * dt; rider.hurtT = c end
+					if rider.breath and rider.aim and (rider.aim - Vector3.new(w.x, w.y, w.z)).Magnitude < 18 then w.hp -= 85 * (rider.fireK or 1) * dt end
+					if (Vector3.new(w.x, w.y, w.z) - Vector3.new(rider.x, rider.y, rider.z)).Magnitude < 16 and rider.breath then w.hp -= 40 * dt end
+				end
+			end
+			if tx then
+				local dx, dy, dz = tx - w.x, ty - w.y, tz - w.z
+				local l = math.max(0.1, math.sqrt(dx * dx + dy * dy + dz * dz))
+				local v = (w.k == "hunt") and 30 or 18
+				w.x += dx / l * v * dt; w.y += dy / l * v * dt; w.z += dz / l * v * dt
+				w.face = math.atan2(-dx, -dz)
+			end
+			if w.hp <= 0 then gone = true; if w.k == "hunt" then msg("A hunter falls") end end
+			w.tx, w.tz = w.x, w.z
+		end
+		if gone then
+			w.m:Destroy(); table.remove(WLD, i)
+		else
+			if w.k == "deer" or w.k == "wolf" then
+				local dx, dz = w.tx - w.x, w.tz - w.z
+				local l = math.sqrt(dx * dx + dz * dz)
+				if l > 0.5 then
+					local nx, nz = w.x + dx / l * math.min(l, spd * dt), w.z + dz / l * math.min(l, spd * dt)
+					local ny = groundY(nx, nz)
+					local blocked = (not ny) or math.abs(ny - g) > 8.5 or (w.k == "wolf" and litAt and #LITL > 0 and litAt(nx, nz))
+					if not blocked then w.x, w.z, w.y = nx, nz, ny; w.face = math.atan2(-dx, -dz) end
+				end
+			end
+			w.m:PivotTo(CFrame.new(w.x, w.y, w.z) * CFrame.Angles(0, w.face, 0))
+		end
+	end
+end
+RunService.Heartbeat:Connect(function() if State:GetAttribute("Started") then local ok, e = pcall(wildTick) if not ok then warn("wild: " .. tostring(e)) end end end)
+-- ===== the keep (game: construction.js): four finished towers standing as a 2 x 2 square merge into a keep =====
+function keepTick()
+	for _, a in pairs(structs) do
+		if a.t == "tower" and a.built >= 1 then
+			local S2 = a.half * 2
+			local b, c2, d
+			for _, o in pairs(structs) do
+				if o.t == "tower" and o.built >= 1 and o ~= a then
+					if math.abs(o.x - (a.x + S2)) < 1 and math.abs(o.z - a.z) < 1 then b = o end
+					if math.abs(o.x - a.x) < 1 and math.abs(o.z - (a.z + S2)) < 1 then c2 = o end
+					if math.abs(o.x - (a.x + S2)) < 1 and math.abs(o.z - (a.z + S2)) < 1 then d = o end
+				end
+			end
+			if b and c2 and d then
+				local f = (a.hp + b.hp + c2.hp + d.hp) / (a.max + b.max + c2.max + d.max)
+				local tier = math.min(a.tier or 0, b.tier or 0, c2.tier or 0, d.tier or 0)
+				for _, o in ipairs({ a, b, c2, d }) do structs[o.id] = nil; o.m:Destroy() end
+				local k = addStruct("keep", a.x + S2 / 2, a.z + S2 / 2, math.max(a.y, b.y, c2.y, d.y), true, 0, tier)
+				k.hp = k.max * f; k.m:SetAttribute("HP", math.floor(k.hp))
+				msg("Four towers become a keep")
+				if ach then pcall(ach, "keep") end
+				return
+			end
+		end
+	end
+end
+-- ===== dead camps and ancient ruins (game: ai/camps.js, gameplay/ruins.js) =====
+local camps, ruins = {}, {}
+local featFolder
+local function blk(m, cf, size, col, mat)
+	local p = Instance.new("Part")
+	p.Anchored = true; p.CanCollide = false; p.Size = size; p.CFrame = cf; p.Color = col; p.Material = mat or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = m
+	return p
+end
+local function freeSpot(rMin, rMax)
+	for _ = 1, 60 do
+		local a = math.random() * math.pi * 2
+		local r = rMin + math.random() * (rMax - rMin)
+		local x, z = castle.x + math.cos(a) * r, castle.z + math.sin(a) * r
+		local y = groundY(x, z)
+		if y and y > castle.y - 30 then
+			local ok = true
+			for _, n in pairs(nodes) do if math.abs(n.x - x) < 10 and math.abs(n.z - z) < 10 then ok = false break end end
+			for _, c in ipairs(camps) do if (c.x - x) ^ 2 + (c.z - z) ^ 2 < 80 * 80 then ok = false end end
+			for _, c in ipairs(ruins) do if (c.x - x) ^ 2 + (c.z - z) ^ 2 < 60 * 60 then ok = false end end
+			if ok then return x, y, z end
+		end
+	end
+end
+function worldFeatures()
+	if featFolder then featFolder:Destroy() end
+	featFolder = Instance.new("Folder"); featFolder.Name = "Features"; featFolder.Parent = workspace:FindFirstChild("Game") or workspace
+	camps, ruins = {}, {}
+	for i = 1, 6 do
+		local x, y, z = freeSpot(270, 470)
+		if x then
+			local m = Instance.new("Model"); m.Name = "DeadCamp"
+			local c = CFrame.new(x, y, z)
+			blk(m, c * CFrame.new(0, 0.6, 0), Vector3.new(2.4, 1.2, 2.4), Color3.fromRGB(60, 50, 44))
+			local fire = blk(m, c * CFrame.new(0, 1.6, 0), Vector3.new(1.4, 1.2, 1.4), Color3.fromRGB(120, 230, 90), Enum.Material.Neon)
+			local L = Instance.new("PointLight"); L.Color = Color3.fromRGB(120, 255, 100); L.Range = 18; L.Brightness = 1.5; L.Parent = fire
+			for k = 0, 5 do
+				local a = k * math.pi / 3
+				blk(m, c * CFrame.new(math.cos(a) * 9, 2, math.sin(a) * 9) * CFrame.Angles(0.25 * math.sin(a), 0, 0.25 * math.cos(a)), Vector3.new(0.7, 4, 0.7), Color3.fromRGB(70, 56, 40))
+				blk(m, c * CFrame.new(math.cos(a) * 9, 4.3, math.sin(a) * 9), Vector3.new(1.2, 1.2, 1.2), Color3.fromRGB(214, 206, 186))
+			end
+			for k = 0, 1 do blk(m, c * CFrame.Angles(0, k * 2 + 0.6, 0) * CFrame.new(5, 1.5, 0) * CFrame.Angles(0, 0, 0.6), Vector3.new(0.4, 4.6, 4), Color3.fromRGB(80, 74, 66)) end
+			m:SetAttribute("Kind", "Camp")
+			m.Parent = featFolder
+			local d = math.sqrt((x - castle.x) ^ 2 + (z - castle.z) ^ 2) / 4
+			camps[#camps + 1] = { x = x, z = z, y = y, m = m, n = 8 + math.floor(d / 10), act = false, us = {}, d = d }
+		end
+	end
+	local KINDS = { { "an old vault of coins and stone", { g = 1, s = 0.6 } }, { "a ruined granary and woodpile", { w = 1, f = 0.8 } }, { "a forgotten treasury", { g = 1.6 } } }
+	for i = 1, 5 do
+		local x, y, z = freeSpot(120, 440)
+		if x then
+			local m = Instance.new("Model"); m.Name = "Ruins"
+			local c = CFrame.new(x, y, z) * CFrame.Angles(0, math.random() * 6.28, 0)
+			for k = 0, 3 do
+				local a = k * math.pi / 2
+				local h = 3 + (k % 3) * 2.5
+				blk(m, c * CFrame.new(math.cos(a) * 6, h / 2, math.sin(a) * 6), Vector3.new(2, h, 2), Color3.fromRGB(150, 146, 136))
+			end
+			blk(m, c * CFrame.new(0, 0.3, 0), Vector3.new(14, 0.6, 14), Color3.fromRGB(120, 116, 108))
+			blk(m, c * CFrame.new(-3, 5.6, 0) * CFrame.Angles(0, 0, 0.2), Vector3.new(9, 1.4, 2), Color3.fromRGB(150, 146, 136))
+			local chest = blk(m, c * CFrame.new(0, 1.3, 0), Vector3.new(2.4, 1.6, 1.6), Color3.fromRGB(120, 80, 40))
+			blk(m, c * CFrame.new(0, 1.4, -0.82), Vector3.new(0.5, 0.5, 0.1), Color3.fromRGB(230, 190, 70))
+			m:SetAttribute("Kind", "Ruins")
+			m.Parent = featFolder
+			ruins[#ruins + 1] = { x = x, z = z, m = m, chest = chest, k = KINDS[(i - 1) % 3 + 1], d = math.sqrt((x - castle.x) ^ 2 + (z - castle.z) ^ 2) / 4 }
+		end
+	end
+end
+local NAME = { g = "gold", w = "wood", s = "stone", f = "food" }
+function featureTick()
+	for _, r in ipairs(ruins) do
+		if not r.done then
+			for _, u in pairs(units) do
+				if u.team == "player" and (u.x - r.x) ^ 2 + (u.z - r.z) ^ 2 < 10 * 10 then
+					r.done = true
+					local base, got = 40 + r.d * 0.8, {}
+					for k, f in pairs(r.k[2]) do local n = math.floor(base * f + 0.5); res[k] += n; got[#got + 1] = "+" .. n .. " " .. NAME[k] end
+					if ach then pcall(ach, "chest") end
+					msg("Ruins explored: " .. r.k[1] .. " (" .. table.concat(got, ", ") .. ")")
+					if r.chest then r.chest.Color = Color3.fromRGB(60, 44, 30) end
+					break
+				end
+			end
+		end
+	end
+	local nz = 0
+	for _, u in pairs(units) do if u.team == "zombie" then nz += 1 end end
+	for _, c in ipairs(camps) do
+		if not c.act and c.n > 0 then
+			local near = false
+			for _, u in pairs(units) do if u.team == "player" and (u.x - c.x) ^ 2 + (u.z - c.z) ^ 2 < 110 * 110 then near = true break end end
+			if near and nz < 420 then
+				c.act = true
+				c.us = {}
+				for _ = 1, c.n do
+					local r = math.random()
+					local ty = r < 0.68 and "husk" or r < 0.93 and "zombie" or r < 0.985 and "runner" or "brute"
+					local z = spawnUnit(ty, c.x + (math.random() - 0.5) * 28, c.z + (math.random() - 0.5) * 28, "zombie")
+					z.camp = c
+					c.us[#c.us + 1] = z
+				end
+			end
+		elseif c.act then
+			local alive = {}
+			for _, z in ipairs(c.us) do if units[z.id] then alive[#alive + 1] = z end end
+			c.us = alive
+			c.n = #alive
+			if c.n == 0 then
+				c.act = false
+				local g = math.floor(50 + c.d * 1.2)
+				res.g += g
+				msg("Dead camp cleared: +" .. g .. " gold")
+				for _, p in ipairs(c.m:GetDescendants()) do if p:IsA("BasePart") and p.Material == Enum.Material.Neon then p.Material = Enum.Material.SmoothPlastic; p.Color = Color3.fromRGB(40, 40, 40) end if p:IsA("PointLight") then p.Enabled = false end end
+			end
+		end
+	end
+end
+-- ===== events with a choice (game: gameplay/events.js): the merchant caravan (wave % 4 = 2) and the rebel envoys (wave % 6 = 4) =====
+local EV_TTL, EV_ESC, EV_ESCK = 30, 40, 2.5
+local evCur, evQ, evPay, evN, evWave, renown = nil, {}, {}, 0, 0, 0
+local function evShow()
+	local e = evCur
+	State:SetAttribute("EvId", e and e.i or 0)
+	if not e then return end
+	State:SetAttribute("EvK", e.k); State:SetAttribute("EvExp", e.exp)
+	if e.k == "car" then
+		State:SetAttribute("EvT", "A merchant caravan")
+		State:SetAttribute("EvD", "Its goods: " .. e.a.g .. " gold, " .. e.a.w .. " wood, " .. e.a.s .. " stone")
+		State:SetAttribute("Ev0", "Take the goods"); State:SetAttribute("Ev1", "Escort it: " .. math.floor(e.a.g * EV_ESCK) .. " gold in " .. EV_ESC .. " s")
+	else
+		State:SetAttribute("EvT", "Rebel envoys")
+		State:SetAttribute("EvD", "They bring a tribute: " .. e.a.g .. " gold, " .. e.a.f .. " food")
+		State:SetAttribute("Ev0", "Accept the tribute"); State:SetAttribute("Ev1", "Refuse: +1 renown")
+	end
+end
+local function evPush(e)
+	evN += 1
+	e.i = evN
+	if evCur then evQ[#evQ + 1] = e else e.exp = workspace:GetServerTimeNow() + EV_TTL; evCur = e; evShow() end
+end
+function resolveEvent(id, c)
+	local e = evCur
+	if not e or e.i ~= id then return end
+	evCur = nil
+	c = (c == 1) and 1 or 0
+	if hasEmbassy and not e.emb then e.emb = true; for k, v in pairs(e.a) do e.a[k] = math.floor(v * 1.5) end end
+	if e.k == "car" then
+		if c == 0 then res.g += e.a.g; res.w += e.a.w; res.s += e.a.s; msg("A merchant caravan passes: +" .. e.a.g .. " gold, +" .. e.a.w .. " wood, +" .. e.a.s .. " stone")
+		else local g = math.floor(e.a.g * EV_ESCK) evPay[#evPay + 1] = { t = os.clock() + EV_ESC, g = g } msg("The caravan is escorted: it pays " .. g .. " gold in " .. EV_ESC .. " s") end
+	else
+		if c == 0 then res.g += e.a.g; res.f += e.a.f; msg("You accept the tribute: +" .. e.a.g .. " gold, +" .. e.a.f .. " food")
+		else renown += 1; State:SetAttribute("Renown", renown); msg("You send the envoys away: renown " .. renown) end
+	end
+	local nx = table.remove(evQ, 1)
+	if nx then nx.exp = workspace:GetServerTimeNow() + EV_TTL; evCur = nx end
+	evShow()
+end
+function eventTick()
+	if wave ~= evWave and phase == "wave" then
+		evWave = wave
+		if wave % 4 == 2 then evPush({ k = "car", a = { g = 40 + wave * 8, w = 30 + wave * 5, s = 20 + wave * 4 } }) end
+		if wave % 6 == 4 then evPush({ k = "env", a = { g = 30 + wave * 6, f = 40 + wave * 5 } }) end
+	end
+	if evCur and workspace:GetServerTimeNow() > evCur.exp then resolveEvent(evCur.i, 0) end
+	local c = os.clock()
+	for i = #evPay, 1, -1 do
+		if evPay[i].t <= c then res.g += evPay[i].g; msg("The caravan reaches the market: +" .. evPay[i].g .. " gold"); table.remove(evPay, i) end
+	end
+end
+-- ===== wave bosses (game: ai/wave-boss.js): a giant brute every 10th wave, a stomp every 6.5 s, and one power each =====
+BOSSN = { "The Knight of Darkness", "The Bell-Bearer", "The Frost King", "The Hive Queen" }
+local BOSSL = { "He swore to hold the light. The dark kept his oath, and kept him.", "He rang the last bell of the old world. The dead still answer.",
+	"He ruled the northern snows. The cold still obeys him.", "She fed a whole city to her brood. The brood remembers." }
+local bossWave, theBoss = 0, nil
+function bossNear(x, z, r)
+	return theBoss and units[theBoss.id] and theBoss.bn == 0 and (theBoss.x - x) ^ 2 + (theBoss.z - z) ^ 2 < r * r
+end
+function spdMul(u)
+	local c, m = os.clock(), 1
+	if u.chargeT and u.chargeT > c then m *= 2.2 end
+	if hasStable and u.t == "king" and u.team == "player" and not u.target then m *= 2 end
+	if u.chillT and u.chillT > c then m *= 0.5 end
+	if pathMul then m *= pathMul(u.x, u.z) end
+	if u.tarT and u.tarT > c then m *= 0.45 end
+	if u.netT and u.netT > c then m = 0 end
+	return m
+end
+local function bossTick(dt)
+	if phase == "wave" and wave % 10 == 0 and wave >= 10 and bossWave ~= wave and #lanes > 0 then
+		bossWave = wave
+		local L = lanes[1]
+		local u = spawnUnit("brute", L.x, L.z, "zombie", 3.5 + wave * 0.25)
+		u.boss, u.bn, u.bt, u.bs = true, ((wave // 10) - 1) % 4, 6.5, 8
+		if wave == 50 then u.col = true; u.hp *= 3; u.max = u.hp end
+		pcall(function() u.m:ScaleTo(u.col and 2.4 or 1.6) end)
+		u.m:SetAttribute("Boss", true)
+		theBoss = u
+		kingSay("A giant comes! Hold the line!")
+		local name = u.col and "The Colossus" or BOSSN[u.bn + 1]
+		banner("A GIANT COMES", u.col and "The Colossus - the last of the old world walks to your walls" or (name .. " - " .. BOSSL[u.bn + 1]))
+		State:SetAttribute("BossName", name)
+	end
+	local u = theBoss
+	BOSSALIVE = (u ~= nil and units[u.id] ~= nil)
+	if not u then return end
+	if not units[u.id] then
+		theBoss = nil
+		State:SetAttribute("BossName", "")
+		if u.col then banner("THE COLOSSUS HAS FALLEN", "Naranxia stands. A game by King Naraige - thank you for holding the walls")
+		else banner("BOSS SLAIN", BOSSN[u.bn + 1] .. " - has fallen") end
+		if ach then pcall(ach, u.col and "col" or "boss") end
+		return
+	end
+	State:SetAttribute("BossHP", math.max(0, math.floor(u.hp))); State:SetAttribute("BossMax", math.floor(u.max))
+	u.bt -= dt
+	if u.bt <= 0 then
+		local R = 13.6
+		local any = false
+		for _, e in pairs(units) do if e.team == "player" and (e.x - u.x) ^ 2 + (e.z - u.z) ^ 2 < R * R then any = true break end end
+		if not any then for _, st in pairs(structs) do if math.abs(st.x - u.x) < st.half + R and math.abs(st.z - u.z) < st.half + R then any = true break end end end
+		if any then
+			u.bt = 6.5
+			Fx:FireAllClients("ring", Vector3.new(u.x, u.y, u.z), "stomp")
+			for _, st in pairs(structs) do
+				local dd = math.max(0, math.max(math.abs(st.x - u.x), math.abs(st.z - u.z)) - st.half)
+				if dd < R and st.built >= 1 then pcall(damageStruct, st, (70 + wave * 5) * (1 - dd / R * 0.6) * ((st.t == "castle") and 0.5 or 1)) end
+			end
+			for _, e in pairs(units) do
+				if e.team == "player" then
+					local dd = math.sqrt((e.x - u.x) ^ 2 + (e.z - u.z) ^ 2)
+					if dd < R then damageUnit(e, (18 + wave * 1.2) * (1 - dd / R * 0.6)) end
+				end
+			end
+		else u.bt = 0.5 end
+	end
+	u.bs -= dt
+	if u.bs <= 0 then
+		local n = u.bn
+		if n == 0 then u.bs = 5
+		elseif n == 1 or n == 3 then
+			u.bs = (n == 1) and 16 or 12
+			Fx:FireAllClients("ring", Vector3.new(u.x, u.y, u.z), n == 1 and "bell" or "hive")
+			for _ = 1, (n == 1) and 6 or 4 do
+				local z = spawnUnit((n == 1) and "husk" or "runner", u.x + (math.random() - 0.5) * 18, u.z + (math.random() - 0.5) * 18, "zombie", 1 + 0.05 * wave)
+				z.lane = u.lane
+			end
+		elseif n == 2 then
+			u.bs = 9
+			Fx:FireAllClients("ring", Vector3.new(u.x, u.y, u.z), "frost")
+			local c = os.clock()
+			for _, e in pairs(units) do if e.team == "player" and (e.x - u.x) ^ 2 + (e.z - u.z) ^ 2 < 24 * 24 then e.chillT = c + 4 end end
+		end
+	end
+end
+
+-- ===== traps (game: gameplay/traps.js): spikes hurt, tar slows, a net holds; passable, placed on one tile =====
+local TRAPDEF = { spikes = { cost = { g = 10, w = 15 }, hp = 30 }, tar = { cost = { w = 10, g = 5 }, hp = 40 }, net = { cost = { w = 12, g = 4 }, hp = 3 } }
+local TRAPCOL = { spikes = Color3.fromRGB(150, 150, 160), tar = Color3.fromRGB(30, 26, 22), net = Color3.fromRGB(190, 160, 110) }
+traps = {}
+local trapFolder = Instance.new("Folder"); trapFolder.Name = "Traps"; trapFolder.Parent = workspace:FindFirstChild("Game") or workspace
+function placeTrap(plr, k, x, z)
+	local d = TRAPDEF[k]
+	if not d or type(x) ~= "number" or type(z) ~= "number" then return end
+	x, z = math.floor(x / 4 + 0.5) * 4, math.floor(z / 4 + 0.5) * 4
+	for _, t in ipairs(traps) do if t.x == x and t.z == z then return end end
+	for _, st in pairs(structs) do if math.abs(st.x - x) < st.half + 2 and math.abs(st.z - z) < st.half + 2 then Fx:FireClient(plr, "msg", "Not on a building") return end end
+	if not afford(d.cost) then Fx:FireClient(plr, "msg", "Not enough resources") return end
+	local y = groundY(x, z)
+	if not y then return end
+	if trapFolder.Parent ~= workspace:FindFirstChild("Game") then trapFolder.Parent = workspace:FindFirstChild("Game") or workspace end
+	pay(d.cost)
+	local m = Instance.new("Model"); m.Name = k
+	local base = Instance.new("Part")
+	base.Anchored = true; base.CanCollide = false; base.Size = Vector3.new(3.6, 0.3, 3.6); base.CFrame = CFrame.new(x, y + 0.15, z)
+	base.Color = TRAPCOL[k]; base.Material = Enum.Material.SmoothPlastic; base.Parent = m
+	if k == "spikes" then
+		for i = -1, 1 do for j = -1, 1 do
+			local p = Instance.new("Part"); p.Anchored = true; p.CanCollide = false; p.Size = Vector3.new(0.4, 1.1, 0.4)
+			p.CFrame = CFrame.new(x + i * 1.1, y + 0.75, z + j * 1.1); p.Color = Color3.fromRGB(196, 196, 204); p.Material = Enum.Material.SmoothPlastic; p.Parent = m
+		end end
+	elseif k == "net" then
+		for i = -1, 1 do
+			local p = Instance.new("Part"); p.Anchored = true; p.CanCollide = false; p.Size = Vector3.new(3.6, 0.2, 0.2); p.CFrame = CFrame.new(x, y + 0.4, z + i * 1.1); p.Color = TRAPCOL.net; p.Parent = m
+			local q = p:Clone(); q.Size = Vector3.new(0.2, 0.2, 3.6); q.CFrame = CFrame.new(x + i * 1.1, y + 0.4, z); q.Parent = m
+		end
+	end
+	m:SetAttribute("Kind", "Trap"); m:SetAttribute("Type", k)
+	m.Parent = trapFolder
+	traps[#traps + 1] = { k = k, x = x, z = z, hp = d.hp, m = m, t = 0 }
+end
+local function trapTick(dt)
+	local c = os.clock()
+	for i = #traps, 1, -1 do
+		local t = traps[i]
+		t.t -= dt
+		if t.t <= 0 then
+			t.t = 0.5
+			for _, u in pairs(units) do
+				if u.team == "zombie" and math.abs(u.x - t.x) < 2.4 and math.abs(u.z - t.z) < 2.4 then
+					if t.k == "spikes" then damageUnit(u, 8); t.hp -= 1
+					elseif t.k == "tar" then u.tarT = c + 1.5; t.hp -= 0.5
+					elseif t.k == "net" and not (u.netT and u.netT > c - 1) then u.netT = c + 2.5; t.hp -= 1 end
+				end
+			end
+			if t.hp <= 0 then t.m:Destroy(); table.remove(traps, i) end
+		end
+	end
+end
+local fxClock = os.clock()
+-- boiling oil (research) and the wall catapult (game: traps.js, simulation.js)
+local function oilCatTick(dt)
+	local c = os.clock()
+	if castle and structs[castle.id] and castle.built >= 1 then
+		castle.ccd = (castle.ccd or 0) - dt
+		if castle.ccd <= 0 then
+			local best, bd = nil, 120 * 120
+			for _, z in pairs(units) do if z.team == "zombie" then local d2 = (z.x - castle.x) ^ 2 + (z.z - castle.z) ^ 2 if d2 < bd then best, bd = z, d2 end end end
+			if best then
+				castle.ccd = ((castle.tier or 1) >= 1 and 0.8 or 1.05) / (done.fletch and 1.25 or 1)
+				Fx:FireAllClients("arrow", Vector3.new(castle.x + (math.random() - 0.5) * castle.half, castle.y + 40, castle.z + (math.random() - 0.5) * castle.half), Vector3.new(best.x, best.y + 2, best.z))
+				best.lastBy = "tower"
+				damageUnit(best, (((castle.tier or 1) >= 1) and 16 or 11) * (done.fletch and 1.4 or 1))
+			else castle.ccd = 0.35 end
+		end
+	end
+	for _, st in pairs(structs) do
+		if st.built >= 1 and (st.t == "wall" or st.t == "gate" or st.t == "tower") then
+			if done.oil and phase == "wave" and (st.ot or 0) <= c then
+				st.ot = c + 1.5
+				local dm = 12 + 0.5 * wave
+				for _, z in pairs(units) do
+					if z.team == "zombie" and math.abs(z.x - st.x) < st.half + 5.2 and math.abs(z.z - st.z) < st.half + 5.2 then damageUnit(z, dm) end
+				end
+			end
+			if st.cat and st.t == "wall" then
+				st.wcd = (st.wcd or 0) - dt
+				if st.wcd <= 0 then
+					local tg
+					for _, z in pairs(units) do
+						if z.team == "zombie" then
+							local d2 = (z.x - st.x) ^ 2 + (z.z - st.z) ^ 2
+							if d2 > 16 * 16 and d2 < 64 * 64 then tg = z break end
+						end
+					end
+					if tg then
+						st.wcd = 4.5
+						local tx, tz = tg.x, tg.z
+						Fx:FireAllClients("arrow", Vector3.new(st.x, st.y + 10, st.z), Vector3.new(tx, tg.y + 1, tz))
+						task.delay(1.1, function()
+							for _, z in pairs(units) do if z.team == "zombie" and (z.x - tx) ^ 2 + (z.z - tz) ^ 2 < 36 then damageUnit(z, 38) end end
+						end)
+					else st.wcd = 0.5 end
+				end
+			end
+		end
+	end
+end
+oilTick = oilCatTick
+function bossTrapTick()
+	local c = os.clock()
+	local dt = c - fxClock
+	fxClock = c
+	pcall(oilCatTick, dt)
+	bossTick(dt)
+	trapTick(dt)
+end
+-- ===== night and the dark veil (game: gameplay/lighting.js, light-state.js) =====
+-- the night falls while the horde is out; deep in it, the unlit ground is a veil the player's units cannot walk into
+local LIGHTR = { castle = 16, keep = 12, tower = 10, gate = 5, barracks = 5, academy = 5, market = 5, storage = 5, house = 4, lighthouse = 24, forester = 4, guild = 5,
+	observatory = 6, granary = 4, bell = 5, sanctuary = 7, beacon = 12, orchard = 3, forge = 6, embassy = 4, warroom = 5, sappers = 4, lamppost = 6, fountain = 3 }
+nightLv, LITL = 0, {}
+local nightClock, hordeEnd, nightMsg = os.clock(), -1e9, false
+function litAt(x, z)
+	for _, l in ipairs(LITL) do local dx, dz = x - l[1], z - l[2] if dx * dx + dz * dz < l[3] * l[3] then return true end end
+	return false
+end
+function veilBars(u, nx, nz, tx, tz)
+	if u.team ~= "player" or nightLv < 0.5 or #LITL == 0 then return false end
+	if u.t == "bannerman" or u.t == "captain" then return false end
+	return (not litAt(nx, nz)) and litAt(u.x, u.z) and not (tx and litAt(tx, tz))
+end
+function nightTick()
+	local c = os.clock()
+	local dt = c - nightClock
+	nightClock = c
+	local n0 = nightLv
+	if phase == "wave" or forceNight then
+		nightLv = math.min(1, nightLv + dt / 12)
+		hordeEnd = c
+	else
+		nightLv = math.max(0, nightLv - dt / 25)
+	end
+	if n0 < 0.3 and nightLv >= 0.3 then msg("Night falls - the horde is coming. Keep your soldiers in the light!") end
+	State:SetAttribute("Night", nightLv)
+	LITL = {}
+	if nightLv >= 0.5 then
+		for _, st in pairs(structs) do
+			if st.built >= 1 then
+				local r = (st.t == "wall") and 0 or (LIGHTR[st.t] or 4)
+				if r > 0 and (st.t == "castle" or not (bossNear and bossNear(st.x, st.z, 28))) then LITL[#LITL + 1] = { st.x, st.z, st.half + (r + 5) * 4 } end
+			end
+		end
+		-- the darkness hurts the men caught outside the light
+		for _, u in pairs(units) do
+			if u.team == "player" and u.t ~= "bannerman" and u.t ~= "captain" and not litAt(u.x, u.z) then damageUnit(u, 2 * dt) end
+		end
+	end
+end
+-- ===== seasons and weather (game: rendering/weather.js): a season lasts 4 waves, each wave has one weather =====
+local SEAS = { "Spring", "Summer", "Autumn", "Winter" }
+local function wxKindFor(w)
+	if w < 1 then return 0 end
+	local se = (w // 4) % 4
+	local h = ((w * 2654435761 + se * 40503) % 4294967296) % 100
+	if se == 0 then return h < 38 and 1 or h < 48 and 2 or 0 end
+	if se == 1 then return h < 12 and 2 or h < 22 and 1 or 0 end
+	if se == 2 then return h < 30 and 2 or h < 60 and 1 or 0 end
+	return h < 55 and 3 or h < 65 and 2 or 0
+end
+function seasonTick()
+	State:SetAttribute("Season", (wave // 4) % 4)
+	State:SetAttribute("Weather", wxKindFor(wave))
+end
+-- ===== the King's XP and talents (game: gameplay/king-skills.js): levels 1 to 7, one point a level, four branches learned in order =====
+local KXL = { 0, 25, 70, 140, 240, 360, 500 }
+KTAL = {
+	{ "Long cry +4s", "Wide cry +5", "Fierce cry +15%", "Warlord: cd -11s" },
+	{ "Heavy charge", "Royal plate -20%", "Long charge +2s", "Boss breaker" },
+	{ "Mason", "Foreman", "Scholar King", "Hearth of the realm" },
+	{ "Merchant", "Strategist", "Treasurer", "Quartermaster" },
+}
+kxp, kt = 0, 0
+local function kLevel() local l = 1 for i = 2, #KXL do if kxp >= KXL[i] then l = i end end return l end
+function KT_HAS(i) return (kt // (2 ^ i)) % 2 == 1 end
+local function kCount() local n = 0 for i = 0, 15 do if KT_HAS(i) then n += 1 end end return n end
+local function kSync()
+	local l = kLevel()
+	State:SetAttribute("KXP", kxp); State:SetAttribute("KLvl", l); State:SetAttribute("KNext", KXL[l + 1] or 0)
+	State:SetAttribute("KT", kt); State:SetAttribute("KPts", (l - 1) - kCount())
+end
+function kingXp(a)
+	local l0 = kLevel()
+	kxp += a
+	if kLevel() > l0 then msg("The King reaches level " .. kLevel() .. ": a talent to choose") kingSay("I grow stronger!") end
+	kSync()
+end
+function kingXpKill(z)
+	for _, k in pairs(units) do
+		if k.t == "king" and k.team == "player" and (k.x - z.x) ^ 2 + (k.z - z.z) ^ 2 < 40 * 40 then
+			kingXp((z.boss and 12) or (z.t == "brute" and 3) or ((z.t == "acid" or z.t == "bomber") and 2) or 1)
+			return
+		end
+	end
+	if z.boss then kingXp(12) end
+end
+function kingTalent(b)
+	b = tonumber(b)
+	if not b or b < 0 or b > 3 then return end
+	if (kLevel() - 1) - kCount() <= 0 then return end
+	for i = 0, 3 do
+		local bit = b * 4 + i
+		if not KT_HAS(bit) then kt += 2 ^ bit; msg("Talent: " .. KTAL[b + 1][i + 1]); kSync() return end
+	end
+end
+kSync()
+-- ===== king skills (game: War cry, Royal charge, Royal heal, Iron banner, Call to arms, Rampart) and army orders =====
+KSK = { cry = { cd = 45, name = "War cry" }, charge = { cd = 35, name = "Royal charge" }, heal = { cd = 55, name = "Royal heal" },
+	iron = { cd = 60, name = "Iron banner" }, arms = { cd = 90, name = "Call to arms" }, rmp = { cd = 75, name = "Rampart" } }
+local KR = 40 -- 10 tiles
+local tempWalls = {}
+local function theKing() for _, u in pairs(units) do if u.t == "king" and u.team == "player" then return u end end end
+function buffMul(u)
+	local m = 1
+	local now = os.clock()
+	if u.cryT and u.cryT > now then m *= (u.cryP or 1.35) end
+	if u.t == "king" and u.bossHit and KT_HAS and KT_HAS(7) then m *= 1.5 end
+	if u.chargeT and u.chargeT > now then m *= 1.8 end
+	m *= u.aura or 1
+	if u.kbu and u.kbu > now then m *= 1.2 end
+	if hasForge and u.team == "player" then m *= 1.08 end
+	return m
+end
+function useSkill(plr, k)
+	local sk = KSK[k]
+	if not sk then return end
+	local now = workspace:GetServerTimeNow()
+	if (State:GetAttribute("KCD_" .. k) or 0) > now then return end
+	local K = theKing()
+	if not K then Fx:FireClient(plr, "msg", "The King has fallen") return end
+	local c = os.clock()
+	local near = {}
+	for _, u in pairs(units) do
+		if u.team == "player" and (u.x - K.x) ^ 2 + (u.z - K.z) ^ 2 <= KR * KR then near[#near + 1] = u end
+	end
+	if k == "cry" or k == "charge" then QSK = true end
+	if k == "cry" then
+		local R2 = KR + (KT_HAS(1) and 20 or 0)
+		for _, u in pairs(units) do if u.team == "player" and (u.x - K.x) ^ 2 + (u.z - K.z) ^ 2 <= R2 * R2 then u.cryT = c + 8 + (KT_HAS(0) and 4 or 0); u.cryP = KT_HAS(2) and 1.5 or 1.35 end end
+	elseif k == "charge" then
+		K.chargeT = c + 4 + (KT_HAS(6) and 2 or 0)
+		for _, z in pairs(units) do
+			if z.team == "zombie" then
+				local dx, dz = z.x - K.x, z.z - K.z
+				local d = math.sqrt(dx * dx + dz * dz)
+				if d < 12 then
+					if d > 0.1 then z.x += dx / d * 6; z.z += dz / d * 6 end
+					damageUnit(z, KT_HAS(4) and 100 or 60)
+				end
+			end
+		end
+	elseif k == "heal" then
+		for _, u in ipairs(near) do u.hp = math.min(u.max, u.hp + u.max / 3); u.m:SetAttribute("HP", math.floor(u.hp)) end
+	elseif k == "iron" then
+		for _, u in ipairs(near) do u.ironT = c + 10 end
+	elseif k == "arms" then
+		local n = 0
+		local kd = U.knight
+		for _, u in ipairs(near) do
+			if u.t == "peasant" and n < 12 then
+				n += 1
+				u.t = "militia"; u.milT = c + 60; u.job = nil; u.node = nil; u.carry = 0
+				u.d = setmetatable({ dmg = kd.dmg * 0.6, hp = kd.hp * 0.6 }, { __index = kd })
+				u.d = setmetatable({ dmg = kd.dmg * 0.6 }, { __index = kd })
+			end
+		end
+		if n == 0 then Fx:FireClient(plr, "msg", "No peasant near the King") return end
+	elseif k == "rmp" then
+		local fx, fz = -math.sin(K.face), -math.cos(K.face)
+		local rx, rz = fz, -fx
+		local rot = (math.floor((K.face / (math.pi / 2)) + 0.5)) % 2
+		for i = -1, 1 do
+			local x = math.floor((K.x + fx * 10 + rx * i * 4) / 4 + 0.5) * 4
+			local z = math.floor((K.z + fz * 10 + rz * i * 4) / 4 + 0.5) * 4
+			local y = groundY(x, z)
+			if y then
+				local ok, st = pcall(addStruct, "wall", x, z, y, true, rot)
+				if ok and st then tempWalls[#tempWalls + 1] = { s = st, t = c + 20 } end
+			end
+		end
+	end
+	State:SetAttribute("KCD_" .. k, now + sk.cd - ((k == "cry" and KT_HAS(3)) and 11 or 0))
+	Fx:FireAllClients("ring", Vector3.new(K.x, K.y, K.z), k)
+	msg(sk.name)
+end
+hasForge, hasEmbassy, hasWarroom, hasStable = false, false, false, false
+function skillTick()
+	local c = os.clock()
+	-- the buildings that act on the kingdom (game: build-menu tips, simulation.js)
+	hasForge, hasEmbassy, hasWarroom, hasStable = false, false, false, false
+	local bells, statues, sappers = {}, {}, {}
+	for _, st in pairs(structs) do
+		if st.built >= 1 then
+			if st.t == "forge" then hasForge = true elseif st.t == "embassy" then hasEmbassy = true elseif st.t == "warroom" then hasWarroom = true elseif st.t == "stable" then hasStable = true
+			elseif st.t == "bell" then bells[#bells + 1] = st elseif st.t == "statue" then statues[#statues + 1] = st elseif st.t == "sappers" then sappers[#sappers + 1] = st end
+		end
+	end
+	for _, u in pairs(units) do
+		if u.team == "player" then
+			u.atkSpd, u.statue = 1, false
+			for _, b in ipairs(bells) do if (u.x - b.x) ^ 2 + (u.z - b.z) ^ 2 < 48 * 48 then u.atkSpd = 0.85 end end
+			for _, b in ipairs(statues) do if (u.x - b.x) ^ 2 + (u.z - b.z) ^ 2 < 48 * 48 then u.statue = true end end
+		end
+	end
+	for _, sp in ipairs(sappers) do
+		for _, st in pairs(structs) do
+			if st.built >= 1 and st.hp < st.max and math.abs(st.x - sp.x) < st.half + 32 and math.abs(st.z - sp.z) < st.half + 32 then st.hp = math.min(st.max, st.hp + 0.5); st.m:SetAttribute("HP", math.floor(st.hp)) end
+		end
+	end
+	local AUR = { king = { 40, 1.35 }, captain = { 32, 1.25 }, bannerman = { 24, 1.15 } }
+	local src = {}
+	for _, u in pairs(units) do u.aura = 1; if u.team == "player" and AUR[u.t] then src[#src + 1] = u end end
+	for _, a in ipairs(src) do
+		local R, bf = AUR[a.t][1], AUR[a.t][2]
+		for _, u in pairs(units) do
+			if u.team == "player" and (u.x - a.x) ^ 2 + (u.z - a.z) ^ 2 < R * R then u.aura = math.max(u.aura, bf) end
+		end
+	end
+	for _, K in pairs(units) do
+		if K.t == "king" and K.team == "player" then
+			if KT_HAS(8) then
+				for _, st in pairs(structs) do
+					if st.built >= 1 and st.hp < st.max and math.abs(st.x - K.x) < st.half + 24 and math.abs(st.z - K.z) < st.half + 24 then st.hp = math.min(st.max, st.hp + 25); st.m:SetAttribute("HP", math.floor(st.hp)) break end
+				end
+			end
+			if KT_HAS(9) then for _, p in pairs(units) do if p.t == "peasant" and (p.x - K.x) ^ 2 + (p.z - K.z) ^ 2 < 1600 then p.work = (p.work or 0) + 0.25 * 0.4 end end end
+			if castle and (K.x - castle.x) ^ 2 + (K.z - castle.z) ^ 2 < (castle.half + 30) ^ 2 and K.hp < K.max then
+				K.hp = math.min(K.max, K.hp + K.max * 0.00125 * (KT_HAS(11) and 2 or 1)); K.m:SetAttribute("HP", math.floor(K.hp))
+			end
+		end
+	end
+	for _, u in pairs(units) do
+		if u.t == "engineer" and u.team == "player" then
+			for _, st in pairs(structs) do
+				if st.built >= 1 and st.hp < st.max and math.abs(st.x - u.x) < st.half + 24 and math.abs(st.z - u.z) < st.half + 24 then
+					st.hp = math.min(st.max, st.hp + 12 * 0.25); st.m:SetAttribute("HP", math.floor(st.hp))
+					break
+				end
+			end
+		end
+	end
+	for _, u in pairs(units) do
+		if u.milT and u.milT <= c then u.milT = nil; u.t = "peasant"; u.d = U.peasant; u.job = "w"; u.target = nil; u.order = nil end
+	end
+	for i = #tempWalls, 1, -1 do
+		local w = tempWalls[i]
+		if w.t <= c then
+			table.remove(tempWalls, i)
+			for id, st in pairs(structs) do if st == w.s then structs[id] = nil; st.m:Destroy() end end
+		end
+	end
+end
+function armyOrder(k)
+	local K = theKing()
+	local list = {}
+	for _, u in pairs(units) do if u.team == "player" and u.t ~= "peasant" and u.t ~= "king" and u.t ~= "militia" then list[#list + 1] = u end end
+	local cx, cz
+	-- KBANNER: the King plants his banner (game #158): 30 s, men within 10 tiles strike a fifth harder, 75 s before the next
+	if k == "banner" then
+		if not K then return end
+		local now = workspace:GetServerTimeNow()
+		if (State:GetAttribute("KBC") or 0) > now then return end
+		KBAN = { x = K.x, z = K.z, t = os.clock() + 30 }
+		State:SetAttribute("KBT", now + 30) State:SetAttribute("KBC", now + 75)
+		pcall(function() Fx:FireAllClients("ring", K.x, K.y or CY, K.z, "banner") end)
+		return
+	end
+	if k == "follow" then if not K then return end ARMYFOLLOW = true cx, cz = K.x, K.z + 6
+	elseif k == "recall" then ARMYFOLLOW = false cx, cz = castle.x, castle.z + castle.half + 8
+	elseif k == "hold" then if not ARMYFOLLOW then return end ARMYFOLLOW = false for _, u in ipairs(list) do u.order = { u.x, u.z }; u.target, u.attackOrder = nil, nil end State:SetAttribute("ArmyLed", 0) return
+	else return end
+	local cols = math.max(1, math.ceil(math.sqrt(#list)))
+	for i, u in ipairs(list) do
+		local r, q = (i - 1) // cols, (i - 1) % cols
+		u.order = { cx + (q - (cols - 1) / 2) * 3.5, cz + r * 3.5 }
+		u.target, u.attackOrder, u.node = nil, nil, nil
+	end
+end
+-- ===== quests (the game's opening chain): checked on the server, rewards paid to the kingdom =====
+local function countStruct(t) local n = 0 for _, x in pairs(structs) do if x.t == t and x.built >= 1 then n += 1 end end return n end
+local function countUnit(t) local n = 0 for _, x in pairs(units) do if x.t == t and x.team == "player" then n += 1 end end return n end
+QGATH = { g = 0, w = 0, s = 0, f = 0 }
+QTR, QSK = 0, false
+QCH = { "First steps", "A village", "An army", "Defences", "Trade and craft", "The crown", "Beyond the walls" }
+local function wavesDone() return math.max(0, wave - ((phase == "wave") and 1 or 0)) end
+local function two(x, y) return (x and x ~= 0) and (1 + ((y and y ~= 0) and 1 or 0)) or 0 end
+local function trapsN() local n = 0 for _, t in ipairs(traps or {}) do if (t.hp or 1) > 0 then n += 1 end end return n end
+local function anyRes() for _, v in pairs(done) do if v then return 1 end end return 0 end
+local function siegeN() local n = 0 for _, st in pairs(structs) do if st.built >= 1 and ((st.up or 0) > 0 or st.cat) then n += 1 end end return n end
+-- { title, what to do, progress -> (value, goal), reward, chapter, skip }
+QUESTS = {
+	{ "Gather wood", "Double-click a peasant to select them all, then right-click a tree", function() return QGATH.w, 40 end, { g = 20 }, 1 },
+	{ "Stone and gold", "Send peasants to a rock and to a gold vein", function() return math.min(30, QGATH.s) + math.min(30, QGATH.g), 60 end, { w = 20 }, 1 },
+	{ "A roof for your people", "Build a house: each one raises the population limit", function() return countStruct("house"), 1 end, { w = 30 }, 2 },
+	{ "Fill the granary", "Build a farm: a peasant working it makes food", function() return countStruct("farm"), 1 end, { f = 30 }, 2 },
+	{ "Raise a barracks", "Build a barracks to train soldiers", function() return countStruct("barracks"), 1 end, { g = 40 }, 3 },
+	{ "First knights", "Train 2 knights at the barracks: knights fight the zombies", function() return countUnit("knight"), 2 end, { g = 40 }, 3 },
+	{ "Bows on the wall", "Train 2 archers: they can garrison walls and towers", function() return countUnit("archer"), 2 end, { w = 30 }, 3 },
+	{ "Close the road", "Zombies follow the red lines: build 6 walls and a gate across one", function() return math.min(6, countStruct("wall")) + math.min(1, countStruct("gate")), 7 end, { w = 40 }, 4 },
+	{ "Eyes on the road", "Build a tower: archers inside shoot far", function() return countStruct("tower"), 1 end, { g = 30 }, 4 },
+	{ "Sharp welcome", "Place 3 spike traps where the zombies walk", function() return trapsN(), 3 end, { g = 30 }, 4 },
+	{ "The first night", "Survive wave 1: keep your castle standing", function() return wavesDone(), 1 end, { g = 60 }, 4 },
+	{ "Open for trade", "Build a market, then sell, buy or swap something there", function() return two(countStruct("market") > 0 or QTR > 0, QTR > 0), 2 end, { w = 40 }, 5 },
+	{ "Master builders", "Build a builders guild and ask for a builder there", function() return 0, 2 end, { w = 40 }, 5, function() return not B.guild end },
+	{ "Knowledge", "Build an academy and finish a research", function() return two(countStruct("academy") > 0 or anyRes() > 0, anyRes() > 0), 2 end, { g = 60 }, 5 },
+	{ "Long live the King", "Summon King Naraige at the castle", function() return countUnit("king"), 1 end, { f = 50 }, 6 },
+	{ "Royal might", "Use War cry or Royal charge with the King", function() return QSK and 1 or 0, 1 end, { g = 40 }, 6 },
+	{ "Hold the line", "Survive wave 5", function() return wavesDone(), 5 end, { g = 100 }, 6 },
+	{ "Engines of war", "Research Masonry, then put a ballista on a tower or train a cannon", function() return two(done.masonry or siegeN() > 0, siegeN() > 0), 2 end, { s = 60 }, 7 },
+	{ "Friends in the wild", "Build an embassy, train an envoy at the castle and send it to a rebel camp", function() return 0, 2 end, { g = 60 }, 7, function() return not U.envoy end },
+	{ "The last bastion", "Survive wave 10", function() return wavesDone(), 10 end, { g = 150 }, 7 },
+}
+QDONE = {}
+QI = 1
+function questTick()
+	local q = QUESTS[QI]
+	if not q then State:SetAttribute("Quest", 0) return end
+	while q and q[6] and q[6]() do QDONE[QI] = 2 QI += 1 q = QUESTS[QI] end
+	if not q then State:SetAttribute("Quest", 0) return end
+	local v, n = q[3]()
+	v = math.min(n, math.floor(v))
+	if v >= n then
+		for k, a in pairs(q[4]) do res[k] += a end
+		Fx:FireAllClients("msg", "Quest done: " .. q[1])
+		QDONE[QI] = 1
+		QGATH = { g = 0, w = 0, s = 0, f = 0 }
+		do
+			local QSTORY = { "The old kingdoms fell. This hill is all that is left of ours.", "Smoke from our own chimneys. The village lives again.", "Men with spears. Now the dead will find someone waiting.", "Walls of our own. Let the night come.", "Coin and craft. A kingdom, not a camp.", "A crown is a promise: no one is left outside the walls.", "Out there are others who still stand. We are not the last." }
+			local nx = QUESTS[QI + 1]
+			if not nx or nx[5] ~= q[5] then kingSay(QSTORY[q[5]] or "", 7) end
+		end
+		QI += 1
+		while QUESTS[QI] and QUESTS[QI][6] and QUESTS[QI][6]() do QDONE[QI] = 2 QI += 1 end
+		q = QUESTS[QI]
+		if not q then State:SetAttribute("Quest", 0) return end
+		v, n = q[3]()
+		v = math.min(n, math.floor(v))
+	end
+	local rw = {}
+	for k, a in pairs(q[4]) do rw[#rw + 1] = "+" .. a .. " " .. ({ g = "gold", w = "wood", s = "stone", f = "food" })[k] end
+	State:SetAttribute("Quest", QI); State:SetAttribute("QuestN", #QUESTS)
+	State:SetAttribute("QuestT", q[1]); State:SetAttribute("QuestD", q[2]); State:SetAttribute("QuestP", v); State:SetAttribute("QuestM", n)
+	State:SetAttribute("QuestR", table.concat(rw, " "))
+	local log = {}
+	for i = 1, #QUESTS do log[i] = tostring(QDONE[i] or ((i == QI) and 3 or 0)) end
+	State:SetAttribute("QuestLog", table.concat(log))
+	State:SetAttribute("QuestC", q[5] or 1)
+end
+local started = false
+State:SetAttribute("Started", false)
+-- ===== commands from the players =====
+local function playerUnits(ids)
+	local out = {}
+	if type(ids) ~= "table" then return out end
+	for _, id in ipairs(ids) do local u = units[id]; if u and u.team == "player" then out[#out + 1] = u end end
+	return out
+end
+-- STREAMFOCUS: the world streams around what each player looks at (an RTS camera is rarely near the character)
+local FOCUS = {}
+local function focusPart(plr)
+	local p = FOCUS[plr]
+	if p and p.Parent then return p end
+	p = Instance.new("Part")
+	p.Name = "Focus_" .. plr.UserId
+	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.Transparency = 1; p.Size = Vector3.new(1, 1, 1)
+	p.Position = State:GetAttribute("CastlePos") or Vector3.new(0, 50, 0)
+	p.Parent = workspace
+	FOCUS[plr] = p
+	plr.ReplicationFocus = p
+	return p
+end
+game.Players.PlayerAdded:Connect(function(plr) task.defer(focusPart, plr) end)
+for _, plr in ipairs(game.Players:GetPlayers()) do task.defer(focusPart, plr) end
+game.Players.PlayerRemoving:Connect(function(plr) if FOCUS[plr] then FOCUS[plr]:Destroy() FOCUS[plr] = nil end end)
+Cmd.OnServerEvent:Connect(function(plr, op, a, b, c, d)
+	if op == "focus" then
+		if type(a) == "number" and type(b) == "number" and a == a and b == b then
+			local p = focusPart(plr)
+			p.Position = Vector3.new(math.clamp(a, -4000, 4000), (State:GetAttribute("CastlePos") or Vector3.new(0, 50, 0)).Y, math.clamp(b, -4000, 4000))
+		end
+		return
+	end
+	if op == "play" then
+		if not started then
+			started = true
+			State:SetAttribute("Started", true)
+			-- (the game opens without a title banner)
+		end
+		return
+	end
+	if not started then return end
+	if op == "restart" then if phase == "over" then startGame() end; return end
+	if phase == "over" or phase == "loading" then return end
+	-- SPEEDPAUSE: x1 x2 x3 and pause (game: top bar buttons; solo only, a shared world keeps its pace)
+	if op == "save" then
+		local ok, r = pcall(saveKingdom)
+		Fx:FireClient(plr, "msg", (ok and r) and "The kingdom is saved" or "Saving is not available here")
+		return
+	end
+	if op == "speed" or op == "pause" then
+		if #game.Players:GetPlayers() > 1 then Fx:FireClient(plr, "msg", "Speed and pause are for solo games") return end
+		if op == "speed" then GSPEED = (GSPEED % 3) + 1 State:SetAttribute("Speed", GSPEED)
+		else GPAUSED = not GPAUSED State:SetAttribute("Paused", GPAUSED) msg(GPAUSED and "Paused" or "Resumed") end
+		return
+	end
+	if op == "build" then
+		local t = a
+		if not B[t] or t == "castle" or type(b) ~= "number" or type(c) ~= "number" then return end
+		if not afford(B[t].cost) then Fx:FireClient(plr, "msg", "Not enough resources"); return end
+		local ok, y, lo = canPlace(t, b, c)
+		if not ok then Fx:FireClient(plr, "msg", "You can't build here"); return end
+		pay(B[t].cost)
+		local st = addStruct(t, b, c, y, false, tonumber(d) or 0)
+		if st and lo and y - lo > 0.5 then
+			local S2 = B[t].size * 4
+			local f = Instance.new("Part")
+			f.Anchored = true; f.CanCollide = true; f.Name = "Foundation"
+			f.Size = Vector3.new(S2, y - lo + 3, S2); f.CFrame = CFrame.new(b, (y + lo) / 2 - 1.5, c)
+			f.Color = Color3.fromRGB(122, 112, 98); f.Material = Enum.Material.SmoothPlastic
+			f.TopSurface = Enum.SurfaceType.Smooth; f.BottomSurface = Enum.SurfaceType.Smooth
+			f.Parent = st.m
+		end
+	elseif op == "move" then
+		local list = playerUnits(a)
+		local n = #list
+		local cols = math.max(1, math.ceil(math.sqrt(n)))
+		for i, u in ipairs(list) do
+			local r, q = (i - 1) // cols, (i - 1) % cols
+			u.order = { b + (q - (cols - 1) / 2) * 3.5, c + (r - (math.ceil(n / cols) - 1) / 2) * 3.5 }
+			u.target, u.attackOrder, u.node = nil, nil, nil
+		end
+	elseif op == "attack" then
+		local tg = units[b]
+		if not tg or tg.team ~= "zombie" then return end
+		for _, u in ipairs(playerUnits(a)) do if u.t ~= "peasant" then u.target, u.attackOrder, u.order = tg, true, nil end end
+	elseif op == "gather" then
+		local n = nodes[b]
+		if not n then return end
+		for _, u in ipairs(playerUnits(a)) do
+			if u.t == "peasant" then
+				if u.job ~= n.kind then u.carry = 0 end
+				u.job, u.node, u.order = n.kind, n.id, nil
+			end
+		end
+	elseif op == "train" then
+		local s, t = structs[a], b
+		local d = U[t]
+		if not s or not d or d.at ~= s.t or s.built < 1 then return end
+		if #s.queue >= 5 then Fx:FireClient(plr, "msg", "The queue is full"); return end
+		if pop() + #s.queue >= popMax() then Fx:FireClient(plr, "msg", "Not enough houses: build more houses"); return end
+		if not afford(d.cost) then Fx:FireClient(plr, "msg", (res.f < (d.cost.f or 0)) and "Not enough food: build farms" or "Not enough resources"); return end
+		pay(d.cost)
+		table.insert(s.queue, t)
+		s.m:SetAttribute("Queue", table.concat(s.queue, ","))
+	elseif op == "research" then
+		local r = CFG.RESEARCH[a]
+		if not r or done[a] or researching then return end
+		local hasAcademy = false
+		for _, s in pairs(structs) do if s.t == "academy" and s.built >= 1 then hasAcademy = true end end
+		if not hasAcademy or (r.pre and not done[r.pre]) then return end
+		if not afford(r.cost) then Fx:FireClient(plr, "msg", "Not enough resources"); return end
+		pay(r.cost)
+		researching, researchT = a, 0
+	elseif op == "trade" then
+		for _, tr in ipairs(CFG.TRADES) do
+			if tr.id == a then
+				local hasMarket = false
+				for _, s in pairs(structs) do if s.t == "market" and s.built >= 1 then hasMarket = true end end
+				if hasMarket and afford(tr.give) then pay(tr.give); gain(tr.get, (KT_HAS and KT_HAS(12)) and 1.1 or 1) end
+			end
+		end
+	elseif op == "demolish" then
+		local s = structs[a]
+		if s and s ~= castle then structs[s.id] = nil; s.m:Destroy() end
+	elseif op == "dbgres" and RunService:IsStudio() then
+		res.g += 5000; res.w += 5000; res.s += 5000; res.f += 5000; done.masonry = true
+		for _, st in pairs(structs) do st.built = 1; Mo.setBuilt(st.m, 1); st.m:SetAttribute("Built", 1) end
+	elseif op == "dbgsave" and RunService:IsStudio() then
+		Fx:FireClient(plr, "msg", "Saved: " .. tostring(saveKingdom()))
+	elseif op == "test" then
+		-- test mode (game: F10): solo only; achievements and the best wave are blocked for the rest of the game
+		if #game:GetService("Players"):GetPlayers() > 1 then Fx:FireClient(plr, "msg", "Test mode is for solo games") return end
+		if not DEVU then DEVU = true; State:SetAttribute("DEVU", true); msg("Test mode: achievements and the best wave are off for this game") end
+		if a == "res" then res.g += 1000; res.w += 1000; res.s += 1000; res.f += 1000
+		elseif a == "wave" then timer = 0
+		elseif a == "skip" then wave += 1; timer = 0
+		elseif a == "build" then for _, st in pairs(structs) do st.built = 1; Mo.setBuilt(st.m, 1); st.m:SetAttribute("Built", 1) end
+		elseif a == "heal" then for _, u in pairs(units) do if u.team == "player" then u.hp = u.max; u.m:SetAttribute("HP", math.floor(u.hp)) end end
+		elseif a == "clear" then for _, u in pairs(units) do if u.team == "zombie" then kill(u) end end
+		elseif a == "research" then for k in pairs(CFG.RESEARCH) do done[k] = true end
+		elseif a == "kxp" then if kingXp then kingXp(100) end
+		elseif a == "night" then forceNight = not forceNight end
+	elseif op == "dbglose" and RunService:IsStudio() then
+		gameOver()
+	elseif op == "dbgwave" and RunService:IsStudio() then
+		wave = (tonumber(a) or 1) - 1; timer = 0
+	elseif op == "tup" then
+		-- tower upgrades (game: gameplay/tower-upgrades.js): one for good, 80 gold and 60 wood
+		local st, k = structs[a], tonumber(b)
+		local TUP_G, TUP_W = 80, 60
+		if st and st.t == "wall" and k == 4 and st.built >= 1 and not st.cat then
+			if not afford({ w = 60, s = 40 }) then Fx:FireClient(plr, "msg", "Not enough resources") return end
+			pay({ w = 60, s = 40 }); st.cat = true; st.m:SetAttribute("Cat", true); msg("Wall catapult") return
+		end
+		if not st or st.t ~= "tower" or st.built < 1 or st.up or not k or k < 1 or k > 3 then return end
+		if not afford({ g = TUP_G, w = TUP_W }) then Fx:FireClient(plr, "msg", "Not enough resources") return end
+		pay({ g = TUP_G, w = TUP_W })
+		st.up = k
+		st.m:SetAttribute("Up", k)
+		msg(({ "Reach +8", "Faster volleys", "Fire arrows" })[k])
+	elseif op == "upgrade" then
+		-- stone upgrade of one building (game: economy.js doUpgrade), after Masonry
+		local UPC = { barracks = { s = 70 }, wall = { s = 30 }, gate = { s = 70 }, tower = { s = 140, w = 20 }, castle = { s = 300, w = 100 }, house = { s = 40 }, farm = { s = 20 },
+			storage = { s = 40 }, academy = { s = 80 }, market = { s = 60 }, forester = { s = 30 }, guild = { s = 60 } }
+		local st = structs[a]
+		if not st or st.built < 1 or (st.tier or 0) ~= 0 then return end
+		if not done.masonry then Fx:FireClient(plr, "msg", "Stone upgrades need Masonry (Academy)") return end
+		local cost = UPC[st.t] or { s = 40 }
+		if not afford(cost) then Fx:FireClient(plr, "msg", "Not enough resources to upgrade") return end
+		pay(cost)
+		local d = B[st.t]
+		local key = d.variants and (st.t .. ":1:" .. (st.vr or 0)) or (d.model and (d.model:gsub("^([%w]+):%d", "%1:1")))
+		local nm = key and VR.build(key)
+		if nm then
+			nm.Name = st.t
+			nm:PivotTo(st.m:GetPivot())
+			for k, v in pairs(st.m:GetAttributes()) do nm:SetAttribute(k, v) end
+			local old = st.m
+			st.m = nm
+			nm.Parent = old.Parent
+			old:Destroy()
+		end
+		local r = st.hp / st.max
+		st.max = d.fort and st.max * 2 or structHp(st.t)
+		st.hp = st.max * r
+		st.tier = 1
+		st.m:SetAttribute("Tier", 1); st.m:SetAttribute("MaxHP", math.floor(st.max)); st.m:SetAttribute("HP", math.floor(st.hp))
+		msg(d.name .. " upgraded to stone")
+	elseif op == "role" then
+		if a == "dragon" then dragonRole(plr) end
+	elseif op == "dg" then
+		dragonInput(plr, a, b, c)
+	elseif op == "dbuy" then
+		drBuy(plr, a)
+	elseif op == "dgs" then
+		dragonSkill(plr, a)
+	elseif op == "terra" then
+		terraform(plr, a, b, c)
+	elseif op == "mkt" then
+		if type(a) == "string" then
+			local b0 = res.g + res.w * 1000 + res.s * 1e6 + res.f * 1e9
+			marketTrade(plr, a)
+			if res.g + res.w * 1000 + res.s * 1e6 + res.f * 1e9 ~= b0 then QTR = (QTR or 0) + 1 end
+		end
+	elseif op == "newmap" then
+		-- the picker's New map (random number), Daily map (the day's number) and Paste map code (the number of the code)
+		if State:GetAttribute("Founded") or wave > 0 or workspace:GetAttribute("MapBusy") then return end
+		local n
+		if a == "daily" then n = ((os.time() // 86400) * 2654435761) % 4294967296
+		elseif type(a) == "number" and a == a and a >= 1 and a < 4294967296 then n = math.floor(a)
+		else n = math.random(1, 4294967294) end
+		task.spawn(regenWorld, n)
+	elseif op == "found" then
+		if State:GetAttribute("Founded") or wave > 0 then return end
+		local x, z = tonumber(a), tonumber(b)
+		if not x or not z then return end
+		x, z = math.floor(x / 4 + 0.5) * 4, math.floor(z / 4 + 0.5) * 4
+		local y = groundY(x, z)
+		if not y then Fx:FireClient(plr, "msg", "Not here: the castle needs land") return end
+		local S2 = B.castle.size * 4
+		local lo, hi = y, y
+		for i = -2, 2 do for j = -2, 2 do local yy = groundY(x + i * S2 / 4.4, z + j * S2 / 4.4) if not yy then Fx:FireClient(plr, "msg", "Not here: the castle needs land") return end lo, hi = math.min(lo, yy), math.max(hi, yy) end end
+		if hi - lo > 12 then Fx:FireClient(plr, "msg", "Not here: the ground is too steep") return end
+		State:SetAttribute("Founded", true)
+		for _, nd in pairs(nodes) do if nd.m then nd.m:Destroy() end end
+		for k in pairs(nodes) do nodes[k] = nil end
+		FN:ClearAllChildren()
+		CX, CZ, CY = x, z, lo
+		startGame()
+		State:SetAttribute("CastlePos", Vector3.new(CX, CY, CZ))
+		task.spawn(function() pcall(buildFlow) end)
+		msg("The kingdom is founded")
+	elseif op == "kdrive" then
+		for _, u in pairs(units) do
+			if u.t == "king" and u.team == "player" then
+				local vx, vz = tonumber(a) or 0, tonumber(b) or 0
+				local l = math.sqrt(vx * vx + vz * vz)
+				if l > 1 then vx, vz = vx / l, vz / l end
+				u.drive = { x = vx, z = vz, t = os.clock() }
+				if c then u.strikeReq = true end
+			end
+		end
+	elseif op == "kt" then
+		kingTalent(a)
+	elseif op == "ev" then
+		resolveEvent(a, b)
+	elseif op == "trap" then
+		placeTrap(plr, a, b, c)
+	elseif op == "skill" then
+		useSkill(plr, a)
+	elseif op == "army" then
+		armyOrder(a)
+	elseif op == "callwave" then
+		if phase == "rest" then
+			local bonus = math.floor(timer / 6)
+			res.g += bonus
+			timer = 0
+			if bonus > 0 then msg("+" .. bonus .. " gold for calling the wave early") end
+		end
+	end
+end)
+
+-- ===== simulation =====
+local prodAcc, syncAcc = 0, 0
+local function tick(dt)
+	if phase == "over" then return end
+	if phase == "rest" then
+		timer -= dt
+		if timer <= 0 then startWave() end
+	else
+		local alive = 0
+		for _, u in pairs(units) do if u.team == "zombie" then alive += 1 end end
+		if alive <= math.max(3, math.ceil(spawned * 0.02)) and not BOSSALIVE and #SPAWNQ == 0 then endWave() end
+	end
+	if researching then
+		researchT += dt * ((KT_HAS and KT_HAS(10)) and 1.6 or 1)
+		if researchT >= CFG.RESEARCH[researching].t then
+			done[researching] = true
+			msg(CFG.RESEARCH[researching].name .. " researched")
+			if researching == "bastion" then for _, s in pairs(structs) do if B[s.t].fort then local f = s.hp / s.max; s.max = structHp(s.t) * ((s.tier == 0) and 0.5 or 1); s.hp = s.max * f; s.m:SetAttribute("MaxHP", s.max) end end end
+			researching = nil
+		end
+	end
+	local wells = 0
+	for _, s in pairs(structs) do if s.t == "well" and s.built >= 1 then wells += 1 end end
+	local Z, P = {}, {}
+	for _, u in pairs(units) do if u.team == "zombie" then Z[#Z + 1] = u else P[#P + 1] = u end end
+	for _, s in pairs(structs) do
+		local d = B[s.t]
+		if s.built < 1 then
+			s.built = math.min(1, s.built + dt / d.bt)
+			s.pt += dt
+			if s.pt >= 0.5 or s.built >= 1 then s.pt = 0; Mo.setBuilt(s.m, s.built); s.m:SetAttribute("Built", s.built) end
+		else
+			if d.prod then
+				s.pt += dt
+				if s.pt >= d.every then
+					s.pt = 0
+					local mul = 1
+					if s.t == "farm" then mul = (done.harvest and 1.5 or 1) * (1 + 0.25 * math.min(wells, 2)) end
+					gain(d.prod, mul)
+				end
+			end
+			if #s.queue > 0 then
+				s.qt += dt * ((KT_HAS and KT_HAS(15)) and 1.2 or 1) * (hasWarroom and 1.15 or 1)
+				local t = s.queue[1]
+				if s.qt >= U[t].train then
+					s.qt = 0
+					table.remove(s.queue, 1)
+					s.m:SetAttribute("Queue", table.concat(s.queue, ","))
+					local nu = spawnUnit(t, s.x + math.random(-4, 4), s.z + s.half + 4, "player")
+					if t == "peasant" then
+						local cw, cs, cg = 0, 0, 0
+						for _, o in pairs(units) do if o.t == "peasant" and o ~= nu then if o.job == "w" then cw += 1 elseif o.job == "s" then cs += 1 else cg += 1 end end end
+						nu.job = (cs * 2 < cw and "s") or (cg * 3 < cw and "g") or "w"
+					end
+				end
+				s.m:SetAttribute("Progress", s.qt / U[t].train)
+			end
+			if d.heal then
+				s.cd -= dt
+				if s.cd <= 0 then
+					s.cd = 2
+					for _, u in ipairs(P) do
+						if (u.x - s.x) ^ 2 + (u.z - s.z) ^ 2 < (s.half + 24) ^ 2 and u.hp < u.max then u.hp = math.min(u.max, u.hp + 10); u.m:SetAttribute("HP", math.floor(u.hp)) end
+					end
+				end
+			end
+			if d.shoot and #Z > 0 then
+				s.cd -= dt
+				if s.cd <= 0 then
+					local best, bd = nil, (d.shoot.range + ((s.up == 1) and 32 or 0) + s.half) ^ 2
+					for _, z in ipairs(Z) do local d2 = (z.x - s.x) ^ 2 + (z.z - s.z) ^ 2; if d2 < bd then best, bd = z, d2 end end
+					if best then
+						s.cd = (s.up == 2) and (d.shoot.cdt * 1.1 / 1.7) or d.shoot.cdt
+						local top = s.y + ((s.t == "tower") and 42 or 26)
+						arrow(Vector3.new(s.x, top, s.z), Vector3.new(best.x, best.y + 2, best.z))
+						best.lastBy = "tower"; damageUnit(best, d.shoot.dmg * d.shoot.n * (done.fletch and 1.3 or 1) * ((s.up == 3) and 1.5 or 1))
+					end
+				end
+			end
+		end
+	end
+	local tP = os.clock()
+	for _, u in ipairs(P) do
+		if units[u.id] then
+			local ox, oz, of = u.x, u.z, u.face
+			-- the player walks the King himself (game: keys move the King, left click strikes)
+			local drive = u.t == "king" and u.drive and (os.clock() - u.drive.t < 0.4)
+			if u.t == "king" and u.strikeReq then
+				u.strikeReq = false
+				if (u.cd or 0) <= 0 then
+					local best, bd = nil, 81
+					for _, z in ipairs(Z) do local d2 = (z.x - u.x) ^ 2 + (z.z - u.z) ^ 2 if d2 < bd then best, bd = z, d2 end end
+					u.cd = u.d.cdt
+					u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+					if best then
+						u.face = math.atan2(-(best.x - u.x), -(best.z - u.z))
+						best.lastBy = "king"
+						damageUnit(best, dmgOf(u) * (buffMul and buffMul(u) or 1))
+					end
+				end
+			end
+			if drive then
+				u.cd = math.max(0, (u.cd or 0) - dt)
+				local v = u.drive
+				if v.x ~= 0 or v.z ~= 0 then moveToward(u, u.x + v.x * 10, u.z + v.z * 10, dt, 0.1) end
+				u.order, u.target, u.attackOrder = nil, nil, nil
+			elseif u.t == "peasant" then updatePeasant(u, dt) else updateSoldier(u, dt, Z) end
+			if u.x ~= ox or u.z ~= oz or u.face ~= of then place(u) end
+		end
+	end
+	PROFT("P", tP)
+	local tZ = os.clock()
+	for _, u in ipairs(Z) do
+		if units[u.id] then
+			local ox, oz, of = u.x, u.z, u.face
+			-- the dead of a camp guard their camp (game: ai/camps.js): they leave it only for a man close by
+			local guard = false
+			if u.camp then
+				local near = false
+				for _, p in ipairs(P) do if (p.x - u.x) ^ 2 + (p.z - u.z) ^ 2 < 70 * 70 then near = true break end end
+				if not near then
+					guard = true
+					if (u.x - u.camp.x) ^ 2 + (u.z - u.camp.z) ^ 2 > 30 * 30 then moveToward(u, u.camp.x, u.camp.z, dt, 4) end
+				end
+			end
+			if not guard then updateZombie(u, dt, P) end
+			if units[u.id] and (u.x ~= ox or u.z ~= oz or u.face ~= of) then place(u) end
+		end
+	end
+	PROFT("Z", tZ)
+	flushMoves()
+	syncAcc += dt
+	if syncAcc >= 0.25 then
+		syncAcc = 0
+		State:SetAttribute("G", math.floor(res.g)); State:SetAttribute("W", math.floor(res.w))
+		State:SetAttribute("S", math.floor(res.s)); State:SetAttribute("F", math.floor(res.f))
+		State:SetAttribute("Pop", pop()); State:SetAttribute("PopMax", popMax())
+		State:SetAttribute("Wave", wave); State:SetAttribute("Phase", phase); State:SetAttribute("Timer", math.max(0, math.floor(timer)))
+		State:SetAttribute("Zombies", #Z); State:SetAttribute("Kills", kills)
+		if questTick then local t0 = os.clock() pcall(questTick) PROFT("questTick", t0) end
+		if skillTick then local t0 = os.clock() pcall(skillTick) PROFT("skillTick", t0) end
+		if nightTick then local t0 = os.clock() pcall(nightTick) PROFT("nightTick", t0) end
+		if eventTick then local t0 = os.clock() pcall(eventTick) PROFT("eventTick", t0) end
+		if priceTick then local t0 = os.clock() pcall(priceTick) PROFT("priceTick", t0) end
+		if pathTick then local t0 = os.clock() pcall(pathTick) PROFT("pathTick", t0) end
+		if achTick then local t0 = os.clock() pcall(achTick) PROFT("achTick", t0) end
+		if keepTick then local t0 = os.clock() pcall(keepTick) PROFT("keepTick", t0) end
+		if featureTick then local t0 = os.clock() local ok, e = pcall(featureTick) PROFT("featureTick", t0) if not ok then warn(e) end end
+		if bossTrapTick then local t0 = os.clock() local ok, e = pcall(bossTrapTick) PROFT("bossTrapTick", t0) if not ok then warn(e) end end
+		if seasonTick then local t0 = os.clock() pcall(seasonTick) PROFT("seasonTick", t0) end
+		State:SetAttribute("Researching", researching or ""); State:SetAttribute("ResearchT", researchT)
+		local dl = {}
+		for k in pairs(done) do dl[#dl + 1] = k end
+		State:SetAttribute("Done", table.concat(dl, ","))
+	end
+end
+
+startGame()
+task.spawn(function() local ok, e = pcall(buildFlow) if not ok then warn("flow: " .. tostring(e)) end end)
+if SAVED then local ok, e = pcall(restoreKingdom, SAVED) if not ok then warn("Naranxia restore: " .. tostring(e)) end end
+task.spawn(function()
+	while true do
+		task.wait(180)
+		if started then saveKingdom() end
+	end
+end)
+-- co-op: everyone on the server shares the kingdom; say who comes and goes
+game:GetService("Players").PlayerAdded:Connect(function(p) task.wait(2) if State:GetAttribute("Started") then msg(p.DisplayName .. " joins the kingdom") end end)
+game:GetService("Players").PlayerRemoving:Connect(function(p) if State:GetAttribute("Started") then msg(p.DisplayName .. " leaves the kingdom") end end)
+game:BindToClose(function() if started then saveKingdom() end end)
+State:SetAttribute("CastlePos", Vector3.new(CX, CY, CZ))
+State:SetAttribute("Ready", true)
+local acc = 0
+local idleSync = 0
+RunService.Heartbeat:Connect(function()
+	for _ = 1, 5 do
+		local q = table.remove(SPAWNQ, 1)
+		if not q then break end
+		if phase == "wave" then pcall(spawnUnit, q[1], q[2], q[3], "zombie", 1) end
+	end
+end)
+RunService.Heartbeat:Connect(function(dt)
+	if not started then
+		idleSync += dt
+		if idleSync > 0.5 then idleSync = 0; pcall(tick, 0) end
+		return
+	end
+	if GPAUSED then if #game.Players:GetPlayers() > 1 then GPAUSED = false State:SetAttribute("Paused", false) else acc = 0 return end end
+	if GSPEED > 1 and #game.Players:GetPlayers() > 1 then GSPEED = 1 State:SetAttribute("Speed", 1) end
+	acc += dt
+	if acc < 0.1 then return end
+	local step = math.min(acc, 0.25)
+	acc = 0
+	for _ = 1, GSPEED do
+		local t0 = os.clock()
+		local ok, e = pcall(tick, step)
+		-- TICKMS: the cost of a tick, for the test tools (worst of the last seconds)
+		local ms = (os.clock() - t0) * 1000
+		TICKW = math.max((TICKW or 0) * 0.98, ms)
+		workspace:SetAttribute("TickMs", math.floor(TICKW * 10) / 10)
+		for k, v in pairs(PROF) do workspace:SetAttribute("P_" .. k, math.floor(v * 10) / 10) end
+		if not ok then warn("tick: " .. tostring(e)) break end
+	end
+end)
+
+-- ARMYFOLLOW: the King leads his army (game: Follow keeps the squad on him); banner marks
+ARMYFOLLOW = ARMYFOLLOW or false
+do
+	local acc = 0
+	game:GetService("RunService").Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 0.5 then return end
+		acc = 0
+		pcall(function()
+			local K = theKing()
+			local led = 0
+			if ARMYFOLLOW and K and K.hp > 0 then
+				local list = {}
+				for _, u in pairs(units) do if u.team == "player" and u.t ~= "peasant" and u.t ~= "king" and u.t ~= "militia" and u.t ~= "guard" and u.hp > 0 then list[#list + 1] = u end end
+				local cols = math.max(1, math.ceil(math.sqrt(#list)))
+				for i, u in ipairs(list) do
+					led += 1
+					if not u.target then
+						local r, q = (i - 1) // cols, (i - 1) % cols
+						local ox, oz = K.x + (q - (cols - 1) / 2) * 3.5, K.z + 6 + r * 3.5
+						if not u.order or (u.order[1] - ox) ^ 2 + (u.order[2] - oz) ^ 2 > 16 then u.order = { ox, oz } u.node = nil end
+					end
+				end
+			elseif ARMYFOLLOW then ARMYFOLLOW = false end
+			if (State:GetAttribute("ArmyLed") or 0) ~= led then State:SetAttribute("ArmyLed", led) end
+			if KBAN and KBAN.t > os.clock() then
+				for _, u in pairs(units) do
+					if u.team == "player" and u.hp > 0 and (u.x - KBAN.x) ^ 2 + (u.z - KBAN.z) ^ 2 < 1600 then u.kbu = os.clock() + 0.7 end
+				end
+			end
+		end)
+	end)
+end
+
+-- ATOMIC: units, buildings, resources and features stream to clients whole, never half a model
+do
+	local g = workspace:WaitForChild("Game")
+	local function atom(m) if m:IsA("Model") then m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end end
+	local function watchF(f) for _, m in ipairs(f:GetChildren()) do atom(m) end f.ChildAdded:Connect(atom) end
+	for _, f in ipairs(g:GetChildren()) do watchF(f) end
+	g.ChildAdded:Connect(watchF)
+end
+
+game:GetService("RunService").Heartbeat:Connect(function() if flushMoves then flushMoves() end end)
+
+-- ICONS: the game's HUD icons (ui/icons.js drawn at 32x32, RLE) as one StringValue each under Naranxia.Icons
+task.spawn(function()
+	local HS = game:GetService("HttpService")
+	local ok, body = pcall(function() return HS:GetAsync("https://raw.githubusercontent.com/Naraige/naranxia/71ba35f/roblox/data/icons_rle.json") end)
+	if not ok then warn("icons: " .. tostring(body)) return end
+	local T = HS:JSONDecode(body)
+	local f = Instance.new("Folder"); f.Name = "Icons"
+	for k, v in pairs(T) do local s = Instance.new("StringValue"); s.Name = k; s.Value = v; s.Parent = f end
+	f.Parent = game.ReplicatedStorage:WaitForChild("Naranxia")
+end)
