@@ -201,7 +201,7 @@ end
 -- 10 s: a slow machine is not held back for ever; and requests that do not move for 5 s are not coming).
 --   1  the place itself (game:IsLoaded)                                         0 to 15 %
 --   2  the server's world (State.Ready: the island, the lobby, the kingdom)     15 to 35 %
---   3  the title's scene, four steps (attribute TS_n: land, props, army, horde) 35 to 75 %
+--   3  the title's scene, four steps (attribute TS_n: hall, torches, King and guards, bannerman) 35 to 75 %
 --   4  pictures and sounds still coming in (ContentProvider.RequestQueueSize)   75 to 95 %
 --   5  the menu drawn and the frames running smooth                             95 to 100 %
 -- SMOOTHBAR (the King: "make it start at 0 % and as smooth as possible"): the number starts at 0 and is moved every frame, never
@@ -281,7 +281,7 @@ do
 		local w = barF.AbsoluteSize.X
 		shine.Position = UDim2.fromOffset(((os.clock() * 220) % (w + 200)) - 100, 0)
 	end)
-	local SCENE = { "the land", "the trees and rocks", "the King's army", "the horde" }
+	local SCENE = { "the great hall", "the torches", "the King and his guards", "the bannerman" }
 	local word, stepK = nil, 0
 	local qMax, qZero, doneT = 0, 0, nil
 	local qLast, qT = -1, os.clock()

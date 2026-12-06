@@ -194,8 +194,30 @@ local function hook(root)
 		root.ChildAdded:Connect(watchB)
 	end
 end
+-- THRONEROOM: the title's great hall (NaranxiaTitleScene) is built of the game's blocks: listed once when it is built, all dressed
+local TSM, TSP
+local function refreshTitle()
+	local ts = workspace:FindFirstChild("NaranxiaTitleScene")
+	if not ts or not ts:GetAttribute("Built") then return end
+	if ts ~= TSM then
+		TSM, TSP = ts, {}
+		for _, p in ipairs(ts:GetDescendants()) do
+			if p:IsA("BasePart") then
+				local k = p:GetAttribute("K")
+				if k then KC[p] = k; TSP[#TSP + 1] = p end
+			end
+		end
+	end
+	local made = 0
+	for _, p in ipairs(TSP) do
+		if p.Parent and not on[p] and made < BUDGET then
+			local ls = layers(KC[p], false)
+			if ls then dress(p, ls) made += 1 end
+		end
+	end
+end
 local function refresh()
-	if lp:GetAttribute("Title") then return end -- the title land is a textured mesh (TITLEBAKE)
+	if lp:GetAttribute("Title") then refreshTitle() return end
 	-- a new season changes the layers (snow) and the colours: everything is dressed again
 	local si = State:GetAttribute("Season") or 0
 	if lp:GetAttribute("Title") then si = 0 end

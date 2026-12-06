@@ -1,0 +1,52 @@
+[
+ {
+  "script": "NaranxiaTitleScene",
+  "old": "\tlocal S = T * (T2.sc or 1.35)\n",
+  "new": "\tlocal S = T * (T2.sc or 1.35) * 1.5 -- a man two blocks tall, as a Minecraft player stands by its blocks\n"
+ },
+ {
+  "script": "NaranxiaTitleScene",
+  "old": "\tadd(\"king\", 0, 0, -6.15, 0, true)\n\tadd(\"guard\", -2.3, 0.5, -3.1, 0.12)\n\tadd(\"guard\", 2.3, 0.5, -3.1, -0.12)\n",
+  "new": "\tadd(\"king\", 0, 0, -6.1, 0, true)\n\tadd(\"guard\", -2.4, 0.5, -3.0, 0.15)\n\tadd(\"guard\", 2.4, 0.5, -3.0, -0.15)\n"
+ },
+ {
+  "script": "NaranxiaTitleScene",
+  "old": "\tadd(\"bannerman\", -5.6, 0, -1.2, 0.35)\n",
+  "new": "\tadd(\"bannerman\", -3.6, 0, -0.6, 0.3)\n"
+ },
+ {
+  "script": "NaranxiaTitleScene",
+  "old": "\tflame(x, y + 0.36, z + dz * 0.32, 0.16, 26, 1.4)\n",
+  "new": "\tflame(x, y + 0.36, z + dz * 0.32, 0.14, 20, 0.9)\n"
+ },
+ {
+  "script": "NaranxiaTitleScene",
+  "old": "\t\t\tflame(sd * 8.45, 4.3, z, 0.16, 24, 1.1)\n",
+  "new": "\t\t\tflame(sd * 8.45, 4.3, z, 0.14, 18, 0.7)\n"
+ },
+ {
+  "script": "NaranxiaTitleScene",
+  "old": "\t\tflame(sd * 4, 2.05, -3, 0.4, 36, 2.2)\n",
+  "new": "\t\tflame(sd * 4, 1.9, -3, 0.25, 26, 1.3)\n"
+ },
+ {
+  "script": "NaranxiaTitleScene",
+  "old": "\tlocal f = part(Vector3.new(size, size, size) * T, CFrame.new(W(x, y, z)), FLAME, Enum.Material.Neon)\n",
+  "new": "\tlocal f = part(Vector3.new(size, size, size) * T, CFrame.new(W(x, y, z)), FLAME, Enum.Material.Neon, 0.25)\n"
+ },
+ {
+  "script": "NaranxiaTitleScene",
+  "old": "glow.Name = \"TitleGlow\"; glow.Intensity = 0.35; glow.Size = 24; glow.Threshold = 0.85",
+  "new": "glow.Name = \"TitleGlow\"; glow.Intensity = 0.2; glow.Size = 20; glow.Threshold = 0.92"
+ },
+ {
+  "script": "NaranxiaTitleScene",
+  "old": "\tLighting.OutdoorAmbient = rgb(78, 70, 74)\n\tLighting.Ambient = rgb(70, 58, 54)\n",
+  "new": "\tLighting.OutdoorAmbient = rgb(38, 34, 40)\n\tLighting.Ambient = rgb(46, 38, 38)\n"
+ },
+ {
+  "script": "NaranxiaTitleScene",
+  "old": "\tadd(\"bannerman\", -3.6, 0, -0.6, 0.3)\n",
+  "new": "\tadd(\"bannerman\", -1.95, 1, -5.1, 0.3) -- beside the throne, on the upper step\n"
+ }
+]
