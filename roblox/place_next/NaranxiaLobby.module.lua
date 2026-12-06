@@ -18,6 +18,7 @@ local STONE, STONE2, DARK, JOINT = rgb(146, 136, 122), rgb(126, 116, 102), rgb(8
 local WOOD, DWOOD, HAY = rgb(150, 110, 70), rgb(104, 72, 44), rgb(226, 192, 96)
 local BLUE, DBLUE, GOLD, RED = rgb(56, 92, 190), rgb(38, 62, 140), rgb(232, 196, 90), rgb(190, 70, 60)
 local PURPLE, IRON, SILVER, WHITE = rgb(150, 70, 230), rgb(70, 74, 86), rgb(196, 202, 214), rgb(236, 230, 216)
+local PORTC = rgb(70, 120, 230) -- the portal's royal blue (the King's board: 1B)
 local GRASS, GRASS2, LEAF, LEAF2, PINE = rgb(118, 158, 74), rgb(98, 142, 66), rgb(84, 140, 66), rgb(108, 158, 70), rgb(56, 104, 62)
 local SKIN, WATER, FLAME, WARM = rgb(240, 196, 150), rgb(86, 156, 226), rgb(255, 176, 70), rgb(255, 206, 130)
 local SOLID = { solid = true }
@@ -423,7 +424,7 @@ function M.build(LOBBY, opt)
 		g(-45.8, 0, 0.8, 0.08, 68.4, DARK) g(45.8, 0, 0.8, 0.08, 68.4, DARK)
 		-- the portal's square, before the throne: rings of stone, slab on slab
 		local PZ = M.PORTAL_Z
-		g(0, PZ, 30, 0.1, 30, DARK) g(0, PZ, 26, 0.13, 26, STONE) g(0, PZ, 20, 0.16, 20, STONE2) g(0, PZ, 16, 0.19, 16, rgb(92, 76, 128))
+		g(0, PZ, 30, 0.1, 30, DARK) g(0, PZ, 26, 0.13, 26, STONE) g(0, PZ, 20, 0.16, 20, STONE2) g(0, PZ, 16, 0.19, 16, rgb(70, 86, 128))
 		-- the blue carpet from the gate, over the arrival plaza and down the avenue, to the portal's square
 		local c0, c1 = PZ + 15, 46
 		g(0, (c0 + c1) / 2, 9, 0.1, c1 - c0, BLUE)
@@ -469,14 +470,14 @@ function M.build(LOBBY, opt)
 			g(s * 6, 0, 4, 2.2, 3.2, STONE, 17.2)
 			g(s * 3.4, 0, 4, 2.2, 3.2, STONE2, 18.8)
 			-- runes that glow in the posts
-			blk(s * 7.5, 6, -1.7, 1, 1, 0.3, PURPLE, NEON)
-			blk(s * 7.5, 11, 1.7, 1, 1, 0.3, PURPLE, NEON)
+			blk(s * 7.5, 6, -1.7, 1, 1, 0.3, PORTC, NEON)
+			blk(s * 7.5, 11, 1.7, 1, 1, 0.3, PORTC, NEON)
 		end
 		g(0, 0, 4.4, 3, 3.6, GOLD, 19.6)
-		local pane = blk(0, 8.6, 0, 11.8, 16.4, 0.5, PURPLE, { neon = true, a = 0.4, name = "Portal" })
-		blk(0, 8.6, 0, 7.5, 11, 0.7, rgb(206, 160, 255), { neon = true, a = 0.45, name = "PortalCore" })
-		light(pane, PURPLE, 34, 1.8)
-		motes(pane, rgb(214, 170, 255), 14, 0.9, 3, 2.2)
+		local pane = blk(0, 8.6, 0, 11.8, 16.4, 0.5, PORTC, { neon = true, a = 0.4, name = "Portal" })
+		blk(0, 8.6, 0, 7.5, 11, 0.7, rgb(160, 200, 255), { neon = true, a = 0.45, name = "PortalCore" })
+		light(pane, PORTC, 34, 1.8)
+		motes(pane, rgb(170, 205, 255), 14, 0.9, 3, 2.2)
 		-- the swirl: two arms of small lights that the client turns around the middle of the pane
 		local sw = Instance.new("Model")
 		sw.Name = "PortalSwirl"
@@ -484,13 +485,13 @@ function M.build(LOBBY, opt)
 		sw:SetAttribute("Axis", "Z")
 		local keep = cur
 		cur = sw
-		blk(0, 8.6, 0, 0.4, 0.4, 0.4, PURPLE, { a = 1, name = "Pivot" })
+		blk(0, 8.6, 0, 0.4, 0.4, 0.4, PORTC, { a = 1, name = "Pivot" })
 		for arm = 0, 1 do
 			for i = 1, 5 do
 				local a = arm * math.pi + i * 0.62
 				local r = 0.9 + i * 0.85
 				local s = 1.3 - i * 0.14
-				blk(math.cos(a) * r, 8.6 + math.sin(a) * r * 1.35, 0, s, s, 1, rgb(236, 214, 255), { neon = true, a = 0.1 + i * 0.1 })
+				blk(math.cos(a) * r, 8.6 + math.sin(a) * r * 1.35, 0, s, s, 1, rgb(214, 230, 255), { neon = true, a = 0.1 + i * 0.1 })
 			end
 		end
 		cur = keep
