@@ -1,0 +1,139 @@
+[
+ {
+  "script": "NaranxiaBastion",
+  "edits": [
+   {
+    "old": "local function makeUnit(h, x, z)\n",
+    "new": "-- HMOVE: a hero walks on his player's own machine (NaranxiaKing) and tells the server where he stands (op \"hmove\"). Whenever the server\n-- itself puts him somewhere (a new body, the portal, the lobby, a spot it refused) it says so: HeroAt (the spot), HeroAtF (his facing)\n-- and HeroAtN (a count: the client starts again from HeroAt when it changes). HeroSpd is how fast he may walk now (studs a second).\nlocal function heroSpd(h, u)\n\tlocal sp = u.d.spd * ((A.spdMul and A.spdMul(u)) or 1)\n\tlocal r = math.floor(sp * 10 + 0.5) / 10\n\tif h.spA ~= r then h.spA = r; h.plr:SetAttribute(\"HeroSpd\", r) end\n\treturn sp\nend\nlocal function heroAt(h, u)\n\tlocal p = h.plr\n\tp:SetAttribute(\"HeroAt\", Vector3.new(u.x, u.y, u.z))\n\tp:SetAttribute(\"HeroAtF\", u.face or 0)\n\tp:SetAttribute(\"HeroAtN\", (p:GetAttribute(\"HeroAtN\") or 0) + 1)\n\th.mT, h.al = os.clock(), 6\n\th.spA = nil\n\theroSpd(h, u)\nend\nlocal function makeUnit(h, x, z)\n"
+   },
+   {
+    "old": "\th.plr:SetAttribute(\"HeroId\", u.id)\n\th.plr:SetAttribute(\"Respawn\", 0)\n\treturn u\nend\n",
+    "new": "\th.plr:SetAttribute(\"HeroId\", u.id)\n\th.plr:SetAttribute(\"Respawn\", 0)\n\theroAt(h, u)\n\treturn u\nend\n"
+   },
+   {
+    "old": "\tu.drive, u.strikeReq, u.faceReq, u.target, u.pryT = nil, nil, nil, nil, nil\n\tA.place(u)\n",
+    "new": "\tu.drive, u.strikeReq, u.faceReq, u.target, u.pryT = nil, nil, nil, nil, nil\n\tA.place(u)\n\theroAt(h, u)\n"
+   },
+   {
+    "old": "\t\tu.y, u.face = LOBBY.Y, f\n\t\tA.place(u)\n",
+    "new": "\t\tu.y, u.face = LOBBY.Y, f\n\t\tA.place(u)\n\t\theroAt(h, u)\n"
+   },
+   {
+    "old": "\tu.drive, u.strikeReq, u.faceReq = nil, nil, nil\n\tA.units()[u.id] = u\n\tA.place(u)\n",
+    "new": "\tu.drive, u.strikeReq, u.faceReq = nil, nil, nil\n\tA.units()[u.id] = u\n\tA.place(u)\n\theroAt(h, u)\n"
+   },
+   {
+    "old": "\telseif op == \"hplay\" then\n\t\tenter(h)\n",
+    "new": "\telseif op == \"hmove\" then\n\t\t-- HMOVE: where his hero stands on his own machine, ten times a second while it moves: a = x, b = z, c = the way it faces,\n\t\t-- d = a blow is asked (towards c). Checked: no faster than he may walk (with room for the network) and, in the battle, on\n\t\t-- ground a man can stand on; a spot refused is answered by the true one (heroAt).\n\t\tlocal now = os.clock()\n\t\tlocal u = h.u\n\t\tif not u or not fin(a, 1e5) or not fin(b, 1e5) then return end\n\t\tif now - h.dT < 0.03 then return end\n\t\th.dT = now\n\t\tu.cown = true\n\t\tlocal sp = heroSpd(h, u)\n\t\tif sp >= (h.spH or 0) then h.spH, h.spT = sp, now + 1.5 elseif now > (h.spT or 0) then h.spH = sp end\n\t\tlocal top = h.spH\n\t\th.al = math.min(top * 1.5 + 6, (h.al or 6) + top * 1.3 * math.min(1, now - (h.mT or now)))\n\t\th.mT = now\n\t\tlocal x, z = a, b\n\t\tif not h.inGame then\n\t\t\tx = math.clamp(x, LOBBY.X - LX, LOBBY.X + LX)\n\t\t\tz = math.clamp(z, LOBBY.Z - LZ, LOBBY.Z + LZ)\n\t\tend\n\t\tlocal dx, dz = x - u.x, z - u.z\n\t\tlocal dd = math.sqrt(dx * dx + dz * dz)\n\t\tif dd > 0.01 then\n\t\t\tif dd > h.al then heroAt(h, u) return end\n\t\t\tlocal y = u.y\n\t\t\tif h.inGame then\n\t\t\t\ty = A.groundY(x, z)\n\t\t\t\tif not y or math.abs(y - u.y) > 12.5 then heroAt(h, u) return end\n\t\t\tend\n\t\t\th.al = h.al - dd\n\t\t\tu.x, u.z, u.y = x, z, y\n\t\t\tu.cmT = now\n\t\tend\n\t\tif fin(c, 1000) then u.face = c end\n\t\tu.drive, u.order, u.target, u.attackOrder = nil, nil, nil, nil\n\t\tA.place(u)\n\t\tif d == true and h.inGame then\n\t\t\tu.strikeReq = true\n\t\t\tif fin(c, 1000) then u.faceReq = c end\n\t\tend\n\t\tif not h.inGame and (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z) ^ 2 < PORTAL_R * PORTAL_R then\n\t\t\tif M.session == \"idle\" or M.session == \"run\" then enter(h)\n\t\t\telseif now > (h.pcT or 0) then h.pcT = now + 3; tell(h, \"The portal is closed: a new world is rising\") end\n\t\tend\n\telseif op == \"hplay\" then\n\t\tenter(h)\n"
+   },
+   {
+    "old": "\t\tif a ~= \"parry\" then KIT.skill(h, a, b) end\n",
+    "new": "\t\tif a ~= \"parry\" then KIT.skill(h, a, b) end\n\t\tif h.u then heroSpd(h, h.u) end -- a dash, a haste: his machine walks him at the new speed at once\n"
+   },
+   {
+    "old": "\t\t\tif not h.inGame then setW(u, mv) end\n",
+    "new": "\t\t\tif not h.inGame then setW(u, mv or (u.cmT ~= nil and now - u.cmT < 0.3)) end -- HMOVE: or walked by his own machine\n"
+   },
+   {
+    "old": "\t\t\tlocal u = h.u\n\t\t\tif h.resp and now >= h.resp then\n",
+    "new": "\t\t\tlocal u = h.u\n\t\t\tif u then heroSpd(h, u) end -- HMOVE: roads, mud, a haste that ends\n\t\t\tif h.resp and now >= h.resp then\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaServer",
+  "edits": [
+   {
+    "old": "if op == \"play\" or op == \"hdrive\" or op == \"hplay\"",
+    "new": "if op == \"play\" or op == \"hdrive\" or op == \"hmove\" or op == \"hplay\""
+   },
+   {
+    "old": "\t\t\tlocal mv = u.x ~= ox or u.z ~= oz\n",
+    "new": "\t\t\tlocal mv = u.x ~= ox or u.z ~= oz or (u.cmT ~= nil and os.clock() - u.cmT < 0.3) -- HMOVE: or a hero walked by his player's machine\n"
+   },
+   {
+    "old": "\t\t-- one free archer of the kingdom walks to a wall, gate, tower or keep that has room (what a right click on it ordered)\n\t\tgarrison = function()\n",
+    "new": "\t\tspdMul = function(u) return spdMul(u) end, -- HMOVE: how fast a hero may walk where he stands\n\t\t-- one free archer of the kingdom walks to a wall, gate, tower or keep that has room (what a right click on it ordered)\n\t\tgarrison = function()\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaHeroKit",
+  "edits": [
+   {
+    "old": "\tu.hfT, u.hfK = nw + 0.35, math.max(1.5, a.value * TILE / 0.35 / math.max(1, u.d.spd))\n\tlocal dr = u.drive\n",
+    "new": "\tu.hfT, u.hfK = nw + 0.35, math.max(1.5, a.value * TILE / 0.35 / math.max(1, u.d.spd))\n\t-- HMOVE: a hero walked by his player's machine dashes there (the count tells it; standing still he goes the way he looks)\n\tif u.cown then h.plr:SetAttribute(\"HeroDash\", (h.plr:GetAttribute(\"HeroDash\") or 0) + 1) return end\n\tlocal dr = u.drive\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaUnitNet",
+  "edits": [
+   {
+    "old": "function M.isLive(m)\n\tlocal e = BYM[m]\n\treturn e ~= nil and e.live == true\nend\n",
+    "new": "function M.isLive(m)\n\tlocal e = BYM[m]\n\treturn e ~= nil and (e.live == true or (M.own == true and e.id == myId))\nend\n"
+   },
+   {
+    "old": "\t\te.pinv = pp.PivotOffset:Inverse()\n\tend\n\tlocal first = not e.live\n",
+    "new": "\t\te.pinv = pp.PivotOffset:Inverse()\n\tend\n\t-- HMOVE: his own hero walks on this machine (NaranxiaKing sets M.own): the packets only bring its blows\n\tif M.own and e.id == myId then\n\t\tif e.live then e.wk = false; e.t0 = 0; e.lt = 0 end\n\t\tlocal ak0 = (fl // 2) % 4\n\t\tif ak0 ~= e.ak then\n\t\t\tif e.ak ~= nil then\n\t\t\t\tlocal as0 = (fl // 8) % 2 == 1\n\t\t\t\tif as0 ~= e.as then e.as = as0; m:SetAttribute(\"AtkS\", as0) end\n\t\t\t\tm:SetAttribute(\"Atk\", (m:GetAttribute(\"Atk\") or 0) + 1)\n\t\t\tend\n\t\t\te.ak = ak0\n\t\tend\n\t\treturn\n\tend\n\tlocal first = not e.live\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaKing",
+  "edits": [
+   {
+    "old": "-- player's own unit (the one whose Id is his attribute HeroId), left click strikes, right drag turns the view, a quick right click\n-- raises his guard. The walk goes to the server as \"hdrive\": when it changes, on a blow, or every 0.25 s while it lasts; 10 a second at most.\n",
+    "new": "-- player's own unit (the one whose Id is his attribute HeroId), left click strikes, the mouse turns the view (no pointer while he\n-- plays: NaranxiaMouse; with the pointer out, a right drag), a quick right click raises his guard.\n-- HMOVE (the King: \"enormement de bug sur le deplacement\"): the hero walks on this machine, every frame, and tells the server where\n-- he stands (\"hmove\", ten times a second while he moves or strikes). The server checks his speed and the ground and answers a spot it\n-- refuses; it also says where it puts him itself (a new body, the portal, the lobby): attributes HeroAt, HeroAtF, HeroAtN, and HeroSpd\n-- for his speed. Before, the keys went to the server, which walked him ten times a second: he started late, stopped late and stepped\n-- back and forth between two packets. The old walk (\"hdrive\") still serves a server that does not write HeroAtN.\n"
+   },
+   {
+    "old": "local SM -- the eased spot the camera looks at (the drawn bodies follow the server's ten moves a second with the same easing)\n",
+    "new": "local SM -- the eased spot the camera looks at (the drawn bodies follow the server's ten moves a second with the same easing)\nlocal HV = { blk = 0, free = 0, fT = 0, mvT = 0, listT = 0, nb = 0 } -- HMOVE: where his hero stands on this machine\n-- the server put him somewhere: he starts again from there. True when this machine walks him.\nlocal function ownAt()\n\tlocal n = lp:GetAttribute(\"HeroAtN\")\n\tif n == nil then return false end\n\tif HV.n ~= n then\n\t\tlocal at = lp:GetAttribute(\"HeroAt\")\n\t\tif not at then return false end\n\t\tHV.n = n\n\t\tHV.x, HV.y, HV.z, HV.dy = at.X, at.Y, at.Z, at.Y\n\t\tHV.f = lp:GetAttribute(\"HeroAtF\") or 0\n\t\tHV.ff = HV.f\n\t\tHV.sx, HV.sz, HV.sf = HV.x, HV.z, HV.f\n\t\tHV.blk, HV.free, HV.fT, HV.dashT = 0, 0, 0, nil\n\tend\n\treturn HV.x ~= nil\nend\n-- one frame of his walk: v is the way the keys ask (a unit vector on the ground, or zero)\nlocal function ownStep(m, v, dt)\n\tlocal now = os.clock()\n\tlocal inGame = lp:GetAttribute(\"InGame\") == true\n\tlocal sp = lp:GetAttribute(\"HeroSpd\") or 0\n\t-- a dash (the server counts them): standing still he goes the way he looks, for as long as the dash lasts\n\tlocal dn = lp:GetAttribute(\"HeroDash\") or 0\n\tif HV.dn ~= dn then\n\t\tif HV.dn ~= nil then HV.dashT = now + 0.35 end\n\t\tHV.dn = dn\n\tend\n\tlocal vx, vz = v.X, v.Y\n\tif vx == 0 and vz == 0 and HV.dashT and now < HV.dashT then vx, vz = -math.sin(HV.f), -math.cos(HV.f) end\n\tlocal moved = false\n\tif (vx ~= 0 or vz ~= 0) and sp > 0 then\n\t\tlocal step = math.min(sp * math.min(dt, 0.1), 8)\n\t\tif not HV.gp then\n\t\t\tHV.gp = RaycastParams.new(); HV.gp.FilterType = Enum.RaycastFilterType.Include\n\t\t\tHV.bp = RaycastParams.new(); HV.bp.FilterType = Enum.RaycastFilterType.Include\n\t\tend\n\t\tif inGame and now > HV.listT then\n\t\t\t-- the land (the server's own ray for the ground) and what stands on it: every building but the gates, which let our men through\n\t\t\tHV.listT = now + 1\n\t\t\tlocal vw = workspace:FindFirstChild(\"VoxelWorld\")\n\t\t\tHV.vw = vw\n\t\t\tHV.gp.FilterDescendantsInstances = vw and { vw } or {}\n\t\t\tlocal list = {}\n\t\t\tlocal S = G:FindFirstChild(\"Structures\")\n\t\t\tif S then for _, s in ipairs(S:GetChildren()) do if string.sub(s.Name, 1, 4) ~= \"gate\" then list[#list + 1] = s end end end\n\t\t\tHV.bp.FilterDescendantsInstances = list\n\t\t\tHV.nb = #list\n\t\tend\n\t\tlocal c0\n\t\tif not inGame then\n\t\t\tlocal L0 = workspace:FindFirstChild(\"NaranxiaLobby\")\n\t\t\tc0 = L0 and L0:GetAttribute(\"Centre\")\n\t\tend\n\t\tlocal function try(dx, dz)\n\t\t\tlocal nx, nz, ny = HV.x + dx, HV.z + dz, HV.y\n\t\t\tif inGame then\n\t\t\t\tif not HV.vw then return false end\n\t\t\t\tlocal hit = workspace:Raycast(Vector3.new(nx, 900, nz), Vector3.new(0, -1400, 0), HV.gp)\n\t\t\t\tif not hit then return false end\n\t\t\t\tny = hit.Position.Y\n\t\t\t\tif math.abs(ny - HV.y) > 8.5 then return false end -- a step of two blocks at most, as the server's walk\n\t\t\t\tif HV.nb > 0 and now >= HV.free then\n\t\t\t\t\tlocal l = math.sqrt(dx * dx + dz * dz)\n\t\t\t\t\tif workspace:Raycast(Vector3.new(HV.x, HV.y + 3.5, HV.z), Vector3.new(dx / l, 0, dz / l) * (l + 1.6), HV.bp) then return false end\n\t\t\t\tend\n\t\t\telseif c0 then\n\t\t\t\t-- the lobby's floor (NaranxiaBastion LX, LZ)\n\t\t\t\tnx = math.clamp(nx, c0.X - 45, c0.X + 45)\n\t\t\t\tnz = math.clamp(nz, c0.Z - 33, c0.Z + 33)\n\t\t\t\tif nx == HV.x and nz == HV.z then return false end\n\t\t\tend\n\t\t\tHV.x, HV.y, HV.z = nx, ny, nz\n\t\t\treturn true\n\t\tend\n\t\t-- straight on, else along what stands in the way (one axis, then the other)\n\t\tmoved = try(vx * step, vz * step) or (math.abs(vx) > 0.05 and try(vx * step, 0)) or (math.abs(vz) > 0.05 and try(0, vz * step)) or false\n\t\tif now >= HV.fT then HV.f = math.atan2(-vx, -vz) end\n\t\t-- never stuck: held against something for 0.7 s (a building raised around him, a corner), he walks through for a moment\n\t\tif moved then HV.blk = 0; HV.mvT = now\n\t\telse\n\t\t\tHV.blk = HV.blk + dt\n\t\t\tif HV.blk > 0.7 then HV.blk = 0; HV.free = now + 1.2 end\n\t\tend\n\telse\n\t\tHV.blk = 0\n\tend\n\t-- a step of the land is climbed in a blink, not in one frame; he turns fast but not at once\n\tHV.dy = HV.dy + (HV.y - HV.dy) * (1 - math.exp(-dt * 16))\n\tif math.abs(HV.y - HV.dy) < 0.02 or math.abs(HV.y - HV.dy) > 30 then HV.dy = HV.y end\n\tlocal df = ((HV.f - HV.ff + math.pi) % (2 * math.pi)) - math.pi\n\tHV.ff = HV.ff + df * (1 - math.exp(-dt * 18))\n\tlocal pp = m.PrimaryPart\n\tif pp then pp.CFrame = CFrame.new(HV.x, HV.dy, HV.z) * CFrame.Angles(0, HV.ff, 0) * pp.PivotOffset:Inverse() end\n\tlocal walk = now - HV.mvT < 0.12\n\tif m:GetAttribute(\"W\") ~= walk then m:SetAttribute(\"W\", walk) end\nend\n"
+   },
+   {
+    "old": "\t-- right drag turns and tilts the view (mouse position read every frame: works whatever the mouse is over)\n\tif UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then\n",
+    "new": "\t-- MOUSELOOK: no pointer while he plays (NaranxiaMouse holds it in the middle and says so: attribute MouseLook): the mouse turns\n\t-- and tilts the view by itself. With the pointer out (Tab, a panel), a right drag does, as before.\n\tif lp:GetAttribute(\"MouseLook\") then\n\t\tlocal d = UIS:GetMouseDelta()\n\t\tyaw -= d.X * 0.0042; pitch = math.clamp(pitch + d.Y * 0.003, math.rad(8), math.rad(70))\n\t\tKLAST = nil\n\telseif UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then\n"
+   },
+   {
+    "old": "\t-- the camera follows the server's unit with the easing of its drawn body; a jump (the portal, a respawn) is taken at once\n\tlocal tp = m:GetPivot().Position\n\tlocal jumped = not SM or (tp - SM).Magnitude > 24\n\tif jumped then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end\n",
+    "new": "\t-- the keys first: his walk of this frame is theirs\n\tlocal v = Vector2.zero\n\tif not UIS:GetFocusedTextBox() then\n\t\tlocal fwd = Vector2.new(-math.sin(yaw), -math.cos(yaw))\n\t\tlocal right = Vector2.new(math.cos(yaw), -math.sin(yaw))\n\t\t-- the camera keys of the player's bindings (W A S D, turn Z X; Q and E select the army and the peasants in the game)\n\t\tKNP = KNP or require(game.ReplicatedStorage:WaitForChild(\"NaranxiaPrefs\"))\n\t\tKKD = KKD or function(a) for _, c in ipairs(KNP.combos(KNP.key(a))) do if c[1] and UIS:IsKeyDown(c[1]) then return true end end return false end\n\t\tlocal kd = KKD\n\t\tif kd(\"up\") or UIS:IsKeyDown(Enum.KeyCode.Up) then v += fwd end\n\t\tif kd(\"down\") or UIS:IsKeyDown(Enum.KeyCode.Down) then v -= fwd end\n\t\tif kd(\"right\") or UIS:IsKeyDown(Enum.KeyCode.Right) then v += right end\n\t\tif kd(\"left\") or UIS:IsKeyDown(Enum.KeyCode.Left) then v -= right end\n\t\tif kd(\"rotL\") then yaw += 1.6 * dt end\n\t\tif kd(\"rotR\") then yaw -= 1.6 * dt end\n\tend\n\tif v.Magnitude > 0 then v = v.Unit end\n\t-- HMOVE: his hero walks here, this frame (ownStep); the camera is on him. (Old walk: the camera follows the server's unit with\n\t-- the easing of its drawn body.) A jump (the portal, a respawn) is taken at once.\n\tlocal own = ownAt()\n\tif KNET then KNET.own = own end\n\tlocal tp\n\tif own then\n\t\townStep(m, v, dt)\n\t\ttp = Vector3.new(HV.x, HV.dy, HV.z)\n\telse\n\t\ttp = m:GetPivot().Position\n\tend\n\tlocal jumped = not SM or (tp - SM).Magnitude > 24\n\tif jumped or own then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end\n"
+   },
+   {
+    "old": "\tlocal p = SM + Vector3.new(0, 10.4, 0) -- his shoulders, 2.6 tiles over his feet\n\tlocal v = Vector2.zero\n\tif not UIS:GetFocusedTextBox() then\n\t\tlocal fwd = Vector2.new(-math.sin(yaw), -math.cos(yaw))\n\t\tlocal right = Vector2.new(math.cos(yaw), -math.sin(yaw))\n\t\t-- the camera keys of the player's bindings (W A S D, turn Z X; Q and E select the army and the peasants in the game)\n\t\tKNP = KNP or require(game.ReplicatedStorage:WaitForChild(\"NaranxiaPrefs\"))\n\t\tKKD = KKD or function(a) for _, c in ipairs(KNP.combos(KNP.key(a))) do if c[1] and UIS:IsKeyDown(c[1]) then return true end end return false end\n\t\tlocal kd = KKD\n\t\tif kd(\"up\") or UIS:IsKeyDown(Enum.KeyCode.Up) then v += fwd end\n\t\tif kd(\"down\") or UIS:IsKeyDown(Enum.KeyCode.Down) then v -= fwd end\n\t\tif kd(\"right\") or UIS:IsKeyDown(Enum.KeyCode.Right) then v += right end\n\t\tif kd(\"left\") or UIS:IsKeyDown(Enum.KeyCode.Left) then v -= right end\n\t\tif kd(\"rotL\") then yaw += 1.6 * dt end\n\t\tif kd(\"rotR\") then yaw -= 1.6 * dt end\n\tend\n\tif v.Magnitude > 0 then v = v.Unit end\n",
+    "new": "\tlocal p = SM + Vector3.new(0, 10.4, 0) -- his shoulders, 2.6 tiles over his feet\n"
+   },
+   {
+    "old": "\tif sendT <= 0 and (strike or (v - lastV).Magnitude > 0.04 or (v.Magnitude > 0 and keepT <= 0)) then\n\t\tsendT, keepT = 0.1, 0.25\n",
+    "new": "\tif own then\n\t\t-- HMOVE: where he stands, when it changed or a blow is asked; a blow turns him to what he strikes for a moment\n\t\tif strike and AIMYAW then HV.f = AIMYAW % 6.2832; HV.fT = os.clock() + 0.35 end\n\t\tif sendT <= 0 and (strike or math.abs(HV.x - HV.sx) + math.abs(HV.z - HV.sz) > 0.02 or math.abs(HV.f - HV.sf) > 0.05) then\n\t\t\tsendT = 0.1\n\t\t\tCmd:FireServer(\"hmove\", HV.x, HV.z, HV.f, strike)\n\t\t\tHV.sx, HV.sz, HV.sf = HV.x, HV.z, HV.f\n\t\t\tstrike = false\n\t\tend\n\telseif sendT <= 0 and (strike or (v - lastV).Magnitude > 0.04 or (v.Magnitude > 0 and keepT <= 0)) then\n\t\tsendT, keepT = 0.1, 0.25\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaDragon",
+  "edits": [
+   {
+    "old": "\tif lp:GetAttribute(\"Dragon\") and io.UserInputType == Enum.UserInputType.MouseMovement and UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then",
+    "new": "\t-- MOUSELOOK: no pointer while he flies (NaranxiaMouse): the mouse turns the view by itself; with the pointer out, a right drag\n\tif lp:GetAttribute(\"Dragon\") and io.UserInputType == Enum.UserInputType.MouseMovement and (lp:GetAttribute(\"MouseLook\") or UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)) then"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaKids",
+  "edits": [
+   {
+    "old": "g = \"Walk into the portal!\",",
+    "new": "g = \"Walk into the portal!\", m = \"Tab: show the mouse\","
+   },
+   {
+    "old": "if not SEEN.w then sayHint(\"w\", true) else sayHint(\"a\", true) end -- the portal has its own words and the line over the card",
+    "new": "if not SEEN.w then sayHint(\"w\", true) elseif not SEEN.a then sayHint(\"a\", true) else sayHint(\"m\", true) end -- the portal has its own words and the line over the card"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaMouse",
+  "kind": "LocalScript",
+  "parent": "StarterPlayer.StarterPlayerScripts",
+  "source": "-- NaranxiaMouse (the King: \"on devrait pas voir la souris des le debut et on devrait cacher les fenetres/boutons du default roblox\").\n-- 1. Roblox's own windows and buttons are put away: the chat, the players' list, the backpack, the emotes, the top bar's icons.\n--    (Roblox's own menu button and the Escape menu cannot be removed by a game.)\n-- 2. No pointer while he plays: with a hero on the ground (the lobby, the battle) and no panel open, the pointer is held in the middle\n--    of the screen and hidden, and the mouse turns the view (NaranxiaKing and NaranxiaDragon read the player attribute MouseLook).\n--    The pointer comes back by itself on the title, an altar's screen, the results, the settings, the guide, the menu, the map, a text\n--    box and Roblox's menu; Tab brings it out and puts it away (the top bar's buttons, the class card's arrows), and so does a click\n--    on the world.\nlocal Players = game:GetService(\"Players\")\nlocal UIS = game:GetService(\"UserInputService\")\nlocal RunS = game:GetService(\"RunService\")\nlocal SG = game:GetService(\"StarterGui\")\nlocal GS = game:GetService(\"GuiService\")\nlocal lp = Players.LocalPlayer\nlocal pg = lp:WaitForChild(\"PlayerGui\")\n\ntask.spawn(function()\n\tlocal a, b = false, false\n\tfor _ = 1, 120 do\n\t\tif not a then a = pcall(function() SG:SetCoreGuiEnabled(Enum.CoreGuiType.All, false) end) end\n\t\tif not b then b = pcall(function() SG:SetCore(\"TopbarEnabled\", false) end) end\n\t\tif a and b then break end\n\t\ttask.wait(0.25)\n\tend\n\tpcall(function() SG:SetCore(\"ResetButtonCallback\", false) end)\nend)\n\nlocal PANELS = { \"NaranxiaGameMenu\", \"NaranxiaSettings\", \"NaranxiaGuide\", \"NaranxiaQuestLog\", \"NaranxiaWorldMap\" }\nlocal free = false -- Tab: the pointer is asked for\nlocal function playing()\n\tif lp:GetAttribute(\"Title\") ~= false then return false end\n\tif (lp:GetAttribute(\"HeroId\") or 0) == 0 then return false end\n\tif lp:GetAttribute(\"HeroMenu\") or lp:GetAttribute(\"ResultsShown\") or lp:GetAttribute(\"BugOpen\") or lp:GetAttribute(\"WorldMap\") then return false end\n\tif UIS:GetFocusedTextBox() or GS.MenuIsOpen then return false end\n\tfor i = 1, #PANELS do\n\t\tlocal g = pg:FindFirstChild(PANELS[i])\n\t\tif g and g.Enabled then return false end\n\tend\n\treturn true\nend\nUIS.InputBegan:Connect(function(io, gpe)\n\tif io.KeyCode == Enum.KeyCode.Tab then\n\t\tif not UIS:GetFocusedTextBox() and playing() then free = not free end\n\telseif io.UserInputType == Enum.UserInputType.MouseButton1 and not gpe and free then\n\t\tfree = false\n\tend\nend)\nRunS.RenderStepped:Connect(function()\n\tlocal can = UIS.MouseEnabled and playing()\n\tif not can then free = false end\n\tlocal look = can and not free\n\tif lp:GetAttribute(\"MouseLook\") ~= look then lp:SetAttribute(\"MouseLook\", look) end\n\tlocal mb = look and Enum.MouseBehavior.LockCenter or Enum.MouseBehavior.Default\n\tif UIS.MouseBehavior ~= mb then UIS.MouseBehavior = mb end\n\tif UIS.MouseIconEnabled ~= (not look) then UIS.MouseIconEnabled = not look end\nend)\n"
+ }
+]

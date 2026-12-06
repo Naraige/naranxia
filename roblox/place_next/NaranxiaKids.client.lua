@@ -91,7 +91,7 @@ hintL.TextScaled = true
 new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10 }, hintL)
 new("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12) }, hintL)
 local hintLobby = false -- the hint on screen was shown in the lobby (else in the battle)
-local HINTS = { w = "Walk: W A S D", a = "Altars: walk up, press E", g = "Walk into the portal!", c = "Protect the castle!", h = "Hold click to hit!", p = "Press 1: your ability!" }
+local HINTS = { w = "Walk: W A S D", a = "Altars: walk up, press E", g = "Walk into the portal!", m = "Tab: show the mouse", c = "Protect the castle!", h = "Hold click to hit!", p = "Press 1: your ability!" }
 local hintT, hintGap = 0, 0
 local SEEN = {} -- this session (the saved ones are NaranxiaPrefs' "kh")
 local NP
@@ -439,7 +439,7 @@ while true do
 	set(card, "Visible", lobby)
 	if lobby then
 		drawCard()
-		if not SEEN.w then sayHint("w", true) else sayHint("a", true) end -- the portal has its own words and the line over the card
+		if not SEEN.w then sayHint("w", true) elseif not SEEN.a then sayHint("a", true) else sayHint("m", true) end -- the portal has its own words and the line over the card
 		-- the portal is the way in: while it is out of his view the arrow points to it
 		local m = hero()
 		local L0 = workspace:FindFirstChild("NaranxiaLobby")

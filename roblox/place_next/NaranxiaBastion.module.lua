@@ -175,6 +175,24 @@ local function bodyOf(cls)
 	if not A.U[t] then t = "knight" end
 	return t
 end
+-- HMOVE: a hero walks on his player's own machine (NaranxiaKing) and tells the server where he stands (op "hmove"). Whenever the server
+-- itself puts him somewhere (a new body, the portal, the lobby, a spot it refused) it says so: HeroAt (the spot), HeroAtF (his facing)
+-- and HeroAtN (a count: the client starts again from HeroAt when it changes). HeroSpd is how fast he may walk now (studs a second).
+local function heroSpd(h, u)
+	local sp = u.d.spd * ((A.spdMul and A.spdMul(u)) or 1)
+	local r = math.floor(sp * 10 + 0.5) / 10
+	if h.spA ~= r then h.spA = r; h.plr:SetAttribute("HeroSpd", r) end
+	return sp
+end
+local function heroAt(h, u)
+	local p = h.plr
+	p:SetAttribute("HeroAt", Vector3.new(u.x, u.y, u.z))
+	p:SetAttribute("HeroAtF", u.face or 0)
+	p:SetAttribute("HeroAtN", (p:GetAttribute("HeroAtN") or 0) + 1)
+	h.mT, h.al = os.clock(), 6
+	h.spA = nil
+	heroSpd(h, u)
+end
 local function makeUnit(h, x, z)
 	-- h.cls: the class this unit is made for (the battle's, set by enter; else his profile's). Its numbers and looks are KIT.equip's.
 	local cls = h.cls or PROF.classOf(h.plr)
@@ -200,6 +218,7 @@ local function makeUnit(h, x, z)
 	if cls == "dragon" then KIT.perch(h, u) end -- hd-heroes3: in the lobby the Dragon class is a dragon (half size, perched or hovering)
 	h.plr:SetAttribute("HeroId", u.id)
 	h.plr:SetAttribute("Respawn", 0)
+	heroAt(h, u)
 	return u
 end
 -- hd-perf3: a unit's life, blow and walking flag go through NaranxiaServer's helpers (NaranxiaNet packs them for the clients);
@@ -244,6 +263,7 @@ local function toLobby(h)
 	uhp(u)
 	u.drive, u.strikeReq, u.faceReq, u.target, u.pryT = nil, nil, nil, nil, nil
 	A.place(u)
+	heroAt(h, u)
 	setW(u, false)
 	if h.inGame then h.inGame = false; M.count -= 1 end
 	h.resp = nil
@@ -263,6 +283,7 @@ local function refresh(h, what)
 		A.units()[u.id] = nil
 		u.y, u.face = LOBBY.Y, f
 		A.place(u)
+		heroAt(h, u)
 		setW(u, false)
 		focus(h, u)
 	elseif what == "build" then
@@ -351,6 +372,7 @@ local function enter(h)
 	u.drive, u.strikeReq, u.faceReq = nil, nil, nil
 	A.units()[u.id] = u
 	A.place(u)
+	heroAt(h, u)
 	setW(u, false)
 	h.inGame = true
 	M.count += 1
@@ -416,6 +438,50 @@ function M.cmd(plr, op, a, b, c, d)
 			u.strikeReq = true
 			if fin(d, 1000) then u.faceReq = d end
 		end
+	elseif op == "hmove" then
+		-- HMOVE: where his hero stands on his own machine, ten times a second while it moves: a = x, b = z, c = the way it faces,
+		-- d = a blow is asked (towards c). Checked: no faster than he may walk (with room for the network) and, in the battle, on
+		-- ground a man can stand on; a spot refused is answered by the true one (heroAt).
+		local now = os.clock()
+		local u = h.u
+		if not u or not fin(a, 1e5) or not fin(b, 1e5) then return end
+		if now - h.dT < 0.03 then return end
+		h.dT = now
+		u.cown = true
+		local sp = heroSpd(h, u)
+		if sp >= (h.spH or 0) then h.spH, h.spT = sp, now + 1.5 elseif now > (h.spT or 0) then h.spH = sp end
+		local top = h.spH
+		h.al = math.min(top * 1.5 + 6, (h.al or 6) + top * 1.3 * math.min(1, now - (h.mT or now)))
+		h.mT = now
+		local x, z = a, b
+		if not h.inGame then
+			x = math.clamp(x, LOBBY.X - LX, LOBBY.X + LX)
+			z = math.clamp(z, LOBBY.Z - LZ, LOBBY.Z + LZ)
+		end
+		local dx, dz = x - u.x, z - u.z
+		local dd = math.sqrt(dx * dx + dz * dz)
+		if dd > 0.01 then
+			if dd > h.al then heroAt(h, u) return end
+			local y = u.y
+			if h.inGame then
+				y = A.groundY(x, z)
+				if not y or math.abs(y - u.y) > 12.5 then heroAt(h, u) return end
+			end
+			h.al = h.al - dd
+			u.x, u.z, u.y = x, z, y
+			u.cmT = now
+		end
+		if fin(c, 1000) then u.face = c end
+		u.drive, u.order, u.target, u.attackOrder = nil, nil, nil, nil
+		A.place(u)
+		if d == true and h.inGame then
+			u.strikeReq = true
+			if fin(c, 1000) then u.faceReq = c end
+		end
+		if not h.inGame and (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z) ^ 2 < PORTAL_R * PORTAL_R then
+			if M.session == "idle" or M.session == "run" then enter(h)
+			elseif now > (h.pcT or 0) then h.pcT = now + 3; tell(h, "The portal is closed: a new world is rising") end
+		end
 	elseif op == "hplay" then
 		enter(h)
 	elseif op == "hskill" then
@@ -427,6 +493,7 @@ function M.cmd(plr, op, a, b, c, d)
 		end
 		-- every other key is an ability of his class (NaranxiaClasses.ABILITIES); b = the way he looks, if the client sends it
 		if a ~= "parry" then KIT.skill(h, a, b) end
+		if h.u then heroSpd(h, h.u) end -- a dash, a haste: his machine walks him at the new speed at once
 	elseif op == "hleave" then
 		-- back to the title screen: his hero leaves the world
 		remove(plr)
@@ -563,7 +630,7 @@ local function lobbyStep(dt)
 					else tell(h, "The portal is closed: a new world is rising") end
 				end
 			end
-			if not h.inGame then setW(u, mv) end
+			if not h.inGame then setW(u, mv or (u.cmT ~= nil and now - u.cmT < 0.3)) end -- HMOVE: or walked by his own machine
 		end
 	end
 end
@@ -775,6 +842,7 @@ local function slow()
 		if not h.plr.Parent then remove(h.plr)
 		else
 			local u = h.u
+			if u then heroSpd(h, u) end -- HMOVE: roads, mud, a haste that ends
 			if h.resp and now >= h.resp then
 				h.resp = nil
 				local x, z = nil, nil

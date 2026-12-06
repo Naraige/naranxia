@@ -28,5 +28,10 @@
   "kind": "ModuleScript",
   "parent": "ReplicatedStorage",
   "file": "NaranxiaUI.module.lua"
+ },
+ "NaranxiaMouse": {
+  "kind": "LocalScript",
+  "parent": "StarterPlayer.StarterPlayerScripts",
+  "file": "NaranxiaMouse.client.lua"
  }
 }

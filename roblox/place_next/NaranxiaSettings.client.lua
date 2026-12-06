@@ -82,7 +82,7 @@ local ONOFF = { { "On", true }, { "Off", false } }
 
 -- the hero's fixed keys and mouse moves (hd-quality4: the RTS list is gone)
 local QOLKEYS = {
-	{ "Strike", "Hold left click" }, { "Parry", "Quick right click" }, { "Turn the view", "Right drag" }, { "Zoom", "Wheel" },
+	{ "Strike", "Hold left click" }, { "Parry", "Quick right click" }, { "Turn the view", "Mouse" }, { "Show the mouse", "Tab" }, { "Zoom", "Wheel" },
 	{ "Abilities", "1 2 3 4" }, { "Open an altar (lobby)", "E" }, { "Close a screen, game menu", "Backspace" }, { "Every health bar", "Hold Alt" },
 	{ "Dragon: up and down", "Space, Left Ctrl" }, { "Dragon: breathe fire", "Hold left click" }, { "Dragon: dive, fireball, roar", "1 2 3 (or V F G)" },
 	{ "Dragon: turn", "Q, E" }, { "Dragon: skills", "B" },

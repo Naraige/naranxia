@@ -96,7 +96,8 @@ UIS.InputBegan:Connect(function(io, gpe)
 end)
 UIS.InputEnded:Connect(function(io) if io.UserInputType == Enum.UserInputType.MouseButton1 then breath = false end end)
 UIS.InputChanged:Connect(function(io)
-	if lp:GetAttribute("Dragon") and io.UserInputType == Enum.UserInputType.MouseMovement and UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+	-- MOUSELOOK: no pointer while he flies (NaranxiaMouse): the mouse turns the view by itself; with the pointer out, a right drag
+	if lp:GetAttribute("Dragon") and io.UserInputType == Enum.UserInputType.MouseMovement and (lp:GetAttribute("MouseLook") or UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)) then
 		yaw -= io.Delta.X * 0.006; pitch = math.clamp(pitch + io.Delta.Y * 0.004, math.rad(5), math.rad(70))
 	end
 end)

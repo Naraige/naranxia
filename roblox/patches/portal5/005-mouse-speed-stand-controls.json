@@ -1,0 +1,28 @@
+[
+ {
+  "script": "NaranxiaKing",
+  "edits": [
+   {
+    "old": "\t\tyaw -= d.X * 0.0042; pitch = math.clamp(pitch + d.Y * 0.003, math.rad(8), math.rad(70))",
+    "new": "\t\tyaw -= d.X * 0.006; pitch = math.clamp(pitch + d.Y * 0.004, math.rad(8), math.rad(70)) -- the right drag's own speed"
+   },
+   {
+    "old": "\tlocal walk = now - HV.mvT < 0.12\n\tif m:GetAttribute(\"W\") ~= walk then m:SetAttribute(\"W\", walk) end\n",
+    "new": "\tlocal walk = now - HV.mvT < 0.12\n\tif m:GetAttribute(\"W\") ~= walk then m:SetAttribute(\"W\", walk) end\n\tHV.wm = m\n"
+   },
+   {
+    "old": "RunS.RenderStepped:Connect(function(dt)\n\tif not active() then return end\n",
+    "new": "RunS.RenderStepped:Connect(function(dt)\n\tif not active() then\n\t\t-- a panel opened while he walked: he stands (HMOVE writes his walk here)\n\t\tif HV.wm and HV.wm.Parent and HV.wm:GetAttribute(\"W\") then HV.wm:SetAttribute(\"W\", false) end\n\t\treturn\n\tend\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaSettings",
+  "edits": [
+   {
+    "old": "{ \"Turn the view\", \"Right drag\" }",
+    "new": "{ \"Turn the view\", \"Mouse\" }, { \"Show the mouse\", \"Tab\" }"
+   }
+  ]
+ }
+]

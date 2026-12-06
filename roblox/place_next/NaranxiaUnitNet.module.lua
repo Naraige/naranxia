@@ -114,7 +114,7 @@ end
 -- true while this machine moves the unit's box from the packets
 function M.isLive(m)
 	local e = BYM[m]
-	return e ~= nil and e.live == true
+	return e ~= nil and (e.live == true or (M.own == true and e.id == myId))
 end
 
 -- ===== one unit of a packet =====
@@ -126,6 +126,20 @@ local function apply(e, x, z, face, fl, y, q, P, now)
 		if not pp then return end
 		e.pp = pp
 		e.pinv = pp.PivotOffset:Inverse()
+	end
+	-- HMOVE: his own hero walks on this machine (NaranxiaKing sets M.own): the packets only bring its blows
+	if M.own and e.id == myId then
+		if e.live then e.wk = false; e.t0 = 0; e.lt = 0 end
+		local ak0 = (fl // 2) % 4
+		if ak0 ~= e.ak then
+			if e.ak ~= nil then
+				local as0 = (fl // 8) % 2 == 1
+				if as0 ~= e.as then e.as = as0; m:SetAttribute("AtkS", as0) end
+				m:SetAttribute("Atk", (m:GetAttribute("Atk") or 0) + 1)
+			end
+			e.ak = ak0
+		end
+		return
 	end
 	local first = not e.live
 	if first then

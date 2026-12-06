@@ -4124,7 +4124,7 @@ CMDH = function(plr, op, a, b, c, d)
 	-- settings, the vote of an event and (in Studio) the test tools still pass. The stream's focus is the server's (the hero's spot).
 	if HEROMODE then
 		if not BASTION then return end
-		if op == "play" or op == "hdrive" or op == "hplay" or op == "hskill" or op == "hleave" or HOPS[op] then BASTION.cmd(plr, op, a, b, c, d) return end
+		if op == "play" or op == "hdrive" or op == "hmove" or op == "hplay" or op == "hskill" or op == "hleave" or HOPS[op] then BASTION.cmd(plr, op, a, b, c, d) return end
 		-- a Dragon-class hero flies the rider's dragon: its two ops pass ("dg" flight, aim and held fire; "dgs" the dive)
 		-- HEROES3: its skills go through the hero kit (cooldowns on the hero HUD), and the rider's skill tree is bought as before ("dbuy")
 		if (op == "dg" or op == "dgs" or op == "dbuy") and plr:GetAttribute("Dragon") then
@@ -4925,7 +4925,7 @@ local function tick(dt)
 			elseif u.t == "peasant" then updatePeasant(u, dt) else updateSoldier(u, dt, Z) end
 			if u.x ~= ox or u.z ~= oz or u.face ~= of then place(u) end
 			-- what the unit meshes animate from (unit-animation.js u.walk, u.job, u.work, u.carry), sent only when it changes
-			local mv = u.x ~= ox or u.z ~= oz
+			local mv = u.x ~= ox or u.z ~= oz or (u.cmT ~= nil and os.clock() - u.cmT < 0.3) -- HMOVE: or a hero walked by his player's machine
 			if mv ~= u.aW then UWALK(u, mv) end
 			if u.t == "peasant" then
 				if u.job ~= u.aJ then u.aJ = u.job; u.m:SetAttribute("Job", u.job or "") end
@@ -5413,6 +5413,7 @@ if HEROMODE then
 			end
 			return st
 		end,
+		spdMul = function(u) return spdMul(u) end, -- HMOVE: how fast a hero may walk where he stands
 		-- one free archer of the kingdom walks to a wall, gate, tower or keep that has room (what a right click on it ordered)
 		garrison = function()
 			local a

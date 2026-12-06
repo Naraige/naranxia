@@ -967,6 +967,8 @@ function AB.blink(h, b, a, nw)
 	local u = h.u
 	if not u then return false end
 	u.hfT, u.hfK = nw + 0.35, math.max(1.5, a.value * TILE / 0.35 / math.max(1, u.d.spd))
+	-- HMOVE: a hero walked by his player's machine dashes there (the count tells it; standing still he goes the way he looks)
+	if u.cown then h.plr:SetAttribute("HeroDash", (h.plr:GetAttribute("HeroDash") or 0) + 1) return end
 	local dr = u.drive
 	if not (dr and nw - dr.t < 0.6 and (dr.x ~= 0 or dr.z ~= 0)) then
 		-- standing still: the dash goes the way he looks

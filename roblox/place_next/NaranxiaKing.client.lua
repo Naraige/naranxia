@@ -1,6 +1,11 @@
 -- The hero's view and control (the King's third-person view of the game, input/king-view.js, given to every player): keys walk the
--- player's own unit (the one whose Id is his attribute HeroId), left click strikes, right drag turns the view, a quick right click
--- raises his guard. The walk goes to the server as "hdrive": when it changes, on a blow, or every 0.25 s while it lasts; 10 a second at most.
+-- player's own unit (the one whose Id is his attribute HeroId), left click strikes, the mouse turns the view (no pointer while he
+-- plays: NaranxiaMouse; with the pointer out, a right drag), a quick right click raises his guard.
+-- HMOVE (the King: "enormement de bug sur le deplacement"): the hero walks on this machine, every frame, and tells the server where
+-- he stands ("hmove", ten times a second while he moves or strikes). The server checks his speed and the ground and answers a spot it
+-- refuses; it also says where it puts him itself (a new body, the portal, the lobby): attributes HeroAt, HeroAtF, HeroAtN, and HeroSpd
+-- for his speed. Before, the keys went to the server, which walked him ten times a second: he started late, stopped late and stepped
+-- back and forth between two packets. The old walk ("hdrive") still serves a server that does not write HeroAtN.
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunS = game:GetService("RunService")
@@ -18,6 +23,104 @@ local strike = false
 -- are searched five times a second at most
 local KM, KID, KSCAN = nil, 0, 0
 local SM -- the eased spot the camera looks at (the drawn bodies follow the server's ten moves a second with the same easing)
+local HV = { blk = 0, free = 0, fT = 0, mvT = 0, listT = 0, nb = 0 } -- HMOVE: where his hero stands on this machine
+-- the server put him somewhere: he starts again from there. True when this machine walks him.
+local function ownAt()
+	local n = lp:GetAttribute("HeroAtN")
+	if n == nil then return false end
+	if HV.n ~= n then
+		local at = lp:GetAttribute("HeroAt")
+		if not at then return false end
+		HV.n = n
+		HV.x, HV.y, HV.z, HV.dy = at.X, at.Y, at.Z, at.Y
+		HV.f = lp:GetAttribute("HeroAtF") or 0
+		HV.ff = HV.f
+		HV.sx, HV.sz, HV.sf = HV.x, HV.z, HV.f
+		HV.blk, HV.free, HV.fT, HV.dashT = 0, 0, 0, nil
+	end
+	return HV.x ~= nil
+end
+-- one frame of his walk: v is the way the keys ask (a unit vector on the ground, or zero)
+local function ownStep(m, v, dt)
+	local now = os.clock()
+	local inGame = lp:GetAttribute("InGame") == true
+	local sp = lp:GetAttribute("HeroSpd") or 0
+	-- a dash (the server counts them): standing still he goes the way he looks, for as long as the dash lasts
+	local dn = lp:GetAttribute("HeroDash") or 0
+	if HV.dn ~= dn then
+		if HV.dn ~= nil then HV.dashT = now + 0.35 end
+		HV.dn = dn
+	end
+	local vx, vz = v.X, v.Y
+	if vx == 0 and vz == 0 and HV.dashT and now < HV.dashT then vx, vz = -math.sin(HV.f), -math.cos(HV.f) end
+	local moved = false
+	if (vx ~= 0 or vz ~= 0) and sp > 0 then
+		local step = math.min(sp * math.min(dt, 0.1), 8)
+		if not HV.gp then
+			HV.gp = RaycastParams.new(); HV.gp.FilterType = Enum.RaycastFilterType.Include
+			HV.bp = RaycastParams.new(); HV.bp.FilterType = Enum.RaycastFilterType.Include
+		end
+		if inGame and now > HV.listT then
+			-- the land (the server's own ray for the ground) and what stands on it: every building but the gates, which let our men through
+			HV.listT = now + 1
+			local vw = workspace:FindFirstChild("VoxelWorld")
+			HV.vw = vw
+			HV.gp.FilterDescendantsInstances = vw and { vw } or {}
+			local list = {}
+			local S = G:FindFirstChild("Structures")
+			if S then for _, s in ipairs(S:GetChildren()) do if string.sub(s.Name, 1, 4) ~= "gate" then list[#list + 1] = s end end end
+			HV.bp.FilterDescendantsInstances = list
+			HV.nb = #list
+		end
+		local c0
+		if not inGame then
+			local L0 = workspace:FindFirstChild("NaranxiaLobby")
+			c0 = L0 and L0:GetAttribute("Centre")
+		end
+		local function try(dx, dz)
+			local nx, nz, ny = HV.x + dx, HV.z + dz, HV.y
+			if inGame then
+				if not HV.vw then return false end
+				local hit = workspace:Raycast(Vector3.new(nx, 900, nz), Vector3.new(0, -1400, 0), HV.gp)
+				if not hit then return false end
+				ny = hit.Position.Y
+				if math.abs(ny - HV.y) > 8.5 then return false end -- a step of two blocks at most, as the server's walk
+				if HV.nb > 0 and now >= HV.free then
+					local l = math.sqrt(dx * dx + dz * dz)
+					if workspace:Raycast(Vector3.new(HV.x, HV.y + 3.5, HV.z), Vector3.new(dx / l, 0, dz / l) * (l + 1.6), HV.bp) then return false end
+				end
+			elseif c0 then
+				-- the lobby's floor (NaranxiaBastion LX, LZ)
+				nx = math.clamp(nx, c0.X - 45, c0.X + 45)
+				nz = math.clamp(nz, c0.Z - 33, c0.Z + 33)
+				if nx == HV.x and nz == HV.z then return false end
+			end
+			HV.x, HV.y, HV.z = nx, ny, nz
+			return true
+		end
+		-- straight on, else along what stands in the way (one axis, then the other)
+		moved = try(vx * step, vz * step) or (math.abs(vx) > 0.05 and try(vx * step, 0)) or (math.abs(vz) > 0.05 and try(0, vz * step)) or false
+		if now >= HV.fT then HV.f = math.atan2(-vx, -vz) end
+		-- never stuck: held against something for 0.7 s (a building raised around him, a corner), he walks through for a moment
+		if moved then HV.blk = 0; HV.mvT = now
+		else
+			HV.blk = HV.blk + dt
+			if HV.blk > 0.7 then HV.blk = 0; HV.free = now + 1.2 end
+		end
+	else
+		HV.blk = 0
+	end
+	-- a step of the land is climbed in a blink, not in one frame; he turns fast but not at once
+	HV.dy = HV.dy + (HV.y - HV.dy) * (1 - math.exp(-dt * 16))
+	if math.abs(HV.y - HV.dy) < 0.02 or math.abs(HV.y - HV.dy) > 30 then HV.dy = HV.y end
+	local df = ((HV.f - HV.ff + math.pi) % (2 * math.pi)) - math.pi
+	HV.ff = HV.ff + df * (1 - math.exp(-dt * 18))
+	local pp = m.PrimaryPart
+	if pp then pp.CFrame = CFrame.new(HV.x, HV.dy, HV.z) * CFrame.Angles(0, HV.ff, 0) * pp.PivotOffset:Inverse() end
+	local walk = now - HV.mvT < 0.12
+	if m:GetAttribute("W") ~= walk then m:SetAttribute("W", walk) end
+	HV.wm = m
+end
 local function king()
 	local id = lp:GetAttribute("HeroId") or 0
 	if id == 0 then KM = nil return nil end
@@ -78,7 +181,11 @@ local function tell()
 	task.delay(7, function() g:Destroy() end)
 end
 RunS.RenderStepped:Connect(function(dt)
-	if not active() then return end
+	if not active() then
+		-- a panel opened while he walked: he stands (HMOVE writes his walk here)
+		if HV.wm and HV.wm.Parent and HV.wm:GetAttribute("W") then HV.wm:SetAttribute("W", false) end
+		return
+	end
 	-- hd-perf3: the units' boxes are moved from the packets (NaranxiaUnitNet) before the camera reads the hero's
 	if KNET == nil then
 		local mod = game.ReplicatedStorage:FindFirstChild("NaranxiaUnitNet")
@@ -86,8 +193,13 @@ RunS.RenderStepped:Connect(function(dt)
 		KNET = (mod and ok and type(v) == "table") and v or false
 	end
 	if KNET then KNET.ensure() end
-	-- right drag turns and tilts the view (mouse position read every frame: works whatever the mouse is over)
-	if UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+	-- MOUSELOOK: no pointer while he plays (NaranxiaMouse holds it in the middle and says so: attribute MouseLook): the mouse turns
+	-- and tilts the view by itself. With the pointer out (Tab, a panel), a right drag does, as before.
+	if lp:GetAttribute("MouseLook") then
+		local d = UIS:GetMouseDelta()
+		yaw -= d.X * 0.006; pitch = math.clamp(pitch + d.Y * 0.004, math.rad(8), math.rad(70)) -- the right drag's own speed
+		KLAST = nil
+	elseif UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
 		local m = UIS:GetMouseLocation()
 		if KLAST then local d = m - KLAST yaw -= d.X * 0.006; pitch = math.clamp(pitch + d.Y * 0.004, math.rad(8), math.rad(70)) end
 		KLAST = m
@@ -97,26 +209,7 @@ RunS.RenderStepped:Connect(function(dt)
 		if AIMON then AIMON = false; AIMZ = nil; AIMP.CFrame = CFrame.new(0, -500, 0) end -- KIDS: no mark while he is down
 		return
 	end
-	-- the camera follows the server's unit with the easing of its drawn body; a jump (the portal, a respawn) is taken at once
-	local tp = m:GetPivot().Position
-	local jumped = not SM or (tp - SM).Magnitude > 24
-	if jumped then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end
-	-- he arrives in the lobby: the view turns to the portal in its middle, the way in (the King: no Play button, the portal)
-	-- The lobby streams out while he fights far from it: back from a battle it is not there yet at the jump, so the turn waits for it.
-	if jumped then LOBT = os.clock() end
-	if LOBT then
-		local L0 = workspace:FindFirstChild("NaranxiaLobby")
-		local c0 = L0 and L0:GetAttribute("Centre")
-		if c0 then
-			LOBT = nil
-			local dx, dz = c0.X - tp.X, c0.Z - tp.Z
-			local d2 = dx * dx + dz * dz
-			if d2 > 16 and d2 < 150 * 150 then yaw = math.atan2(-dx, -dz); pitch = math.rad(8) end -- as level as the view goes: the portal's words are in it
-		elseif lp:GetAttribute("InGame") or os.clock() - LOBT > 6 then
-			LOBT = nil
-		end
-	end
-	local p = SM + Vector3.new(0, 10.4, 0) -- his shoulders, 2.6 tiles over his feet
+	-- the keys first: his walk of this frame is theirs
 	local v = Vector2.zero
 	if not UIS:GetFocusedTextBox() then
 		local fwd = Vector2.new(-math.sin(yaw), -math.cos(yaw))
@@ -133,6 +226,35 @@ RunS.RenderStepped:Connect(function(dt)
 		if kd("rotR") then yaw -= 1.6 * dt end
 	end
 	if v.Magnitude > 0 then v = v.Unit end
+	-- HMOVE: his hero walks here, this frame (ownStep); the camera is on him. (Old walk: the camera follows the server's unit with
+	-- the easing of its drawn body.) A jump (the portal, a respawn) is taken at once.
+	local own = ownAt()
+	if KNET then KNET.own = own end
+	local tp
+	if own then
+		ownStep(m, v, dt)
+		tp = Vector3.new(HV.x, HV.dy, HV.z)
+	else
+		tp = m:GetPivot().Position
+	end
+	local jumped = not SM or (tp - SM).Magnitude > 24
+	if jumped or own then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end
+	-- he arrives in the lobby: the view turns to the portal in its middle, the way in (the King: no Play button, the portal)
+	-- The lobby streams out while he fights far from it: back from a battle it is not there yet at the jump, so the turn waits for it.
+	if jumped then LOBT = os.clock() end
+	if LOBT then
+		local L0 = workspace:FindFirstChild("NaranxiaLobby")
+		local c0 = L0 and L0:GetAttribute("Centre")
+		if c0 then
+			LOBT = nil
+			local dx, dz = c0.X - tp.X, c0.Z - tp.Z
+			local d2 = dx * dx + dz * dz
+			if d2 > 16 and d2 < 150 * 150 then yaw = math.atan2(-dx, -dz); pitch = math.rad(8) end -- as level as the view goes: the portal's words are in it
+		elseif lp:GetAttribute("InGame") or os.clock() - LOBT > 6 then
+			LOBT = nil
+		end
+	end
+	local p = SM + Vector3.new(0, 10.4, 0) -- his shoulders, 2.6 tiles over his feet
 	-- HDRIVE: sent when the walk changes or a blow is asked, 10 times a second at most; a steady walk is said again every 0.25 s
 	-- (the server drops a walk it has not heard of for 0.6 s); standing still sends nothing. The yaw turns the hero when he strikes.
 	sendT -= dt
@@ -206,7 +328,16 @@ RunS.RenderStepped:Connect(function(dt)
 		AIMON = false
 		AIMP.CFrame = CFrame.new(0, -500, 0)
 	end
-	if sendT <= 0 and (strike or (v - lastV).Magnitude > 0.04 or (v.Magnitude > 0 and keepT <= 0)) then
+	if own then
+		-- HMOVE: where he stands, when it changed or a blow is asked; a blow turns him to what he strikes for a moment
+		if strike and AIMYAW then HV.f = AIMYAW % 6.2832; HV.fT = os.clock() + 0.35 end
+		if sendT <= 0 and (strike or math.abs(HV.x - HV.sx) + math.abs(HV.z - HV.sz) > 0.02 or math.abs(HV.f - HV.sf) > 0.05) then
+			sendT = 0.1
+			Cmd:FireServer("hmove", HV.x, HV.z, HV.f, strike)
+			HV.sx, HV.sz, HV.sf = HV.x, HV.z, HV.f
+			strike = false
+		end
+	elseif sendT <= 0 and (strike or (v - lastV).Magnitude > 0.04 or (v.Magnitude > 0 and keepT <= 0)) then
 		sendT, keepT = 0.1, 0.25
 		Cmd:FireServer("hdrive", v.X, v.Y, strike, ((strike and AIMYAW) or yaw) % 6.2832)
 		strike = false
