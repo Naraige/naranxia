@@ -1,6 +1,11 @@
 -- NaranxiaIntro: the game's launch cards (index.html, styles/boot.css): Hammerdawn Studio presents (the sun rises, the rays pop,
 -- the hammer swings and strikes, the name comes up), then the curtain opens on the title.
 -- A click, Enter, Space or Escape skips them.
+-- LOADSCREEN (the King: "lag au lancement du jeu, fait un vrai loading screen merged avec le logo du studio"): this script lives in
+-- ReplicatedFirst, so it is the first thing a player sees (Roblox's own loading screen is put away at once). The studio's mark stays
+-- on the screen for the whole loading, with a bar and a line under it that say what is being made; the curtain opens only when the
+-- place is there, the server is ready, the title's scene is built and the frames run smooth again: the stutter of the start is
+-- behind the card, not in front of the player.
 local Players = game:GetService("Players")
 local TS = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
@@ -8,6 +13,7 @@ local lp = Players.LocalPlayer
 local gui = Instance.new("ScreenGui")
 gui.Name = "NaranxiaIntro"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true; gui.DisplayOrder = 100
 gui.Parent = lp:WaitForChild("PlayerGui")
+pcall(function() game:GetService("ReplicatedFirst"):RemoveDefaultLoadingScreen() end)
 local function new(c, p, parent) local o = Instance.new(c) for k, v in pairs(p) do o[k] = v end o.Parent = parent return o end
 local function tw(o, t, props, style, dir, delay)
 	local tween = TS:Create(o, TweenInfo.new(t, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out, 0, false, delay or 0), props)
@@ -83,54 +89,71 @@ UIS.InputBegan:Connect(function(io)
 	end
 end)
 
--- Studio intro (option): First launch only skips the studio card after the first time (the loading card stays)
+-- Studio intro (option): First launch only plays the mark's little film the first time; after that the mark is simply there
 local NPI = require(game.ReplicatedStorage:WaitForChild("NaranxiaPrefs"))
 NPI.ready(3)
 local QUICK = NPI.get("qi") and NPI.get("seenIntro")
 NPI.set("seenIntro", true)
-if QUICK then c1.Visible = false else
-task.wait(0.4)
+local q = QUICK and 0.02 or 1
+local T0 = os.clock()
+task.wait(0.4 * q)
 -- the sun rises, the base grows, the rays pop, the hammer swings and strikes
-for _, f in ipairs(GLOWR) do tw(f, 1.2, { BackgroundTransparency = 0.9 }, nil, nil, 0.9) end
-tw(base, 0.6, { Size = UDim2.fromOffset(34 * PX, PX) }, nil, nil, 0.05)
-tw(sun, 0.8, { Position = UDim2.fromScale(0, 0) }, nil, nil, 0.15)
-for _, f in ipairs(sun:GetChildren()) do tw(f, 0.8, { BackgroundTransparency = 0 }, nil, nil, 0.15) end
+for _, f in ipairs(GLOWR) do tw(f, 1.2 * q, { BackgroundTransparency = 0.9 }, nil, nil, 0.9 * q) end
+tw(base, 0.6 * q, { Size = UDim2.fromOffset(34 * PX, PX) }, nil, nil, 0.05 * q)
+tw(sun, 0.8 * q, { Position = UDim2.fromScale(0, 0) }, nil, nil, 0.15 * q)
+for _, f in ipairs(sun:GetChildren()) do tw(f, 0.8 * q, { BackgroundTransparency = 0 }, nil, nil, 0.15 * q) end
 for i, r in ipairs(rays) do
 	local d = ({ 0.7, 0.8, 0.8, 0.9 })[i]
-	for _, f in ipairs(r:GetChildren()) do tw(f, 0.35, { BackgroundTransparency = 0 }, nil, nil, d) end
+	for _, f in ipairs(r:GetChildren()) do tw(f, 0.35 * q, { BackgroundTransparency = 0 }, nil, nil, d * q) end
 end
-for _, f in ipairs(hpar:GetChildren()) do tw(f, 0.05, { BackgroundTransparency = 0 }, nil, nil, 0.35) end
-tw(hpar, 0.55, { Rotation = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.35)
-task.delay(0.9, function()
-	if skipped then return end
-	tw(mark, 0.1, { Position = UDim2.new(0.5, 0, 0.42, 4) }).Completed:Connect(function() tw(mark, 0.25, { Position = UDim2.fromScale(0.5, 0.42) }) end)
-end)
-tw(name, 1, { TextTransparency = 0 }, nil, nil, 0.55)
-tw(pres, 1, { TextTransparency = 0 }, nil, nil, 0.85)
-task.wait(2.4)
-if skipped then return end
--- card 1 fades, card 2 plays
-for _, d in ipairs(c1:GetDescendants()) do
-	if d:IsA("Frame") then tw(d, 0.44, { BackgroundTransparency = 1 }) end
-	if d:IsA("TextLabel") then tw(d, 0.44, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
+for _, f in ipairs(hpar:GetChildren()) do tw(f, 0.05 * q, { BackgroundTransparency = 0 }, nil, nil, 0.35 * q) end
+tw(hpar, 0.55 * q, { Rotation = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.35 * q)
+if not QUICK then
+	task.delay(0.9, function()
+		if skipped then return end
+		tw(mark, 0.1, { Position = UDim2.new(0.5, 0, 0.42, 4) }).Completed:Connect(function() tw(mark, 0.25, { Position = UDim2.fromScale(0.5, 0.42) }) end)
+	end)
 end
-task.wait(0.44)
-if skipped then return end
-end
--- LOADGATE: hold the card until the title scene has built its land, props, army and horde (at most 90 s), with a loading line
+tw(name, 1 * q, { TextTransparency = 0 }, nil, nil, 0.55 * q)
+tw(pres, 1 * q, { TextTransparency = 0 }, nil, nil, 0.85 * q)
+-- LOADSCREEN: the bar and its line, under the mark and the studio's name; "presents" becomes what is being made
 do
-	local lbl = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.8, 0), Size = UDim2.new(0, 400, 0, 24), BackgroundTransparency = 1, Font = Enum.Font.Arcade, TextSize = 16, TextColor3 = Color3.fromRGB(220, 200, 150), Text = "Loading..." }, gui)
-	local barB = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.8, 30), Size = UDim2.new(0, 300, 0, 6), BackgroundColor3 = Color3.fromRGB(40, 34, 30), BorderSizePixel = 0 }, gui)
+	local RunS = game:GetService("RunService")
+	local barB = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 28 * PX / 2 + 100), Size = UDim2.fromOffset(320, 8), BackgroundColor3 = Color3.fromRGB(40, 34, 30), BorderSizePixel = 0 }, gui)
 	local barF = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(240, 196, 64), BorderSizePixel = 0 }, barB)
-	local t0 = os.clock()
-	while os.clock() - t0 < 90 do
-		local n = lp:GetAttribute("TS_n") or 0
-		barF.Size = UDim2.new(math.clamp(n / 4, 0, 1), 0, 1, 0)
-		if n >= 4 or lp:GetAttribute("Title") == false then break end
-		task.wait(0.2)
+	-- frames that run smooth, counted one after the other
+	local smooth = 0
+	local con = RunS.RenderStepped:Connect(function(dt) if dt < 0.09 then smooth += 1 else smooth = 0 end end)
+	local shown, word = 0, nil
+	local function say(w)
+		if w ~= word and os.clock() - T0 > 2.2 * q then word = w; pres.Text = w end
 	end
+	local sceneT
+	while os.clock() - T0 < 90 do
+		local n = lp:GetAttribute("TS_n") or 0
+		local nx = game.ReplicatedStorage:FindFirstChild("Naranxia")
+		local st = nx and nx:FindFirstChild("State")
+		local loaded = game:IsLoaded()
+		local ready = st ~= nil and st:GetAttribute("Ready") == true
+		local scene = n >= 4 or lp:GetAttribute("Title") == false
+		if scene and not sceneT then sceneT = os.clock() end
+		local p = (loaded and 0.15 or 0) + (st and 0.1 or 0) + (ready and 0.15 or 0) + 0.5 * math.clamp(n / 4, 0, 1)
+		if scene then p = math.max(p, 0.9) end
+		if not loaded then say("L O A D I N G   T H E   W O R L D")
+		elseif not ready then say("R A I S I N G   T H E   K I N G D O M")
+		elseif not scene then say("G A T H E R I N G   T H E   H O R D E")
+		else say("A L M O S T   T H E R E") end
+		-- the bar never goes back and never jumps: it walks to where the loading is
+		shown = math.max(shown, shown + (p - shown) * 0.25)
+		barF.Size = UDim2.new(shown, 0, 1, 0)
+		-- open when everything is there (a server that never says it is ready is waited for 15 s more, not for ever), the mark has
+		-- been seen, and thirty frames ran smooth one after the other (or 6 s passed: a slow machine is not held back)
+		if scene and loaded and (ready or os.clock() - sceneT > 15) and os.clock() - T0 > 2.8 * q and (smooth >= 30 or os.clock() - sceneT > 6) then break end
+		task.wait(0.1)
+	end
+	con:Disconnect()
 	barF.Size = UDim2.new(1, 0, 1, 0)
-	task.wait(0.6) -- one more moment for the first frames of the scene to draw
+	task.wait(0.35)
 end
 READY = true
 skipped = true
