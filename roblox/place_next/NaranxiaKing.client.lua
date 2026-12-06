@@ -107,7 +107,7 @@ RunS.RenderStepped:Connect(function(dt)
 		if c0 then
 			local dx, dz = c0.X - tp.X, c0.Z - tp.Z
 			local d2 = dx * dx + dz * dz
-			if d2 > 16 and d2 < 150 * 150 then yaw = math.atan2(-dx, -dz); pitch = 0.3 end
+			if d2 > 16 and d2 < 150 * 150 then yaw = math.atan2(-dx, -dz); pitch = math.rad(8) end -- as level as the view goes: the portal's words are in it
 		end
 	end
 	local p = SM + Vector3.new(0, 10.4, 0) -- his shoulders, 2.6 tiles over his feet

@@ -39,27 +39,14 @@ do
 	pcall(function() require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaUI", 10)).skinPlate(play, "ok") end)
 end
 play.MouseButton1Click:Connect(function() Cmd:FireServer("hplay") end)
--- The King: no Play button in the lobby, the portal is the way in. The button is never shown; a floating sign over the portal
--- ("PLAY" and an arrow that bobs), seen from anywhere in the yard and through its props, says where to go.
+-- The King: no Play button in the lobby, the portal is the way in. The button is never shown; the portal's own words ("PLAY",
+-- hung across its pane by NaranxiaLobby) bob here, on this machine only, so that the eye goes to them.
 play.Visible = false
 local portalSign
 task.spawn(function()
 	local L = workspace:WaitForChild("NaranxiaLobby", 120)
-	if not L then return end
-	local c = L:GetAttribute("Centre") or Vector3.new(2400, 300, 0)
-	local a = Instance.new("Part")
-	a.Name = "PortalSignAnchor"; a.Anchored = true; a.CanCollide = false; a.CanQuery = false; a.CanTouch = false; a.Transparency = 1; a.Size = Vector3.new(1, 1, 1)
-	a.CFrame = CFrame.new(c + Vector3.new(0, 24, 0)); a.Parent = workspace
-	local b = Instance.new("BillboardGui")
-	b.Name = "PortalSign"; b.Adornee = a; b.AlwaysOnTop = true; b.Size = UDim2.fromOffset(260, 120); b.MaxDistance = 400; b.ResetOnSpawn = false; b.Enabled = false
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1; t.Size = UDim2.new(1, 0, 0, 64); t.Font = Enum.Font.Arcade; t.TextSize = 54; t.Text = "PLAY"
-	t.TextColor3 = Color3.fromRGB(120, 235, 110); t.TextStrokeColor3 = Color3.fromRGB(10, 30, 12); t.TextStrokeTransparency = 0; t.Parent = b
-	local ar = Instance.new("TextLabel")
-	ar.Name = "Arrow"; ar.BackgroundTransparency = 1; ar.Size = UDim2.new(1, 0, 0, 44); ar.Position = UDim2.fromOffset(0, 66); ar.Font = Enum.Font.Arcade; ar.TextSize = 44; ar.Text = "V"
-	ar.TextColor3 = GOLD; ar.TextStrokeColor3 = Color3.fromRGB(30, 22, 6); ar.TextStrokeTransparency = 0; ar.Parent = b
-	b.Parent = lp:WaitForChild("PlayerGui")
-	portalSign = b
+	local a = L and L:WaitForChild("PortalSign", 60)
+	portalSign = a and a:FindFirstChildOfClass("BillboardGui")
 end)
 -- life bar, bottom centre
 local lifeBg = Instance.new("Frame")
@@ -140,13 +127,17 @@ while true do
 		end
 		set(info, "Text", it)
 		set(mid, "Text", mt)
-		-- the portal's sign: in the lobby while the portal is open, not under an altar's panel; its arrow bobs
-		if portalSign then
-			local on = not inGame and (ses == "idle" or ses == "run") and (lp:GetAttribute("HeroId") or 0) ~= 0 and not lp:GetAttribute("HeroMenu")
-			set(portalSign, "Enabled", on)
-			if on then portalSign.Arrow.Position = UDim2.fromOffset(0, 66 + ((math.floor(os.clock() * 2.4) % 2 == 0) and 0 or 8)) end
+		-- the portal's words bob while it is open (two steps, as the game's pixel things move)
+		if portalSign and portalSign.Parent then
+			local up = (not inGame and (ses == "idle" or ses == "run") and math.floor(os.clock() * 2.4) % 2 == 0) and 0.6 or 0
+			local o = portalSign.StudsOffset
+			if o.Y ~= up then portalSign.StudsOffset = Vector3.new(o.X, up, o.Z) end
 		end
-		local m = inGame and hero() or nil
+		-- his own name is in the top bar: the tag over his own head only hides what stands before him (the portal's words, the arrow)
+		local own = hero()
+		local tag = own and own:FindFirstChild("HeroName", true)
+		if tag and tag.Enabled then tag.Enabled = false end
+		local m = inGame and own or nil
 		set(lifeBg, "Visible", m ~= nil)
 		if m then
 			local hp, mx = m:GetAttribute("HP") or 0, math.max(1, m:GetAttribute("MaxHP") or 1)

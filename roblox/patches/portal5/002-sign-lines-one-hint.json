@@ -1,0 +1,29 @@
+[
+ {
+  "script": "NaranxiaLobby",
+  "edits": [
+   {
+    "old": "\t\tt2.Parent.StudsOffset = Vector3.new(0, 0, 10)\n",
+    "new": "\t\tt2.Parent.StudsOffset = Vector3.new(0, 0, 10)\n\t\t-- the second line is the smaller one, close to the first, from near as from far (scaled text stops at 100 px)\n\t\tt2.Position = UDim2.new(0, 0, 0.62, 0)\n\t\tt2.Size = UDim2.new(1, 0, 0.3, 0)\n\t\tlocal cap = Instance.new(\"UITextSizeConstraint\")\n\t\tcap.MaxTextSize = 52\n\t\tcap.Parent = t2\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaKids",
+  "edits": [
+   {
+    "old": "if not SEEN.w then sayHint(\"w\", true) elseif not SEEN.g then sayHint(\"g\", true) else sayHint(\"a\", true) end",
+    "new": "if not SEEN.w then sayHint(\"w\", true) else sayHint(\"a\", true) end -- the portal has its own words and the line over the card"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaHero",
+  "edits": [
+   {
+    "old": "\t\tlocal m = inGame and hero() or nil\n\t\tset(lifeBg, \"Visible\", m ~= nil)",
+    "new": "\t\t-- his own name is in the top bar: the tag over his own head only hides what stands before him (the portal's words, the arrow)\n\t\tlocal own = hero()\n\t\tlocal tag = own and own:FindFirstChild(\"HeroName\", true)\n\t\tif tag and tag.Enabled then tag.Enabled = false end\n\t\tlocal m = inGame and own or nil\n\t\tset(lifeBg, \"Visible\", m ~= nil)"
+   }
+  ]
+ }
+]

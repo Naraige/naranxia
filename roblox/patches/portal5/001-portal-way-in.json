@@ -1,0 +1,51 @@
+[
+ {
+  "script": "NaranxiaLobby",
+  "edits": [
+   {
+    "old": "\t\tlocal top = blk(0, 23.4, 0, 1, 1, 1, DARK, { a = 1, name = \"PortalSign\" })\n\t\tlocal _, t2 = sign(top, \"PLAY\", \"Walk in!\", 30, 7, 4)\n\t\tportalL = t2",
+    "new": "\t\t-- the King: the portal is the only way in, so its words hang across the pane, at the height the lobby's view shows on arrival\n\t\t-- (9 to 14 studs up), and 10 studs towards whoever looks so that neither the posts nor the pane cut them\n\t\tlocal top = blk(0, 11.4, 0, 1, 1, 1, DARK, { a = 1, name = \"PortalSign\" })\n\t\tlocal _, t2 = sign(top, \"PLAY\", \"Walk in!\", 21, 5.6, 0)\n\t\tt2.Parent.StudsOffset = Vector3.new(0, 0, 10)\n\t\tportalL = t2"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaBastion",
+  "edits": [
+   {
+    "old": "\tslotN = (slotN + 1) % 132\n\treturn ((slotN % 22) - 10.5) * 4, 10 + (slotN // 22) * 4",
+    "new": "\tslotN = (slotN + 1) % 132\n\t-- from the middle outwards: the first heroes stand right before the portal, the way in\n\tlocal i = slotN % 22\n\treturn ((i % 2 == 0) and 1 or -1) * (i // 2 + 0.5) * 4, 14 + (slotN // 22) * 3.5"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaKing",
+  "edits": [
+   {
+    "old": "if d2 > 16 and d2 < 150 * 150 then yaw = math.atan2(-dx, -dz); pitch = 0.3 end",
+    "new": "if d2 > 16 and d2 < 150 * 150 then yaw = math.atan2(-dx, -dz); pitch = math.rad(8) end -- as level as the view goes: the portal's words are in it"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaHero",
+  "edits": [
+   {
+    "old": "-- The King: no Play button in the lobby, the portal is the way in. The button is never shown; a floating sign over the portal\n-- (\"PLAY\" and an arrow that bobs), seen from anywhere in the yard and through its props, says where to go.\nplay.Visible = false\nlocal portalSign\ntask.spawn(function()\n\tlocal L = workspace:WaitForChild(\"NaranxiaLobby\", 120)\n\tif not L then return end\n\tlocal c = L:GetAttribute(\"Centre\") or Vector3.new(2400, 300, 0)\n\tlocal a = Instance.new(\"Part\")\n\ta.Name = \"PortalSignAnchor\"; a.Anchored = true; a.CanCollide = false; a.CanQuery = false; a.CanTouch = false; a.Transparency = 1; a.Size = Vector3.new(1, 1, 1)\n\ta.CFrame = CFrame.new(c + Vector3.new(0, 24, 0)); a.Parent = workspace\n\tlocal b = Instance.new(\"BillboardGui\")\n\tb.Name = \"PortalSign\"; b.Adornee = a; b.AlwaysOnTop = true; b.Size = UDim2.fromOffset(260, 120); b.MaxDistance = 400; b.ResetOnSpawn = false; b.Enabled = false\n\tlocal t = Instance.new(\"TextLabel\")\n\tt.BackgroundTransparency = 1; t.Size = UDim2.new(1, 0, 0, 64); t.Font = Enum.Font.Arcade; t.TextSize = 54; t.Text = \"PLAY\"\n\tt.TextColor3 = Color3.fromRGB(120, 235, 110); t.TextStrokeColor3 = Color3.fromRGB(10, 30, 12); t.TextStrokeTransparency = 0; t.Parent = b\n\tlocal ar = Instance.new(\"TextLabel\")\n\tar.Name = \"Arrow\"; ar.BackgroundTransparency = 1; ar.Size = UDim2.new(1, 0, 0, 44); ar.Position = UDim2.fromOffset(0, 66); ar.Font = Enum.Font.Arcade; ar.TextSize = 44; ar.Text = \"V\"\n\tar.TextColor3 = GOLD; ar.TextStrokeColor3 = Color3.fromRGB(30, 22, 6); ar.TextStrokeTransparency = 0; ar.Parent = b\n\tb.Parent = lp:WaitForChild(\"PlayerGui\")\n\tportalSign = b\nend)\n",
+    "new": "-- The King: no Play button in the lobby, the portal is the way in. The button is never shown; the portal's own words (\"PLAY\",\n-- hung across its pane by NaranxiaLobby) bob here, on this machine only, so that the eye goes to them.\nplay.Visible = false\nlocal portalSign\ntask.spawn(function()\n\tlocal L = workspace:WaitForChild(\"NaranxiaLobby\", 120)\n\tlocal a = L and L:WaitForChild(\"PortalSign\", 60)\n\tportalSign = a and a:FindFirstChildOfClass(\"BillboardGui\")\nend)\n"
+   },
+   {
+    "old": "\t\t-- the portal's sign: in the lobby while the portal is open, not under an altar's panel; its arrow bobs\n\t\tif portalSign then\n\t\t\tlocal on = not inGame and (ses == \"idle\" or ses == \"run\") and (lp:GetAttribute(\"HeroId\") or 0) ~= 0 and not lp:GetAttribute(\"HeroMenu\")\n\t\t\tset(portalSign, \"Enabled\", on)\n\t\t\tif on then portalSign.Arrow.Position = UDim2.fromOffset(0, 66 + ((math.floor(os.clock() * 2.4) % 2 == 0) and 0 or 8)) end\n\t\tend\n",
+    "new": "\t\t-- the portal's words bob while it is open (two steps, as the game's pixel things move)\n\t\tif portalSign and portalSign.Parent then\n\t\t\tlocal up = (not inGame and (ses == \"idle\" or ses == \"run\") and math.floor(os.clock() * 2.4) % 2 == 0) and 0.6 or 0\n\t\t\tlocal o = portalSign.StudsOffset\n\t\t\tif o.Y ~= up then portalSign.StudsOffset = Vector3.new(o.X, up, o.Z) end\n\t\tend\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaKids",
+  "edits": [
+   {
+    "old": "\t\tif not SEEN.w then sayHint(\"w\", true) elseif not SEEN.g then sayHint(\"g\", true) else sayHint(\"a\", true) end\n\tend\n",
+    "new": "\t\tif not SEEN.w then sayHint(\"w\", true) elseif not SEEN.g then sayHint(\"g\", true) else sayHint(\"a\", true) end\n\t\t-- the portal is the way in: while it is out of his view the arrow points to it\n\t\tlocal m = hero()\n\t\tlocal L0 = workspace:FindFirstChild(\"NaranxiaLobby\")\n\t\tlocal c0 = L0 and L0:GetAttribute(\"Centre\")\n\t\tlocal away = false\n\t\tif m and c0 and cam and (ses == \"idle\" or ses == \"run\") then\n\t\t\tlocal v, on = cam:WorldToViewportPoint(c0 + Vector3.new(0, 8, 0))\n\t\t\tif not on or v.Z <= 0 then\n\t\t\t\taway = true\n\t\t\t\tlocal hp = m:GetPivot().Position\n\t\t\t\thx, hy, hz, tx, tz = hp.X, hp.Y, hp.Z, c0.X, c0.Z\n\t\t\t\tset(compL, \"Text\", \"Portal this way!\")\n\t\t\t\tif compCol ~= GOLD then\n\t\t\t\t\tcompCol = GOLD\n\t\t\t\t\tcompL.TextColor3 = GOLD\n\t\t\t\t\tfor i = 1, #arrBits do arrBits[i].BackgroundColor3 = GOLD end\n\t\t\t\tend\n\t\t\t\t-- under the lobby's hint and toast\n\t\t\t\tlocal ay = K.hudLayout(1, 1).lobbyToastY + 34\n\t\t\t\tif comp.Position.Y.Offset ~= ay then comp.Position = UDim2.new(0.5, 0, 0, ay) end\n\t\t\tend\n\t\tend\n\t\tif not away then tx = nil end\n\t\tset(comp, \"Visible\", away)\n\tend\n"
+   }
+  ]
+ }
+]

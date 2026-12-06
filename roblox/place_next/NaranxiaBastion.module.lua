@@ -162,7 +162,9 @@ end
 local slotN = 0
 local function slotPos()
 	slotN = (slotN + 1) % 132
-	return ((slotN % 22) - 10.5) * 4, 10 + (slotN // 22) * 4
+	-- from the middle outwards: the first heroes stand right before the portal, the way in
+	local i = slotN % 22
+	return ((i % 2 == 0) and 1 or -1) * (i // 2 + 0.5) * 4, 14 + (slotN // 22) * 3.5
 end
 
 -- ===== heroes =====

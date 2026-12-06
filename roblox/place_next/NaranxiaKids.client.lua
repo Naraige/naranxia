@@ -439,7 +439,31 @@ while true do
 	set(card, "Visible", lobby)
 	if lobby then
 		drawCard()
-		if not SEEN.w then sayHint("w", true) elseif not SEEN.g then sayHint("g", true) else sayHint("a", true) end
+		if not SEEN.w then sayHint("w", true) else sayHint("a", true) end -- the portal has its own words and the line over the card
+		-- the portal is the way in: while it is out of his view the arrow points to it
+		local m = hero()
+		local L0 = workspace:FindFirstChild("NaranxiaLobby")
+		local c0 = L0 and L0:GetAttribute("Centre")
+		local away = false
+		if m and c0 and cam and (ses == "idle" or ses == "run") then
+			local v, on = cam:WorldToViewportPoint(c0 + Vector3.new(0, 8, 0))
+			if not on or v.Z <= 0 then
+				away = true
+				local hp = m:GetPivot().Position
+				hx, hy, hz, tx, tz = hp.X, hp.Y, hp.Z, c0.X, c0.Z
+				set(compL, "Text", "Portal this way!")
+				if compCol ~= GOLD then
+					compCol = GOLD
+					compL.TextColor3 = GOLD
+					for i = 1, #arrBits do arrBits[i].BackgroundColor3 = GOLD end
+				end
+				-- under the lobby's hint and toast
+				local ay = K.hudLayout(1, 1).lobbyToastY + 34
+				if comp.Position.Y.Offset ~= ay then comp.Position = UDim2.new(0.5, 0, 0, ay) end
+			end
+		end
+		if not away then tx = nil end
+		set(comp, "Visible", away)
 	end
 	-- a hint belongs to the place it was shown in: gone when he leaves it (a lobby hint over the battle's arrow, a battle hint over PLAY)
 	if hint.Visible and ((not fight and not lobby) or (hintLobby and not lobby) or (not hintLobby and not fight)) then hint.Visible = false end

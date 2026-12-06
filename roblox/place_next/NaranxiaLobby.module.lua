@@ -325,8 +325,17 @@ function M.build(LOBBY, opt)
 		end
 		cur = keep
 		sw.Parent = L
-		local top = blk(0, 23.4, 0, 1, 1, 1, DARK, { a = 1, name = "PortalSign" })
-		local _, t2 = sign(top, "PLAY", "Walk in!", 30, 7, 4)
+		-- the King: the portal is the only way in, so its words hang across the pane, at the height the lobby's view shows on arrival
+		-- (9 to 14 studs up), and 10 studs towards whoever looks so that neither the posts nor the pane cut them
+		local top = blk(0, 11.4, 0, 1, 1, 1, DARK, { a = 1, name = "PortalSign" })
+		local _, t2 = sign(top, "PLAY", "Walk in!", 21, 5.6, 0)
+		t2.Parent.StudsOffset = Vector3.new(0, 0, 10)
+		-- the second line is the smaller one, close to the first, from near as from far (scaled text stops at 100 px)
+		t2.Position = UDim2.new(0, 0, 0.62, 0)
+		t2.Size = UDim2.new(1, 0, 0.3, 0)
+		local cap = Instance.new("UITextSizeConstraint")
+		cap.MaxTextSize = 52
+		cap.Parent = t2
 		portalL = t2
 	end
 	-- the four stands: where each is, its name on a sign (the client reads it), its colour, and the box a click finds
