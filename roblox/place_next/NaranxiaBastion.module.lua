@@ -444,7 +444,7 @@ end
 function M.cmd(plr, op, a, b, c, d)
 	local h = H[plr]
 	-- the profile's ops (NaranxiaProfile checks everything and answers a refusal with Fx "msg"); what changed is put on his hero
-	if op == "class" or op == "node" or op == "respec" or op == "equip" or op == "buy" or op == "passclaim" or op == "hxp" then
+	if op == "class" or op == "node" or op == "respec" or op == "equip" or op == "buy" or op == "passclaim" or op == "hxp" or op == "daily" or op == "intro" then
 		local what = PROF.op(plr, op, a, b)
 		if what and h then refresh(h, what) end
 		return

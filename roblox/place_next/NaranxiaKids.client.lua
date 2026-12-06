@@ -92,6 +92,10 @@ new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10 }, hintL)
 new("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12) }, hintL)
 local hintLobby = false -- the hint on screen was shown in the lobby (else in the battle)
 local HINTS = { w = "Walk: W A S D", a = "Altars: walk up, press E", g = "Walk into the portal!", m = "Tab: show the mouse", c = "Protect the castle!", h = "Hold click to hit!", p = "Press 1: your ability!" }
+-- TOUCHHINTS (a hundred players' wishes: "what is E on a phone?"): on a touch screen the hints speak of the stick and the buttons
+if game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").KeyboardEnabled then
+	HINTS = { w = "Walk: the stick on the left", a = "Altars: walk up, tap the sign", g = "Walk into the portal!", c = "Protect the castle!", h = "Hold the attack button to hit!", p = "Tap your ability button!" }
+end
 local hintT, hintGap = 0, 0
 local SEEN = {} -- this session (the saved ones are NaranxiaPrefs' "kh")
 local NP
@@ -108,7 +112,7 @@ task.spawn(function()
 end)
 local function sayHint(k, y)
 	local now = os.clock()
-	if SEEN[k] or now < hintGap then return end
+	if SEEN[k] or now < hintGap or not HINTS[k] then return end -- (no keyboard: no mouse hint)
 	if not NP then return end -- the saved hints are not known yet
 	local saved = NP.get("kh")
 	if type(saved) ~= "string" then saved = "" end

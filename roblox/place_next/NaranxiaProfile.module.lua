@@ -46,7 +46,9 @@ end
 
 local function newProfile()
 	return {
-		v = 1, class = "knight", coins = 0, classes = {}, cos = {}, own = {},
+		-- STARTER (100 players' wishes: "zero coins, nothing to buy"): a new hero starts with 150 coins, enough for a first piece
+		v = 1, class = "knight", coins = 150, classes = {}, cos = {}, own = {},
+		daily = { d = 0, s = 0 }, intro = 0,
 		pass = { season = CAT.PASS.season, xp = 0, claimed = { free = {}, premium = {} }, premium = false },
 		best = { wave = 0, kills = 0 },
 	}
@@ -79,6 +81,9 @@ local function sanitize(raw)
 	if type(raw) ~= "table" then return p end
 	if type(raw.class) == "string" and C.CLASSES[raw.class] then p.class = raw.class end
 	p.coins = int(raw.coins, 0, MAX_COINS)
+	if type(raw.daily) == "table" then p.daily = { d = int(raw.daily.d, 0, 1e7), s = int(raw.daily.s, 0, 7) } end
+	-- a profile saved before the welcome quest: an old hero has seen the lobby already, it counts as done
+	if raw.intro == nil then p.intro = 15 else p.intro = int(raw.intro, 0, 15) end
 	local maxXp = C.xpFor(C.MAX_LEVEL)
 	if type(raw.classes) == "table" then
 		for id, e in pairs(raw.classes) do
@@ -167,6 +172,7 @@ local function publish(rec)
 	local p = rec.p
 	local view = {
 		v = p.v, class = p.class, coins = p.coins, classes = p.classes, cos = p.cos, own = p.own, pass = p.pass, best = p.best,
+		daily = p.daily, intro = p.intro, day = math.floor(os.time() / 86400),
 		acc = rec.acc, gp = { king = rec.gp.king == true, dragon = rec.gp.dragon == true, premium = rec.gp.premium == true },
 	}
 	local ok, json = pcall(function() return HttpService:JSONEncode(view) end)
@@ -364,6 +370,32 @@ function M.op(plr, op, a, b)
 		if not STUDIO then return nil end
 		M.addXp(plr, p.class, tonumber(a) or 0); M.addCoins(plr, 500); M.addPassXp(plr, 500)
 		return "build"
+	end
+	-- DAILY (100 players' wishes: "no reason to come back"): the chest in the yard, once a day; the days in a row raise it (7 at most)
+	if op == "daily" then
+		local day = math.floor(os.time() / 86400)
+		if p.daily.d == day then tell(plr, "The chest opens again tomorrow") return nil end
+		local s = (p.daily.d == day - 1) and math.min(7, p.daily.s + 1) or 1
+		local n = 25 + 25 * s
+		p.daily = { d = day, s = s }
+		p.coins = math.min(MAX_COINS, p.coins + n)
+		changed(rec)
+		good(plr, "Daily chest: +" .. n .. " coins (day " .. s .. " in a row)")
+		return nil
+	end
+	-- WELCOME (100 players' wishes: "what do I do here?"): three first steps in the lobby, told by the client (1 an altar opened,
+	-- 2 an item tried on, 4 the portal walked into); all three: 100 coins, once (bit 8)
+	if op == "intro" then
+		local bit = ({ altar = 1, try = 2, portal = 4 })[a]
+		if not bit or p.intro >= 15 or bit32.band(p.intro, bit) ~= 0 then return nil end
+		p.intro = bit32.bor(p.intro, bit)
+		if bit32.band(p.intro, 7) == 7 then
+			p.intro = 15
+			p.coins = math.min(MAX_COINS, p.coins + 100)
+			good(plr, "Welcome to the bastion! +100 coins")
+		end
+		changed(rec)
+		return nil
 	end
 	if op == "class" then
 		if type(a) ~= "string" or not C.CLASSES[a] then return nil end

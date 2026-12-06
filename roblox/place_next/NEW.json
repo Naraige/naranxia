@@ -43,5 +43,10 @@
   "kind": "ModuleScript",
   "parent": "ReplicatedStorage",
   "file": "NaranxiaHeroLook.module.lua"
+ },
+ "NaranxiaWelcome": {
+  "kind": "LocalScript",
+  "parent": "StarterPlayer.StarterPlayerScripts",
+  "file": "NaranxiaWelcome.client.lua"
  }
 }

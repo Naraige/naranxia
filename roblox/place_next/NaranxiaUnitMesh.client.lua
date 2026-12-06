@@ -283,6 +283,11 @@ local function tryUi(m)
 	local id = (m:GetAttribute("Cos_helmet") or "") ~= "" and m:GetAttribute("Cos_helmet") or m:GetAttribute("Cos_cape")
 	local act, op = offer(id)
 	TRY.key = tostring(act)
+	-- WELCOME: the second step of the welcome card (NaranxiaWelcome): an item tried on
+	do
+		local pi = tonumber(profile().intro)
+		if pi and pi < 15 and bit32.band(pi, 2) == 0 and Cmd then Cmd:FireServer("intro", "try") end
+	end
 	TRY.gui = card(m, ad, 5.2, act and "Trying it on" or "Trying it on - locked", Color3.fromRGB(255, 226, 140))
 	if act then
 		-- the hero has no Roblox character (he is a unit), so no ProximityPrompt shows: a button of our own at the foot of the screen,
@@ -290,7 +295,7 @@ local function tryUi(m)
 		local g = Instance.new("ScreenGui")
 		g.Name = "TryAct"; g.ResetOnSpawn = false; g.DisplayOrder = 5
 		local bt = Instance.new("TextButton")
-		bt.AnchorPoint = Vector2.new(0.5, 1); bt.Position = UDim2.new(0.5, 0, 1, -150); bt.Size = UDim2.fromOffset(300, 40)
+		bt.AnchorPoint = Vector2.new(0.5, 1); bt.Position = UDim2.new(0.5, 0, 1, -178); bt.Size = UDim2.fromOffset(300, 40)
 		bt.BackgroundColor3 = (op[1] == "buy") and Color3.fromRGB(196, 150, 40) or Color3.fromRGB(60, 130, 74)
 		bt.Font = Enum.Font.GothamBold; bt.TextScaled = true; bt.TextColor3 = Color3.new(1, 1, 1); bt.AutoButtonColor = true
 		local nm = (CAT.ITEMS[id] and CAT.ITEMS[id].name) or ""

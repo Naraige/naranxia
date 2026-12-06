@@ -818,6 +818,18 @@ function M.build(LOBBY, opt)
 		npc(-7.5, -37.5, math.pi, { y0 = 1, legs = IRON, shirt = BLUE, tabard = GOLD, helm = SILVER, spear = true, shield = true })
 		npc(7.5, -37.5, math.pi, { y0 = 1, legs = IRON, shirt = BLUE, tabard = GOLD, helm = SILVER, spear = true, shield = true })
 	end)
+	-- DAILY (100 players' wishes: "no reason to come back"): the King's chest beside the portal, across from his dais; opened once a
+	-- day (NaranxiaWelcome on each machine, op "daily" on the server); the part named DailyChest is where it is
+	chunk("DailyChest", function()
+		g(20, -22, 7, 0.6, 7, STONE2, 0, { k = 85 }) g(20, -22, 5, 0.6, 5, STONE, 0.6, { k = 85 })
+		g(20, -22, 3.6, 2, 2.6, WOOD, 1.2, { k = 60 })                         -- the chest's body of planks
+		g(20, -22, 3.7, 0.9, 2.7, DWOOD, 3.2, { k = 60 })                      -- its lid
+		g(20, -22, 3.8, 0.25, 2.8, DWOOD, 2.95)                                -- the seam under the lid
+		blk(20, 3.2, -23.4, 0.6, 0.9, 0.2, IRON)                               -- the latch
+		for _, cx in ipairs({ -1.8, 1.8 }) do for _, cz in ipairs({ -1.3, 1.3 }) do blk(20 + cx, 2.6, -22 + cz, 0.3, 2.9, 0.3, GOLD) end end
+		local p = blk(20, 2.6, -22, 4, 3, 3, GOLD, { a = 1, name = "DailyChest" })
+		p:SetAttribute("DailyChest", true)
+	end)
 	chunk("Armoury", function()
 		local z = -14
 		-- the forge against the wall, its mouth aglow, its chimney

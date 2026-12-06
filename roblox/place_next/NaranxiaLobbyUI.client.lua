@@ -828,6 +828,11 @@ local function open(name)
 	if not canLobby() then return end
 	if OPEN == name then return end
 	OPEN = name
+	-- WELCOME: the first step of the welcome card (NaranxiaWelcome): an altar opened
+	do
+		local pi = tonumber(profile().intro)
+		if pi and pi < 15 and bit32.band(pi, 1) == 0 then Cmd:FireServer("intro", "altar") end
+	end
 	V.hover, V.resetT, V.pscroll, V.wscroll = nil, nil, nil, nil
 	if name == "wheel" then V.wcls, V.node = nil, nil end
 	if name == "armoury" then V.cls = nil end
