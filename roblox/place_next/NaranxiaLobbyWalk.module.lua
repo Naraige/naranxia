@@ -24,8 +24,19 @@ M.CAM = {
 }
 M.CAM_Y = 27
 
--- the nearest point of the walk to x, z (itself when it is on it)
-function M.clamp(x, z)
+-- SOLIDYARD: what a hero cannot walk through (NaranxiaLobby sets M.OBST on the server; a client reads the lobby model's attribute)
+M.OBST = nil
+local function obstacles()
+	if M.OBST then return M.OBST end
+	local L = workspace:FindFirstChild("NaranxiaLobby")
+	local raw = L and L:GetAttribute("Obstacles")
+	if type(raw) == "string" then
+		local ok, v = pcall(function() return game:GetService("HttpService"):JSONDecode(raw) end)
+		if ok and type(v) == "table" then M.OBST = v end
+	end
+	return M.OBST
+end
+local function inRects(x, z)
 	local bx, bz, bd = x, z, math.huge
 	for _, r in ipairs(M.RECTS) do
 		local cx, cz = math.clamp(x, r[1], r[3]), math.clamp(z, r[2], r[4])
@@ -35,7 +46,33 @@ function M.clamp(x, z)
 	end
 	return bx, bz
 end
-
+-- the nearest point of the walk to x, z (itself when it is on it), out of the things that stand in the way
+function M.clamp(x, z)
+	x, z = inRects(x, z)
+	local O = obstacles()
+	if not O then return x, z end
+	local moved = false
+	for _, o in ipairs(O) do
+		if #o == 3 then
+			local dx, dz = x - o[1], z - o[2]
+			local d2 = dx * dx + dz * dz
+			if d2 < o[3] * o[3] then
+				local d = math.sqrt(d2)
+				if d < 1e-3 then dx, dz, d = 0, 1, 1 end
+				x, z = o[1] + dx / d * o[3], o[2] + dz / d * o[3]
+				moved = true
+			end
+		elseif x > o[1] and x < o[3] and z > o[2] and z < o[4] then
+			-- out by the nearest side of the box
+			local l, r, b, t = x - o[1], o[3] - x, z - o[2], o[4] - z
+			local m = math.min(l, r, b, t)
+			if m == l then x = o[1] elseif m == r then x = o[3] elseif m == b then z = o[2] else z = o[4] end
+			moved = true
+		end
+	end
+	if moved then x, z = inRects(x, z) end
+	return x, z
+end
 -- the camera's box for a head at x, z: x0, z0, x1, z1 (the yard's when none holds it)
 function M.camBox(x, z)
 	for _, b in ipairs(M.CAM) do

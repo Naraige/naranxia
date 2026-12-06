@@ -346,3 +346,170 @@ do
 		end
 	end)
 end
+
+-- ===== ROOMUSE (5000 players' wishes: "the rooms are shop windows, only the Wardrobe does something"): by a class of the Armoury,
+-- choose it; by a plinth of the Pass, claim its tier; in the Skill wheel's room, open the wheel. One button (E or a tap), the server's
+-- own ops ("class", "passclaim"; the wheel is NaranxiaLobbyUI's screen) =====
+do
+	local CLS2, CAT2
+	pcall(function() CLS2 = require(RS:WaitForChild("NaranxiaClasses", 10)) end)
+	pcall(function() CAT2 = require(RS:WaitForChild("NaranxiaCatalog", 10)) end)
+	local STUDIO = game:GetService("RunService"):IsStudio()
+	local LOBBY = Vector3.new(2400, 300, 0)
+	local rb = Instance.new("TextButton")
+	rb.AnchorPoint = Vector2.new(0.5, 1); rb.Position = UDim2.new(0.5, 0, 1, -178); rb.Size = UDim2.fromOffset(320, 40)
+	rb.Font = Enum.Font.GothamBold; rb.TextScaled = true; rb.TextColor3 = Color3.new(1, 1, 1); rb.Visible = false; rb.AutoButtonColor = true
+	local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 8); rc.Parent = rb
+	local rs = Instance.new("UIStroke"); rs.Thickness = 2; rs.Color = Color3.fromRGB(24, 22, 30); rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; rs.Parent = rb
+	local rp = Instance.new("UIPadding"); rp.PaddingLeft = UDim.new(0, 10); rp.PaddingRight = UDim.new(0, 10); rp.PaddingTop = UDim.new(0, 7); rp.PaddingBottom = UDim.new(0, 7); rp.Parent = rb
+	rb.Parent = gui
+	local action, sentR = nil, 0
+	local function doIt()
+		if not action or not rb.Visible or os.clock() < sentR then return end
+		sentR = os.clock() + 1
+		action()
+	end
+	rb.Activated:Connect(doIt)
+	UIS.InputBegan:Connect(function(io, gpe)
+		if gpe or io.KeyCode ~= Enum.KeyCode.E or UIS:GetFocusedTextBox() then return end
+		doIt()
+	end)
+	local PLIN, findP = nil, 0
+	local GREEN, GOLDB, GREY = Color3.fromRGB(60, 130, 74), Color3.fromRGB(196, 150, 40), Color3.fromRGB(70, 70, 80)
+	local function show(text, col, fn)
+		local key = (TOUCH or not fn) and "" or "[E] "
+		rb.Text = key .. text
+		rb.BackgroundColor3 = col
+		action = fn
+		rb.Visible = true
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			local hp = inLobby() and heroPos() or nil
+			local shown = false
+			if hp then
+				local lx, lz = hp.X - LOBBY.X, hp.Z - LOBBY.Z
+				local p = profile()
+				-- the Armoury: the class mannequin he stands by
+				if lx < -86 and lz < -4 and CLS2 then
+					local best, bd = nil, 5.2
+					local g = workspace:FindFirstChild("Game")
+					for _, m in ipairs(g and g:FindFirstChild("Units") and g.Units:GetChildren() or {}) do
+						local id = m:GetAttribute("ClassId")
+						if id and m:GetAttribute("Lobby") then
+							local q = m:GetPivot().Position
+							local d = Vector2.new(q.X - hp.X, q.Z - hp.Z).Magnitude
+							if d < bd then bd, best = d, m end
+						end
+					end
+					if best then
+						local id = best:GetAttribute("ClassId")
+						local c = CLS2.CLASSES[id]
+						local cur = lp:GetAttribute("Class") or p.class
+						local own = type(p.own) == "table" and CAT2 and p.own[CAT2.classKey(id)]
+						local ok = own or CLS2.unlocked(id, tonumber(p.acc) or 0, p.gp, STUDIO)
+						if c and cur == id then show("Your class: " .. c.name, GREY, nil)
+						elseif c and ok then show("Choose the " .. c.name, GREEN, function() Cmd:FireServer("class", id) end)
+						elseif c then
+							local u = c.unlock or {}
+							show(c.name .. ": " .. ((u.kind == "account") and ("opens at account level " .. tostring(u.level)) or "game pass"), GREY, nil)
+						end
+						shown = best ~= nil
+					end
+				end
+				-- the Pass: the plinth of a tier
+				if not shown and lx > 86 and lz > 4 and CAT2 then
+					if not PLIN and os.clock() > findP then
+						findP = os.clock() + 3
+						local lb = workspace:FindFirstChild("NaranxiaLobby")
+						local m = lb and lb:FindFirstChild("RoomsEast")
+						local list = {}
+						for _, d in ipairs(m and m:GetDescendants() or {}) do if d:IsA("BasePart") and d:GetAttribute("PassTier") then list[#list + 1] = d end end
+						if #list > 0 then PLIN = list end
+					end
+					local best, bd = nil, 4.2
+					for _, b in ipairs(PLIN or {}) do
+						local d = Vector2.new(b.Position.X - hp.X, b.Position.Z - hp.Z).Magnitude
+						if d < bd then bd, best = d, b end
+					end
+					if best then
+						local n = best:GetAttribute("PassTier")
+						local okF, whyF = CAT2.canClaim(p, n, "free")
+						local okP, whyP = CAT2.canClaim(p, n, "premium")
+						if okF then show("Claim tier " .. n .. " (free)", GOLDB, function() Cmd:FireServer("passclaim", n, "free") end)
+						elseif okP then show("Claim tier " .. n .. " (premium)", GOLDB, function() Cmd:FireServer("passclaim", n, "premium") end)
+						elseif whyF == "xp" then show("Tier " .. n .. ": play battles to reach it", GREY, nil)
+						elseif whyP == "premium" then show("Tier " .. n .. ": the premium half needs the Pass", GREY, nil)
+						else show("Tier " .. n .. ": claimed", GREY, nil) end
+						shown = true
+					end
+				end
+				-- the Skill wheel's room: open the wheel
+				if not shown and lx > 86 and lx < 125 and lz < -4 then
+					show("Open the Skill wheel", GREEN, function() lp:SetAttribute("OpenAltar", "wheel") end)
+					shown = true
+				end
+			end
+			if not shown then rb.Visible = false action = nil end
+		end
+	end)
+end
+
+-- ===== KINGTALK (5000 players' wishes: "the King says nothing"): near his throne, the King speaks, a line every six seconds, what
+-- matters to the hero first (his welcome steps, the chest, the battle on), then the bastion's words =====
+do
+	local State2 = NX:WaitForChild("State")
+	local bubble, bl, king, lineT, li = nil, nil, nil, 0, 0
+	local LORE = { "Ten thousand dead march on us. Hold the last light, hero.", "The rooms behind the gates show every class, helm and cape.",
+		"A Veteran at level 10, a Champion at 20: your class grows with you.", "Fall, rise, fight again. The bastion never kneels.",
+		"Step into the portal when you are ready: the castle needs you." }
+	local function lines()
+		local p = profile()
+		local L = {}
+		if tonumber(p.intro) and tonumber(p.intro) < 15 then L[#L + 1] = "Welcome to my bastion! Open an altar, try on a cape, then walk into the portal." end
+		if type(p.daily) == "table" and p.day ~= nil and tonumber(p.daily.d) ~= tonumber(p.day) then L[#L + 1] = "My chest beside the portal holds coins for you today." end
+		if State2:GetAttribute("Session") == "run" then L[#L + 1] = "Wave " .. math.max(1, State2:GetAttribute("Wave") or 1) .. " rages beyond the portal. Go, hero!" end
+		for _, s in ipairs(LORE) do L[#L + 1] = s end
+		return L
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.4)
+			if not king or not king.Parent then
+				king = nil
+				local g = workspace:FindFirstChild("Game")
+				for _, m in ipairs(g and g:FindFirstChild("Units") and g.Units:GetChildren() or {}) do
+					if m:GetAttribute("Lobby") and m:GetAttribute("Seat") then king = m break end
+				end
+				if bubble then bubble:Destroy() bubble = nil end
+			end
+			local hp = inLobby() and heroPos() or nil
+			local near = king and hp and (king:GetPivot().Position - hp).Magnitude < 18
+			if near and not bubble then
+				local ad = king.PrimaryPart or king:FindFirstChildWhichIsA("BasePart")
+				if ad then
+					bubble = Instance.new("BillboardGui")
+					bubble.Name = "KingTalk"; bubble.Size = UDim2.fromOffset(260, 56); bubble.StudsOffsetWorldSpace = Vector3.new(0, 9.5, 0)
+					bubble.LightInfluence = 0; bubble.MaxDistance = 40; bubble.Adornee = ad
+					local f = Instance.new("Frame"); f.Size = UDim2.fromScale(1, 1); f.BackgroundColor3 = Color3.fromRGB(250, 246, 236); f.Parent = bubble
+					local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 10); c.Parent = f
+					local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(184, 149, 76); st.Thickness = 2; st.Parent = f
+					bl = Instance.new("TextLabel"); bl.BackgroundTransparency = 1; bl.Position = UDim2.fromOffset(10, 6); bl.Size = UDim2.new(1, -20, 1, -12)
+					bl.Font = Enum.Font.GothamBold; bl.TextScaled = true; bl.TextWrapped = true; bl.TextColor3 = Color3.fromRGB(40, 30, 20); bl.Parent = f
+					local tc = Instance.new("UITextSizeConstraint"); tc.MaxTextSize = 16; tc.Parent = bl
+					bubble.Parent = king -- (shown on this machine only: made here)
+					lineT, li = 0, 0
+				end
+			elseif not near and bubble then
+				bubble:Destroy() bubble = nil
+			end
+			if bubble and os.clock() > lineT then
+				local L = lines()
+				li = li % #L + 1
+				bl.Text = L[li]
+				lineT = os.clock() + 6
+			end
+		end
+	end)
+end

@@ -1087,6 +1087,16 @@ local function hero()
 	for _, m in ipairs(Units:GetChildren()) do if m:GetAttribute("Id") == id then HM, HID = m, id return m end end
 	return nil
 end
+-- ROOMUSE: a room asks for its altar's screen (NaranxiaWelcome sets OpenAltar: the Skill wheel room opens the wheel); a screen opened
+-- from a room is not closed for being far from its altar
+local ROOMOPEN
+lp:GetAttributeChangedSignal("OpenAltar"):Connect(function()
+	local v = lp:GetAttribute("OpenAltar")
+	if type(v) == "string" and TITLE[v] then
+		lp:SetAttribute("OpenAltar", nil)
+		if not OPEN and canLobby() and not menuUp() then ROOMOPEN = v open(v) end
+	end
+end)
 local at -- the stand the hero is at (NEAR is what the keys and the markers read)
 local tick = 0
 while true do
@@ -1106,7 +1116,8 @@ while true do
 				if d < best and math.abs(pos.Y - sp.Y) < 40 then at, best = key, d end
 			end
 			-- a screen stays open only at its altar (the walk is held while it is open: this is for a hero moved by the server)
-			if OPEN and STAND[OPEN] and (pos.X - STAND[OPEN].X) ^ 2 + (pos.Z - STAND[OPEN].Z) ^ 2 > (REACH + 10) ^ 2 then close() end
+			if not OPEN then ROOMOPEN = nil end
+			if OPEN and OPEN ~= ROOMOPEN and STAND[OPEN] and (pos.X - STAND[OPEN].X) ^ 2 + (pos.Z - STAND[OPEN].Z) ^ 2 > (REACH + 10) ^ 2 then close() end
 		end
 	end
 	NEAR = at

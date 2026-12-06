@@ -77,7 +77,7 @@ if CLS then
 		local s = spots[i]
 		local c = CLS.CLASSES[id]
 		if s and c then
-			local t, at = c.unit, { Tier = 0 } -- each class as it starts (its own colours, no plume over the head)
+			local t, at = c.unit, { Tier = 0, ClassId = id } -- each class as it starts (its own colours, no plume over the head); ClassId: ROOMUSE
 			if SUBST[id] then t = SUBST[id][1] for k, v in pairs(SUBST[id][2]) do at[k] = v end end
 			local egg = not BODY[t]
 			if not egg then M.ROOMFOLK[#M.ROOMFOLK + 1] = { t, s[1], s[2], s[3], 1.2, at } end
@@ -125,6 +125,22 @@ if CAT then
 	end
 end
 
+-- SOLIDYARD (5000 players' wishes: "we walk through everything"): what a hero cannot walk through, in the lobby's own space: circles
+-- { x, z, r } and boxes { x0, z0, x1, z1 }; NaranxiaLobbyWalk pushes his walk out of them (the server's check and his own machine's
+-- walk alike; the clients read them from the lobby model's attribute Obstacles)
+do
+	local O = {}
+	O[#O + 1] = { -20, -22, 7.4 } -- the King's dais and throne
+	O[#O + 1] = { 20, -22, 3.1 }  -- the King's chest
+	O[#O + 1] = { -34.8, -6.7, -21.2, -5.3 } -- the heroes' board
+	for _, s in ipairs(M.ROOMS.armoury) do O[#O + 1] = { s[1], s[2], 2.4 } end
+	for _, s in ipairs(M.ROOMS.wardrobe) do O[#O + 1] = { s[1], s[2], 2.1 } end
+	for _, s in ipairs(M.ROOMS.pass) do O[#O + 1] = { s[1], s[2], 1.8 } end
+	M.OBST = O
+	local okW, LW = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaLobbyWalk", 5)) end)
+	if okW and type(LW) == "table" then LW.OBST = O end
+end
+
 function M.build(LOBBY, opt)
 	opt = opt or {}
 	local pause = opt.wait or task.wait
@@ -134,6 +150,7 @@ function M.build(LOBBY, opt)
 	L.Name = "NaranxiaLobby"
 	-- hd-quality4: the box a camera may be in (half sizes over the walk of 45 x 33; up to 27 studs over the floor, under the tower roofs)
 	L:SetAttribute("Centre", LOBBY)
+	pcall(function() L:SetAttribute("Obstacles", game:GetService("HttpService"):JSONEncode(M.OBST or {})) end) -- SOLIDYARD
 	L:SetAttribute("Yard", Vector3.new(46, 27, 34))
 	L:SetAttribute("Portal", LOBBY + Vector3.new(0, 0, M.PORTAL_Z))
 	-- SOFTSTREAM: the yard is no longer one atomic model (3 400 parts reaching a player in one frame: a one-second stutter at the
@@ -704,6 +721,7 @@ function M.build(LOBBY, opt)
 		for _, s in ipairs(M.ROOMS.pass) do
 			local x, z, f, n, fr, pr = s[1], s[2], s[3], s[4], s[5], s[6]
 			local b = gy(x, z, 2.8, 3.2, 2.8, STONE, 0, f, { k = 85 })
+			b:SetAttribute("PassTier", n) -- ROOMUSE: the tier is claimed at its plinth (NaranxiaWelcome)
 			g(x, z, 3, 0.2, 3, GOLD, 3.2)
 			local sg = Instance.new("SurfaceGui")
 			sg.Face = Enum.NormalId.Front
