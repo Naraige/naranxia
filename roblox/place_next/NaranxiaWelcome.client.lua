@@ -513,3 +513,108 @@ do
 		end
 	end)
 end
+
+-- ===== DUMMIES (5000 players' wishes: "the training corner is only decor"): by the straw dummies of the yard's north-west corner a
+-- button (E or a tap) strikes them with his class's weapon: his own blow (on this machine), the dummy shakes, and the damage of his
+-- class at his level and skills rises over it (a critical hit, as often as his skills give, counts double) =====
+do
+	local CLS3
+	pcall(function() CLS3 = require(RS:WaitForChild("NaranxiaClasses", 10)) end)
+	local LOBBY = Vector3.new(2400, 300, 0)
+	local DUM = { Vector3.new(-38, 0, -40), Vector3.new(-30, 0, -41.5) }
+	local db = Instance.new("TextButton")
+	db.AnchorPoint = Vector2.new(0.5, 1); db.Position = UDim2.new(0.5, 0, 1, -178); db.Size = UDim2.fromOffset(300, 40)
+	db.Font = Enum.Font.GothamBold; db.TextScaled = true; db.TextColor3 = Color3.new(1, 1, 1); db.Visible = false; db.AutoButtonColor = true
+	db.BackgroundColor3 = Color3.fromRGB(150, 70, 50); db.Text = ""
+	local dc = Instance.new("UICorner"); dc.CornerRadius = UDim.new(0, 8); dc.Parent = db
+	local ds = Instance.new("UIStroke"); ds.Thickness = 2; ds.Color = Color3.fromRGB(24, 22, 30); ds.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; ds.Parent = db
+	local dp = Instance.new("UIPadding"); dp.PaddingLeft = UDim.new(0, 10); dp.PaddingRight = UDim.new(0, 10); dp.PaddingTop = UDim.new(0, 7); dp.PaddingBottom = UDim.new(0, 7); dp.Parent = db
+	db.Parent = gui
+	local target, nextHit = nil, 0
+	local PARTS = {}
+	local function dummyParts(i)
+		if PARTS[i] and PARTS[i][1] and PARTS[i][1].Parent then return PARTS[i] end
+		local lb = workspace:FindFirstChild("NaranxiaLobby")
+		local m = lb and lb:FindFirstChild("NorthYard")
+		local c = LOBBY + DUM[i]
+		local list = {}
+		for _, d in ipairs(m and m:GetDescendants() or {}) do
+			if d:IsA("BasePart") and Vector2.new(d.Position.X - c.X, d.Position.Z - c.Z).Magnitude < 1.6 then list[#list + 1] = { d, d.CFrame } end
+		end
+		PARTS[i] = list
+		return list
+	end
+	local function myHero()
+		local id = lp:GetAttribute("HeroId")
+		local g = workspace:FindFirstChild("Game")
+		for _, m in ipairs(g and g:FindFirstChild("Units") and g.Units:GetChildren() or {}) do if m:GetAttribute("Id") == id then return m end end
+		return nil
+	end
+	local function strike()
+		if not target or os.clock() < nextHit or not CLS3 then return end
+		nextHit = os.clock() + 0.45
+		local p = profile()
+		local cls = lp:GetAttribute("Class") or p.class or "knight"
+		local e = type(p.classes) == "table" and type(p.classes[cls]) == "table" and p.classes[cls] or {}
+		local taken = {}
+		for k, v in pairs(type(e.nodes) == "table" and e.nodes or {}) do if type(v) == "string" then taken[v] = true elseif v == true then taken[k] = true end end
+		local st = CLS3.statsFor(cls, CLS3.levelFor(tonumber(e.xp) or 0), taken) or {}
+		local dmg = (tonumber(st.damage) or 5) * (0.9 + math.random() * 0.2)
+		local crit = math.random() * 100 < (tonumber(st.crit) or 0)
+		if crit then dmg *= 2 end
+		dmg = math.floor(dmg + 0.5)
+		-- his blow, on this machine (NaranxiaUnitMesh plays it when Atk counts up)
+		local hm = myHero()
+		if hm then hm:SetAttribute("Atk", (hm:GetAttribute("Atk") or 0) + 1) end
+		-- the dummy shakes
+		local list = dummyParts(target)
+		local c = LOBBY + DUM[target]
+		task.spawn(function()
+			for k = 1, 6 do
+				local a = math.sin(k * 2.2) * 0.12 * (1 - k / 7)
+				for _, e2 in ipairs(list) do
+					local base = e2[2]
+					e2[1].CFrame = CFrame.new(c.X, c.Y, c.Z) * CFrame.Angles(a, 0, a * 0.6) * (CFrame.new(c.X, c.Y, c.Z):Inverse() * base)
+				end
+				task.wait(0.04)
+			end
+			for _, e2 in ipairs(list) do e2[1].CFrame = e2[2] end
+		end)
+		-- the number rises
+		local holder = Instance.new("Part")
+		holder.Anchored = true; holder.CanCollide = false; holder.CanQuery = false; holder.CanTouch = false; holder.Transparency = 1
+		holder.Size = Vector3.new(0.2, 0.2, 0.2); holder.CFrame = CFrame.new(c + Vector3.new(math.random() * 2 - 1, 8, math.random() * 2 - 1)); holder.Parent = workspace
+		local bg = Instance.new("BillboardGui"); bg.Size = UDim2.fromOffset(160, 44); bg.AlwaysOnTop = true; bg.LightInfluence = 0; bg.Adornee = holder; bg.Parent = holder
+		local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Font = Enum.Font.Arcade; t.TextScaled = true
+		t.TextColor3 = crit and Color3.fromRGB(255, 210, 80) or Color3.new(1, 1, 1); t.TextStrokeTransparency = 0.2
+		t.Text = crit and (dmg .. "  CRIT!") or tostring(dmg); t.Parent = bg
+		task.spawn(function()
+			for k = 1, 20 do
+				holder.CFrame = holder.CFrame + Vector3.new(0, 0.12, 0)
+				t.TextTransparency = math.max(0, (k - 10) / 10); t.TextStrokeTransparency = 0.2 + 0.8 * math.max(0, (k - 10) / 10)
+				task.wait(0.04)
+			end
+			holder:Destroy()
+		end)
+	end
+	db.Activated:Connect(strike)
+	UIS.InputBegan:Connect(function(io, gpe)
+		if gpe or io.KeyCode ~= Enum.KeyCode.E or UIS:GetFocusedTextBox() then return end
+		strike()
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			local hp = inLobby() and heroPos() or nil
+			target = nil
+			if hp then
+				for i, d in ipairs(DUM) do
+					local c = LOBBY + d
+					if Vector2.new(c.X - hp.X, c.Z - hp.Z).Magnitude < 10 then target = i break end
+				end
+			end
+			db.Visible = target ~= nil
+			if target then db.Text = (TOUCH and "" or "[E] ") .. "Strike the training dummy" end
+		end
+	end)
+end

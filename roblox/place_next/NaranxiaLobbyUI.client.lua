@@ -253,7 +253,7 @@ local function buildArmoury(h, b, p)
 		end
 	else
 		K.plate(h, bx, by, bw, bh, lock, "off", nil, { dis = true })
-		note, nc = "Your account level is " .. accOf(p) .. ": it adds up the levels of all your classes", BAD
+		note, nc = "Your account level is " .. math.max(1, accOf(p)) .. ": it adds up the levels of all your classes", BAD
 	end
 	txt(h, note, b.x + b.w / 2, by - 14, 0.95, nc, { al = "center", w = b.w, fit = true })
 end
@@ -804,7 +804,7 @@ function build()
 	local rx = x0 + pw - m - 28
 	px(holder, tostring(coinsOf(p)), rx, y0 + 19, 10, K.KC.gold, { al = "right", max = 46 })
 	if not icon(holder, "coin", rx - 62, y0 + 12, 14, 2) then txt(holder, "Coins", rx - 50, y0 + 14, 0.85, K.KC.sec, { al = "right", w = 40 }) end
-	txt(holder, "Account level " .. accOf(p), rx - 68, y0 + 14, 0.9, K.KC.sec, { al = "right", w = 110, fit = true })
+	txt(holder, "Account level " .. math.max(1, accOf(p)), rx - 68, y0 + 14, 0.9, K.KC.sec, { al = "right", w = 110, fit = true }) -- (a new hero reads 1, as on the title)
 	K.R(holder, x0 + m, y0 + 40, pw - 2 * m, 1, K.KC.goldD, 0.32)
 	local b = { x = x0 + m, y = y0 + 48, w = pw - 2 * m, h = ph - 48 - 26 }
 	-- what the server answered, under the content
