@@ -830,6 +830,17 @@ function M.build(LOBBY, opt)
 		local p = blk(20, 2.6, -22, 4, 3, 3, GOLD, { a = 1, name = "DailyChest" })
 		p:SetAttribute("DailyChest", true)
 	end)
+	-- HEROBOARD (100 players' wishes: "show who is the best, in the yard"): a notice board of planks on two posts under a little roof,
+	-- in the yard's west half, its face to the arrivals; NaranxiaWelcome writes on it (the part HeroBoard, face Back = +Z)
+	chunk("HeroBoard", function()
+		local x, z = -28, -6
+		for _, sx in ipairs({ -6.2, 6.2 }) do g(x + sx, z, 0.8, 9, 0.8, DWOOD, 0, { k = 61 }) end
+		blk(x, 5.6, z, 12.4, 7.4, 0.5, WOOD, { k = 60 })
+		local b = blk(x, 5.6, z + 0.3, 11.6, 6.6, 0.1, rgb(36, 28, 22), { name = "HeroBoard" })
+		b:SetAttribute("HeroBoard", true)
+		blk(x, 9.6, z, 14, 0.6, 2.4, DWOOD, { k = 61 }) blk(x, 10.2, z, 12, 0.6, 1.6, BLUE)
+		blk(x, 1.9, z + 0.35, 12.4, 0.4, 0.3, GOLD)
+	end)
 	chunk("Armoury", function()
 		local z = -14
 		-- the forge against the wall, its mouth aglow, its chimney

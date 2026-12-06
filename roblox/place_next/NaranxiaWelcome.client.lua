@@ -148,3 +148,70 @@ task.spawn(function()
 		end
 	end
 end)
+
+-- ===== the heroes' board in the yard (NaranxiaLobby "HeroBoard"): this server's battle and its heroes, the most zombies slain first =====
+do
+	local CLS
+	pcall(function() CLS = require(RS:WaitForChild("NaranxiaClasses", 10)) end)
+	local State = NX:WaitForChild("State")
+	local board, rows, statusL, lastKey, findB = nil, {}, nil, nil, 0
+	local function build(part)
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = Enum.NormalId.Back; sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; sg.PixelsPerStud = 40; sg.LightInfluence = 0.4
+		sg.MaxDistance = 140
+		local function tl(y, h, size, col, font, align)
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1; t.Position = UDim2.new(0, 16, 0, y); t.Size = UDim2.new(1, -32, 0, h)
+			t.Font = font or Enum.Font.GothamBold; t.TextSize = size; t.TextColor3 = col; t.TextXAlignment = align or Enum.TextXAlignment.Left
+			t.TextTruncate = Enum.TextTruncate.AtEnd; t.Text = ""; t.Parent = sg
+			return t
+		end
+		local title = tl(10, 34, 30, Color3.fromRGB(255, 214, 110), Enum.Font.Arcade, Enum.TextXAlignment.Center)
+		title.Text = "HEROES OF THIS SERVER"
+		statusL = tl(48, 26, 20, Color3.fromRGB(200, 210, 230), nil, Enum.TextXAlignment.Center)
+		rows = {}
+		for i = 1, 8 do rows[i] = tl(84 + (i - 1) * 21, 20, 18, Color3.new(1, 1, 1)) end
+		sg.Parent = part
+	end
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			if (not board or not board.Parent) and os.clock() > findB then
+				findB = os.clock() + 4
+				board = nil
+				local lb = workspace:FindFirstChild("NaranxiaLobby")
+				local m = lb and lb:FindFirstChild("HeroBoard")
+				for _, d in ipairs(m and m:GetDescendants() or {}) do
+					if d:IsA("BasePart") and d:GetAttribute("HeroBoard") then board = d break end
+				end
+				if board then build(board) lastKey = nil end
+			end
+			if board and inLobby() then
+				local run = State:GetAttribute("Session") == "run"
+				local list = {}
+				for _, q in ipairs(Players:GetPlayers()) do
+					local c = CLS and CLS.CLASSES[q:GetAttribute("Class") or ""]
+					local inG = q:GetAttribute("InGame") == true
+					list[#list + 1] = { k = inG and (q:GetAttribute("Kills") or 0) or -1, n = q.DisplayName, c = c and c.name or "Hero", g = inG, me = q == lp }
+				end
+				table.sort(list, function(a, b) if a.k ~= b.k then return a.k > b.k end return a.n < b.n end)
+				local status = run and ("A battle is on: wave " .. math.max(1, State:GetAttribute("Wave") or 1) .. " - walk into the portal to join") or "No battle right now: the portal is open"
+				local key = status
+				for i = 1, 8 do local e = list[i] key ..= e and (e.n .. e.k .. e.c) or "" end
+				if key ~= lastKey then
+					lastKey = key
+					statusL.Text = status
+					for i = 1, 8 do
+						local e = list[i]
+						if e then
+							rows[i].Text = i .. ".  " .. e.n .. "   " .. e.c .. "   " .. (e.g and (e.k .. " zombies slain") or "in the lobby")
+							rows[i].TextColor3 = e.me and Color3.fromRGB(255, 226, 140) or Color3.new(1, 1, 1)
+						else
+							rows[i].Text = ""
+						end
+					end
+				end
+			end
+		end
+	end)
+end
