@@ -218,8 +218,36 @@ do
 	local shine = new("Frame", { Position = UDim2.fromOffset(-80, 0), Size = UDim2.new(0, 60, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, BorderSizePixel = 0 }, barF)
 	local pct = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 30), Size = UDim2.fromOffset(420, 26), BackgroundTransparency = 1, Text = "0 %", FontFace = PIXF, TextSize = 22, TextColor3 = GOLD }, gui)
 	new("UIStroke", { Color = Color3.fromRGB(40, 24, 4), Thickness = 2 }, pct)
-	local stepL = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 64), Size = UDim2.fromOffset(760, 18), BackgroundTransparency = 1, Text = "", FontFace = INTERF, TextSize = 14, TextColor3 = DIM }, gui)
+	local stepL = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 64), Size = UDim2.fromOffset(760, 18), BackgroundTransparency = 1, Text = "Assets  [0 / 0]", FontFace = INTERF, TextSize = 16, TextColor3 = TXT }, gui)
 	pres.FontFace = INTERF; pres.TextSize = 17; pres.TextColor3 = TXT
+	-- ASSETCOUNT (the King: "don't say step by step but all the assets [0/1159633]"): every picture, sound and mesh the place holds
+	-- is really asked for (ContentProvider:PreloadAsync, thirty at a time) and counted under the bar; what arrives later (the
+	-- title's scene, the lobby) joins the count. Thirty that do not come within 6 s are passed: a missing file holds nothing back.
+	local AST, seen, aDone = {}, {}, 0
+	local ACLS = { Decal = true, Texture = true, ImageLabel = true, ImageButton = true, Sound = true, MeshPart = true, SpecialMesh = true, ParticleEmitter = true, Sky = true, Beam = true, Trail = true }
+	local function gather()
+		for _, root in ipairs({ workspace, game.ReplicatedStorage, lp.PlayerGui, game:GetService("Lighting"), game:GetService("SoundService") }) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if ACLS[d.ClassName] and not seen[d] then seen[d] = true; AST[#AST + 1] = d end
+			end
+		end
+	end
+	task.spawn(function()
+		while gui.Parent do
+			if aDone < #AST then
+				local b2 = math.min(#AST, aDone + 30)
+				local chunk = table.move(AST, aDone + 1, b2, 1, {})
+				local fin = false
+				task.spawn(function() pcall(function() CP:PreloadAsync(chunk) end) fin = true end)
+				local t0 = os.clock()
+				while not fin and os.clock() - t0 < 6 do task.wait() end
+				aDone = b2
+			else
+				task.wait(0.1)
+			end
+		end
+	end)
+	local gatherT = 0
 	local smooth = 0
 	local shown, target, stepEnd, stepT = 0, 0, 0.15, os.clock()
 	local con = RunS.RenderStepped:Connect(function(dt)
@@ -240,7 +268,7 @@ do
 	local function step(k, lo, hi2, w)
 		if k ~= stepK then stepK = k; stepT = os.clock() end
 		target, stepEnd = lo, hi2
-		if w ~= word and os.clock() - T0 > 2.2 * q then word = w; pres.Text = w; stepL.Text = "Step " .. math.min(5, math.floor(k)) .. " of 5" end
+		if w ~= word and os.clock() - T0 > 2.2 * q then word = w; pres.Text = w end
 	end
 	while true do
 		local n = math.clamp(lp:GetAttribute("TS_n") or 0, 0, 4)
@@ -254,12 +282,14 @@ do
 		if qs == 0 then qZero += 1 else qZero = 0 end
 		if qs ~= qLast then qLast = qs; qT = os.clock() end
 		local menu = lp:GetAttribute("Title") ~= nil and lp.PlayerGui:FindFirstChild("NaranxiaTitle") ~= nil
+		if loaded and os.clock() > gatherT then gatherT = os.clock() + 1; gather() end
+		stepL.Text = "Assets  [" .. aDone .. " / " .. #AST .. "]"
 		if not loaded then step(1, 0, 0.15, "Loading the place")
 		elseif not ready then step(2, 0.15, 0.35, "The server builds the world")
 		elseif not scene then step(3 + n / 10, 0.35 + 0.1 * n, 0.45 + 0.1 * n, "Title scene: " .. (SCENE[n + 1] or ""))
-		elseif qZero < 5 and os.clock() - qT < 5 then
-			local k = qMax > 0 and (1 - math.min(1, qs / qMax)) or 1
-			step(4, 0.75 + 0.2 * k, 0.95, "Pictures and sounds: " .. qs .. " left")
+		elseif aDone < #AST or (qZero < 5 and os.clock() - qT < 5) then
+			local k = #AST > 0 and aDone / #AST or 1
+			step(4, 0.75 + 0.2 * k, 0.95, "Pictures, sounds and models")
 		elseif not menu then step(5, 0.95, 0.98, "The menu")
 		else
 			doneT = doneT or os.clock()
