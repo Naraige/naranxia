@@ -60,7 +60,7 @@ local base = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.
 local hpar = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(20 * PX, 23 * PX), Size = UDim2.fromOffset(14 * PX, 40 * PX), BackgroundTransparency = 1, Rotation = -70 }, mark)
 rects(hpar, { { 6, 5, 2, 15, Color3.fromRGB(154, 106, 53) }, { 7, 5, 1, 15, Color3.fromRGB(110, 72, 32) }, { 0, 0, 14, 5, Color3.fromRGB(232, 237, 245) }, { 0, 4, 14, 1, Color3.fromRGB(154, 166, 189) }, { 12, 0, 2, 5, Color3.fromRGB(154, 166, 189) } })
 local name = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 28 * PX / 2 + 18), Size = UDim2.fromOffset(700, 40), BackgroundTransparency = 1, Text = "H A M M E R D A W N   S T U D I O", Font = Enum.Font.Arcade, TextSize = 32, TextColor3 = Color3.fromRGB(240, 205, 115), TextStrokeColor3 = Color3.fromRGB(42, 22, 6), TextStrokeTransparency = 0, TextTransparency = 1 }, c1)
-local pres = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 28 * PX / 2 + 66), Size = UDim2.fromOffset(500, 20), BackgroundTransparency = 1, Text = "P R E S E N T S", Font = Enum.Font.GothamMedium, TextSize = 14, TextColor3 = Color3.fromRGB(170, 180, 204), TextTransparency = 1 }, c1)
+local pres = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 28 * PX / 2 + 66), Size = UDim2.fromOffset(760, 20), BackgroundTransparency = 1, Text = "P R E S E N T S", Font = Enum.Font.GothamMedium, TextSize = 14, TextColor3 = Color3.fromRGB(170, 180, 204), TextTransparency = 1 }, c1)
 
 -- hide everything that is not ready while the cards play
 for _, r in ipairs(rays) do for _, f in ipairs(r:GetChildren()) do f.BackgroundTransparency = 1 end end
@@ -116,43 +116,63 @@ if not QUICK then
 end
 tw(name, 1 * q, { TextTransparency = 0 }, nil, nil, 0.55 * q)
 tw(pres, 1 * q, { TextTransparency = 0 }, nil, nil, 0.85 * q)
--- LOADSCREEN: the bar and its line, under the mark and the studio's name; "presents" becomes what is being made
+-- LOADSCREEN: the bar, its line and its number, under the mark and the studio's name; "presents" becomes what is being loaded.
+-- REALLOAD (the King: "make sure the loading screen doesn't stop till the menu is fully charged even if it takes longer; a real
+-- loading who tells what is charged and the %"): five things are really waited for, one after the other, each with its own share
+-- of the hundred; nothing opens the curtain but all five being done, however long that takes (only the last, smooth frames, gives
+-- up after 10 s: a slow machine is not held back for ever).
+--   1  the place itself (game:IsLoaded)                                         0 to 15 %
+--   2  the server's world (State.Ready: the island, the lobby, the kingdom)     15 to 35 %
+--   3  the title's scene, four steps (attribute TS_n: land, props, army, horde) 35 to 75 %
+--   4  pictures and sounds still coming in (ContentProvider.RequestQueueSize)   75 to 95 %
+--   5  the menu drawn and the frames running smooth                             95 to 100 %
 do
 	local RunS = game:GetService("RunService")
+	local CP = game:GetService("ContentProvider")
 	local barB = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 28 * PX / 2 + 100), Size = UDim2.fromOffset(320, 8), BackgroundColor3 = Color3.fromRGB(40, 34, 30), BorderSizePixel = 0 }, gui)
 	local barF = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(240, 196, 64), BorderSizePixel = 0 }, barB)
-	-- frames that run smooth, counted one after the other
+	local pct = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 28 * PX / 2 + 116), Size = UDim2.fromOffset(320, 22), BackgroundTransparency = 1, Text = "0 %", Font = Enum.Font.Arcade, TextSize = 18, TextColor3 = GOLD, TextTransparency = 1 }, gui)
+	tw(pct, 0.5, { TextTransparency = 0 }, nil, nil, 0.85 * q)
 	local smooth = 0
 	local con = RunS.RenderStepped:Connect(function(dt) if dt < 0.09 then smooth += 1 else smooth = 0 end end)
+	local SCENE = { "the land", "the trees and rocks", "the King's army", "the horde" }
 	local shown, word = 0, nil
-	local function say(w)
-		if w ~= word and os.clock() - T0 > 2.2 * q then word = w; pres.Text = w end
-	end
-	local sceneT
-	while os.clock() - T0 < 90 do
-		local n = lp:GetAttribute("TS_n") or 0
+	local qMax, qZero, doneT = 0, 0, nil
+	local qLast, qT = -1, os.clock()
+	while true do
+		local n = math.clamp(lp:GetAttribute("TS_n") or 0, 0, 4)
 		local nx = game.ReplicatedStorage:FindFirstChild("Naranxia")
 		local st = nx and nx:FindFirstChild("State")
 		local loaded = game:IsLoaded()
 		local ready = st ~= nil and st:GetAttribute("Ready") == true
 		local scene = n >= 4 or lp:GetAttribute("Title") == false
-		if scene and not sceneT then sceneT = os.clock() end
-		local p = (loaded and 0.15 or 0) + (st and 0.1 or 0) + (ready and 0.15 or 0) + 0.5 * math.clamp(n / 4, 0, 1)
-		if scene then p = math.max(p, 0.9) end
-		if not loaded then say("L O A D I N G   T H E   W O R L D")
-		elseif not ready then say("R A I S I N G   T H E   K I N G D O M")
-		elseif not scene then say("G A T H E R I N G   T H E   H O R D E")
-		else say("A L M O S T   T H E R E") end
+		local qs = CP.RequestQueueSize
+		if qs > qMax then qMax = qs end
+		-- requests that do not move for 5 s are not coming (a picture or a sound that does not exist): they are not waited for
+		if qs ~= qLast then qLast = qs; qT = os.clock() end
+		if qs == 0 then qZero += 1 else qZero = 0 end
+		local menu = lp:GetAttribute("Title") ~= nil and lp.PlayerGui:FindFirstChild("NaranxiaTitle") ~= nil
+		local p, w
+		if not loaded then p, w = 0.05, "L O A D I N G   T H E   P L A C E"
+		elseif not ready then p, w = (st and 0.25 or 0.15), "T H E   S E R V E R   B U I L D S   T H E   W O R L D"
+		elseif not scene then p, w = 0.35 + 0.1 * n, "T I T L E   S C E N E :   " .. string.upper(SCENE[n + 1] or "")
+		elseif qZero < 5 and os.clock() - qT < 5 then p, w = 0.75 + 0.2 * (qMax > 0 and (1 - math.min(1, qs / qMax)) or 1), "P I C T U R E S   A N D   S O U N D S :   " .. qs .. "   L E F T"
+		elseif not menu then p, w = 0.95, "T H E   M E N U"
+		else
+			doneT = doneT or os.clock()
+			p, w = 0.97, "A L M O S T   T H E R E"
+			if os.clock() - T0 > 2.8 * q and (smooth >= 30 or os.clock() - doneT > 10) then break end
+		end
+		if w ~= word and os.clock() - T0 > 2.2 * q then word = w; pres.Text = w end
 		-- the bar never goes back and never jumps: it walks to where the loading is
-		shown = math.max(shown, shown + (p - shown) * 0.25)
+		shown = math.max(shown, shown + (p - shown) * 0.3)
 		barF.Size = UDim2.new(shown, 0, 1, 0)
-		-- open when everything is there (a server that never says it is ready is waited for 15 s more, not for ever), the mark has
-		-- been seen, and thirty frames ran smooth one after the other (or 6 s passed: a slow machine is not held back)
-		if scene and loaded and (ready or os.clock() - sceneT > 15) and os.clock() - T0 > 2.8 * q and (smooth >= 30 or os.clock() - sceneT > 6) then break end
+		pct.Text = math.floor(shown * 100 + 0.5) .. " %"
 		task.wait(0.1)
 	end
 	con:Disconnect()
 	barF.Size = UDim2.new(1, 0, 1, 0)
+	pct.Text = "100 %"
 	task.wait(0.35)
 end
 READY = true
