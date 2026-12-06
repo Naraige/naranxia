@@ -98,6 +98,31 @@ task.spawn(function()
 	for t in pairs(data) do table.insert(ORDER, t) end
 	table.sort(ORDER, function(a, b) return (FIRST[a] or 99) < (FIRST[b] or 99) end)
 	root.Parent = NXF
+	-- BAKED: meshes made once and kept in the place (ServerStorage.NaranxiaBaked, pasted from a Studio test, see below) are copied,
+	-- not made: making a mesh here is a DataModel content call, and that call now and then held the server for 4 to 5 s
+	do
+		local BK = game:GetService("ServerStorage"):FindFirstChild("NaranxiaBaked")
+		local BU = BK and BK:GetAttribute("Units") == URL and BK:FindFirstChild("UnitTpl")
+		local ok = BU ~= nil
+		if ok then
+			for _, t in ipairs(ORDER) do
+				local f = BU:FindFirstChild(t)
+				local mp = f and f:FindFirstChildWhichIsA("MeshPart")
+				if not (mp and mp.MeshContent.SourceType ~= Enum.ContentSourceType.None and mp.Size.Magnitude > 0) then ok = false break end
+			end
+		end
+		if ok then
+			for _, t in ipairs(ORDER) do
+				BU[t]:Clone().Parent = root
+				workspace:SetAttribute("UM_" .. t, os.clock())
+				task.wait()
+			end
+			ORDER = {}
+			workspace:SetAttribute("UM_baked", true)
+		elseif BK then
+			warn("Naranxia: ServerStorage.NaranxiaBaked is old or empty; the unit meshes are made again (paste a new one from a test)")
+		end
+	end
 	for _, t in ipairs(ORDER) do
 		local d = data[t]
 		if not FIRST[t] then
@@ -129,6 +154,29 @@ task.spawn(function()
 		if not okT then warn("Naranxia unit model " .. t .. ": " .. tostring(err)) end
 	end
 	root:SetAttribute("Done", true)
+	-- BAKE (Studio tests only, when the place has no baked meshes yet): a copy of every mesh made, ready to be copied by hand
+	-- (Explorer, Server view: ReplicatedStorage.NaranxiaBaked, Ctrl+C; stop; select ServerStorage, Ctrl+V; save)
+	if game:GetService("RunService"):IsStudio() and not workspace:GetAttribute("UM_baked") then
+		task.spawn(function()
+			local ps
+			for _ = 1, 240 do
+				ps = NXF:FindFirstChild("PropSets")
+				if ps and ps:FindFirstChild("World") and ps.World:GetAttribute("Done") then break end
+				task.wait(0.5)
+			end
+			local out = Instance.new("Folder")
+			out.Name = "NaranxiaBaked"
+			out:SetAttribute("Units", URL)
+			root:Clone().Parent = out
+			if ps and ps:FindFirstChild("World") then
+				local w = ps.World:Clone()
+				w.Name = "PropWorld"
+				out:SetAttribute("Props", workspace:GetAttribute("PR_src"))
+				w.Parent = out
+			end
+			out.Parent = game:GetService("ReplicatedStorage")
+		end)
+	end
 end)
 function kingSay(s, t) pcall(function() game:GetService("ReplicatedStorage").Naranxia.Fx:FireAllClients("ksay", s, t or 3.5) end) end
 WAVELOSS = 0

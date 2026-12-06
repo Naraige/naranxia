@@ -114,7 +114,27 @@ task.spawn(function()
 	world.Name = "World"
 	world.Parent = root
 	root.Parent = NX
-	buildSet("hd-model/propsb.json", world, tpl)
+	-- BAKED: the templates kept in the place (ServerStorage.NaranxiaBaked.PropWorld, see NaranxiaServer) are copied, not made
+	local SRC = BASE .. "hd-model/propsb.json"
+	workspace:SetAttribute("PR_src", SRC)
+	local BK = game:GetService("ServerStorage"):FindFirstChild("NaranxiaBaked")
+	local BW = BK and BK:GetAttribute("Props") == SRC and BK:FindFirstChild("PropWorld")
+	local okB = BW ~= nil and #BW:GetChildren() > 0
+	if okB then
+		for _, mp in ipairs(BW:GetChildren()) do
+			if not (mp:IsA("MeshPart") and mp.MeshContent.SourceType ~= Enum.ContentSourceType.None) then okB = false break end
+		end
+	end
+	if okB then
+		for i, mp in ipairs(BW:GetChildren()) do
+			local c = mp:Clone()
+			c.Parent = world
+			tpl[c.Name] = c
+			if i % 10 == 0 then task.wait() end
+		end
+	else
+		buildSet("hd-model/propsb.json", world, tpl)
+	end
 	isReady = next(tpl) ~= nil
 	world:SetAttribute("Done", true)
 	if isReady then for _, f in ipairs(waiters) do task.spawn(f) end end
