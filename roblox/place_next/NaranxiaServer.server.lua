@@ -75,6 +75,18 @@ task.spawn(function()
 		mp.Material = Enum.Material.SmoothPlastic
 		return mp
 	end
+	-- SAMEPIECE: a piece met before (19 of the 138 are the same mesh in two types) is copied, not made again: every mesh made
+	-- here is a DataModel content call, and that call now and then froze the server (and a Studio test) for 4 to 5 s
+	local MCACHE = {}
+	local buildMesh0 = buildMesh
+	buildMesh = function(g)
+		local key = g.q .. "|" .. g.t .. "|" .. g.k .. "|" .. table.concat(g.pal, ",")
+		local c = MCACHE[key]
+		if c then return c:Clone() end
+		local mp = buildMesh0(g)
+		MCACHE[key] = mp:Clone()
+		return mp
+	end
 	-- TITLEBAKE: everything still in the title scene (rendering/title-scene.js, models/title-army.js), baked here once per server as a few
 	-- merged meshes the clients clone: the land (2-tile voxel columns, block textures by UV), the terrain props, the clouds, the army's
 	-- reserve (title-army.js buildReserve), one posed model per kind of the near horde, and the far horde (blocks of posed zombies).
@@ -298,25 +310,8 @@ task.spawn(function()
 		local function folderOf(name) local f = Instance.new("Folder") f.Name = name return f end
 		local function publish(f) drain() f:SetAttribute("Done", true) f.Parent = NXF workspace:SetAttribute("TB_" .. f.Name, os.clock()) end
 
-		-- ===== clouds (title-scene.js: 26 soft blocks of 4 to 8 boxes drifting east), one mesh each =====
-		do
-			local cf = folderOf("TitleClouds")
-			for _ = 1, 26 do
-				mOpen()
-				local n = 4 + R:NextInteger(0, 4)
-				local base = Vector3.new(R:NextNumber(-55, 55), R:NextNumber(6, 11), R:NextNumber(-53, -48)) * 4
-				for k = 0, n - 1 do
-					local s = Vector3.new(R:NextNumber(1.8, 3.3), R:NextNumber(0.6, 1.0), R:NextNumber(1.2, 2.0)) * 4
-					box(base + Vector3.new((k * 1.6 - n * 0.8 + R:NextNumber(0, 0.8)) * 4, R:NextNumber(0, 0.5) * 4, R:NextNumber(0, 1.3) * 4), s, nil)
-				end
-				local v = R:NextNumber(1.5, 3.5) * 4 * 0.25
-				mFlush(cf, "Cloud", function(mp)
-					mp.Material = Enum.Material.Neon; mp.Color = Color3.fromRGB(60, 42, 58); mp.Transparency = 0.04
-					mp:SetAttribute("v", v)
-				end)
-			end
-			publish(cf)
-		end
+		-- ===== clouds: made by each client as plain blocks (NaranxiaTitleScene CLIENTCLOUDS); the folder stays, empty =====
+		publish(folderOf("TitleClouds"))
 
 		-- ===== the land of the game's title: 2-tile voxel columns (title-scene.js), hidden sides left out, block textures by UV =====
 		local function sstep(a, b, x) local t = math.clamp((x - a) / (b - a), 0, 1) return t * t * (3 - 2 * t) end
@@ -635,6 +630,7 @@ task.spawn(function()
 					RX = { head = -0.42, arm = -0.95, armL = -0.15, legL = 0.35, legR = -0.35 }
 				end
 				local PT = newPT()
+				local PTL = newPT() -- LOWHORDE: the same body as one box a part, for the dead too far to show more
 				local PAL = {}
 				for _, m in ipairs(d.meshes) do
 					if not m.hidden then
@@ -655,10 +651,37 @@ task.spawn(function()
 							-- the army and every camera stand on +z: no back faces, no under faces
 							ptFace(PT, L[buffer.readu16(tb, f * 6) + 1], L[buffer.readu16(tb, f * 6 + 2) + 1], L[buffer.readu16(tb, f * 6 + 4) + 1], g.pal[buffer.readu8(kb, f) + 1] or "808080", hcull)
 						end
+						-- LOWHORDE (the King: "fix the lag spike"): the title drew 1.3 million triangles, half of them the far horde. This part
+						-- again as one box (its bounds, its commonest colour; the faces the army never sees dropped as above)
+						do
+							local mn, mx = Vector3.new(1e9, 1e9, 1e9), Vector3.new(-1e9, -1e9, -1e9)
+							for i = 1, #L do local w = PT.V[L[i]] mn = mn:Min(w) mx = mx:Max(w) end
+							local cnt, best, bn = {}, "808080", 0
+							for f = 0, nt // 6 - 1 do
+								local hx = g.pal[buffer.readu8(kb, f) + 1] or "808080"
+								local c = (cnt[hx] or 0) + 1
+								cnt[hx] = c
+								if c > bn then bn, best = c, hx end
+							end
+							local function Vx(a, b, c) return ptVert(PTL, Vector3.new(a and mx.X or mn.X, b and mx.Y or mn.Y, c and mx.Z or mn.Z)) end
+							local function quad(a, b, c, d2, want)
+								local A, B, C = PTL.V[a], PTL.V[b], PTL.V[c]
+								if (B - A):Cross(C - A):Dot(want) < 0 then b, d2 = d2, b end
+								ptFace(PTL, a, b, c, best, hcull)
+								ptFace(PTL, a, c, d2, best, hcull)
+							end
+							if #L > 0 then
+								quad(Vx(true, false, false), Vx(true, true, false), Vx(true, true, true), Vx(true, false, true), Vector3.new(1, 0, 0))
+								quad(Vx(false, false, false), Vx(false, true, false), Vx(false, true, true), Vx(false, false, true), Vector3.new(-1, 0, 0))
+								quad(Vx(false, true, false), Vx(true, true, false), Vx(true, true, true), Vx(false, true, true), Vector3.new(0, 1, 0))
+								quad(Vx(false, false, true), Vx(true, false, true), Vx(true, true, true), Vx(false, true, true), Vector3.new(0, 0, 1))
+							end
+						end
 					end
 				end
 				for _, hx in ipairs(PT.FC) do if not PAL[hx] then PAL[hx] = Color3.fromHex(hx) end end
-				KIND[kn] = { PT = PT, PAL = PAL, sc = d.sc or 1.35 }
+				for _, hx in ipairs(PTL.FC) do if not PAL[hx] then PAL[hx] = Color3.fromHex(hx) end end
+				KIND[kn] = { PT = PT, PTL = PTL, PAL = PAL, sc = d.sc or 1.35 }
 				yb()
 			end
 		end
@@ -677,7 +700,7 @@ task.spawn(function()
 					local key = math.floor(x2 / 12) .. ":" .. math.floor(z2 / 7)
 					if not bins[key] then bins[key] = {} table.insert(order, key) end
 					local dist = math.sqrt((x - EX) ^ 2 + (z - EZ) ^ 2)
-					table.insert(bins[key], { k = kn, x = x2, y = y2, z = z2, s = s, ry = R:NextNumber(-0.35, 0.35) + (x > 0 and 0.04 or -0.04),
+					table.insert(bins[key], { k = kn, zt = z, x = x2, y = y2, z = z2, s = s, ry = R:NextNumber(-0.35, 0.35) + (x > 0 and 0.04 or -0.04),
 						sc = KIND[kn].sc * 1.5 * 1.25 * R:NextNumber(0.92, 1.08), fog = fogK(dist) - fogK(dist * s) })
 				end
 			end
@@ -692,21 +715,26 @@ task.spawn(function()
 			if not id then id = MW.em:AddColor(FPAL[hx]:Lerp(FOG, FQ / 20), 1) t[hx] = id end
 			return id
 		end
+		-- ONEWRITER: every bin into the same writer (a mesh is finished only when full), the blocks first, then the eyes
+		mOpen()
 		for _, key in ipairs(order) do
 			local list = bins[key]
-			mOpen()
 			for _, z in ipairs(list) do
 				local K = KIND[z.k]
-				mRoom(#K.PT.V, #K.PT.FC, hf, "Block")
+				local P = (z.zt < -62) and K.PTL or K.PT -- LOWHORDE: boxes past 62 tiles (four in five of the far horde)
+				mRoom(#P.V, #P.FC, hf, "Block")
 				-- game instance: T(x, bob, z) * Ry(ry) * S(sc), then brought nearer by s (tiles -> studs x4)
 				local k4 = z.sc * z.s * 4
 				FQ, FPAL = math.floor(math.clamp(z.fog, 0, 1) * 20 + 0.5), K.PAL
-				emit(K.PT, CFrame.new(z.x * 4, z.y * 4, z.z * 4) * CFrame.Angles(0, z.ry, 0), Vector3.new(k4, k4, k4), fogCol)
+				emit(P, CFrame.new(z.x * 4, z.y * 4, z.z * 4) * CFrame.Angles(0, z.ry, 0), Vector3.new(k4, k4, k4), fogCol)
 				yb()
 			end
-			mFlush(hf, "Block")
-			-- the red eyes of the block (title-scene.js titleEyes: points 0.26 = cubes of 0.1 tile, at 0.597 x sc up, 0.112 x sc ahead)
-			mOpen()
+		end
+		mFlush(hf, "Block")
+		-- the red eyes of the blocks (title-scene.js titleEyes: points 0.26 = cubes of 0.1 tile, at 0.597 x sc up, 0.112 x sc ahead)
+		mOpen()
+		for _, key in ipairs(order) do
+			local list = bins[key]
 			for _, z in ipairs(list) do
 				local cy, sy = math.cos(z.ry), math.sin(z.ry)
 				local h = 0.05 * z.s * 4
@@ -726,8 +754,8 @@ task.spawn(function()
 					end
 				end
 			end
-			mFlush(hf, "Eyes", function(mp) mp.Material = Enum.Material.Neon; mp.Color = Color3.fromHex("ff3a22") end)
 		end
+		mFlush(hf, "Eyes", function(mp) mp.Material = Enum.Material.Neon; mp.Color = Color3.fromHex("ff3a22") end)
 		publish(hf)
 		workspace:SetAttribute("TB_done", os.clock())
 	end
@@ -934,6 +962,7 @@ function buildFlow()
 	local R = math.ceil(((castleRef and castleRef()) and castleRef().half or 40) / FC) + 1
 	for i = ci - R, ci + R do for j = cj - R, cj + R do FLOW[fkey(i, j)] = 0; qi[#qi + 1] = i; qj[#qj + 1] = j; fh(i, j) end end
 	local steps = 0
+	local fT = os.clock() -- SOFTFLOW: about 4 ms of work per frame (1500 steps at once were a hitch on every frame of the loading)
 	while head <= #qi do
 		local i, j = qi[head], qj[head]
 		head += 1
@@ -951,7 +980,7 @@ function buildFlow()
 			end
 		end
 		steps += 1
-		if steps % 1500 == 0 then task.wait() end
+		if steps % 32 == 0 and os.clock() - fT > 0.004 then task.wait() fT = os.clock() end
 	end
 	if gen ~= FLOWGEN then return end
 	FLOWREADY = true

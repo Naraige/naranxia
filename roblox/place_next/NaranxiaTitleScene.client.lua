@@ -249,15 +249,25 @@ do
 		f.BackgroundColor3 = hex(q[2]); f.BackgroundTransparency = q[3]; f.BorderSizePixel = 0; f.Parent = g
 	end
 end
--- clouds: the server's (TITLEBAKE), one mesh each, drifted together in one move per frame
+-- CLIENTCLOUDS: the game's 26 soft clouds of 4 to 8 boxes drifting east (title-scene.js), made here as plain blocks (they were
+-- server meshes, and every server mesh is a call that could freeze the loading); all the blocks moved in one move per frame
 local CLOUDS, CLP, CLC = {}, {}, {}
-task.spawn(function()
-	bring("TitleClouds", function(c)
-		local i = #CLOUDS + 1
-		CLOUDS[i] = { v = c:GetAttribute("v") or 1, bx = c.Position.X - O.X }
-		CLP[i], CLC[i] = c, c.CFrame
-	end)
-end)
+do
+	local CR = Random.new()
+	for _ = 1, 26 do
+		local n = 4 + CR:NextInteger(0, 4)
+		local bx, by, bz = CR:NextNumber(-55, 55), CR:NextNumber(6, 11), CR:NextNumber(-53, -48)
+		local cl = { v = CR:NextNumber(1.5, 3.5) * 4 * 0.25, bx = bx * T, ix = {} }
+		for k = 0, n - 1 do
+			local s = Vector3.new(CR:NextNumber(1.8, 3.3), CR:NextNumber(0.6, 1.0), CR:NextNumber(1.2, 2.0)) * T
+			local p = part(s, CFrame.new(W(bx + k * 1.6 - n * 0.8 + CR:NextNumber(0, 0.8), by + CR:NextNumber(0, 0.5), bz + CR:NextNumber(0, 1.3))), Color3.fromRGB(60, 42, 58), Enum.Material.Neon, 0.04)
+			CLP[#CLP + 1] = p
+			CLC[#CLC + 1] = p.CFrame
+			cl.ix[#cl.ix + 1] = #CLP
+		end
+		CLOUDS[#CLOUDS + 1] = cl
+	end
+end
 
 -- ===== embers rising and ash falling (title-scene.js: 260 pale embers c8b8b0, additive, 0.6, rising 1.5..2.7 tiles/s and drifting east;
 -- 700 ash flakes b8aaa8, 0.75, falling 2.2..4 tiles/s with a 2.5 tiles/s wind). Born anywhere in their box so the air is full from the
@@ -579,11 +589,12 @@ local function frame(dt)
 	cam.CFrame = CFrame.lookAt(W(p[1], p[2], p[3]), W(l[1], l[2], l[3]))
 	sunset()
 	-- clouds drift and come round again (the game wraps them at the edge of its sky)
-	for i, c in ipairs(CLOUDS) do
+	for _, c in ipairs(CLOUDS) do
 		local dx = c.v * dt
 		c.bx += dx
 		if c.bx > 55 * T then c.bx -= 110 * T dx -= 110 * T end
-		CLC[i] += Vector3.new(dx, 0, 0)
+		local d3 = Vector3.new(dx, 0, 0)
+		for _, i in ipairs(c.ix) do CLC[i] += d3 end
 	end
 	if #CLP > 0 then workspace:BulkMoveTo(CLP, CLC, Enum.BulkMoveMode.FireCFrameChanged) end
 	-- the army (renderTitle): idle under the game's animation, the titlePose on top; the captain rides the front from -13 to 13 tiles

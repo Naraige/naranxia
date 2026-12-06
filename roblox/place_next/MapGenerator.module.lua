@@ -1045,7 +1045,26 @@ function MapGenerator.generate(seed, config)
 	sp.Anchored = true
 	local pos = Vector3.new(0.5 * B, HT[qc] * B + SHIFT + sp.Size.Y / 2, 0.5 * B)
 	sp.CFrame = CFrame.new(pos)
-	folder.Parent = workspace
+	-- SOFTPOSE: the finished world goes into the workspace a few hundred blocks per frame (one parent of the whole island froze
+	-- the server, and a solo machine with it, for seconds)
+	report("pose")
+	do
+		local kids = folder:GetChildren()
+		for _, c in ipairs(kids) do c.Parent = nil end
+		folder.Parent = workspace
+		local n = 0
+		for _, c in ipairs(kids) do
+			local live = Instance.new("Folder")
+			live.Name = c.Name
+			live.Parent = folder
+			for _, p in ipairs(c:GetChildren()) do
+				p.Parent = live
+				n += 1
+				if n % 150 == 0 then pace() end
+			end
+			c:Destroy()
+		end
+	end
 	HSC = {}
 	workspace:SetAttribute("MG_total", math.floor((os.clock() - MGSTART) * 1000))
 	workspace:SetAttribute("MapParts", parts)

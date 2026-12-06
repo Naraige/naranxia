@@ -225,12 +225,24 @@ do
 	-- title's scene, the lobby) joins the count. Thirty that do not come within 6 s are passed: a missing file holds nothing back.
 	local AST, seen, aDone = {}, {}, 0
 	local ACLS = { Decal = true, Texture = true, ImageLabel = true, ImageButton = true, Sound = true, MeshPart = true, SpecialMesh = true, ParticleEmitter = true, Sky = true, Beam = true, Trail = true }
+	-- NOSPIKE: the place is looked through a little each frame (4000 things, then the next frame), never all at once: the
+	-- card itself must not make the picture stop
+	local gathering = false
 	local function gather()
-		for _, root in ipairs({ workspace, game.ReplicatedStorage, lp.PlayerGui, game:GetService("Lighting"), game:GetService("SoundService") }) do
-			for _, d in ipairs(root:GetDescendants()) do
-				if ACLS[d.ClassName] and not seen[d] then seen[d] = true; AST[#AST + 1] = d end
+		if gathering then return end
+		gathering = true
+		task.spawn(function()
+			for _, root in ipairs({ workspace, game.ReplicatedStorage, lp.PlayerGui, game:GetService("Lighting"), game:GetService("SoundService") }) do
+				local list = root:GetDescendants()
+				for i = 1, #list do
+					local d = list[i]
+					if ACLS[d.ClassName] and not seen[d] then seen[d] = true; AST[#AST + 1] = d end
+					if i % 4000 == 0 then task.wait() end
+				end
+				task.wait()
 			end
-		end
+			gathering = false
+		end)
 	end
 	task.spawn(function()
 		while gui.Parent do
@@ -290,7 +302,7 @@ do
 		if qs == 0 then qZero += 1 else qZero = 0 end
 		if qs ~= qLast then qLast = qs; qT = os.clock() end
 		local menu = lp:GetAttribute("Title") ~= nil and lp.PlayerGui:FindFirstChild("NaranxiaTitle") ~= nil
-		if loaded and os.clock() > gatherT then gatherT = os.clock() + 1; gather() end
+		if loaded and os.clock() > gatherT then gatherT = os.clock() + 2; gather() end
 		if #AST ~= aLast then aLast = #AST; growT = os.clock() end
 		if not NT and ready and #AST > 0 then NT = #AST end
 		if NT then

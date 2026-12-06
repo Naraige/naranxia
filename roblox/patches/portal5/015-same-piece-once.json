@@ -1,0 +1,7 @@
+[
+ {
+  "script": "NaranxiaServer",
+  "old": "\t\tmp.Anchored = true; mp.CanCollide = false; mp.CanQuery = false; mp.CanTouch = false\n\t\tmp.Material = Enum.Material.SmoothPlastic\n\t\treturn mp\n\tend\n",
+  "new": "\t\tmp.Anchored = true; mp.CanCollide = false; mp.CanQuery = false; mp.CanTouch = false\n\t\tmp.Material = Enum.Material.SmoothPlastic\n\t\treturn mp\n\tend\n\t-- SAMEPIECE: a piece met before (19 of the 138 are the same mesh in two types) is copied, not made again: every mesh made\n\t-- here is a DataModel content call, and that call now and then froze the server (and a Studio test) for 4 to 5 s\n\tlocal MCACHE = {}\n\tlocal buildMesh0 = buildMesh\n\tbuildMesh = function(g)\n\t\tlocal key = g.q .. \"|\" .. g.t .. \"|\" .. g.k .. \"|\" .. table.concat(g.pal, \",\")\n\t\tlocal c = MCACHE[key]\n\t\tif c then return c:Clone() end\n\t\tlocal mp = buildMesh0(g)\n\t\tMCACHE[key] = mp:Clone()\n\t\treturn mp\n\tend\n"
+ }
+]

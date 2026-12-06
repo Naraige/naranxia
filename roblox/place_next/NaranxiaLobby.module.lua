@@ -751,7 +751,18 @@ function M.build(LOBBY, opt)
 	walls()
 	portal()
 	stands()
-	L.Parent = workspace
+	-- SOFTPOSE: the courtyard goes live piece by piece over a few frames (one parent of it all was a freeze)
+	do
+		local kids = L:GetChildren()
+		for _, c in ipairs(kids) do c.Parent = nil end
+		L.Parent = workspace
+		local n = 0
+		for _, c in ipairs(kids) do
+			c.Parent = L
+			n += 1 + #c:GetChildren()
+			if n >= 60 then n = 0 pause() end
+		end
+	end
 	M.model = L
 	local function rest()
 		for i = 1, #CHUNKS do

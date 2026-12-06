@@ -209,7 +209,14 @@ function PR.scatter(vwf, tries)
 		end
 		if k % 200 == 0 then task.wait() end
 	end
+	-- SOFTPOSE: the plants go live a few per frame (one parent of them all was a freeze)
+	local kids = fl:GetChildren()
+	for _, c in ipairs(kids) do c.Parent = nil end
 	fl.Parent = vwf
+	for i, c in ipairs(kids) do
+		c.Parent = fl
+		if i % 40 == 0 then task.wait() end
+	end
 end
 
 return PR
