@@ -63,7 +63,7 @@ do
 		end
 		sq(0, 22, GOLDC, 0.95) sq(4, 14, Color3.fromRGB(9, 10, 15), 1) sq(8, 6, GOLDC, 0.95)
 	end
-	new("TextLabel", { Position = UDim2.fromOffset(m + 22, m + 18), Size = UDim2.fromOffset(400, 16), BackgroundTransparency = 1, Text = "v109  ·  NARANXIA", FontFace = PIXF, TextSize = 14, TextColor3 = DIM, TextXAlignment = Enum.TextXAlignment.Left }, deco)
+	-- (no version line top left: the King took "v109 · NARANXIA" off the loading)
 	-- embers: small squares of fire that rise and drift, behind the mark
 	local EM = {}
 	local rng = Random.new(7)
