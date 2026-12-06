@@ -38,5 +38,10 @@
   "kind": "ModuleScript",
   "parent": "ReplicatedStorage",
   "file": "NaranxiaLobbyWalk.module.lua"
+ },
+ "NaranxiaHeroLook": {
+  "kind": "ModuleScript",
+  "parent": "ReplicatedStorage",
+  "file": "NaranxiaHeroLook.module.lua"
  }
 }

@@ -225,7 +225,19 @@ local function rigOf(t, T2)
 	m.Parent = root
 	return Pose.rig(T2.meshes, S, pm, T2.hip, R:NextInteger(1, 999999), t == "king"), S, T2.hip or 0.275
 end
-local MEN = {} -- { R, ty, at (feet, tiles), face, seat }
+local MEN = {} -- { R, ty, at (feet, tiles), face, seat, kneel, acc }
+-- YOURHERO: the player's own hero kneels on the carpet before the throne, his back to the hall, in his class and what he wears
+-- (Profile: class, cos, the class's xp for his rank), so the menu's "Your hero" is seen in the hall; built again when he changes them
+local HS = game:GetService("HttpService")
+local RSV = game:GetService("ReplicatedStorage")
+local CLS, CAT, HL
+pcall(function() CLS = require(RSV:WaitForChild("NaranxiaClasses", 10)) end)
+pcall(function() CAT = require(RSV:WaitForChild("NaranxiaCatalog", 10)) end)
+pcall(function() HL = require(RSV:WaitForChild("NaranxiaHeroLook", 10)) end)
+-- the classes the game draws on another body (as in the Armoury): the mage and the priest on the peasant's, with their hat and cape
+local SUBST = { mage = { "peasant", { Cos_helmet = "helmet.wizard", Cos_cape = "cape.long" } }, priest = { "peasant", { Cos_helmet = "helmet.hood", Cos_cape = "cape.royal", Cos_colors = "colors.ivory" } } }
+local HEROT, HEROK, HEROA -- the templates' folder, what he was built from, his entry in MEN
+local hero
 local SEAT_Y = 1.75 -- the top of the throne's cushion (tiles)
 task.spawn(function()
 	local tf = NX:WaitForChild("UnitTpl", 90)
@@ -234,6 +246,7 @@ task.spawn(function()
 		local f = tf:WaitForChild(t, 60)
 		if not f or not root.Parent then return end
 		local Rg, S, hip = rigOf(t, template(f))
+		for _, ch in ipairs(root:GetChildren()) do if ch:IsA("Model") and ch.Name == t and not ch:GetAttribute("Man") then ch:SetAttribute("Man", t) end end
 		-- seated: the hip on the cushion (the feet's frame lowered by the hip's height)
 		if seat then y = SEAT_Y - hip * S / T + 0.02 end
 		table.insert(MEN, { R = Rg, ty = t, at = Vector3.new(x, y, z), face = face, seat = seat })
@@ -244,7 +257,62 @@ task.spawn(function()
 	TSDONE()
 	add("bannerman", -1.95, 1, -5.1, 0.3) -- beside the throne, on the upper step
 	TSDONE()
+	HEROT = tf
+	task.defer(hero)
 end)
+
+hero = function()
+	if not HEROT or not root.Parent or not CLS then return end
+	local p = {}
+	local raw = lp:GetAttribute("Profile")
+	if type(raw) == "string" then
+		local ok, v = pcall(function() return HS:JSONDecode(raw) end)
+		if ok and type(v) == "table" then p = v end
+	end
+	local id = lp:GetAttribute("Class") or p.class or "knight"
+	local c = CLS.CLASSES[id] or CLS.CLASSES.knight
+	if not c then return end
+	local t = c.unit
+	local at = {}
+	local cos = type(p.cos) == "table" and p.cos or {}
+	if SUBST[id] then t = SUBST[id][1] for k, v in pairs(SUBST[id][2]) do at[k] = v end end
+	-- what he wears over it (an item of the class's own look stays when he wears nothing in that slot)
+	for _, slot in ipairs({ "helmet", "cape", "colors" }) do
+		local v = cos[slot]
+		if v and v ~= "" and not (string.sub(v, -5) == ".none" and at["Cos_" .. slot]) then at["Cos_" .. slot] = v end
+	end
+	local xp = 0
+	if type(p.classes) == "table" and type(p.classes[id]) == "table" then xp = tonumber(p.classes[id].xp) or 0 end
+	at.Tier = CLS.tierFor(CLS.levelFor(xp))
+	local key = t .. "|" .. HS:JSONEncode(at)
+	if key == HEROK then return end
+	local f = HEROT:FindFirstChild(t)
+	if not f then return end -- a body the game has no model of here (the dragon): no one kneels
+	HEROK = key
+	if HEROA then
+		for i, a in ipairs(MEN) do if a == HEROA then table.remove(MEN, i) break end end
+		if HEROA.model then HEROA.model:Destroy() end
+		HEROA = nil
+	end
+	local T2 = template(f)
+	local Rg, S, hip = rigOf(t, T2)
+	local model
+	for _, ch in ipairs(root:GetChildren()) do if ch:IsA("Model") and ch.Name == t and not ch:GetAttribute("Man") then model = ch end end
+	if model then model:SetAttribute("Man", "hero") end
+	local acc
+	if HL and model then
+		local pm = {}
+		for _, me in ipairs(T2.meshes) do pm[me.name] = model:FindFirstChild(me.name) end
+		local ok, res = pcall(HL.dress, { T = T2, S = S, pm = pm, cf = CFrame.new(W(0, 0, 0)), look = model }, at)
+		if ok then acc = res end
+		if acc then for _, a in ipairs(acc) do a.p.CastShadow = true end end
+	end
+	-- on one knee on the carpet: his hip lowered by nearly half a leg, his left foot forward, his right knee down behind him
+	HEROA = { R = Rg, ty = t, at = Vector3.new(0.55, 0.0625 - hip * S / T * 0.45, -0.8), face = math.pi + 0.12, kneel = true, acc = acc, model = model }
+	table.insert(MEN, HEROA)
+end
+lp:GetAttributeChangedSignal("Profile"):Connect(function() task.defer(hero) end)
+lp:GetAttributeChangedSignal("Class"):Connect(function() task.defer(hero) end)
 
 -- ===== the light of the hall: night outside, the torches inside; the game's grade, glow and vignette =====
 local saved = { GeographicLatitude = Lighting.GeographicLatitude, ColorShift_Top = Lighting.ColorShift_Top, EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale, EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale, ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, OutdoorAmbient = Lighting.OutdoorAmbient, Ambient = Lighting.Ambient, FogColor = Lighting.FogColor, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart }
@@ -291,6 +359,8 @@ local SHOTS = {
 	{ d = 24, f = function(k, TT) return { 3.2 + math.sin(TT * 0.13) * 0.9, 2.5 + math.sin(TT * 0.17) * 0.15, 7.2 + math.sin(TT * 0.09) * 0.8 }, { 2.3 + math.sin(TT * 0.11) * 0.3, 2.35, -5 } end },
 	{ d = 14, f = function(k) return { 2.9 - k * 0.5, 2.6 - k * 0.15, 1.8 - k * 1.4 }, { 1.45 - k * 0.2, 2.75, -6.1 } end },
 	{ d = 14, f = function(k) return { 5.2 - k * 0.8, 1.15 + k * 0.2, -0.2 - k * 0.6 }, { 1.1, 3.1 - k * 0.2, -6.1 } end },
+	-- YOURHERO: low behind the kneeling hero, up the carpet to the King (his back, his cape and his helm against the throne)
+	{ d = 12, f = function(k) return { 2.1 - k * 0.5, 0.75 + k * 0.1, 1.9 - k * 0.6 }, { 0.9 - k * 0.1, 2.0 + k * 0.25, -6.1 } end },
 }
 local fadeG = Instance.new("ScreenGui")
 fadeG.Name = "TitleFade"; fadeG.IgnoreGuiInset = true; fadeG.DisplayOrder = -4; fadeG.ResetOnSpawn = false
@@ -339,6 +409,17 @@ local function frame(dt)
 			st.hy = math.sin(TT * 0.23) * 0.35
 			st.hx = 0.04 + math.sin(TT * 0.31) * 0.05
 			st.lunge, st.rc, st.hop = 0, 0, 0
+		elseif a.kneel then
+			-- kneeling before his King: the left leg forward, the right knee down, the head bowed; when the King raises his sword,
+			-- he lifts his head and brings his fist to his heart
+			local gk = gesture(TT)
+			st.lL, st.lR = -0.75, 1.1
+			st.by, st.bx = 0, 0.12 - gk * 0.08
+			st.hx = 0.32 - gk * 0.38
+			st.hy = 0
+			st.ax, st.az = -0.15 - gk * 1.1, -0.1 + gk * 0.5
+			st.lx, st.lz = -0.05, 0.1
+			st.lunge, st.rc, st.hop = 0, 0, 0
 		else
 			-- standing at attention: the game's idle, the guards' heads turning now and then
 			st.hy = math.sin(TT * 0.19 + st.ph0) * 0.25
@@ -357,6 +438,12 @@ local function frame(dt)
 		for i, p in ipairs(CHAND.parts) do AP[#AP + 1] = p AC[#AC + 1] = CHAND.pivot * sw * CHAND.rel[i] end
 	end
 	if #AP > 0 then workspace:BulkMoveTo(AP, AC, Enum.BulkMoveMode.FireCFrameChanged) end
+	-- what the hero wears follows his head and body
+	if HEROA and HEROA.acc then
+		table.clear(AP) table.clear(AC)
+		for _, a in ipairs(HEROA.acc) do AP[#AP + 1] = a.p AC[#AC + 1] = a.on.CFrame * a.off end
+		workspace:BulkMoveTo(AP, AC, Enum.BulkMoveMode.FireCFrameChanged)
+	end
 	-- the flames flicker
 	for _, f in ipairs(FLAMES) do
 		f[1].Brightness = f[2] * (0.85 + 0.15 * math.sin(TT * 9 + f[3]) * math.sin(TT * 3.7 + f[3] * 2))
