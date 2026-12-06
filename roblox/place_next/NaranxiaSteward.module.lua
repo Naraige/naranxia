@@ -375,7 +375,8 @@ function S.loot(kind, x, z, d)
 		local b = h.inGame and (h.u or h.dr)
 		if b and h.g and (b.x - x) ^ 2 + (b.z - z) ^ 2 < R2 then
 			KIT.reward(h, xp, coins, 0)
-			A.tell(h.plr, what .. ": +" .. coins .. " coins" .. ((xp > 0) and (", +" .. xp .. " xp") or ""))
+			local line = what .. ": +" .. coins .. " coins" .. ((xp > 0) and (", +" .. xp .. " xp") or "")
+			if A.fx then A.fx(h.plr, "ok", line) else A.tell(h.plr, line) end -- hd-quality4: good news (green, coin sound)
 		end
 	end
 end

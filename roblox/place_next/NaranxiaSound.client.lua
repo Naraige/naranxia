@@ -54,6 +54,7 @@ end
 -- themes sharing a fallback track would double it: only one Sound per id plays
 local function want()
 	if lp:GetAttribute("Title") then return "menu" end
+	if lp:GetAttribute("InGame") ~= true then return "calm" end -- hd-quality4: the lobby is not the battle
 	local ph = State:GetAttribute("Phase")
 	if ph == "over" then return nil end
 	local bn = State:GetAttribute("BossName")
@@ -70,6 +71,7 @@ end
 local lastPh = State:GetAttribute("Phase")
 State:GetAttributeChangedSignal("Phase"):Connect(function()
 	local ph = State:GetAttribute("Phase")
+	if lp:GetAttribute("InGame") ~= true then lastPh = ph return end -- the stingers are the battle's
 	if lastPh == "wave" and ph == "rest" then sting("triumph") elseif ph == "over" then sting("defeat") end
 	lastPh = ph
 end)
@@ -263,6 +265,14 @@ local function snd(n, pos)
 end
 _G.NxSnd = snd
 -- server messages: the game's sound for the same moment (refusals are "err")
+-- hd-quality4: the refusals of the heroes' game (NaranxiaProfile, NaranxiaBastion) sound like the game's refusals
+local HEROERR = { "is locked$", "^No skill point", "^Only one", "^You already", "not unlocked yet$", "cannot be bought", "not reached yet$", "^Already claimed",
+	"^Buy Premium", "^Choose your class", "^Reset your skills", "^The portal is closed", "still loading$", "opens at account level", "^That skill", "could not be loaded" }
+-- the sound of an ability cast (the unit's attribute Cast = "<key>|n", NaranxiaHeroKit); bomb, bombard and roar have the server's own
+CASTSND = { guard = "clank", ward = "clank", barrier = "clank", barricade = "build", taunt = "kingcry", rally = "kingcry", banner = "kingcry", squad = "kingcry",
+	haste = "whoosh", charge = "kingcharge", blink = "whoosh", whirl = "sword", smash = "sword", rage = "growl", heal = "heal", sanctuary = "heal", revive = "heal",
+	mark = "tick", volley = "arrow", pierce_shot = "bolt", snare = "net", trap = "dirt", tar = "dirt", turret = "build", repair = "build", fire = "fuse", frost = "frost",
+	storm = "bolt", breath = "dragonbreath" }
 local MSG = {
 	{ "^You need", "err" }, { "^Not ", "err" }, { "^Too far", "err" }, { "^Someone stands", "err" }, { "^Only raised", "err" },
 	{ "^The ground is high", "err" }, { "^Needs dragon", "err" }, { "^Learn ", "err" }, { "^No peasant", "err" }, { "can't build", "err" },
@@ -288,11 +298,22 @@ local BAN2 = { { "BLOOD MOON", "bloodmoon" }, { "WOLF PACK", "wolves" }, { "ECLI
 local function match(list, s)
 	for _, e in ipairs(list) do if s:find(e[1]) then return e[2] end end
 end
+-- hd-perf3: the arrows that ride the units' packets are told by NaranxiaUnitNet through the BindableEvent "FxLocal"
+task.spawn(function()
+	local fl = Fx.Parent:WaitForChild("FxLocal", 60)
+	if fl then fl.Event:Connect(function(kind, a, b, c) if kind == "arrow" and typeof(a) == "Vector3" then snd(c == "cat" and "trebl" or "arrow", a) end end) end
+end)
 Fx.OnClientEvent:Connect(function(kind, a, b, c)
 	if kind == "sfx" and type(a) == "string" then snd(a, typeof(b) == "Vector3" and b or nil)
 	elseif kind == "arrow" and typeof(a) == "Vector3" then snd(c == "cat" and "trebl" or "arrow", a)
-	elseif kind == "msg" and type(a) == "string" then local n = match(MSG, a) if n then snd(n) end
-	elseif kind == "banner" and type(a) == "string" and a ~= "" then
+	elseif kind == "msg" and type(a) == "string" then
+		local n = match(MSG, a)
+		if not n then for _, p in ipairs(HEROERR) do if a:find(p) then n = "err" break end end end
+		-- the world's own news (night, alarms, caravans) is not for the lobby
+		if n and (n == "err" or lp:GetAttribute("InGame") == true) then snd(n) end
+	elseif kind == "ok" and type(a) == "string" then snd(a:find("coin") and "coin" or "ok")
+	elseif kind == "LevelUp" then snd("fanfare")
+	elseif kind == "banner" and type(a) == "string" and a ~= "" and lp:GetAttribute("InGame") == true then
 		local n = match(BAN, a) if n then snd(n) end
 		if type(b) == "string" then local n2 = match(BAN2, b) if n2 then snd(n2) end end
 	end
@@ -302,7 +323,7 @@ State:GetAttributeChangedSignal("EvId"):Connect(function()
 	if (State:GetAttribute("EvId") or 0) ~= 0 then snd(State:GetAttribute("EvK") == "car" and "caravan" or "envoy") end
 end)
 State:GetAttributeChangedSignal("Timer"):Connect(function()
-	if State:GetAttribute("Phase") == "rest" and State:GetAttribute("Timer") == 10 then snd("horn") end
+	if State:GetAttribute("Phase") == "rest" and State:GetAttribute("Timer") == 10 and lp:GetAttribute("InGame") == true then snd("horn") end
 end)
 -- a new building or trap: the hammer
 local G = workspace:WaitForChild("Game")
@@ -318,7 +339,7 @@ local function hurtWatch(m)
 	local hp0 = m:GetAttribute("HP") or 0
 	m:GetAttributeChangedSignal("HP"):Connect(function()
 		local hp = m:GetAttribute("HP") or 0
-		if hp < hp0 and os.clock() - alertT > 8 and State:GetAttribute("Phase") == "wave" then alertT = os.clock(); snd("alarm") end
+		if hp < hp0 and os.clock() - alertT > 8 and State:GetAttribute("Phase") == "wave" and lp:GetAttribute("InGame") == true then alertT = os.clock(); snd("alarm") end
 		hp0 = hp
 	end)
 end
@@ -328,7 +349,15 @@ GS.ChildAdded:Connect(hurtWatch)
 local function watchUnit(m)
 	if not m:IsA("Model") then return end
 	local zed = m:GetAttribute("Team") == "zombie"
-	if not zed then hurtWatch(m) end
+	if not zed then
+		hurtWatch(m)
+		-- hd-quality4: a hero's ability is heard where he stands
+		m:GetAttributeChangedSignal("Cast"):Connect(function()
+			local c = m:GetAttribute("Cast")
+			local n = type(c) == "string" and CASTSND[string.match(c, "^[%a_]+") or ""]
+			if n then snd(n, m:GetPivot().Position) end
+		end)
+	end
 	m:GetAttributeChangedSignal("Atk"):Connect(function()
 		local ty = m:GetAttribute("Type")
 		local n
@@ -388,6 +417,17 @@ task.spawn(function()
 		task.wait(1)
 	end
 end)
+-- hd-quality4: the hero's own moments: an altar's screen opens or closes, through the portal and back, a fall, back on his feet
+lp:GetAttributeChangedSignal("HeroMenu"):Connect(function() snd(lp:GetAttribute("HeroMenu") and "open" or "close") end)
+lp:GetAttributeChangedSignal("InGame"):Connect(function() if not lp:GetAttribute("Title") then snd(lp:GetAttribute("InGame") and "whoosh" or "back") end end)
+do
+	local had = (lp:GetAttribute("HeroId") or 0) ~= 0
+	lp:GetAttributeChangedSignal("HeroId"):Connect(function()
+		local has = (lp:GetAttribute("HeroId") or 0) ~= 0
+		if has ~= had and lp:GetAttribute("InGame") == true and not lp:GetAttribute("Title") then snd(has and "spawn" or "die") end
+		had = has
+	end)
+end
 -- every button: a click, and the light hover tick (game: menu-kit.js)
 local function hook(o)
 	if o:IsA("GuiButton") then

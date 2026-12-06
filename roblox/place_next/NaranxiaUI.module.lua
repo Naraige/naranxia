@@ -958,4 +958,40 @@ function K.card(p, x, y, w, h, o)
 	return b
 end
 
+-- ===== hd-quality4 =====
+-- Where the pieces of the heroes' HUD sit, in pixels of a ScreenGui that keeps the top inset (w, h = its AbsoluteSize: at 1280 x 720
+-- that is 1280 x 662, the 58 px of the Roblox bar are not part of it). Every HUD script asks here, so two pieces never share a spot.
+-- Bottom, upwards: xp line, life bar, ability names, ability discs (they scale like K.fitRoot), the toast, the hint.
+-- Top, downwards: the bar (48), the boss bar, the arrow (lower while a boss bar shows), the banner and its second line.
+function K.hudLayout(w, h, boss)
+	local s = math.min(h / 720, w / 1060)
+	local L = { scale = s }
+	L.lifeY = h - 52 -- the life bar, 26 tall (NaranxiaHero)
+	L.abilityBottom = h - 58 -- the names under the ability discs end here
+	L.abilityTop = L.abilityBottom - math.ceil(114 * s) -- discs of 40 and names of 16 design units (and one of rounding), drawn x2
+	L.toastY = L.abilityTop - 34 -- the toast, 26 tall
+	L.hintBottom = L.toastY - 6 -- a hint bubble ends here in the battle
+	L.bossY = 54 -- the boss bar, 36 tall
+	L.arrowY = boss and 96 or 58 -- the arrow and its words, 70 tall
+	L.bannerY = 172 -- the banner, 66 tall; its second line 72 lower
+	L.lobbyHintY = 64 -- in the lobby the hint and the toast sit at the top: the card and PLAY own the bottom
+	L.lobbyToastY = 124
+	return L
+end
+-- a panel that opens: it rises 6 design units into place in a tenth of a second (not with Reduce motion)
+function K.slideIn(f)
+	local lp0 = game:GetService("Players").LocalPlayer
+	if lp0 and lp0:GetAttribute("P_rm") == true then return end
+	pcall(function()
+		local to = f.Position
+		f.Position = to + UDim2.fromOffset(0, 6 * Z)
+		game:GetService("TweenService"):Create(f, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = to }):Play()
+	end)
+end
+-- the game's sound of that name (NaranxiaSound keeps the player: _G.NxSnd); nothing when it is not there yet
+function K.snd(name)
+	local f = _G.NxSnd
+	if type(f) == "function" then pcall(f, name) end
+end
+
 return K

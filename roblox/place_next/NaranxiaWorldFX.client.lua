@@ -144,9 +144,27 @@ snow.Squash = NumberSequence.new(0); snow.SpreadAngle = Vector2.new(20, 20)
 snow.Parent = wx
 
 local acc = 0
+-- LSET (hd-perf3): the eased sky never quite reaches its target, so every Lighting property was written again every frame with a
+-- value a hair off the last one (and the fog two or three times a frame). The frame now writes into LP; at its end a number goes
+-- to Lighting when it moved by a thousandth, a colour by 1/255 on a channel. Workspace attribute LightEveryFrame = true: every frame.
+local LC, LN = {}, {}
+local LP = setmetatable({}, { __newindex = function(_, k, v) LN[k] = v end,
+	__index = function(_, k) local v = LN[k] if v ~= nil then return v end return Lighting[k] end })
+local function lcommit()
+	local every = workspace:GetAttribute("LightEveryFrame") == true
+	for k, v in pairs(LN) do
+		local o = LC[k]
+		local same = false
+		if o ~= nil and not every then
+			if type(v) == "number" then same = math.abs(o - v) <= 0.001 * math.max(1, math.abs(v))
+			else same = math.abs(o.R - v.R) < 0.0039 and math.abs(o.G - v.G) < 0.0039 and math.abs(o.B - v.B) < 0.0039 end
+		end
+		if not same then LC[k] = v; Lighting[k] = v end
+	end
+end
 RunS.RenderStepped:Connect(function(dt)
 	-- the title cinematic owns the light while the title is open (and its own grade: the game's grade waits)
-	if game.Players.LocalPlayer:GetAttribute("Title") then grade.Enabled = false LDIRTY = true return end
+	if game.Players.LocalPlayer:GetAttribute("Title") then grade.Enabled = false LDIRTY = true table.clear(LC) table.clear(LN) return end
 	grade.Enabled = true
 	local target = State:GetAttribute("Night") or 0
 	nv += (target - nv) * math.min(1, dt * 1.4)
@@ -164,17 +182,17 @@ RunS.RenderStepped:Connect(function(dt)
 	local sm, dusk = 1 - nv, math.sin(nv * math.pi) ^ 2
 	local hk = (0.34 + 0.28 * sm) / 0.62 * (1 - 0.32 * wRain - 0.12 * wFog - 0.04 * wSnow)
 	local sk = (0.12 + 0.66 * sm) / 0.78 * (1 - 0.5 * wRain - 0.3 * wFog)
-	Lighting.ClockTime = day.clock
+	LP.ClockTime = day.clock
 	-- HEROES3 VEIL (game light-state.js, veil.js): while the night is deep the unlit ground is under the dark veil. Seen from the ground:
 	-- real darkness (the sky's light falls by 70 %, the moon by half), so the buildings' lights and the heroes' torches are pools of
 	-- light, and a near wall of purple-black fog. NaranxiaHeroFX adds the mist, the torches and the wider pools. Only on the battlefield.
 	local vk = (lpw:GetAttribute("InGame") == true) and math.clamp((nv - 0.5) / 0.3, 0, 1) or 0
-	Lighting.Brightness = day.bri * sk * (1 - 0.5 * vk)
-	Lighting.Ambient = scaled(day.amb, hk * (1 - 0.7 * vk))
+	LP.Brightness = day.bri * sk * (1 - 0.5 * vk)
+	LP.Ambient = scaled(day.amb, hk * (1 - 0.7 * vk))
 	local out = scaled(day.out, hk * (1 - 0.7 * vk))
-	Lighting.OutdoorAmbient = Color3.new(math.min(1, out.R * tr), math.min(1, out.G * tg), math.min(1, out.B * tb))
+	LP.OutdoorAmbient = Color3.new(math.min(1, out.R * tr), math.min(1, out.G * tg), math.min(1, out.B * tb))
 	local top = day.top:Lerp(SUNU, dusk * 0.7):Lerp(MOON, nv * 0.75)
-	Lighting.ColorShift_Top = Color3.new(math.min(1, top.R * tr), math.min(1, top.G * tg), math.min(1, top.B * tb))
+	LP.ColorShift_Top = Color3.new(math.min(1, top.R * tr), math.min(1, top.G * tg), math.min(1, top.B * tb))
 	glow.Intensity = (0.3 + 0.7 * nv) * 0.6
 	glow.Threshold = 0.8 - 0.32 * nv
 	-- LIGHTONCE: the building lights are written only when their level really moved (the sky blends weather and season every frame since hd-design)
@@ -191,7 +209,7 @@ RunS.RenderStepped:Connect(function(dt)
 		local wc = Color3.new((WXR.R * wRain + WXF.R * wFog + WXS.R * wSnow) / wsum, (WXR.G * wRain + WXF.G * wFog + WXS.G * wSnow) / wsum, (WXR.B * wRain + WXF.B * wFog + WXS.B * wSnow) / wsum)
 		sky = sky:Lerp(scaled(wc, 0.2 + 0.8 * sm), math.min(0.85, wRain * 0.55 + wFog * 0.7 + wSnow * 0.5))
 	end
-	Lighting.FogColor = sky
+	LP.FogColor = sky
 	-- fog reach from the camera's distance to what it looks at (the King's view: 7.5 tiles), shortened by rain, fog and snow
 	local cam = workspace.CurrentCamera
 	local d = 24
@@ -206,19 +224,20 @@ RunS.RenderStepped:Connect(function(dt)
 		end
 	end
 	local ff = 1 - 0.5 * wFog - 0.22 * wRain - 0.3 * wSnow
-	Lighting.FogStart = (d * 0.55 + 6) * 4 * ff
-	Lighting.FogEnd = (d * 1.9 + 38) * 4 * ff
+	LP.FogStart = (d * 0.55 + 6) * 4 * ff
+	LP.FogEnd = (d * 1.9 + 38) * 4 * ff
 	if vk > 0 then
 		-- the veil's wall: 150 studs round a hero on foot (a little more than the castle's light), farther for a dragon in the air
 		local far = lpw:GetAttribute("Dragon") and 440 or 150
-		Lighting.FogColor = sky:Lerp(Color3.fromRGB(16, 10, 30), 0.85 * vk)
-		Lighting.FogStart = Lighting.FogStart + (math.min(Lighting.FogStart, far * 0.2) - Lighting.FogStart) * vk
-		Lighting.FogEnd = Lighting.FogEnd + (math.min(Lighting.FogEnd, far) - Lighting.FogEnd) * vk
+		LP.FogColor = sky:Lerp(Color3.fromRGB(16, 10, 30), 0.85 * vk)
+		LP.FogStart = LP.FogStart + (math.min(LP.FogStart, far * 0.2) - LP.FogStart) * vk
+		LP.FogEnd = LP.FogEnd + (math.min(LP.FogEnd, far) - LP.FogEnd) * vk
 	end
 	-- the site picker looks from far above: the game's picker fog (site-picker.js: 260..1100 tiles), not the ground view's
-	if lpw:GetAttribute("Picking") then Lighting.FogStart = 260 * 4; Lighting.FogEnd = 1100 * 4 end
+	if lpw:GetAttribute("Picking") then LP.FogStart = 260 * 4; LP.FogEnd = 1100 * 4 end
 	-- the lobby is a closed courtyard far from the island: no ground haze there
-	if not lpw:GetAttribute("InGame") and (lpw:GetAttribute("HeroId") or 0) ~= 0 then Lighting.FogStart = 600; Lighting.FogEnd = 6000 end
+	if not lpw:GetAttribute("InGame") and (lpw:GetAttribute("HeroId") or 0) ~= 0 then LP.FogStart = 600; LP.FogEnd = 6000 end
+	lcommit()
 	wx.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, 60, 0))
 	rain.Rate = (w == 1) and 900 or 0
 	snow.Rate = (w == 3) and 500 or 0

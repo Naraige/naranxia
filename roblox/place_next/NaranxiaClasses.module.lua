@@ -17,6 +17,17 @@ end
 -- gamepass ids, filled by the King once the passes exist on Roblox; 0 = locked outside Studio
 M.GAMEPASS = { king = 0, dragon = 0 }
 
+-- hd-quality4, one truth for the numbers every screen shows:
+-- a hero has HERO_LIFE times the health statsFor gives (NaranxiaHeroKit uses it; the screens show M.heroLife)
+M.HERO_LIFE = 2.5
+-- a fallen hero is back after base + perWave seconds a wave, max at most, cut by his Second wind (percent)
+M.RESPAWN = { base = 3, perWave = 0.5, max = 12 }
+function M.respawnTime(wave, secondWind)
+	return math.min(M.RESPAWN.max, M.RESPAWN.base + M.RESPAWN.perWave * (wave or 0)) * (1 - (secondWind or 0) / 100)
+end
+-- the Dragon class flies the rider's dragon: its health follows the rider's rule (NaranxiaServer: 220 + 25 a level), not the class base
+M.DRAGON_LIFE = { base = 220, perLevel = 25 }
+
 ------------------------------------------------------------------------------------------------------------------------
 -- VOCABULARY: every node effect is { key = <one of these>, value = n } (abilities also carry cd, dur, radius, count, unit).
 ------------------------------------------------------------------------------------------------------------------------
@@ -29,19 +40,19 @@ M.STATS = {
 	attack_speed = { name = "Attack speed", unit = "%", fmt = "+%s%% attack speed" },
 	range = { name = "Reach", unit = "%", fmt = "+%s%% reach" },
 	speed = { name = "Speed", unit = "%", fmt = "+%s%% walking speed" },
-	armor = { name = "Armor", unit = "%", cap = 60, fmt = "%s%% less damage taken" },
+	armor = { name = "Armour", unit = "%", cap = 60, fmt = "%s%% less damage taken" },
 	block = { name = "Block", unit = "%", cap = 40, fmt = "+%s%% chance to block a blow from the front" },
-	regen = { name = "Regeneration", unit = "flat", fmt = "+%s life a second" },
+	regen = { name = "Regeneration", unit = "flat", fmt = "+%s health a second" },
 	crit = { name = "Critical hit", unit = "%", cap = 50, fmt = "+%s%% chance of a double-damage hit" },
-	lifesteal = { name = "Life steal", unit = "%", cap = 25, fmt = "%s%% of the damage dealt comes back as life" },
-	thorns = { name = "Thorns", unit = "%", fmt = "%s%% of a melee blow taken is returned" },
-	cleave = { name = "Cleave", unit = "%", fmt = "%s%% of each hit also strikes the dead next to the target" },
-	pierce = { name = "Pierce", unit = "flat", fmt = "missiles and thrusts go through +%s more body" },
-	splash = { name = "Splash", unit = "flat", fmt = "+%s px burst radius on every hit" },
+	lifesteal = { name = "Life steal", unit = "%", cap = 25, fmt = "%s%% of the damage dealt comes back as health" },
+	thorns = { name = "Thorns", unit = "%", fmt = "%s%% of a hit you take is sent back" },
+	cleave = { name = "Cleave", unit = "%", fmt = "%s%% of each hit also strikes the zombies next to the target" },
+	pierce = { name = "Pierce", unit = "flat", fmt = "arrows and thrusts go through +%s more zombie" },
+	splash = { name = "Splash", unit = "flat", fmt = "every hit bursts wider around its target" },
 	vs_big = { name = "Giant killer", unit = "%", fmt = "+%s%% damage to brutes and bosses" },
 	burn = { name = "Burn", unit = "flat", fmt = "hits set alight: +%s damage a second for 3 s" },
 	slow = { name = "Slow", unit = "%", cap = 60, fmt = "hits slow by %s%% for 1.5 s" },
-	low_hp_damage = { name = "Bloodlust", unit = "%", fmt = "up to +%s%% damage as your life runs out" },
+	low_hp_damage = { name = "Bloodlust", unit = "%", fmt = "up to +%s%% damage as your health runs out" },
 	cooldown = { name = "Cooldown", unit = "%", cap = 40, fmt = "abilities come back %s%% sooner" },
 	ability_power = { name = "Ability power", unit = "%", fmt = "+%s%% ability damage" },
 	heal_power = { name = "Healing", unit = "%", fmt = "+%s%% healing and shields given" },
@@ -49,8 +60,8 @@ M.STATS = {
 	aura_power = { name = "Aura power", unit = "flat", fmt = "your aura gives +%s%% more damage" },
 	build_power = { name = "Craft", unit = "%", fmt = "+%s%% to traps, posts, walls and repairs" },
 	squad_size = { name = "Squad size", unit = "flat", fmt = "+%s soldier in your squad" },
-	squad_power = { name = "Squad power", unit = "%", fmt = "your squad has +%s%% life and damage" },
-	respawn = { name = "Second wind", unit = "%", cap = 50, fmt = "back in the fight %s%% sooner after a death" },
+	squad_power = { name = "Squad power", unit = "%", fmt = "your squad has +%s%% health and damage" },
+	respawn = { name = "Second wind", unit = "%", cap = 50, fmt = "back in the fight %s%% sooner after a fall" },
 	light = { name = "Light", unit = "flat", fmt = "carries light: +%s tiles around you at night" },
 	mastery = { name = "Weapon mastery", unit = "%", fmt = "+%s%% damage with the weapon of this path" },
 }
@@ -59,36 +70,36 @@ M.STATS = {
 -- "craft" = with build_power. unit: what `value` counts. Fields a grant may carry: value, cd, dur, radius, count, unit.
 -- A class has one grant per key; a later node with the same key (up = true) ADDS its fields to the grant (cd deltas are negative).
 M.ABILITIES = {
-	guard = { name = "Guard", unit = "pct", text = "You take {v}% less damage for {dur} s; with a radius, the allies within it too." },
-	taunt = { name = "Taunt", unit = "none", text = "The dead within {r} tiles turn on you for {dur} s." },
+	guard = { name = "Guard", unit = "pct", text = "You take {v}% less damage for {dur} s.", textR = "You and the allies within {r} tiles take {v}% less damage for {dur} s." },
+	taunt = { name = "Taunt", unit = "none", text = "The zombies within {r} tiles turn on you for {dur} s." },
 	charge = { name = "Charge", unit = "pct_weapon", scale = "power", text = "Rush forward and hit everything on the way for {v}% weapon damage." },
 	whirl = { name = "Whirl", unit = "pct_weapon", scale = "power", text = "Strike everything within {r} tiles for {v}% weapon damage." },
 	smash = { name = "Smash", unit = "pct_weapon", scale = "power", text = "One heavy blow for {v}% weapon damage; the target reels for {dur} s." },
 	rage = { name = "Rage", unit = "pct", text = "+{v}% damage and attack speed for {dur} s." },
-	heal = { name = "Heal", unit = "pct_life", scale = "heal", text = "Allies within {r} tiles get {v}% of their life back." },
-	sanctuary = { name = "Sanctuary", unit = "pct_life", scale = "heal", text = "Hallowed ground {r} tiles wide for {dur} s: allies inside regain {v}% of their life a second." },
-	barrier = { name = "Barrier", unit = "pct_life", scale = "heal", text = "Allies within {r} tiles gain a shield worth {v}% of their life for {dur} s." },
-	revive = { name = "Revive", unit = "pct_life", scale = "heal", text = "Fallen players within {r} tiles stand up with {v}% of their life." },
+	heal = { name = "Heal", unit = "pct_life", scale = "heal", text = "Allies within {r} tiles get {v}% of their health back." },
+	sanctuary = { name = "Sanctuary", unit = "pct_life", scale = "heal", text = "Hallowed ground {r} tiles wide for {dur} s: allies inside regain {v}% of their health a second." },
+	barrier = { name = "Barrier", unit = "pct_life", scale = "heal", text = "Allies within {r} tiles gain a shield worth {v}% of their health for {dur} s." },
+	revive = { name = "Revive", unit = "pct_life", scale = "heal", text = "Fallen heroes within {r} tiles stand up with {v}% of their health." },
 	rally = { name = "Rally", unit = "pct", text = "Allies within {r} tiles hit {v}% harder for {dur} s." },
 	ward = { name = "Ward", unit = "pct", text = "Allies within {r} tiles take {v}% less damage for {dur} s." },
 	haste = { name = "Haste", unit = "pct", text = "Allies within {r} tiles move {v}% faster for {dur} s." },
 	banner = { name = "Standard", unit = "pct", text = "Plant a standard for {dur} s: allies within {r} tiles hit {v}% harder and stand in its light." },
 	mark = { name = "Mark", unit = "pct", text = "Mark a target: it takes {v}% more damage from everyone for {dur} s." },
-	volley = { name = "Volley", unit = "pct_weapon", scale = "power", text = "A rain of missiles on a spot {r} tiles wide for {v}% weapon damage." },
+	volley = { name = "Volley", unit = "pct_weapon", scale = "power", text = "A rain of arrows on a spot {r} tiles wide for {v}% weapon damage." },
 	pierce_shot = { name = "Piercing shot", unit = "pct_weapon", scale = "power", text = "One shot through the whole line for {v}% weapon damage." },
-	snare = { name = "Snare", unit = "none", text = "The dead within {r} tiles of the spot are held for {dur} s." },
-	trap = { name = "Spike pit", unit = "flat", scale = "craft", text = "Lay a spike pit: {v} damage to each body that falls in. {n} at a time." },
-	tar = { name = "Slowing ground", unit = "pct", text = "Ground {r} tiles wide for {dur} s where the dead walk {v}% slower; fire lights tar." },
+	snare = { name = "Snare", unit = "none", text = "The zombies within {r} tiles of the spot are held for {dur} s." },
+	trap = { name = "Spike pit", unit = "flat", scale = "craft", text = "Lay a spike pit: {v} damage to each zombie that falls in. {n} at a time." },
+	tar = { name = "Slowing ground", unit = "pct", text = "Ground {r} tiles wide for {dur} s where the zombies walk {v}% slower; fire lights tar." },
 	turret = { name = "Ballista post", unit = "flat", scale = "craft", text = "Set up a ballista post for {dur} s: {v} damage a second. {n} at a time." },
-	repair = { name = "Repair", unit = "flat", scale = "craft", text = "Hold to mend a wall, gate or building: {v} life a second." },
-	barricade = { name = "Barricade", unit = "flat", scale = "craft", text = "Raise a wall piece with {v} life for {dur} s." },
-	bomb = { name = "Charge", unit = "flat", scale = "power", text = "Throw a charge: {v} damage within {r} tiles." },
+	repair = { name = "Repair", unit = "flat", scale = "craft", text = "Hold to mend a wall, gate or building: {v} health a second." },
+	barricade = { name = "Barricade", unit = "flat", scale = "craft", text = "Raise a wall piece with {v} health for {dur} s." },
+	bomb = { name = "Bomb", unit = "flat", scale = "power", text = "Throw a bomb: {v} damage within {r} tiles." },
 	bombard = { name = "Bombardment", unit = "flat", scale = "power", text = "{n} heavy shots fall on a spot {r} tiles wide, {v} damage each." },
 	fire = { name = "Fire burst", unit = "flat", scale = "power", text = "A burst of fire: {v} damage within {r} tiles, and the ground burns for {dur} s." },
-	frost = { name = "Frost ring", unit = "flat", scale = "power", text = "A ring of frost: {v} damage within {r} tiles, the dead crawl for {dur} s." },
+	frost = { name = "Frost ring", unit = "flat", scale = "power", text = "A ring of frost: {v} damage within {r} tiles, the zombies crawl for {dur} s." },
 	storm = { name = "Chain lightning", unit = "pct_weapon", scale = "power", text = "Lightning for {v}% weapon damage that jumps to {n} more targets." },
 	breath = { name = "Fire breath", unit = "flat", scale = "power", text = "Breathe fire for {dur} s: {v} damage a second, {r} tiles wide." },
-	roar = { name = "Roar", unit = "pct", text = "The dead within {r} tiles walk {v}% slower for {dur} s." },
+	roar = { name = "Roar", unit = "pct", text = "The zombies within {r} tiles walk {v}% slower for {dur} s." },
 	blink = { name = "Dash", unit = "tiles", text = "Dash {v} tiles the way you are moving." },
 	squad = { name = "Call soldiers", unit = "count", text = "Call {v} x {unit} to fight beside you for {dur} s." },
 }
@@ -213,7 +224,7 @@ DEFS[1] = {
 			},
 		},
 		{
-			id = "berserker", name = "Berserker", fantasy = "Rage: the lower his life, the harder the axe falls.",
+			id = "berserker", name = "Berserker", fantasy = "Rage: the lower his health, the harder the axe falls.",
 			weapon = W("Two-handed axe", "g2Axe", "the woodcutter's axe at 1.5 scale, double bit, held in both hands, no shield", "slash", 24, 1.45, 1.35, S("cleave", 30)),
 			rings = {
 				{ { "Fury", S("damage", 8) }, { "Thick blood", S("hp", 6) }, { "Rage", A("rage", 25, 30, 6) } },
@@ -348,7 +359,7 @@ DEFS[4] = {
 			},
 		},
 		{
-			id = "torchbearer", name = "Torchbearer", fantasy = "A brazier on a pole: light in the deep night and fire on the dead.",
+			id = "torchbearer", name = "Torchbearer", fantasy = "A brazier on a pole: light in the deep night and fire on the zombies.",
 			weapon = W("Brazier banner", "g2Pole", "the pole topped with an iron fire basket (3 cubes, glowing), short cloth under it", "fire", 20, 1, 1, S("burn", 4)),
 			rings = {
 				{ { "Bright flame", S("light", 3) }, { "Cinders", S("burn", 3) }, { "Fire pots", A("bomb", 120, 14, nil, 2.5) } },
@@ -486,7 +497,7 @@ DEFS[7] = {
 			},
 		},
 		{
-			id = "stormcaller", name = "Stormcaller", fantasy = "Lightning that jumps from body to body, faster and faster.",
+			id = "stormcaller", name = "Stormcaller", fantasy = "Lightning that jumps from zombie to zombie, faster and faster.",
 			weapon = W("Storm rod", nil, "a shorter iron rod with a forked top and a yellow spark cube", "storm", 150, 1, 0.9, S("crit", 10)),
 			rings = {
 				{ { "Static", S("crit", 8) }, { "Quick cast", S("attack_speed", 8) }, { "Chain lightning", A("storm", 150, 10, nil, nil, 4) } },
@@ -511,7 +522,7 @@ DEFS[8] = {
 	tierLook = { "White robe and hood, plain book.", "Stole with a pattern row, mitre, book with iron corners.", "Gold-edged vestments, tall mitre with a gem pixel, glowing book, cape." },
 	specs = {
 		{
-			id = "cleric", name = "Cleric", fantasy = "The pure healer: no one dies near him, and the dead come back.",
+			id = "cleric", name = "Cleric", fantasy = "The pure healer: no one falls near him, and the fallen stand up again.",
 			weapon = W("Prayer book", nil, "the book open, pages glowing warm white", "holy", 120, 1, 1, S("heal_power", 20)),
 			rings = {
 				{ { "Gentle hands", S("heal_power", 12) }, { "Wide prayer", U("heal", { radius = 1.5 }) }, { "Mending word", U("heal", { value = 6 }) } },
@@ -521,7 +532,7 @@ DEFS[8] = {
 			},
 		},
 		{
-			id = "exorcist", name = "Exorcist", fantasy = "Turns his faith on the dead: smites, banishes and burns them.",
+			id = "exorcist", name = "Exorcist", fantasy = "Turns his faith on the zombies: smites, banishes and burns them.",
 			weapon = W("Censer", nil, "a 3x3x3 brass cube on a 6-pixel chain, glowing, swung", "holy", 120, 1.6, 1, S("vs_big", 20)),
 			rings = {
 				{ { "Holy fire", S("damage", 8) }, { "Zeal", S("attack_speed", 8) }, { "Smite", A("smash", 220, 12, 1.5) } },
@@ -657,7 +668,7 @@ end
 -- the sentence of an ability grant
 local function grantText(e)
 	local ab = M.ABILITIES[e.key]
-	local s = ab.text
+	local s = (ab.textR and (e.radius or 0) > 0) and ab.textR or ab.text
 	s = string.gsub(s, "{v}", num(e.value or 0))
 	s = string.gsub(s, "{dur}", num(e.dur or 0))
 	s = string.gsub(s, "{r}", num(e.radius or 0))
@@ -1042,6 +1053,20 @@ function M.statsFor(classId, level, taken)
 		out.squad = { unit = c.squad.unit, size = c.squad.size + tot.squad_size, power = tot.squad_power }
 	end
 	return out
+end
+
+-- hd-quality4: the health a hero of this class really has in the battle (st = M.statsFor(...)): what the life bar shows.
+-- The Dragon class follows the rider's rule with the wheel's health nodes on top (NaranxiaHeroKit.dragon: hpW).
+function M.heroLife(classId, st)
+	if not st then
+		return 0
+	end
+	local c = M.CLASSES[classId]
+	if c and c.flies then
+		local plain = c.base.hp * (1 + M.HP_PER_LEVEL * (st.level - 1))
+		return math.floor((M.DRAGON_LIFE.base + M.DRAGON_LIFE.perLevel * (st.level - 1)) * M.HERO_LIFE * (plain > 0 and st.hp / plain or 1))
+	end
+	return math.floor(st.hp * M.HERO_LIFE + 0.5)
 end
 
 -- where each node sits on the round UI: { [id] = { r = 0..1, a = radians, x, y, ring, spec } }.

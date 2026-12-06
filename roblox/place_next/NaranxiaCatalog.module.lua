@@ -48,7 +48,7 @@ end
 item("helmet.none", "Class helm", "The helm of your class and rank.", START, { cubes = {} })
 item("helmet.kettle", "Kettle hat", "A wide iron brim, the helm of the wall's watch.", START,
 	{ cubes = { { part = "head", size = { 10, 1, 10 }, at = { 0, 3.5, 0 }, col = "iron" }, { part = "head", size = { 6, 2, 6 }, at = { 0, 5, 0 }, col = "iron" } } })
-item("helmet.plume", "Plumed helm", "A tall plume in your kingdom's colour.", coins(150),
+item("helmet.plume", "Plumed helm", "A tall plume in your colours.", coins(150),
 	{ cubes = { { part = "head", size = { 9, 9, 9 }, at = { 0, 0, 0 }, col = "iron" }, { part = "head", size = { 1, 5, 6 }, at = { 0, 7, 1 }, col = "primary" } } })
 item("helmet.horned", "Horned helm", "Two bone horns, for those who run at the horde.", coins(300),
 	{ cubes = { { part = "head", size = { 9, 5, 9 }, at = { 0, 2, 0 }, col = "iron" }, { part = "head", size = { 2, 4, 2 }, at = { -5, 5, 0 }, col = "bone" }, { part = "head", size = { 2, 4, 2 }, at = { 5, 5, 0 }, col = "bone" } } })
@@ -63,7 +63,7 @@ item("helmet.wizard", "Star hat", "A pointed hat with a gold band.", pass(22, "p
 
 -- capes: one cloth on the back (the Minecraft cape: 10 x 16 x 1), cut and trimmed
 item("cape.none", "No cape", "The cape of your class and rank, if it has one.", START, { cubes = {} })
-item("cape.short", "Short cape", "Half a cape in your kingdom's colour.", START,
+item("cape.short", "Short cape", "Half a cape in your colours.", START,
 	{ cubes = { { part = "back", size = { 10, 8, 1 }, at = { 0, 2, 2.5 }, col = "primary" } } })
 item("cape.long", "Long cape", "A full cape with a border row.", coins(200),
 	{ cubes = { { part = "back", size = { 10, 16, 1 }, at = { 0, -2, 2.5 }, col = "primary" }, { part = "back", size = { 10, 1, 1.2 }, at = { 0, -9.5, 2.5 }, col = "secondary" } } })
@@ -206,6 +206,22 @@ function M.canClaim(profile, tier, track)
 		return false, "premium"
 	end
 	return true, "ok"
+end
+
+-- hd-quality4: the achievements a hero can earn (ids and names are the server's ACHD; the words are the heroes' game's).
+-- { id, name, what to do, difficulty 1..4 }. Everyone on the server earns them together.
+M.ACHIEVEMENTS = {
+	{ "w1", "Survivor", "Hold your first wave", 1 }, { "k1", "Monster Hunter", "Slay a zombie", 1 },
+	{ "w5", "Night Watch", "Hold 5 waves", 2 }, { "k100", "Zombie Slayer", "Slay 100 zombies together", 2 },
+	{ "boss", "Boss Breaker", "Beat a wave boss", 2 }, { "chest", "Treasure Hunter", "Open a chest", 2 },
+	{ "w10", "Monsters Hunted", "Hold 10 waves", 3 }, { "k500", "The End?", "Slay 500 zombies together", 3 },
+	{ "w20", "Unbreakable", "Hold 20 waves", 4 }, { "w30", "Last Bastion", "Hold 30 waves", 4 },
+	{ "k2000", "Bane of the Dead", "Slay 2000 zombies together", 4 }, { "col", "Giant Slayer", "Beat the Colossus", 4 },
+}
+-- by name, for the toast (the server sends the name)
+M.ACH_BY_NAME = {}
+for i = 1, #M.ACHIEVEMENTS do
+	M.ACH_BY_NAME[M.ACHIEVEMENTS[i][2]] = M.ACHIEVEMENTS[i]
 end
 
 return M

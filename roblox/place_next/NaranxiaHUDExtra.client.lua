@@ -154,6 +154,7 @@ end)
 local dots = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, mm)
 local view = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, 40, 0, 30) }, mm)
 rim(view, Color3.fromRGB(80, 120, 255), 2)
+view.Visible = false -- hd-quality4: no top view to frame: the hero is the white square
 -- MAPBTNS: the game's minimap controls: zoom in, zoom out, turn left, turn right, then Base / Map
 local zoomRow = new("Frame", { Position = UDim2.new(1, -236, 1, -318), Size = UDim2.new(0, 228, 0, 78), BackgroundTransparency = 1 }, hud)
 local RANGE, ROT, MODE = 300, 0, "Base"
@@ -167,7 +168,11 @@ end
 for i, d in ipairs({ { "zoomIn", function() RANGE = math.clamp(RANGE * 0.7, 80, 1600) end }, { "zoomOut", function() RANGE = math.clamp(RANGE * 1.4, 80, 1600) end },
 	{ "rotL", function() ROT += math.rad(45) end }, { "rotR", function() ROT -= math.rad(45) end } }) do
 	local b = mbtn((i - 1) * 58, 0, 54, 32, "", d[2])
-	require(game.ReplicatedStorage:WaitForChild("NaranxiaIcons")).label(b, d[1], UDim2.new(0.5, -12, 0.5, -12), UDim2.new(0, 24, 0, 24))
+	-- hd-quality4: the pixel icon set (NaranxiaIconSet); the old pictures stay as the fallback
+	local okI, IS = pcall(function() return require(game.ReplicatedStorage:WaitForChild("NaranxiaIconSet", 5)) end)
+	local nid = ({ zoomIn = "zoom_in", zoomOut = "zoom_out", rotL = "turn_left", rotR = "turn_right" })[d[1]]
+	if okI and type(IS) == "table" and type(IS.draw) == "function" and IS.has(nid) then IS.draw(b, nid, { pos = UDim2.new(0.5, -13, 0.5, -13), size = UDim2.new(0, 26, 0, 26), z = 2 })
+	else require(game.ReplicatedStorage:WaitForChild("NaranxiaIcons")).label(b, d[1], UDim2.new(0.5, -12, 0.5, -12), UDim2.new(0, 24, 0, 24)) end
 end
 local baseB, mapB
 local function setMode(m)
@@ -178,7 +183,7 @@ local function setMode(m)
 end
 -- the game's two buttons under the minimap: Base takes the view home [H], Map opens the world map [M]
 baseB = mbtn(0, 40, 112, 36, "  Base", function() lp:SetAttribute("CamHome", os.clock()) end)
-mapB = mbtn(116, 40, 112, 36, "  Map", function() lp:SetAttribute("WorldMap", true) end)
+mapB = mbtn(116, 40, 112, 36, "  Map [M]", function() lp:SetAttribute("WorldMap", true) end)
 baseB.Font = Enum.Font.GothamMedium; mapB.Font = Enum.Font.GothamMedium
 baseB.TextXAlignment = Enum.TextXAlignment.Center; mapB.TextXAlignment = Enum.TextXAlignment.Center
 do
@@ -206,8 +211,11 @@ RunS.RenderStepped:Connect(function(dt)
 	acc = 0
 	refreshQuest()
 	local title = lp:GetAttribute("Title")
-	mm.Visible = not title; zoomRow.Visible = not title
-	if title then return end
+	-- hd-quality4: the minimap is the battle's (there is no island to show in the lobby)
+	local show = not title and lp:GetAttribute("InGame") == true
+	mm.Visible = show; zoomRow.Visible = show
+	if not show then return end
+	local hid = lp:GetAttribute("HeroId") or 0
 	local cp = State:GetAttribute("CastlePos") or Vector3.zero
 	local k = 114 / RANGE
 	do
@@ -232,7 +240,10 @@ RunS.RenderStepped:Connect(function(dt)
 	if FP then put(FP, function(m, x, y) dot(x, y, 8, Color3.fromRGB(160, 80, 230)) end) end
 	local FF = G:FindFirstChild("Features")
 	if FF then put(FF, function(m, x, y) local camp = m:GetAttribute("Kind") == "Camp" dot(x, y, 7, camp and Color3.fromRGB(110, 220, 80) or Color3.fromRGB(200, 170, 110)) end) end
-	put(FU, function(m, x, y) dot(x, y, 4, m:GetAttribute("Team") == "player" and Color3.fromRGB(80, 140, 255) or Color3.fromRGB(220, 50, 50)) end)
+	put(FU, function(m, x, y)
+		if hid ~= 0 and m:GetAttribute("Id") == hid then dot(x, y, 8, Color3.new(1, 1, 1)) -- the hero himself
+		else dot(x, y, 4, m:GetAttribute("Team") == "player" and Color3.fromRGB(80, 140, 255) or Color3.fromRGB(220, 50, 50)) end
+	end)
 	for i = used + 1, #pool do pool[i].Visible = false end
 	local cam = workspace.CurrentCamera
 	local f = cam.CFrame.Position + cam.CFrame.LookVector * ((cam.CFrame.Position.Y - cp.Y) / math.max(0.2, -cam.CFrame.LookVector.Y))
@@ -309,14 +320,15 @@ Fx.OnClientEvent:Connect(function(kind, pos, k)
 end)
 
 -- BOSSBAR: the giant's name and life under the top bar
-local bb = new("Frame", { Position = UDim2.new(0.5, -230, 0, 148), Size = UDim2.new(0, 460, 0, 40), BackgroundTransparency = 1, Visible = false }, hud)
+local bb = new("Frame", { Position = UDim2.new(0.5, -230, 0, 54), Size = UDim2.new(0, 460, 0, 40), -- hd-quality4: NaranxiaUI.hudLayout bossY
+	 BackgroundTransparency = 1, Visible = false }, hud)
 local bn = text(bb, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 20), "", 17, Color3.fromRGB(233, 182, 255), Enum.Font.Arcade, Enum.TextXAlignment.Center)
 local bbg = new("Frame", { Position = UDim2.new(0, 0, 0, 24), Size = UDim2.new(1, 0, 0, 12), BackgroundColor3 = Color3.fromRGB(30, 20, 36), BorderSizePixel = 0 }, bb)
 rim(bbg, Color3.fromRGB(150, 90, 200), 2)
 local bfill = new("Frame", { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(160, 60, 220), BorderSizePixel = 0 }, bbg)
 RunS.Heartbeat:Connect(function()
 	local name = State:GetAttribute("BossName") or ""
-	bb.Visible = name ~= "" and not lp:GetAttribute("Title")
+	bb.Visible = name ~= "" and not lp:GetAttribute("Title") and lp:GetAttribute("InGame") == true
 	if bb.Visible then
 		bn.Text = name
 		bfill.Size = UDim2.new(math.clamp((State:GetAttribute("BossHP") or 0) / math.max(1, State:GetAttribute("BossMax") or 1), 0, 1), 0, 1, 0)
@@ -433,7 +445,17 @@ local function showNext()
 		showNext()
 	end)
 end
-Fx.OnClientEvent:Connect(function(kind, name, desc) if kind == "ach" then table.insert(tq, { name, desc }) showNext() end end)
+Fx.OnClientEvent:Connect(function(kind, name, desc)
+	if kind ~= "ach" then return end
+	-- hd-quality4: only the achievements of the heroes' game (NaranxiaCatalog.ACHIEVEMENTS), and only for a hero in the battle
+	-- (the server still gives the old ones when the steward builds a house)
+	local okC, CAT = pcall(function() return require(game.ReplicatedStorage:WaitForChild("NaranxiaCatalog", 5)) end)
+	local a = okC and type(CAT) == "table" and CAT.ACH_BY_NAME and CAT.ACH_BY_NAME[name]
+	if not a or lp:GetAttribute("InGame") ~= true then return end
+	table.insert(tq, { name, a[3] })
+	NUI.snd("fanfare")
+	showNext()
+end)
 
 -- GAMEOVER: the end of the game, as in the game: score, waves, earned, kills by who, best unit, men lost, kills wave by wave
 local HSv = game:GetService("HttpService")
@@ -455,8 +477,8 @@ local gC = gl(206, 20, 14, Color3.fromRGB(170, 170, 180))
 local chart = new("Frame", { Position = UDim2.new(0, 40, 0, 230), Size = UDim2.new(1, -80, 0, 110), BackgroundColor3 = Color3.fromRGB(16, 14, 18), BorderSizePixel = 0, ZIndex = 26 }, go)
 local lastKey = ""
 RunS.Heartbeat:Connect(function()
-	local over = State:GetAttribute("Phase") == "over"
-	go.Visible = over and not lp:GetAttribute("Title")
+	-- hd-quality4: off. The heroes' game has its own results (NaranxiaBattleHUD); this panel showed under them.
+	go.Visible = false
 	if not go.Visible then return end
 	local key = tostring(State:GetAttribute("GO_Score")) .. tostring(State:GetAttribute("GO_Wave"))
 	if key == lastKey then return end
@@ -535,6 +557,7 @@ end
 game:GetService("UserInputService").InputBegan:Connect(function(io, gpe)
 	if gpe then return end
 	if io.KeyCode == Enum.KeyCode.F10 and not lp:GetAttribute("Title") then
+		if not RunS:IsStudio() then return end -- hd-quality4: the server answers the test tools in Studio only
 		if #Players:GetPlayers() > 1 then return end
 		tpn.Visible = not tpn.Visible
 	elseif io.KeyCode == Enum.KeyCode.F8 then
@@ -771,7 +794,7 @@ do
 		local UW, UH = K.UW(root), 360
 		holder = K.box(root, 0, 0, UW, UH)
 		local veil = K.new("TextButton", { Size = K.U2(UW, UH), BackgroundColor3 = K.hex("050810"), BackgroundTransparency = 0.2, Text = "", AutoButtonColor = false, BorderSizePixel = 0 }, holder)
-		veil.MouseButton1Click:Connect(function() end)
+		veil.MouseButton1Click:Connect(function() lp:SetAttribute("WorldMap", false) end) -- hd-quality4: a click beside the map closes it
 		local ah = UH - 68
 		local mw = math.min(UW - 20, ah)
 		local pw, ph = mw + 16, mw + 50
@@ -782,7 +805,7 @@ do
 		K.goldTitle(holder, "World map", px + 26, py + 8, 12, "left", pw * 0.4)
 		-- legend, right to left from the close button
 		local lx = px + pw - 8 - 18 - 6
-		for _, e in ipairs({ { "Spawn", K.hex("a050e6") }, { "Your base", K.hex("e8c45a") } }) do
+		for _, e in ipairs({ { "Zombie portal", K.hex("a050e6") }, { "Castle", K.hex("e8c45a") }, { "You", K.hex("ffffff") } }) do
 			local tw = game:GetService("TextService"):GetTextSize(e[1], K.fontPx(0.85), Enum.Font.Gotham, Vector2.new(1000, 100)).X / K.Z
 			lx -= tw + 13 + 8
 			K.R(holder, lx, py + 11, 9, 9, e[2])
@@ -806,7 +829,13 @@ do
 		local FF = G:FindFirstChild("Features")
 		if FF then for _, m in ipairs(FF:GetChildren()) do if m:IsA("Model") then mark(m:GetPivot().Position, 4, m:GetAttribute("Kind") == "Camp" and Color3.fromRGB(110, 220, 80) or Color3.fromRGB(200, 170, 110)) end end end
 		for _, m in ipairs(FU:GetChildren()) do if m:IsA("Model") then mark(m:GetPivot().Position, 2, m:GetAttribute("Team") == "player" and Color3.fromRGB(80, 140, 255) or Color3.fromRGB(220, 50, 50)) end end
+		-- hd-quality4: the hero himself, a white square over everything
+		do
+			local hid = lp:GetAttribute("HeroId") or 0
+			if hid ~= 0 then for _, m in ipairs(FU:GetChildren()) do if m:IsA("Model") and m:GetAttribute("Id") == hid then mark(m:GetPivot().Position, 5, Color3.new(1, 1, 1)) end end end
+		end
 		img.MouseButton1Click:Connect(function()
+			if true then lp:SetAttribute("WorldMap", false) return end -- hd-quality4: a hero walks there himself: a click only closes the map
 			-- the GUI ignores the top inset, like the pointer position
 			local m = game:GetService("UserInputService"):GetMouseLocation()
 			local u = math.clamp((m.X - img.AbsolutePosition.X) / img.AbsoluteSize.X, 0, 1)
@@ -814,12 +843,15 @@ do
 			lp:SetAttribute("CamTo", Vector3.new(cp.X - MAPR + u * 2 * MAPR, cp.Y, cp.Z - MAPR + v * 2 * MAPR))
 			lp:SetAttribute("WorldMap", false)
 		end)
-		K.T(holder, "Map #" .. tostring(State:GetAttribute("Seed") or 0) .. "   Click to jump there", mx, my + mw + 6, 0.85, K.hex("b59773"))
+		K.T(holder, "You are the white square.   M or Backspace: close", mx, my + mw + 6, 0.85, K.hex("b59773"))
 	end
 	local function sync()
+		-- hd-quality4: the world map is the battle's
+		if lp:GetAttribute("WorldMap") == true and lp:GetAttribute("InGame") ~= true then lp:SetAttribute("WorldMap", false) return end
 		wg.Enabled = lp:GetAttribute("WorldMap") == true and not lp:GetAttribute("Title")
 		build()
 	end
 	lp:GetAttributeChangedSignal("WorldMap"):Connect(sync)
+	lp:GetAttributeChangedSignal("InGame"):Connect(function() if lp:GetAttribute("WorldMap") then sync() end end)
 	root:GetAttributeChangedSignal("UW"):Connect(function() if wg.Enabled then build() end end)
 end

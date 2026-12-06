@@ -80,15 +80,16 @@ local function chips(list, x, y, w, label, k, opts, after)
 end
 local ONOFF = { { "On", true }, { "Off", false } }
 
--- the fixed keys and mouse moves of the port (settings.js QOLKEYS: only those the port has)
+-- the hero's fixed keys and mouse moves (hd-quality4: the RTS list is gone)
 local QOLKEYS = {
-	{ "Add to or take from the selection", "Shift + click" }, { "Add the box to the selection", "Shift + drag" }, { "Back to the castle", "Home" },
-	{ "Camera to the selection", "End" }, { "The attacks one after another", "Tab" }, { "Every soldier", "Ctrl + A" }, { "Every health bar", "Hold Alt" },
-	{ "Turn the building being placed", "Shift + wheel" }, { "Turn the camera", "Ctrl + wheel" }, { "Tilt the camera", "Alt + wheel" },
-	{ "Camera twice as fast", "Shift" }, { "Train five", "Shift + click" }, { "Quicksave", "Ctrl + S" },
-	{ "Back (the game's Esc: Roblox keeps Esc for its menu)", "Backspace" }, { "Demolish the selected building", "Delete" }, { "Next / previous tab", "PgDn / PgUp" },
-	{ "Stances of the selected soldiers", "1 2 3 4" }, { "Zoom", "Wheel, + and -" },
+	{ "Strike", "Hold left click" }, { "Parry", "Quick right click" }, { "Turn the view", "Right drag" }, { "Zoom", "Wheel" },
+	{ "Abilities", "1 2 3 4" }, { "Open an altar (lobby)", "E" }, { "Close a screen, game menu", "Backspace" }, { "Every health bar", "Hold Alt" },
+	{ "Dragon: up and down", "Space, Left Ctrl" }, { "Dragon: breathe fire", "Hold left click" }, { "Dragon: dive, fireball, roar", "1 2 3 (or V F G)" },
+	{ "Dragon: turn", "Q, E" }, { "Dragon: skills", "B" },
 }
+-- keys the hero already uses: they cannot be given to another action
+local TAKEN = { ["1"] = true, ["2"] = true, ["3"] = true, ["4"] = true, ["5"] = true, ["6"] = true, ["7"] = true, ["8"] = true, ["9"] = true,
+	e = true, q = true, b = true, v = true, f = true, g = true, [" "] = true }
 
 function build()
 	if holder then holder:Destroy() end
@@ -101,7 +102,7 @@ function build()
 	if setTab == 3 then
 		-- the rebinding line and Reset keys
 		local rw = math.min(110, b.w * 0.34)
-		K.T(holder, "Click a key, then press the new one  (Backspace cancels)", b.x + 1, y0 + 5, 0.74, K.hex("d9b27a"), { w = b.w - rw - 8, fit = true })
+		K.T(holder, "Click a key, then press the new one  (Backspace cancels; 1 to 9, E, Q, B, V, F, G and Space are taken)", b.x + 1, y0 + 5, 0.74, K.hex("d9b27a"), { w = b.w - rw - 8, fit = true })
 		K.bevelBtn(holder, b.x + b.w - rw, y0, rw, 18, "Reset keys", "dark", function() P.resetKeys() rebind = nil build() end, { sc = 0.85 })
 		y0 += 25
 	end
@@ -113,38 +114,17 @@ function build()
 	local function row(label, k, opts, after) chips(list, 0, y, b.w, label, k, opts, after) y += 23 end
 	local W = b.w
 	if setTab == 1 then
+		-- hd-quality4: the rows a hero can use (the list of what left is in the patch's "why")
 		sec("General")
-		row("Quests", "quests", ONOFF, function(v) if inGame() then Cmd:FireServer("quests", v) end end)
-		row("Pause when away", "ap", ONOFF)
-		row("Autosave", "as", ONOFF)
-		row("Autosave every", "asi", { { "1 min", 1 }, { "3 min", 3 }, { "5 min", 5 }, { "10 min", 10 } })
 		row("Studio intro", "qi", { { "First launch only", true }, { "Every launch", false } })
-		sec("Solo")
-		row("Peaceful: no waves (next solo game)", "pz", ONOFF)
-		row("Gentle difficulty after heavy losses (solo)", "adp", ONOFF)
-		row("Daily challenge: one special rule a day (next solo game)", "dly", ONOFF)
-		sec("Camera")
-		row("Camera speed", "csp", { { "Slow", 0.6 }, { "Normal", 1 }, { "Fast", 1.6 } })
-		row("Edge scrolling", "es", ONOFF)
-		row("Invert wheel zoom", "iz", ONOFF)
-		row("Show the boss when it comes", "bcam", ONOFF)
-		sec("The King")
-		row("King's panel", "kpan", { { "Full", 0 }, { "Compact", 1 }, { "Skills only", 2 } })
 		sec("Interface")
 		row("Health bars", "hba", { { "When hurt", false }, { "Always", true } })
-		row("Reminders (idle peasants, population, wave)", "rmd", ONOFF)
-		row("Tooltips over units, buildings and resources", "utp", ONOFF)
-		row("Show where selected units go", "dst", ONOFF)
-		row("Arrows towards zombies out of sight", "osm", ONOFF)
-		row("Show a tower's reach under the pointer", "hrg", ONOFF)
+		row("Reminders (wave in 10 seconds, castle in danger)", "rmd", ONOFF)
 		row("Messages stay", "msgk", { { "Short", 0.6 }, { "Normal", 1 }, { "Long", 1.8 } })
 		row("Show FPS", "fps", ONOFF)
 		row("Show the clock", "clk", ONOFF)
 		sec("Accessibility")
 		row("Reduce motion", "rm", ONOFF)
-		sec("Help")
-		K.kitRow(list, 0, y, W, 20, { label = "Report a bug [F8]", fn = function() close() lp:SetAttribute("OpenBug", true) end })
-		y += 23
 	elseif setTab == 2 then
 		sec("Sound")
 		slider(list, 0, y, W, 20, "Music", P.get("vM"), function(v) P.set("vM", v) end) y += 23
@@ -196,14 +176,11 @@ UIS.InputBegan:Connect(function(io, gpe)
 	if gui.Enabled and rebind then
 		if io.KeyCode == Enum.KeyCode.Backspace or io.KeyCode == Enum.KeyCode.Escape then rebind = nil task.defer(build) return end
 		local k = P.keyOf(io)
-		if k then P.bind(rebind, k) rebind = nil build() end
+		if k and not TAKEN[k] then P.bind(rebind, k) rebind = nil build() elseif k and _G.NxSnd then _G.NxSnd("err") end
 		return
 	end
 	if gpe or P.typing() then return end
 	-- deferred, so the game's Backspace handler still sees the screen open this frame and does not open the game menu
 	if gui.Enabled and (io.KeyCode == Enum.KeyCode.Backspace or io.KeyCode == Enum.KeyCode.Escape) then task.defer(close) end
 end)
--- the quests option follows the game when quests are switched from the quest log
-State:GetAttributeChangedSignal("QuestsOn"):Connect(function() local v = State:GetAttribute("QuestsOn") if type(v) == "boolean" and v ~= P.get("quests") then P.set("quests", v) end end)
--- a game that starts with quests off in the settings tells the server
-lp:GetAttributeChangedSignal("Title"):Connect(function() if lp:GetAttribute("Title") == false and not P.get("quests") then Cmd:FireServer("quests", false) end end)
+-- (hd-quality4: the heroes' game has no quests: nothing is told to the server from here)

@@ -1,0 +1,6 @@
+texts read in 15 hero-facing scripts: 867
+server broadcasts checked against the toast filter: 31
+icons: 99 in the set, 15 literal ids and 83 ids from the data all have art
+dragon skills: 28 names, prices and levels agree between the server and the window
+flow guards checked: 15
+OK: no defect of the checked classes in /tmp/claude-0/rpwt/roblox/patches/hd-quality4/applied/

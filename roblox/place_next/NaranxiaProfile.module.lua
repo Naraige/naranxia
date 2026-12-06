@@ -195,6 +195,10 @@ end
 local function tell(plr, text)
 	if API and API.tell then API.tell(plr, text) end
 end
+-- hd-quality4: good news (a purchase, a reward, a class opened) goes as Fx "ok": the screens show it green, with the coin sound
+local function good(plr, text)
+	if API and API.fx then API.fx(plr, "ok", text) else tell(plr, text) end
+end
 
 -- ===== load and save (their own threads) =====
 local function ownsPass(plr, id)
@@ -311,11 +315,10 @@ function M.addXp(plr, classId, n)
 	if l1 > l0 then
 		local a0 = rec.acc
 		rec.acc = account(rec)
-		tell(plr, C.CLASSES[classId].name .. " level " .. l1 .. "! One more point for the skill wheel")
 		if API and API.fx then API.fx(plr, "LevelUp", classId, l1) end
 		for i = 1, #C.ACCOUNT_UNLOCKS do
 			local u = C.ACCOUNT_UNLOCKS[i]
-			if u.level > a0 and u.level <= rec.acc then tell(plr, "New class unlocked: " .. C.CLASSES[u.class].name) end
+			if u.level > a0 and u.level <= rec.acc then good(plr, "New class unlocked: " .. C.CLASSES[u.class].name) end
 		end
 		changed(rec)
 	else
@@ -337,7 +340,7 @@ function M.addPassXp(plr, n)
 	local t0 = CAT.tierFor(ps.xp)
 	ps.xp = ps.xp + math.floor(n)
 	local t1 = CAT.tierFor(ps.xp)
-	if t1 > t0 then tell(plr, "Pass tier " .. t1 .. " reached: a reward waits at the Pass stand") end
+	if t1 > t0 then good(plr, "Pass tier " .. t1 .. " reached: a reward waits at the Pass altar") end
 	touch(rec)
 end
 function M.best(plr, wave, kills)
@@ -351,7 +354,7 @@ end
 -- ===== the players' ops (NaranxiaBastion hands them over). Returns what changed: "class", "build", "cos" or nil. =====
 local WHY = {
 	unknown = "That skill does not exist", taken = "You already have that skill", points = "No skill point left: gain a level",
-	needs = "Take the skill before it first", ring = "Take more skills of this path first", mastery = "Only one weapon mastery can be held",
+	needs = "Learn the skill before it first", ring = "Learn more skills of this path first", mastery = "Only one weapon mastery can be held",
 }
 function M.op(plr, op, a, b)
 	local rec = R[plr]
@@ -397,7 +400,7 @@ function M.op(plr, op, a, b)
 		e.nodes = {}
 		rec.sets[a] = {}
 		changed(rec)
-		tell(plr, C.CLASSES[a].name .. ": skill points returned")
+		good(plr, C.CLASSES[a].name .. ": skill points returned")
 		return "build"
 	elseif op == "equip" then
 		if type(a) ~= "string" or not CAT.SLOT_NAMES[a] then return nil end
@@ -423,7 +426,7 @@ function M.op(plr, op, a, b)
 		p.coins = p.coins - it.unlock.price
 		p.own[a] = true
 		changed(rec)
-		tell(plr, it.name .. " bought")
+		good(plr, it.name .. " bought")
 		return nil
 	elseif op == "passclaim" then
 		local tier = type(a) == "number" and math.floor(a) or 0
@@ -431,20 +434,20 @@ function M.op(plr, op, a, b)
 		if not ok then
 			if why == "xp" then tell(plr, "Pass tier " .. tier .. " is not reached yet")
 			elseif why == "claimed" then tell(plr, "Already claimed")
-			elseif why == "premium" then tell(plr, "The premium track needs the season pass") end
+			elseif why == "premium" then tell(plr, "Buy Premium to claim the premium track") end
 			return nil
 		end
 		local rw = CAT.PASS.tiers[tier][b]
 		p.pass.claimed[b][tostring(tier)] = true
 		if rw.kind == "coins" then
 			p.coins = math.min(MAX_COINS, p.coins + rw.amount)
-			tell(plr, "Pass tier " .. tier .. ": " .. rw.amount .. " coins")
+			good(plr, "Pass tier " .. tier .. ": +" .. rw.amount .. " coins")
 		elseif rw.kind == "item" then
 			p.own[rw.id] = true
-			tell(plr, "Pass tier " .. tier .. ": " .. CAT.ITEMS[rw.id].name .. " (" .. CAT.SLOT_NAMES[CAT.ITEMS[rw.id].slot] .. ")")
+			good(plr, "Pass tier " .. tier .. ": " .. CAT.ITEMS[rw.id].name .. " (" .. CAT.SLOT_NAMES[CAT.ITEMS[rw.id].slot] .. ")")
 		elseif rw.kind == "class" then
 			p.own[CAT.classKey(rw.id)] = true
-			tell(plr, "Pass tier " .. tier .. ": the " .. C.CLASSES[rw.id].name .. " joins your armoury")
+			good(plr, "Pass tier " .. tier .. ": the " .. C.CLASSES[rw.id].name .. " joins your Armoury")
 		end
 		changed(rec)
 		return nil

@@ -75,21 +75,12 @@ P.KDEF = {
 	barracks = "c", farm = "j", peas = "e", storage = "k", house = "0", academy = ";", market = ":", forester = "f12", guild = "f3",
 	torch = "f6", demolish = "p", pause = " ", speed = "f", up = "w", down = "s", left = "a", right = "d", rotL = "z", rotR = "x", view = "*",
 }
--- the order of the game's list
-P.KORD = { "cry", "charge", "heal", "iron", "arms", "rmp", "follow", "hold", "cannon", "peasant", "knight", "spearman", "archer", "bannerman", "captain",
-	"wall", "gate", "tower", "path", "ballista", "trebuchet", "raise", "dig", "army", "idle", "form", "rotate", "sound", "wave", "home", "map", "upgrade",
-	"barracks", "farm", "peas", "storage", "house", "academy", "market", "forester", "guild", "torch", "demolish", "pause", "speed",
-	"up", "down", "left", "right", "rotL", "rotR", "view" }
+-- hd-quality4: the actions of the heroes' game, in the order of the settings' list (KDEF above keeps every old default: a saved binding
+-- of an action that is gone is simply never read)
+P.KORD = { "up", "down", "left", "right", "rotL", "rotR", "map", "sound" }
 P.ACTL = {
-	cry = "King: war cry", charge = "King: royal charge", heal = "King: royal heal", iron = "King: iron banner", arms = "King: call to arms", rmp = "King: rampart",
-	follow = "King: follow me", hold = "King: hold here", cannon = "Train cannon", rotate = "Rotate building", peasant = "Train peasant", knight = "Train knight",
-	spearman = "Train spearman", archer = "Train archer", bannerman = "Train bannerman", captain = "Train captain", upgrade = "Masonry research",
-	barracks = "Build barracks", farm = "Build farm", storage = "Build storage", house = "Build house", academy = "Build academy", market = "Build market",
-	forester = "Build forester hut", guild = "Build builders guild", torch = "Build torch", peas = "Select all peasants", demolish = "Demolish building",
-	wall = "Build wall", gate = "Build gate", tower = "Build tower", path = "Build path", ballista = "Ballista", trebuchet = "Trebuchet", raise = "Raise ground",
-	dig = "Dig ground", army = "Select army", idle = "Idle peasants", form = "Formation", sound = "Mute sound", wave = "Call wave", home = "Back to base",
-	map = "World map", pause = "Pause", speed = "Game speed", up = "Camera up", down = "Camera down", left = "Camera left", right = "Camera right",
-	rotL = "Turn camera left", rotR = "Turn camera right", view = "King view / view from above",
+	up = "Walk forward", down = "Walk back", left = "Walk left", right = "Walk right", rotL = "Turn the view left", rotR = "Turn the view right",
+	map = "World map", sound = "Mute sound",
 }
 local KC = Enum.KeyCode
 -- a key code by name (nil when this Roblox build has no such key)

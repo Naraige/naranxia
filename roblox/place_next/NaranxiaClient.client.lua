@@ -326,8 +326,21 @@ local function topIcon(i, ic, fn, w)
 	local b = button(top, UDim2.new(1, i == 6 and -262 or -(4 + 42 * i), 0, 6), UDim2.new(0, w, 0, 34), "", 14, Color3.fromRGB(34, 40, 64))
 	NUI.skinPlate(b)
 	b.MouseButton1Click:Connect(fn)
-	local l = ic and ICONS.label(b, ic, UDim2.new(0.5, -12, 0.5, -12), UDim2.new(0, 24, 0, 24))
+	-- hd-quality4: the plates wear the pixel icon set (NaranxiaIconSet); the old pictures stay as the fallback
+	if HICS == nil then
+		local okI, vI = pcall(function() return require(game.ReplicatedStorage:WaitForChild("NaranxiaIconSet", 5)) end)
+		HICS = (okI and type(vI) == "table" and type(vI.draw) == "function") and vI or false
+		HICONS = { army = "guide" }
+	end
+	local l
+	if ic and HICS and HICS.has(HICONS[ic] or ic) then l = HICS.draw(b, HICONS[ic] or ic, { pos = UDim2.new(0.5, -13, 0.5, -13), size = UDim2.new(0, 26, 0, 26), z = 2 })
+	elseif ic then l = ICONS.label(b, ic, UDim2.new(0.5, -12, 0.5, -12), UDim2.new(0, 24, 0, 24)) end
 	return b, l
+end
+-- the icon of a plate, whichever set drew it
+function HICONSET(l, name)
+	if not l then return end
+	if l.ClassName == "Frame" then if HICS and HICS.has(name) then HICS.set(l, name) end else ICONS.set(l, name) end
 end
 topIcon(1, "menu", function() lp:SetAttribute("OpenGameMenu", true) end)
 topIcon(2, "army", function() lp:SetAttribute("OpenGuide", true) end)
@@ -340,7 +353,12 @@ sndB, sndI = topIcon(5, "sound", function()
 	game:GetService("SoundService"):SetAttribute("Muted", MUTED)
 	lp:SetAttribute("Sound", not MUTED)
 	for _, g in ipairs(game:GetService("SoundService"):GetChildren()) do if g:IsA("SoundGroup") then g.Volume = MUTED and 0 or 1 end end
-	ICONS.set(sndI, MUTED and "mute" or "sound")
+	HICONSET(sndI, MUTED and "mute" or "sound")
+end)
+-- hd-quality4: one mute state (SoundService's attribute Muted): the plate follows the game menu's and the title's switch too
+game:GetService("SoundService"):GetAttributeChangedSignal("Muted"):Connect(function()
+	MUTED = game:GetService("SoundService"):GetAttribute("Muted") == true
+	HICONSET(sndI, MUTED and "mute" or "sound")
 end)
 local spdB = topIcon(6, nil, function() Cmd:FireServer("speed") end)
 spdB.TextSize = 18
@@ -349,7 +367,7 @@ local function spdUpd()
 	local sp = State:GetAttribute("Speed") or 1
 	spdB.Text = "x" .. sp
 	spdB.TextColor3 = sp > 1 and Color3.fromRGB(255, 210, 60) or Color3.new(1, 1, 1)
-	ICONS.set(pauseI, State:GetAttribute("Paused") and "play" or "pause")
+	HICONSET(pauseI, State:GetAttribute("Paused") and "play" or "pause")
 end
 State:GetAttributeChangedSignal("Speed"):Connect(spdUpd)
 State:GetAttributeChangedSignal("Paused"):Connect(spdUpd)
@@ -360,18 +378,22 @@ local callB = button(wv, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), "Call the
 NUI.skinPlate(callB)
 callB.MouseButton1Click:Connect(function() Cmd:FireServer("callwave") end)
 
-local ban = label(gui, UDim2.new(0.5, -450, 0, 140), UDim2.new(0, 900, 0, 66), "", 40, GOLD)
+local ban = label(gui, UDim2.new(0.5, -450, 0, 172), UDim2.new(0, 900, 0, 66), "", 40, GOLD) -- hd-quality4: NaranxiaUI.hudLayout bannerY
 -- KIDS: the banner ("WAVE 3!") in the pixel font, as big as its box allows
 ban.FontFace = NUI.PIX; ban.TextScaled = true
 do local c = Instance.new("UITextSizeConstraint"); c.MaxTextSize = 58; c.MinTextSize = 14; c.Parent = ban end
 ban.TextStrokeTransparency = 0.3
-local ban2 = label(gui, UDim2.new(0.5, -400, 0, 212), UDim2.new(0, 800, 0, 30), "", 20)
+local ban2 = label(gui, UDim2.new(0.5, -400, 0, 244), UDim2.new(0, 800, 0, 30), "", 20)
 ban2.TextStrokeTransparency = 0.4
 local toast = label(gui, UDim2.new(0.5, -300, 1, -210), UDim2.new(0, 600, 0, 26), "", 18, Color3.fromRGB(255, 230, 160))
 toast.TextStrokeTransparency = 0.3
+toast.ZIndex = 50 -- hd-quality4: over every panel of this HUD (the dragon's skills, the test panel): a refusal is read where the player looks
 local banT, toastT = 0, 0
 local function showBanner(a, b)
 	a, b = a or "", b or ""
+	-- hd-quality4: the battle's banners are for the heroes in the battle (the lobby reads the portal); the ring race pays the rider coins
+	if HERO and lp:GetAttribute("InGame") ~= true then ban.Text, ban2.Text = "", "" banT = 0 return end
+	if a == "RING RACE WON" then b = "" end
 	-- KIDS: a wave's banner is its two words ("WAVE 3!", "WAVE 3 BEATEN"): where the horde comes from is the arrow's, the wait is the clock's
 	if string.match(a, "^WAVE %d+") then
 		b = ""
@@ -379,7 +401,38 @@ local function showBanner(a, b)
 	end
 	ban.Text, ban2.Text = a, b; banT = (b == "") and 3.5 or 6
 end
-local function showToast(a) toast.Text = a; toastT = 3 * (lp:GetAttribute("P_msgk") or 1) end -- Messages stay: Short, Normal, Long
+-- hd-quality4: the heroes' game shows what a hero can use. The kingdom's bookkeeping is the steward's and is dropped (HERODROP); the
+-- world's news is for the heroes in the battle only (HEROWORLD); "the dead" are "zombies" as on every screen; good news is green.
+HERODROP = { " gold", " wood", " stone", " food", "^The scholars begin", "^A hunter falls", "^Heavy losses", "caravan", "^Tribute", "^Four towers", "^Wall catapult",
+	"^Rule of the day", "^The kingdom is founded", "^King level %d", "^Talent: ", "^Your kingdom is back", "^Wave called early", "^Ruins explored" }
+HEROWORLD = { "joins the battle", "^Night falls", "^Dawn", "^BLOOD MOON", "^WOLF PACK", "^ECLIPSE", "^A RESPITE", "^Crows", "^The dragon falls", "was destroyed$",
+	"^The wave comes", "^The castle is badly hurt" }
+local function showToast(a, good)
+	if HERO and type(a) == "string" then
+		a = string.gsub(a, ", but relics fall.*$", "!")
+		a = string.gsub(a, ", 40 gold when it is beaten", "!")
+		if not string.find(a, "dragon gold") then for _, p in ipairs(HERODROP) do if string.find(a, p) then return end end end
+		if lp:GetAttribute("InGame") ~= true then for _, p in ipairs(HEROWORLD) do if string.find(a, p) then return end end end
+		a = string.gsub(string.gsub(a, "^Your (.+) was destroyed$", "A %1 was destroyed"), "the dead grow", "the zombies grow")
+	end
+	toast.Text = a; toastT = 3 * (lp:GetAttribute("P_msgk") or 1) -- Messages stay: Short, Normal, Long
+	toast.TextColor3 = good and Color3.fromRGB(150, 230, 140) or Color3.fromRGB(255, 230, 160)
+end
+-- the toast sits over the ability bar in the battle and under the top bar in the lobby (NaranxiaUI.hudLayout), whatever the window
+do
+	local function place()
+		local a = gui.AbsoluteSize
+		if a.Y < 1 then return end
+		local L = NUI.hudLayout(a.X, a.Y)
+		toast.Position = UDim2.new(0.5, -300, 0, (lp:GetAttribute("InGame") == true) and L.toastY or L.lobbyToastY)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+	lp:GetAttributeChangedSignal("InGame"):Connect(function()
+		place()
+		if lp:GetAttribute("InGame") ~= true then ban.Text, ban2.Text = "", "" end
+	end)
+	place()
+end
 
 -- build bar
 local bar = frame(gui, UDim2.new(0, 8, 1, -128), UDim2.new(0, 640, 0, 120))
@@ -935,13 +988,13 @@ for _, b in pairs(tabBtns) do b.Parent = HEROHID end
 if PGDNB then PGDNB.Parent = HEROHID end
 
 -- HELPSTRIP: the game's hint strip, top centre under the King's orders
-local help = label(gui, UDim2.new(0, 372, 0, 138), UDim2.new(0, 0, 0, 28), "Keys walk the King, left click to strike, hold right click to turn the view. Build menu: top view", 15, Color3.fromRGB(235, 235, 235))
+local help = label(gui, UDim2.new(0, 372, 0, 138), UDim2.new(0, 0, 0, 28), "", 15, Color3.fromRGB(235, 235, 235))
 help.AutomaticSize = Enum.AutomaticSize.X
 help.BackgroundTransparency = 0.25; help.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
 do local p = Instance.new("UIPadding") p.PaddingLeft = UDim.new(0, 14) p.PaddingRight = UDim.new(0, 14) p.Parent = help end
 help.TextStrokeTransparency = 1
 -- the game says it once, for 7 s, the first time the King's view opens (input/king-view.js), then the strip goes
-help.Text = "Keys walk your hero, left click strikes, right-drag turns the view, 1-9 use abilities. Lobby stands: keys 1-4"
+help.Text = "Keys walk your hero, hold left click to strike, right-drag turns the view, 1 to 4 use your abilities"
 help.Visible = false
 do
 	local told = false
@@ -1361,6 +1414,7 @@ Fx.OnClientEvent:Connect(function(kind, a, b, ...)
 		TweenService:Create(p, TweenInfo.new(t, Enum.EasingStyle.Linear), { CFrame = CFrame.lookAt(b, b + (b - a).Unit) }):Play()
 		task.delay(t, function() p:Destroy() end)
 	elseif kind == "msg" then showToast(LG.fill(a, b, ...))
+	elseif kind == "ok" then showToast(LG.fill(a, b, ...), true) -- hd-quality4: good news (NaranxiaProfile)
 	elseif kind == "banner" then showBanner(a, b) end
 end)
 showBanner(State:GetAttribute("Banner") or "", State:GetAttribute("Banner2") or "")
@@ -1547,7 +1601,7 @@ do
 			game:GetService("SoundService"):SetAttribute("Muted", MUTED)
 			lp:SetAttribute("Sound", not MUTED)
 			for _, g in ipairs(game:GetService("SoundService"):GetChildren()) do if g:IsA("SoundGroup") then g.Volume = MUTED and 0 or 1 end end
-			ICONS.set(sndI, MUTED and "mute" or "sound")
+			HICONSET(sndI, MUTED and "mute" or "sound")
 		elseif a == "idle" then
 			local I = {}
 			for _, m in ipairs(FU:GetChildren()) do if m:GetAttribute("Team") == "player" and idle(m) then I[#I + 1] = m end end
@@ -1641,14 +1695,14 @@ do
 	end)
 	-- PAUSE WHEN AWAY (core/background-loop.js): a solo game pauses itself when the window loses focus
 	UIS.WindowFocusReleased:Connect(function()
-		if NP.get("ap") and solo() and inGame() and not State:GetAttribute("Paused") and State:GetAttribute("Started") then AUTOP = true Cmd:FireServer("pause", true) end
+		if not HERO and NP.get("ap") and solo() and inGame() and not State:GetAttribute("Paused") and State:GetAttribute("Started") then AUTOP = true Cmd:FireServer("pause", true) end
 	end)
 	-- AUTOSAVE (settings: Autosave, Autosave every 1 / 3 / 5 / 10 min)
 	task.spawn(function()
 		local last = os.clock()
 		while true do
 			task.wait(10)
-			if not NP.get("as") or not inGame() then last = os.clock()
+			if HERO or not NP.get("as") or not inGame() then last = os.clock()
 			elseif os.clock() - last >= (NP.get("asi") or 3) * 60 then last = os.clock() Cmd:FireServer("save", "auto") end
 		end
 	end)
@@ -1749,7 +1803,7 @@ do
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			if inGame() and State:GetAttribute("Started") and not State:GetAttribute("Paused") then
+			if inGame() and State:GetAttribute("Started") and not State:GetAttribute("Paused") and (not HERO or lp:GetAttribute("InGame") == true) then
 				local rm = NP.get("rmd")
 				local full = (State:GetAttribute("Pop") or 0) >= (State:GetAttribute("PopMax") or 1)
 				if full and not N.popF and rm and not HERO then showToast("Population limit reached: build houses for more") snd("err") end
@@ -1772,7 +1826,7 @@ do
 				N.kl = kl
 				C = FS:FindFirstChild("castle")
 				local cl = C and (C:GetAttribute("HP") or 1) > 0 and (C:GetAttribute("HP") or 1) < (C:GetAttribute("MaxHP") or 1) * 0.5
-				if cl and not N.cl and rm then showToast("The castle is below half its strength") snd("alarm") end
+				if cl and not N.cl and rm then showToast("The castle is badly hurt: go and help!") snd("alarm") end
 				N.cl = cl
 			end
 		end

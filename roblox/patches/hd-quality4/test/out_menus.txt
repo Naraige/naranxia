@@ -1,0 +1,8 @@
+title, profile none: 10 buttons clicked, 443 texts read, no old word
+title, profile p0: 10 buttons clicked, 463 texts read, no old word
+title, profile p1: 10 buttons clicked, 463 texts read, no old word
+title over a hero in the battle: Title = false, sent: play
+game menu: 18 rows clicked; Back to the lobby sends hleave then play, only in the battle
+settings: every row and tab clicked, 338 texts read, no old word
+guide: chapters clicked and played, 51 texts read, no old word
+no warning

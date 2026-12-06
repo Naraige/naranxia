@@ -132,7 +132,7 @@ local function buildLobby()
 		blk(s[1], 2, s[2], 6, 4, 12, WOOD)
 		blk(s[1], 4.3, s[2], 7, 0.6, 13, DARK)
 		local b = blk(s[1], 6.6, s[2], 3, 4, 3, s[4])
-		sign(b, s[3], "Soon", 16, 5, 6)
+		sign(b, s[3], "", 16, 5, 6)
 	end
 	-- torches along the walls: the courtyard is lit at night
 	for _, p in ipairs({ { -50, -28 }, { -50, 0 }, { -50, 28 }, { 50, -28 }, { 50, 0 }, { 50, 28 }, { -26, -38 }, { 26, -38 }, { -26, 38 }, { 26, 38 } }) do
@@ -200,8 +200,13 @@ local function makeUnit(h, x, z)
 	h.plr:SetAttribute("Respawn", 0)
 	return u
 end
+-- hd-perf3: a unit's life, blow and walking flag go through NaranxiaServer's helpers (NaranxiaNet packs them for the clients);
+-- without them the attributes are written as before
+local function uhp(u) if A.hp then A.hp(u) else u.m:SetAttribute("HP", math.floor(u.hp)) end end
 local function setW(u, on)
-	if u.aW ~= on then u.aW = on; u.m:SetAttribute("W", on) end
+	if u.aW ~= on then
+		if A.walk then A.walk(u, on) else u.aW = on; u.m:SetAttribute("W", on) end
+	end
 end
 local function focus(h, u)
 	h.fx, h.fz = u.x, u.z
@@ -234,7 +239,7 @@ local function toLobby(h)
 	A.units()[u.id] = nil
 	u.x, u.z, u.y, u.face = x, z, LOBBY.Y, 0
 	u.hp = u.max
-	u.m:SetAttribute("HP", math.floor(u.hp))
+	uhp(u)
 	u.drive, u.strikeReq, u.faceReq, u.target, u.pryT = nil, nil, nil, nil, nil
 	A.place(u)
 	setW(u, false)
@@ -293,14 +298,14 @@ end
 local function enter(h)
 	local u = h.u
 	if not u or h.inGame then return end
-	if M.session ~= "idle" and M.session ~= "run" then tell(h, "The portal is closed while a new world rises") return end
+	if M.session ~= "idle" and M.session ~= "run" then tell(h, "The portal is closed: a new world is rising") return end
 	local x, z, y = castleSpot()
 	if not x then return end
 	-- the class of this battle is his profile's; one King at a time (the first in), the others fight as knights
 	local cls = PROF.classOf(h.plr)
 	if cls == "king" and M.kingH and M.kingH ~= h then
 		cls = "knight"
-		A.tell(h.plr, M.kingH.plr.DisplayName .. " already wears the crown: you fight as a knight")
+		A.tell(h.plr, M.kingH.plr.DisplayName .. " already wears the crown: you fight as a Knight")
 	end
 	if cls == "dragon" then
 		-- the Dragon class flies the rider's dragon of the old game (NaranxiaServer's dragon code): no unit on the ground
@@ -340,7 +345,7 @@ local function enter(h)
 	end
 	u.x, u.z, u.y, u.face = x, z, y, 0 -- facing the castle, as the camera first looks
 	u.hp = u.max
-	u.m:SetAttribute("HP", math.floor(u.hp))
+	uhp(u)
 	u.drive, u.strikeReq, u.faceReq = nil, nil, nil
 	A.units()[u.id] = u
 	A.place(u)
@@ -438,7 +443,7 @@ function M.strike(u)
 	u.cmb = (now - (u.cmbT or -9) < d.cdt + 1.2) and (((u.cmb or 0) % 3) + 1) or 1
 	local ch = u.cmb == 3
 	u.cmbT, u.cd, u.ftT = now, d.cdt, now
-	u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+	if A.atk then A.atk(u) else u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1) end
 	local fx, fz = -math.sin(u.face), -math.cos(u.face)
 	local U = A.units()
 	if d.ranged then
@@ -480,7 +485,7 @@ function M.died(u)
 	if not h or h.u ~= u then return end
 	h.u = nil
 	KIT.fell(h, u)
-	local d = math.min(12, 3 + 0.5 * A.wave()) * KIT.respawnK(h)
+	local d = CLS.respawnTime(A.wave(), (h.st and h.st.respawn) or 0)
 	h.resp = os.clock() + d
 	h.plr:SetAttribute("HeroId", 0)
 	h.plr:SetAttribute("Respawn", workspace:GetServerTimeNow() + d)
@@ -494,7 +499,7 @@ function M.revive(h, frac)
 	h.resp = nil
 	local u = makeUnit(h, x, z)
 	u.hp = math.max(1, u.max * frac)
-	u.m:SetAttribute("HP", math.floor(u.hp))
+	uhp(u)
 	focus(h, u)
 	KIT.rise(h)
 	return true
@@ -553,7 +558,7 @@ local function lobbyStep(dt)
 				mv = true
 				if (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z) ^ 2 < PORTAL_R * PORTAL_R then
 					if M.session == "idle" or M.session == "run" then enter(h)
-					else tell(h, "The portal is closed while a new world rises") end
+					else tell(h, "The portal is closed: a new world is rising") end
 				end
 			end
 			if not h.inGame then setW(u, mv) end
@@ -781,7 +786,7 @@ local function slow()
 				-- his life comes back when he has not fought for six seconds (written once a second)
 				if slowN % 2 == 0 and u.hp < u.max and now - (u.ftT or 0) > HERO_REST and A.units()[u.id] then
 					u.hp = math.min(u.max, u.hp + u.max * HERO_REGEN)
-					u.m:SetAttribute("HP", math.floor(u.hp))
+					uhp(u)
 				end
 				-- the world streams round his hero (the server moves the player's focus, the client sends none)
 				if math.abs(u.x - h.fx) + math.abs(u.z - h.fz) > 24 then focus(h, u) end
@@ -794,7 +799,7 @@ local function slow()
 		end
 	end
 	-- the horde grows with the heroes in the battle: more bodies up to x3, then more life (the bodies are capped at zcap)
-	local n = math.max(1, M.count)
+	local n = math.max(1, M.count + (M.bots or 0)) -- (M.bots: Studio's fake heroes, NaranxiaNet "dbgbots")
 	M.zk = math.min(3, 1 + 0.25 * (n - 1))
 	M.zh = math.min(12, 1 + 0.08 * math.max(0, n - 3))
 	if State:GetAttribute("Heroes") ~= M.count then State:SetAttribute("Heroes", M.count) end
@@ -825,7 +830,7 @@ local function slow()
 		elseif M.session == "run" then
 			local tm = math.max(0, math.floor(A.timer()))
 			t = ((A.phase() == "rest") and ("Wave " .. (A.wave() + 1) .. " in " .. tm .. " s") or ("Wave " .. A.wave())) .. "  -  " .. M.count .. " in the battle"
-		elseif M.session == "over" then t = "The castle has fallen"
+		elseif M.session == "over" then t = "The castle has fallen!"
 		else t = "A new world is rising..." end
 		if t ~= portalText then portalText = t; portalL.Text = t end
 	end

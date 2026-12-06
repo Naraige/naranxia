@@ -1,0 +1,51 @@
+{
+ "script": "NaranxiaProfile",
+ "why": "A refusal and a success no longer look the same: successes go as Fx \"ok\" (green line, coin sound), refusals stay \"msg\" (red, error sound). The level-up line is left to the battle HUD's own toast (it was shown twice); \"stand\" is \"altar\" like everywhere else.",
+ "test": "Wardrobe: buy an item -> a green line and the coin sound; buy one too dear -> a red line and the error sound.",
+ "edits": [
+  {
+   "old": "local function tell(plr, text)\n\tif API and API.tell then API.tell(plr, text) end\nend\n",
+   "new": "local function tell(plr, text)\n\tif API and API.tell then API.tell(plr, text) end\nend\n-- hd-quality4: good news (a purchase, a reward, a class opened) goes as Fx \"ok\": the screens show it green, with the coin sound\nlocal function good(plr, text)\n\tif API and API.fx then API.fx(plr, \"ok\", text) else tell(plr, text) end\nend\n"
+  },
+  {
+   "old": "\t\ttell(plr, C.CLASSES[classId].name .. \" level \" .. l1 .. \"! One more point for the skill wheel\")\n",
+   "new": ""
+  },
+  {
+   "old": "then tell(plr, \"New class unlocked: \" .. C.CLASSES[u.class].name) end",
+   "new": "then good(plr, \"New class unlocked: \" .. C.CLASSES[u.class].name) end"
+  },
+  {
+   "old": "tell(plr, \"Pass tier \" .. t1 .. \" reached: a reward waits at the Pass stand\")",
+   "new": "good(plr, \"Pass tier \" .. t1 .. \" reached: a reward waits at the Pass altar\")"
+  },
+  {
+   "old": "needs = \"Take the skill before it first\", ring = \"Take more skills of this path first\"",
+   "new": "needs = \"Learn the skill before it first\", ring = \"Learn more skills of this path first\""
+  },
+  {
+   "old": "tell(plr, C.CLASSES[a].name .. \": skill points returned\")",
+   "new": "good(plr, C.CLASSES[a].name .. \": skill points returned\")"
+  },
+  {
+   "old": "tell(plr, it.name .. \" bought\")",
+   "new": "good(plr, it.name .. \" bought\")"
+  },
+  {
+   "old": "tell(plr, \"The premium track needs the season pass\")",
+   "new": "tell(plr, \"Buy Premium to claim the premium track\")"
+  },
+  {
+   "old": "tell(plr, \"Pass tier \" .. tier .. \": \" .. rw.amount .. \" coins\")",
+   "new": "good(plr, \"Pass tier \" .. tier .. \": +\" .. rw.amount .. \" coins\")"
+  },
+  {
+   "old": "tell(plr, \"Pass tier \" .. tier .. \": \" .. CAT.ITEMS[rw.id].name",
+   "new": "good(plr, \"Pass tier \" .. tier .. \": \" .. CAT.ITEMS[rw.id].name"
+  },
+  {
+   "old": "tell(plr, \"Pass tier \" .. tier .. \": the \" .. C.CLASSES[rw.id].name .. \" joins your armoury\")",
+   "new": "good(plr, \"Pass tier \" .. tier .. \": the \" .. C.CLASSES[rw.id].name .. \" joins your Armoury\")"
+  }
+ ]
+}

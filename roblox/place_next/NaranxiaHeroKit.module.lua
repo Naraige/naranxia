@@ -17,7 +17,7 @@ local A, B, P -- the server's api, NaranxiaBastion, NaranxiaProfile
 
 -- ===== numbers to tune =====
 local PX, TILE = 0.1, 4
-local HP_K = 2.5 -- KIDS (was 1): a hero's life is two and a half times statsFor's (a class dragon's too)
+local HP_K = C.HERO_LIFE or 2.5 -- KIDS (was 1; hd-quality4: the number lives in NaranxiaClasses): a hero's life is two and a half times statsFor's (a class dragon's too)
 local RANGED_FROM = 100 -- a weapon reaching this far (px) shoots
 local SWEEP = 0.5 -- share of a melee blow the other bodies of the sweep take (the cleave stat adds to it, 1 at most)
 local SPLASH_K = 0.6 -- share of a hit the bodies inside the splash radius take
@@ -49,7 +49,11 @@ local function clamp(v, lo, hi) if v < lo then return lo elseif v > hi then retu
 local function now() return os.clock() end
 local function sset(inst, k, v) if inst:GetAttribute(k) ~= v then inst:SetAttribute(k, v) end end
 local function body(h) return h.u or h.dr end
-local function ring(x, y, z, kind) A.fxAll("ring", Vector3.new(x, y, z), kind) end
+-- hd-perf3: rings go to the players near them, arrows ride the units' packets, life and blows go through NaranxiaServer's helpers
+local function ring(x, y, z, kind) if A.ring then A.ring(Vector3.new(x, y, z), kind) else A.fxAll("ring", Vector3.new(x, y, z), kind) end end
+local function arw(a, b, k) if A.arrow then A.arrow(a, b, k) else A.fxAll("arrow", a, b, k) end end
+local function uhp(u) if A.hp then A.hp(u) else sset(u.m, "HP", math.floor(u.hp)) end end
+local function uatk(u) if A.atk then A.atk(u) else u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1) end end
 
 -- the dead inside a circle, copied out of the grid's shared list; returns how many (in BUF)
 local function zin(x, z, r)
@@ -185,7 +189,7 @@ function K.dfell(d)
 	if not h then return nil end
 	h.fx0, h.fz0 = d.x, d.z
 	h.grdT, h.rageT, h.brT = nil, nil, nil
-	local t = math.min(12, 3 + 0.5 * A.wave()) * K.respawnK(h)
+	local t = C.respawnTime(A.wave(), (h.st and h.st.respawn) or 0)
 	if h.plr.Parent then
 		h.plr:SetAttribute("HeroId", 0)
 		h.plr:SetAttribute("Respawn", workspace:GetServerTimeNow() + t)
@@ -214,6 +218,7 @@ function K.perch(h, u)
 	for _, p in ipairs(u.m:GetDescendants()) do if p:IsA("BasePart") then p.Transparency = 1 end end
 	u.m:SetAttribute("Type", nil)
 	m.Name = "LobbyDragon"
+	u.m.Name = "dragon" -- hd-quality4: the hidden box of a Dragon player in the lobby says what it is (it kept the name "knight"; it has no Type so that no soldier is drawn)
 	local tier = (h.st and h.st.tier) or 1
 	pcall(function() m:ScaleTo(LOBBY_SCALE * (({ 0.9, 1, 1.12 })[tier] or 1)) end)
 	m:PivotTo(CFrame.new(u.x, u.y + 2.3, u.z) * CFrame.Angles(0, u.face or 0, 0))
@@ -245,7 +250,7 @@ function K.drace(d, w)
 	local h = d.hk
 	if not h or not h.g then return end
 	K.gainOf(h, 30 + 5 * w, 10 + w, 5)
-	A.tell(h.plr, "Ring race won: +" .. (10 + w) .. " coins, +" .. (30 + 5 * w) .. " xp")
+	A.fx(h.plr, "ok", "Ring race won: +" .. (10 + w) .. " coins, +" .. (30 + 5 * w) .. " xp")
 end
 
 -- ===== the squad: soldiers who follow a hero (the server's own followers: u.cap and its slots) =====
@@ -336,7 +341,7 @@ local function hurt(h, z, dmg, weapon)
 	end
 	if weapon and st.lifesteal > 0 and u and U[u.id] and u.hp < u.max then
 		u.hp = math.min(u.max, u.hp + math.min(dmg, before) * st.lifesteal / 100)
-		sset(u.m, "HP", math.floor(u.hp))
+		uhp(u)
 	end
 	return dmg
 end
@@ -396,7 +401,7 @@ function K.strike(u)
 	local fast = (h.rageT and h.rageT > nw) and h.rageK or 1
 	u.cd = d.cdt / fast
 	u.ftT = nw
-	u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+	uatk(u)
 	local fx, fz = -math.sin(u.face), -math.cos(u.face)
 	local dmg = st.damage * dmgMul(h, u, nw)
 	local splash = st.splash * PX
@@ -404,7 +409,7 @@ function K.strike(u)
 		local rng = d.rng + d.r
 		local best = aimAt(u, rng)
 		if not best then return end
-		A.fxAll("arrow", Vector3.new(u.x, u.y + 3, u.z), Vector3.new(best.x, best.y + 2, best.z), st.weapon.type)
+		arw(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(best.x, best.y + 2, best.z), st.weapon.type)
 		local bx, bz = best.x, best.z
 		hurt(h, best, dmg, true)
 		-- the missile goes on through `pierce` more bodies near the first, and bursts within the splash radius
@@ -534,7 +539,7 @@ local function mend(h, u, amount)
 	if u.hp >= u.max then return end
 	local a = math.min(u.max - u.hp, amount)
 	u.hp = u.hp + a
-	sset(u.m, "HP", math.floor(u.hp))
+	uhp(u)
 	if h then healed(h, a) end
 end
 -- the kills of the last half second: xp to the killer and to every hero within ASSIST studs (heroes bucketed once, each kill reads 9 cells)
@@ -678,7 +683,7 @@ local function zoneStep(nw, dt)
 				q.n = 0
 				local z = A.znear(q.x, q.z, 48)
 				if z then
-					A.fxAll("arrow", Vector3.new(q.x, q.y + 7, q.z), Vector3.new(z.x, z.y + 2, z.z), "bolt")
+					arw(Vector3.new(q.x, q.y + 7, q.z), Vector3.new(z.x, z.y + 2, z.z), "bolt")
 					hurt(h, z, q.v, false)
 				end
 			end
@@ -731,7 +736,7 @@ function AB.whirl(h, b, a, nw)
 	local n = zin(b.x, b.z, a.radius * TILE)
 	for i = 1, n do HIT[i] = BUF[i] end
 	for i = 1, n do local z = HIT[i]; HIT[i] = nil; hurt(h, z, dmg, false) end
-	if h.u then h.u.m:SetAttribute("Atk", (h.u.m:GetAttribute("Atk") or 0) + 1) end
+	if h.u then uatk(h.u) end
 	ring(b.x, b.y, b.z, "charge")
 end
 -- one heavy blow on the body he looks at; it reels (held, and it does not strike) for dur s
@@ -740,7 +745,7 @@ function AB.smash(h, b, a, nw)
 	local z = aimAt(b, range)
 	if not z then return false end
 	if not z.boss then z.netT = nw + a.dur; z.cd = (z.cd or 0) + a.dur end
-	if h.u and h.u.d.ranged then A.fxAll("arrow", Vector3.new(b.x, b.y + 3, b.z), Vector3.new(z.x, z.y + 2, z.z), h.st.weapon.type) end
+	if h.u and h.u.d.ranged then arw(Vector3.new(b.x, b.y + 3, b.z), Vector3.new(z.x, z.y + 2, z.z), h.st.weapon.type) end
 	ring(z.x, z.y, z.z, "stomp")
 	hurt(h, z, h.st.damage * a.value / 100 * dmgMul(h, h.u, nw), false)
 end
@@ -821,7 +826,7 @@ function AB.volley(h, b, a, nw)
 	local r = a.radius * TILE
 	for i = 1, 5 do
 		local an = i * 1.2566
-		A.fxAll("arrow", Vector3.new(b.x, b.y + 30, b.z), Vector3.new(x + math.cos(an) * r * 0.6, y + 1, z + math.sin(an) * r * 0.6), "arrow")
+		arw(Vector3.new(b.x, b.y + 30, b.z), Vector3.new(x + math.cos(an) * r * 0.6, y + 1, z + math.sin(an) * r * 0.6), "arrow")
 	end
 	burst(h, x, z, r, h.st.damage * a.value / 100 * dmgMul(h, h.u, nw))
 end
@@ -830,7 +835,7 @@ function AB.pierce_shot(h, b, a, nw)
 	local fx, fz = -math.sin(b.face), -math.cos(b.face)
 	local L = ((h.u and (h.u.d.rng + h.u.d.r)) or 60) * 1.2
 	local dmg = h.st.damage * a.value / 100 * dmgMul(h, h.u, nw)
-	A.fxAll("arrow", Vector3.new(b.x, b.y + 3, b.z), Vector3.new(b.x + fx * L, b.y + 3, b.z + fz * L), "pierce")
+	arw(Vector3.new(b.x, b.y + 3, b.z), Vector3.new(b.x + fx * L, b.y + 3, b.z + fz * L), "pierce")
 	local n = zin(b.x + fx * L / 2, b.z + fz * L / 2, L / 2 + 4)
 	for i = 1, n do HIT[i] = BUF[i] end
 	for i = 1, n do
@@ -875,7 +880,7 @@ function AB.bomb(h, b, a, nw)
 	local x, z = spot(h, b, 48, 20)
 	local y = A.groundY(x, z) or b.y
 	local r, dmg = a.radius * TILE, a.value
-	A.fxAll("arrow", Vector3.new(b.x, b.y + 4, b.z), Vector3.new(x, y + 1, z), "bomb")
+	arw(Vector3.new(b.x, b.y + 4, b.z), Vector3.new(x, y + 1, z), "bomb")
 	task.delay(0.6, function()
 		if not h.inGame then return end
 		ring(x, y, z, "charge")
@@ -928,7 +933,7 @@ function AB.storm(h, b, a, nw)
 	local cur = z
 	for j = 0, jumps do
 		local toV = Vector3.new(cur.x, cur.y + 2, cur.z)
-		A.fxAll("arrow", fromV, toV, "storm")
+		arw(fromV, toV, "storm")
 		fromV = toV
 		local cx, cz = cur.x, cur.z
 		hurt(h, cur, dmg, false)
@@ -1075,7 +1080,7 @@ function K.tick()
 				local st = h.st
 				if st.regen > 0 and u.hp < u.max then
 					u.hp = math.min(u.max, u.hp + st.regen * dt)
-					sset(u.m, "HP", math.floor(u.hp))
+					uhp(u)
 				end
 				-- the aura of a bannerman mends the men around him (5 life a second in the game)
 				if st.aura and st.aura.mend > 0 then

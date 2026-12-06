@@ -1,0 +1,31 @@
+{
+ "script": "NaranxiaBastion",
+ "why": "Text and one number only (no movement, no replication): the respawn rule is NaranxiaClasses'; the fallback yard's signs lose \"Soon\"; the portal's refusal says the same words as the portal and the lobby line.",
+ "test": "Press PLAY while the new world is made: \"The portal is closed: a new world is rising\".",
+ "edits": [
+  {
+   "old": "\tlocal d = math.min(12, 3 + 0.5 * A.wave()) * KIT.respawnK(h)\n",
+   "new": "\tlocal d = CLS.respawnTime(A.wave(), (h.st and h.st.respawn) or 0)\n"
+  },
+  {
+   "old": "sign(b, s[3], \"Soon\", 16, 5, 6)",
+   "new": "sign(b, s[3], \"\", 16, 5, 6)"
+  },
+  {
+   "old": "then tell(h, \"The portal is closed while a new world rises\") return end",
+   "new": "then tell(h, \"The portal is closed: a new world is rising\") return end"
+  },
+  {
+   "old": "else tell(h, \"The portal is closed while a new world rises\") end",
+   "new": "else tell(h, \"The portal is closed: a new world is rising\") end"
+  },
+  {
+   "old": "\" already wears the crown: you fight as a knight\")",
+   "new": "\" already wears the crown: you fight as a Knight\")"
+  },
+  {
+   "old": "elseif M.session == \"over\" then t = \"The castle has fallen\"\n",
+   "new": "elseif M.session == \"over\" then t = \"The castle has fallen!\"\n"
+  }
+ ]
+}

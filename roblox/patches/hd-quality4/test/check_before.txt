@@ -1,0 +1,174 @@
+texts read in 15 hero-facing scripts: 982
+icons: 86 in the set, 8 literal ids and 83 ids from the data all have art
+dragon skills: 28 names, prices and levels agree between the server and the window
+flow guards checked: 15
+
+168 DEFECT(S):
+  NAME     NaranxiaTitle:41 "Every class has its own level: one point for the skill wheel a level" (skill wheel)
+  NAME     NaranxiaTitle:42 "Resetting the skill wheel is free in the lobby" (skill wheel)
+  RTS      NaranxiaTitle:76 "Fast, goes for peasants and gaps" (peasants)
+  RTS      NaranxiaTitle:87 "Comes in winter, its blows slow your men" (your men)
+  RTS      NaranxiaTitle:88 "Fly over walls to peck at your peasants (from wave 8)" (peasants)
+  RTS      NaranxiaTitle:102 "Build a house" (Build a)
+  RTS      NaranxiaTitle:102 "Build a barracks" (Build a)
+  RTS      NaranxiaTitle:102 "Build an academy" (Build an)
+  RTS      NaranxiaTitle:102 "Build a farm" (Build a)
+  RTS      NaranxiaTitle:102 "Build a storage" (Build a)
+  RTS      NaranxiaTitle:102 "Build a tower" (Build a)
+  RTS      NaranxiaTitle:102 "Build a wall" (Build a)
+  RTS      NaranxiaTitle:102 "Build a gate" (Build a)
+  RTS      NaranxiaTitle:102 "Finish a research" (research)
+  RTS      NaranxiaTitle:102 "Survive 5 waves in co-op" (co-op)
+  RTS      NaranxiaTitle:102 "Survive 10 waves in co-op" (co-op)
+  RTS      NaranxiaTitle:102 "A convoy reaches your partner" (convoy)
+  RTS      NaranxiaTitle:102 "Win a ring race in co-op" (co-op)
+  RTS      NaranxiaTitle:102 "Fell the Colossus in co-op" (co-op)
+  RTS      NaranxiaTitle:187 "Its name and its banner fly over your castle, your men and the title a" (your men)
+  RTS      NaranxiaTitle:191 "Three.js for the 3D world (MIT licence)" (Three.js)
+  RTS      NaranxiaTitle:191 "PeerJS for co-op between two computers (MIT licence)" (PeerJS)
+  RTS      NaranxiaTitle:191 "Electron for the desktop launcher (MIT licence)" (Electron)
+  RTS      NaranxiaTitle:409 "Choose where to found your kingdom" (found your kingdom)
+  RTS      NaranxiaTitle:428 "Daily map" (Daily map)
+  RTS      NaranxiaTitle:448 "Found kingdom" (Found kingdom)
+  RTS      NaranxiaTitle:502 "Good site - click to place your castle here" (site)
+  NAME     NaranxiaGameMenu:59 "Game Menu" (Game Menu)
+  NAME     NaranxiaGameMenu:77 "Back to Game" (Back to Game)
+  NAME     NaranxiaGameMenu:88 "Back to Game" (Back to Game)
+  RTS      NaranxiaSettings:85 "Add to or take from the selection" (selection)
+  RTS      NaranxiaSettings:85 "Add the box to the selection" (selection)
+  RTS      NaranxiaSettings:86 "Camera to the selection" (selection)
+  RTS      NaranxiaSettings:88 "Train five" (Train )
+  RTS      NaranxiaSettings:89 "Demolish the selected building" (selected)
+  RTS      NaranxiaSettings:90 "Stances of the selected soldiers" (selected)
+  RTS      NaranxiaSettings:120 "Autosave every" (Autosave)
+  RTS      NaranxiaSettings:123 "Peaceful: no waves (next solo game)" (Peaceful)
+  RTS      NaranxiaSettings:125 "Daily challenge: one special rule a day (next solo game)" (Daily challenge)
+  RTS      NaranxiaSettings:135 "Reminders (idle peasants, population, wave)" (peasants)
+  RTS      NaranxiaSettings:137 "Show where selected units go" (selected)
+  RTS      NaranxiaGuide:12 "Drag a box around your peasants to select them" (peasants)
+  RTS      NaranxiaGuide:12 "Right-click a tree, a rock or gold: your peasants gather it" (peasants)
+  RTS      NaranxiaGuide:13 "Open the build menu and choose a building" (build menu)
+  RTS      NaranxiaGuide:13 "Your peasants build it: every building has a cost" (peasants)
+  RTS      NaranxiaGuide:14 "Population limit reached: build houses in the Town menu" (build houses)
+  RTS      NaranxiaGuide:14 "Farms give food: put a peasant on each farm" (peasant)
+  RTS      NaranxiaGuide:15 "Train an army" (Train )
+  RTS      NaranxiaGuide:15 "Build barracks, then train soldiers in the Train bar" (Build barracks)
+  RTS      NaranxiaGuide:15 "Select your soldiers and right-click to send them" (your soldiers)
+  RTS      NaranxiaGuide:17 "At night the horde comes: keep your soldiers near the walls" (your soldiers)
+  RTS      NaranxiaGuide:18 "Build an Academy to research" (Build an)
+  RTS      NaranxiaGuide:18 "Each research takes time and makes your kingdom stronger" (research)
+  RTS      NaranxiaGuide:20 "Co-op: host a game and share the room code with a friend" (Co-op)
+  RTS      NaranxiaGuide:20 "Send a convoy to share resources with your partner" (convoy)
+  RTS      NaranxiaGuide:21 "Research Boiling oil: your walls scald the zombies that touch them" (Research)
+  RTS      NaranxiaGuide:23 "Market and barter" (Market)
+  RTS      NaranxiaGuide:23 "Market: sell wood, stone or food for gold, or buy them" (Market)
+  RTS      NaranxiaGuide:23 "A merchant caravan passes at times: take its goods or escort it to the" (caravan)
+  RTS      NaranxiaGuide:24 "Build an embassy, then train an envoy at the castle" (Build an)
+  RTS      NaranxiaGuide:24 "Send to a rebel camp: tribute of gold and food, once per camp" (tribute)
+  RTS      NaranxiaGuide:24 "When rebel envoys come, take their tribute or refuse it for renown: la" (tribute)
+  NAME     NaranxiaGuide:39 "Video guide" (Video guide)
+  NAME     NaranxiaLobbyUI:242 "Gamepass class" (Gamepass)
+  NAME     NaranxiaLobbyUI:245 "Gamepass class: not on sale yet" (Gamepass)
+  NAME     NaranxiaLobbyUI:279 "the node before it" (node)
+  NAME     NaranxiaLobbyUI:286 " nodes of the rings before (you hold " (nodes)
+  NAME     NaranxiaBattleHUD:80 "One more point for the skill wheel" (skill wheel)
+  RTS      NaranxiaPrefs:85 "Train cannon" (Train )
+  RTS      NaranxiaPrefs:85 "Train peasant" (Train )
+  RTS      NaranxiaPrefs:85 "Train knight" (Train )
+  RTS      NaranxiaPrefs:86 "Train spearman" (Train )
+  RTS      NaranxiaPrefs:86 "Train archer" (Train )
+  RTS      NaranxiaPrefs:86 "Train bannerman" (Train )
+  RTS      NaranxiaPrefs:86 "Train captain" (Train )
+  RTS      NaranxiaPrefs:86 "Masonry research" (research)
+  RTS      NaranxiaPrefs:87 "Build barracks" (Build barracks)
+  RTS      NaranxiaPrefs:87 "Build farm" (Build farm)
+  RTS      NaranxiaPrefs:87 "Build storage" (Build storage)
+  RTS      NaranxiaPrefs:87 "Build house" (Build house)
+  RTS      NaranxiaPrefs:87 "Build academy" (Build academy)
+  RTS      NaranxiaPrefs:87 "Build market" (Build market)
+  RTS      NaranxiaPrefs:88 "Build torch" (Build torch)
+  RTS      NaranxiaPrefs:88 "Select all peasants" (Select all)
+  RTS      NaranxiaPrefs:89 "Build wall" (Build wall)
+  RTS      NaranxiaPrefs:89 "Build gate" (Build gate)
+  RTS      NaranxiaPrefs:89 "Build tower" (Build tower)
+  RTS      NaranxiaPrefs:89 "Build path" (Build path)
+  RTS      NaranxiaPrefs:90 "Select army" (Select army)
+  RTS      NaranxiaPrefs:90 "Idle peasants" (peasants)
+  VOICE    NaranxiaClasses:34 "+%s life a second"
+  VOICE    NaranxiaClasses:36 "%s%% of the damage dealt comes back as life"
+  VOICE    NaranxiaClasses:38 "%s%% of each hit also strikes the dead next to the target"
+  VOICE    NaranxiaClasses:39 "missiles and thrusts go through +%s more body"
+  VOICE    NaranxiaClasses:40 "+%s px burst radius on every hit"
+  VOICE    NaranxiaClasses:44 "up to +%s%% damage as your life runs out"
+  VOICE    NaranxiaClasses:52 "your squad has +%s%% life and damage"
+  VOICE    NaranxiaClasses:68 "Allies within {r} tiles get {v}% of their life back."
+  VOICE    NaranxiaClasses:69 "Hallowed ground {r} tiles wide for {dur} s: allies inside regain {v}% "
+  VOICE    NaranxiaClasses:70 "Allies within {r} tiles gain a shield worth {v}% of their life for {du"
+  VOICE    NaranxiaClasses:71 "Fallen players within {r} tiles stand up with {v}% of their life."
+  VOICE    NaranxiaClasses:80 "Lay a spike pit: {v} damage to each body that falls in. {n} at a time."
+  VOICE    NaranxiaClasses:81 "Ground {r} tiles wide for {dur} s where the dead walk {v}% slower; fir"
+  VOICE    NaranxiaClasses:83 "Hold to mend a wall, gate or building: {v} life a second."
+  VOICE    NaranxiaClasses:84 "Raise a wall piece with {v} life for {dur} s."
+  VOICE    NaranxiaClasses:88 "A ring of frost: {v} damage within {r} tiles, the dead crawl for {dur}"
+  VOICE    NaranxiaClasses:216 "Rage: the lower his life, the harder the axe falls."
+  VOICE    NaranxiaClasses:351 "A brazier on a pole: light in the deep night and fire on the dead."
+  VOICE    NaranxiaClasses:489 "Lightning that jumps from body to body, faster and faster."
+  VOICE    NaranxiaClasses:514 "The pure healer: no one dies near him, and the dead come back."
+  VOICE    NaranxiaClasses:524 "Turns his faith on the dead: smites, banishes and burns them."
+  RTS      NaranxiaCatalog:51 "A tall plume in your kingdom's colour." (your kingdom)
+  RTS      NaranxiaCatalog:66 "Half a cape in your kingdom's colour." (your kingdom)
+  NAME     NaranxiaProfile:314 "! One more point for the skill wheel" (skill wheel)
+  NAME     NaranxiaProfile:340 " reached: a reward waits at the Pass stand" (Pass stand)
+  NAME     abilities charge and bomb share the name "Charge"
+  FLOW     NaranxiaClient: the toast filter (HERODROP / HEROWORLD) is gone
+  ICON     no art for "dball" (classes, abilities, stats, stations, dragon, plates)
+  ICON     no art for "ddive" (classes, abilities, stats, stations, dragon, plates)
+  ICON     no art for "droar" (classes, abilities, stats, stations, dragon, plates)
+  ICON     no art for "gear" (classes, abilities, stats, stations, dragon, plates)
+  ICON     no art for "guide" (classes, abilities, stats, stations, dragon, plates)
+  ICON     no art for "menu" (classes, abilities, stats, stations, dragon, plates)
+  ICON     no art for "mute" (classes, abilities, stats, stations, dragon, plates)
+  ICON     no art for "sound" (classes, abilities, stats, stations, dragon, plates)
+  ICON     NaranxiaKids still asks for the old NaranxiaIcons
+  ICON     NaranxiaHero still asks for the old NaranxiaIcons
+  ICON     NaranxiaTitle still asks for the old NaranxiaIcons
+  ICON     NaranxiaBattleHUD: the old kit icon table (ABICON) is back
+  NUMBER   NaranxiaClasses.respawnTime is gone
+  NUMBER   NaranxiaBastion types the respawn rule (use NaranxiaClasses.respawnTime)
+  NUMBER   NaranxiaHeroKit types the respawn rule (use NaranxiaClasses.respawnTime)
+  NUMBER   NaranxiaHeroKit types the hero life factor (use NaranxiaClasses.HERO_LIFE)
+  NUMBER   NaranxiaHeroKit does not read C.HERO_LIFE
+  NUMBER   NaranxiaLobbyUI holds its own copy of catalogue data (SLOTNAME)
+  NUMBER   NaranxiaLobbyUI holds its own copy of catalogue data (passSteps)
+  NUMBER   NaranxiaTitle holds its own copy of catalogue data (local ACH = {)
+  NUMBER   NaranxiaClasses.DRAGON_LIFE is gone (the screens cannot show a dragon's health)
+  NAME     dragon skill b1: the server calls it "Fireball", the window "Fireball (F)"
+  NAME     dragon skill r1: the server calls it "Roar", the window "Roar (G)"
+  NUMBER   NaranxiaCatalog.ACHIEVEMENTS is gone
+  NUMBER   NaranxiaUI.hudLayout is gone
+  FLOW     NaranxiaTitle: the title closes itself over a hero in the lobby or the battle
+  FLOW     NaranxiaGameMenu: the game menu has Back to the lobby
+  FLOW     NaranxiaGameMenu: the game menu writes the one mute state
+  FLOW     NaranxiaHUDExtra: the old game-over panel stays off (one results panel)
+  FLOW     NaranxiaHUDExtra: the minimap is the battle's
+  FLOW     NaranxiaHUDExtra: the boss bar is the battle's
+  FLOW     NaranxiaHUDExtra: the test panel is Studio's
+  FLOW     NaranxiaClient: banners are the battle's
+  FLOW     NaranxiaClient: no autosave command from a hero
+  FLOW     NaranxiaKids: no hint over the results or an altar's screen
+  FLOW     NaranxiaKing: the lobby camera stays in the yard
+  FLOW     NaranxiaLobby: the yard tells its box
+  FLOW     NaranxiaSound: the lobby has its own music
+  FLOW     NaranxiaProfile: good news is not sent as a refusal
+  FLOW     NaranxiaSettings: a key the hero uses cannot be rebound away
+  RTS      NaranxiaSettings: the row "Quests" is back
+  RTS      NaranxiaSettings: the row "Autosave" is back
+  RTS      NaranxiaSettings: the row "Pause when away" is back
+  RTS      NaranxiaSettings: the row Peaceful is back
+  RTS      NaranxiaSettings: the row Daily challenge is back
+  RTS      NaranxiaSettings: the row "Camera speed" is back
+  RTS      NaranxiaSettings: the row "Edge scrolling" is back
+  RTS      NaranxiaSettings: the row King's panel is back
+  RTS      NaranxiaSettings: the row Tooltips over units is back
+  RTS      NaranxiaSettings: the row Report a bug is back
+  RTS      NaranxiaPrefs.KORD is not the hero's eight actions

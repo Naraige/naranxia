@@ -73,12 +73,17 @@ RunS.RenderStepped:Connect(function()
 end)
 -- the rider's controls
 local hud = lp:WaitForChild("PlayerGui"):WaitForChild("NaranxiaHUD", 60)
-local bar = Instance.new("Frame"); bar.Visible = false; bar.Position = UDim2.new(0.5, -200, 1, -290); bar.Size = UDim2.new(0, 400, 0, 54); bar.BackgroundColor3 = Color3.fromRGB(24, 26, 32); bar.BorderSizePixel = 0; bar.Parent = hud
+local bar = Instance.new("Frame"); bar.Visible = false; bar.Position = UDim2.new(0, 8, 0, 72); bar.Size = UDim2.new(0, 460, 0, 28); bar.BackgroundColor3 = Color3.fromRGB(24, 26, 32); bar.BorderSizePixel = 0; bar.Parent = hud
 local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(196, 158, 76); st.Thickness = 2; st.Parent = bar
 local hpBg = Instance.new("Frame"); hpBg.Position = UDim2.new(0, 10, 0, 8); hpBg.Size = UDim2.new(1, -20, 0, 10); hpBg.BackgroundColor3 = Color3.fromRGB(50, 20, 20); hpBg.BorderSizePixel = 0; hpBg.Parent = bar
 local hpF = Instance.new("Frame"); hpF.Size = UDim2.new(1, 0, 1, 0); hpF.BackgroundColor3 = Color3.fromRGB(220, 70, 50); hpF.BorderSizePixel = 0; hpF.Parent = hpBg
-local info = Instance.new("TextLabel"); info.BackgroundTransparency = 1; info.Position = UDim2.new(0, 10, 0, 22); info.Size = UDim2.new(1, -20, 0, 28); info.Font = Enum.Font.BuilderSansMedium
+hpBg.Visible = false -- hd-quality4: one life bar, the hero HUD's (NaranxiaHero finds the class dragon by its Id)
+local info = Instance.new("TextLabel"); info.BackgroundTransparency = 1; info.Position = UDim2.new(0, 8, 0, 0); info.Size = UDim2.new(1, -16, 1, 0); info.Font = Enum.Font.BuilderSansMedium
 info.TextSize = 15; info.TextColor3 = Color3.new(1, 1, 1); info.Parent = bar
+info.TextXAlignment = Enum.TextXAlignment.Left; info.TextTruncate = Enum.TextTruncate.AtEnd
+-- hd-quality4: the kit's small panel (dark glass, gold hairline)
+local DKIT
+pcall(function() DKIT = require(game.ReplicatedStorage:WaitForChild("NaranxiaUI", 10)) DKIT.skinPanel(bar) end)
 local pos, yaw, pitch = nil, 0, math.rad(25)
 local ringN, ringT = -1, 0 -- RINGRACE: the ring to take (the dragon's attribute "Ring", 0 = no race) and when the rings were last dressed
 local breath, sendT = false, 0
@@ -147,16 +152,16 @@ RunS.RenderStepped:Connect(function(dt)
 	local hp, mx = m:GetAttribute("HP") or 0, m:GetAttribute("MaxHP") or 1
 	hpF.Size = UDim2.new(math.clamp(hp / mx, 0, 1), 0, 1, 0)
 	local function cd(k) local t = (m:GetAttribute(k) or 0) - workspace.DistributedGameTime return "" end
-	info.Text = (lp:GetAttribute("DStage") or "Dragon") .. "  Lv " .. (lp:GetAttribute("DLvl") or 1) .. "  " .. math.floor(hp) .. "/" .. mx .. "   " .. (lp:GetAttribute("DRank") or "") .. "   gold " .. (lp:GetAttribute("DGold") or 0) .. "   Skills [B]"
+	info.Text = (lp:GetAttribute("DStage") or "Dragon") .. "   Dragon gold " .. (lp:GetAttribute("DGold") or 0) .. "   Skills [B]"
 		.. ((rn > 0) and ("   Ring " .. rn .. "/5") or "") .. (m:GetAttribute("Landed") and "   Landed" or "")
 end)
 
 -- DRTREE_UI: the dragon's skill tree (key B), bought with dragon gold earned at the end of each wave
 local TREE = {
-	{ "f1", "Searing Breath", 30, 1, 0, 0 }, { "f2", "Searing Breath II", 80, 3, 0, 1 }, { "b1", "Fireball (F)", 150, 5, 0, 2 }, { "f3", "Searing Breath III", 260, 8, 0, 3 }, { "b2", "Meteor", 420, 11, 0, 4 }, { "f4", "Inferno", 700, 15, 0, 5 },
+	{ "f1", "Searing Breath", 30, 1, 0, 0 }, { "f2", "Searing Breath II", 80, 3, 0, 1 }, { "b1", "Fireball", 150, 5, 0, 2 }, { "f3", "Searing Breath III", 260, 8, 0, 3 }, { "b2", "Meteor", 420, 11, 0, 4 }, { "f4", "Inferno", 700, 15, 0, 5 },
 	{ "l1", "Forge Lungs", 40, 2, 1, 1 }, { "l2", "Forge Lungs II", 160, 6, 1, 2 }, { "l3", "Forge Lungs III", 340, 10, 1, 3 }, { "b3", "Cataclysm", 600, 13, 1, 4 },
 	{ "w1", "Mighty Wings", 30, 1, 2, 0 }, { "w2", "Mighty Wings II", 100, 4, 2, 1 }, { "g1", "Growth", 200, 6, 2, 2 }, { "w3", "Mighty Wings III", 300, 9, 2, 3 }, { "g2", "Growth II", 450, 12, 2, 4 }, { "g3", "Titan", 800, 16, 2, 5 },
-	{ "r1", "Roar (G)", 90, 3, 3, 1 }, { "r2", "Thunder Roar", 220, 7, 3, 2 }, { "r3", "Dread Roar", 480, 13, 3, 3 },
+	{ "r1", "Roar", 90, 3, 3, 1 }, { "r2", "Thunder Roar", 220, 7, 3, 2 }, { "r3", "Dread Roar", 480, 13, 3, 3 },
 	{ "k1", "Wide Flame", 30, 1, 4, 0 }, { "k2", "Wide Flame II", 100, 4, 4, 1 }, { "k3", "Wide Flame III", 240, 8, 4, 2 }, { "k4", "Wide Flame IV", 400, 12, 4, 3 }, { "k5", "Wide Flame V", 750, 17, 4, 4 },
 	{ "t1", "Tribute", 60, 2, 5, 1 }, { "x1", "Rider Bond", 140, 5, 5, 2 }, { "t2", "Royal Tribute", 300, 9, 5, 3 }, { "x2", "Old Bond", 500, 14, 5, 4 },
 }
@@ -164,13 +169,17 @@ local tp = Instance.new("Frame"); tp.Visible = false; tp.Position = UDim2.new(0.
 local ts = Instance.new("UIStroke"); ts.Color = Color3.fromRGB(196, 158, 76); ts.Thickness = 2; ts.Parent = tp
 local tt = Instance.new("TextLabel"); tt.BackgroundTransparency = 1; tt.Position = UDim2.new(0, 18, 0, 10); tt.Size = UDim2.new(1, -36, 0, 30); tt.Font = Enum.Font.Arcade; tt.TextSize = 20
 tt.TextColor3 = Color3.fromRGB(240, 196, 64); tt.TextXAlignment = Enum.TextXAlignment.Left; tt.ZIndex = 31; tt.Parent = tp
+tt.TextScaled = true -- the line fits the panel in the pixel font
+if DKIT then pcall(DKIT.skinPanel, tp) end
 local cells = {}
 for _, n in ipairs(TREE) do
 	local b = Instance.new("TextButton")
 	b.Position = UDim2.new(0, 18 + n[5] * 126, 0, 50 + n[6] * 66); b.Size = UDim2.new(0, 118, 0, 60); b.BorderSizePixel = 0; b.ZIndex = 31
 	b.Font = Enum.Font.BuilderSansMedium; b.TextSize = 13; b.TextWrapped = true; b.TextColor3 = Color3.new(1, 1, 1)
-	b.Text = n[2] .. "\n" .. n[3] .. " gold - lv " .. n[4]
+	b.Text = n[2] .. "\n" .. n[3] .. " dragon gold - level " .. n[4]
+	b.BackgroundColor3 = Color3.fromRGB(44, 48, 60)
 	b.Parent = tp
+	if DKIT then pcall(DKIT.skinPlate, b, "off") end -- the kit's plate: teal when owned, blue when it can be bought
 	b.MouseButton1Click:Connect(function() Cmd:FireServer("dbuy", n[1]) end)
 	cells[n[1]] = b
 end
@@ -183,10 +192,13 @@ RunS.Heartbeat:Connect(function()
 	if not tp.Visible then return end
 	local own = "," .. (lp:GetAttribute("DTree") or "") .. ","
 	local lv, gold = lp:GetAttribute("DLvl") or 1, lp:GetAttribute("DGold") or 0
-	tt.Text = "Dragon - " .. (lp:GetAttribute("DStage") or "") .. " - level " .. lv .. " - dragon gold " .. gold .. " (earned each wave)"
+	tt.Text = "Dragon skills  -  " .. (lp:GetAttribute("DStage") or "") .. "  -  dragon gold " .. gold .. " (earned each wave)  -  [B] closes"
 	for _, n in ipairs(TREE) do
 		local has = own:find("," .. n[1] .. ",", 1, true)
 		local can = not has and lv >= n[4] and gold >= n[3]
-		cells[n[1]].BackgroundColor3 = has and Color3.fromRGB(56, 140, 48) or (can and Color3.fromRGB(120, 92, 30) or Color3.fromRGB(44, 48, 60))
+		local kind = has and "ok" or (can and "rest" or "off")
+		if DKIT then
+			if cells[n[1]]:GetAttribute("PlateKind") ~= kind then cells[n[1]]:SetAttribute("PlateKind", kind) end
+		else cells[n[1]].BackgroundColor3 = has and Color3.fromRGB(56, 140, 48) or (can and Color3.fromRGB(120, 92, 30) or Color3.fromRGB(44, 48, 60)) end
 	end
 end)

@@ -26,6 +26,9 @@ function M.build(LOBBY, opt)
 	if old then old:Destroy() end
 	local L = Instance.new("Model")
 	L.Name = "NaranxiaLobby"
+	-- hd-quality4: the box a camera may be in (half sizes over the walk of 45 x 33; up to 27 studs over the floor, under the tower roofs)
+	L:SetAttribute("Centre", LOBBY)
+	L:SetAttribute("Yard", Vector3.new(46, 27, 34))
 	pcall(function() L.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
 	local cur = L
 	local count = 0

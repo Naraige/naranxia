@@ -1,4 +1,4 @@
--- NaranxiaGameMenu: the game's "Menu du jeu" (ui/title-menu.js game menu): back, options, guide, sound, quit to title
+-- NaranxiaGameMenu: the game menu (ui/title-menu.js game menu): back, settings, guide, sound, back to the lobby, quit to title
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local lp = Players.LocalPlayer
@@ -29,11 +29,10 @@ local ring -- the keyboard focus ring (drawing.js focusRing: dark keyline, amber
 local function hide() gui.Enabled = false end
 local function show() sel = 1 gui.Enabled = true SHOWNT = os.clock() end
 local function setSound(on)
-	local SS = game:GetService("SoundService")
-	SS:SetAttribute("Muted", not on)
-	for _, g in ipairs(SS:GetChildren()) do if g:IsA("SoundGroup") then g.Volume = on and 1 or 0 end end
-	for _, so in ipairs(workspace:GetDescendants()) do if so:IsA("Sound") then if not so:GetAttribute("BaseVol") then so:SetAttribute("BaseVol", so.Volume) end so.Volume = on and so:GetAttribute("BaseVol") or 0 end end
-	for _, so in ipairs(SS:GetDescendants()) do if so:IsA("Sound") then if not so:GetAttribute("BaseVol") then so:SetAttribute("BaseVol", so.Volume) end so.Volume = on and so:GetAttribute("BaseVol") or 0 end end
+	-- hd-quality4: one mute state for the whole game: SoundService's attribute Muted (the title, the top bar) and the player's attribute
+	-- Sound (NaranxiaSound reads it for every sound and for the music). The old loop over the Sound objects was undone by the next sound.
+	game:GetService("SoundService"):SetAttribute("Muted", not on)
+	lp:SetAttribute("Sound", on)
 end
 local function quit()
 	hide()
@@ -56,7 +55,7 @@ local function build()
 	local UW, UH = K.UW(root), 360
 	holder = K.box(root, 0, 0, UW, UH)
 	table.clear(rows)
-	local b = K.screen(holder, UW, UH, { title = "Game Menu", close = hide, fh = 20, maxW = 420, veil = Color3.fromRGB(9, 10, 15), veilA = 0.88, ver = "v109" })
+	local b = K.screen(holder, UW, UH, { title = "Game menu", close = hide, fh = 20, maxW = 420, veil = Color3.fromRGB(9, 10, 15), veilA = 0.88, ver = "v109" })
 	local y = b.y + 1
 	local first = true
 	local function section(t)
@@ -74,8 +73,8 @@ local function build()
 		return api
 	end
 	section("Game")
-	row({ label = "Back to Game", fn = hide })
-	row({ label = "Options", fn = function() hide() lp:SetAttribute("OpenSettings", true) end })
+	row({ label = "Back to the game", fn = hide })
+	row({ label = "Settings", fn = function() hide() lp:SetAttribute("OpenSettings", true) end })
 	row({ label = "Guide", fn = function() hide() lp:SetAttribute("OpenGuide", true) end })
 	section("Sound")
 	local muted = game:GetService("SoundService"):GetAttribute("Muted") == true
@@ -83,9 +82,14 @@ local function build()
 	sApi = row({ label = "Sound", opts = { { "On", not muted, function() setSound(true) sApi.choose(1) end }, { "Off", muted, function() setSound(false) sApi.choose(2) end } },
 		fn = function() local on = game:GetService("SoundService"):GetAttribute("Muted") == true setSound(on) sApi.choose(on and 1 or 2) end })
 	section("Session")
+	-- hd-quality4: out of the battle without leaving the game: the hero goes back to the lobby (the title's own two steps, "hleave" then
+	-- "play": the server takes his hero out of the battle, then gives him one in the lobby)
+	if lp:GetAttribute("InGame") == true then
+		row({ label = "Back to the lobby", fn = function() hide() Cmd:FireServer("hleave") Cmd:FireServer("play") end })
+	end
 	row({ label = "Quit to title", danger = true, fn = quit })
 	-- the key-hint footer (the game's Esc is Roblox's own menu key: the game menu opens and closes with M)
-	K.footer(holder, UW, UH, { { "^v", "Move" }, { "Enter", "Select" }, { "Bksp", "Back to Game" } })
+	K.footer(holder, UW, UH, { { "^v", "Move" }, { "Enter", "Select" }, { "Bksp", "Back to the game" } })
 	ring = K.new("Frame", { BackgroundTransparency = 1, Size = K.U2(b.w + 1, 23), Position = K.U2(b.x - 0.5, b.y + 0.5), ZIndex = 5 }, holder)
 	K.new("UICorner", { CornerRadius = UDim.new(0, 8) }, ring)
 	K.new("UIStroke", { Color = K.hex("ffd86b"), Thickness = 3.6 }, ring)

@@ -20,8 +20,7 @@ local G = workspace:WaitForChild("Game")
 local Units = G:WaitForChild("Units")
 local K = require(RS:WaitForChild("NaranxiaUI"))
 local C = require(RS:WaitForChild("NaranxiaClasses"))
-local ICONS = require(RS:WaitForChild("NaranxiaIcons"))
--- hd-lobby2: the pixel icon set (NaranxiaIconSet) when it is there; the game's old icons stay as the fallback
+-- the pixel icon set (NaranxiaIconSet): the only one (hd-quality4: the old NaranxiaIcons is not used any more)
 local ICS
 do
 	local m = RS:WaitForChild("NaranxiaIconSet", 10)
@@ -32,11 +31,10 @@ do
 end
 local function ico(parent, id, pos, size, old)
 	if ICS and ICS.has(id) then return ICS.label(parent, id, pos, size) end
-	return ICONS.label(parent, old or id, pos, size)
+	return K.new("Frame", { Position = pos, Size = size, BackgroundTransparency = 1 }, parent)
 end
 local function icoSet(l, id, old)
-	if l.ClassName == "Frame" then if ICS.has(id) then ICS.set(l, id) end
-	else ICONS.set(l, old or id) end
+	if ICS and ICS.has(id) then ICS.set(l, id) end
 end
 local GOLD, WHITE, BLACK = K.KC.gold, Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local RED, GREEN, ORANGE = Color3.fromRGB(232, 80, 66), Color3.fromRGB(96, 208, 96), Color3.fromRGB(240, 170, 60)
@@ -92,7 +90,8 @@ local hintL = text(hint, UDim2.new(0, 10, 0, 0), UDim2.new(1, -20, 1, 0), 22, WH
 hintL.TextScaled = true
 new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10 }, hintL)
 new("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12) }, hintL)
-local HINTS = { w = "Walk: W A S D", c = "Protect the castle!", h = "Hold click to hit!", p = "Press 1 for your power!" }
+local hintLobby = false -- the hint on screen was shown in the lobby (else in the battle)
+local HINTS = { w = "Walk: W A S D", a = "Altars: walk up, press E", c = "Protect the castle!", h = "Hold click to hit!", p = "Press 1: your ability!" }
 local hintT, hintGap = 0, 0
 local SEEN = {} -- this session (the saved ones are NaranxiaPrefs' "kh")
 local NP
@@ -117,7 +116,12 @@ local function sayHint(k, y)
 	if string.find(saved, k, 1, true) then return end
 	pcall(NP.set, "kh", saved .. k)
 	hintL.Text = HINTS[k]
-	hint.Position = UDim2.new(0.5, 0, 1, y or -200)
+	-- hd-quality4: where NaranxiaUI.hudLayout says: under the top bar in the lobby (y given), over the toast in the battle
+	local sz = gui.AbsoluteSize
+	local L = K.hudLayout(math.max(1, sz.X), math.max(1, sz.Y))
+	hintLobby = y and true or false
+	if y then hint.AnchorPoint = Vector2.new(0.5, 0) hint.Position = UDim2.new(0.5, 0, 0, L.lobbyHintY)
+	else hint.AnchorPoint = Vector2.new(0.5, 1) hint.Position = UDim2.new(0.5, 0, 0, L.hintBottom) end
 	hint.Visible = true
 	hintT, hintGap = now + 6, now + 9
 end
@@ -160,8 +164,6 @@ local function accOf(p)
 	for id in pairs(tbl(p.classes)) do if C.CLASSES[id] then lv[id] = levelOf(p, id) end end
 	return C.accountLevel(lv)
 end
-local CICON = { king = "crown", dragon = "torch", knight = "knight", archer = "archer", spearman = "spearman", bannerman = "bannerman", captain = "captain", engineer = "engineer",
-	mage = "envoy", priest = "envoy" }
 local cardKey
 local function drawCard()
 	local p = profile()
@@ -175,9 +177,9 @@ local function drawCard()
 	if key == cardKey then return end
 	cardKey = key
 	cardN.Text = string.upper(c.name)
-	icoSet(cardI, id, CICON[id] or "knight")
+	icoSet(cardI, id)
 	cardLock.Visible = not ok
-	if cardI.ClassName == "Frame" then ICS.fade(cardI, ok and 0 or 0.6) else cardI.ImageTransparency = ok and 0 or 0.6 end
+	if ICS then ICS.fade(cardI, ok and 0 or 0.6) end
 	cardN.TextColor3 = ok and GOLD or Color3.fromRGB(154, 163, 180)
 	cardRim.Color = ok and GOLD or Color3.fromRGB(110, 116, 130)
 	if ok then
@@ -185,7 +187,7 @@ local function drawCard()
 		cardT.TextColor3 = WHITE
 	else
 		-- how it opens, in three words
-		cardT.Text = (why == "account") and ("Reach level " .. tostring(c.unlock.level)) or "Game pass"
+		cardT.Text = (why == "account") and ("Account level " .. tostring(c.unlock.level)) or "Game pass"
 		cardT.TextColor3 = Color3.fromRGB(255, 154, 138)
 	end
 end
@@ -372,7 +374,7 @@ local lastK, lastHP, tick = 0, nil, 0
 local function fitTop()
 	local w = gui.AbsoluteSize.X
 	if w < 1 then return end
-	topS.Scale = math.clamp((w - 400) / 620, 0.55, 1)
+	topS.Scale = math.clamp((w - 440) / 620, 0.55, 1) -- hd-quality4: 220 px each side for the name and the five plates
 	cardS.Scale = math.clamp((w - 24) / 470, 0.6, 1)
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTop)
@@ -388,7 +390,7 @@ while true do
 	local fight = inGame and ses == "run" and not title
 	set(top, "Visible", fight)
 	local now = os.clock()
-	if hint.Visible and now > hintT then hint.Visible = false end
+	if hint.Visible and (now > hintT or lp:GetAttribute("ResultsShown") or lp:GetAttribute("HeroMenu")) then hint.Visible = false end -- never over a panel
 	if fight then
 		local ph = State:GetAttribute("Phase")
 		local w = State:GetAttribute("Wave") or 0
@@ -417,6 +419,9 @@ while true do
 		lastHP = hp
 		if tick % 2 == 0 then look() end
 		set(comp, "Visible", tx ~= nil and m ~= nil)
+		-- hd-quality4: the arrow steps down while the boss bar shows (NaranxiaUI.hudLayout)
+		local ay = K.hudLayout(1, 1, (State:GetAttribute("BossName") or "") ~= "").arrowY
+		if comp.Position.Y.Offset ~= ay then comp.Position = UDim2.new(0.5, 0, 0, ay) end
 		-- the hints, one at a time
 		if not SEEN.c then sayHint("c")
 		elseif ph == "wave" and m and nearD < 45 then
@@ -434,6 +439,8 @@ while true do
 	set(card, "Visible", lobby)
 	if lobby then
 		drawCard()
-		sayHint("w", -300)
+		if not SEEN.w then sayHint("w", true) else sayHint("a", true) end
 	end
+	-- a hint belongs to the place it was shown in: gone when he leaves it (a lobby hint over the battle's arrow, a battle hint over PLAY)
+	if hint.Visible and ((not fight and not lobby) or (hintLobby and not lobby) or (not hintLobby and not fight)) then hint.Visible = false end
 end

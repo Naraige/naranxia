@@ -1,4 +1,4 @@
--- NaranxiaGuide: the game's video guide (ui/video-guide.js): 14 chapters, timed captions, play / prev / next, a live scene per chapter
+-- NaranxiaGuide: the guide of the heroes' game on the game's video guide screen (ui/video-guide.js): 12 chapters, timed captions, play / prev / next, a live scene per chapter
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RS = game:GetService("RunService")
@@ -9,20 +9,18 @@ local SANS = Enum.Font.GothamMedium
 
 -- [title, duration, captions {t, text}, scene types]
 local CH = {
-	{ "Gather", 17.5, { { 0, "Drag a box around your peasants to select them" }, { 2.6, "Right-click a tree, a rock or gold: your peasants gather it" }, { 9.5, "They carry everything back to the castle: your stock grows" } }, { "peasant", "peasant", "castle" } },
-	{ "Build", 18, { { 0, "Open the build menu and choose a building" }, { 2.4, "Click the ground to place it" }, { 6.5, "Your peasants build it: every building has a cost" } }, { "castle", "house", "peasant" } },
-	{ "Population and food", 18, { { 0, "Population limit reached: build houses in the Town menu" }, { 4.5, "Farms give food: put a peasant on each farm" }, { 9.4, "Every new unit costs food" } }, { "house", "farm", "peasant" } },
-	{ "Train an army", 20.5, { { 0, "Build barracks, then train soldiers in the Train bar" }, { 5, "Knights fight up close, archers shoot from behind" }, { 14, "Select your soldiers and right-click to send them" } }, { "barracks", "knight", "archer" } },
-	{ "Walls and towers", 20, { { 0, "Zombies follow the red lines: block them with walls" }, { 5.5, "Add a gate so your own units can pass" }, { 8.4, "Towers shoot every zombie in range" } }, { "wall", "tower", "gate" } },
-	{ "The night and the horde", 21.5, { { 0, "The top bar counts down to the next wave" }, { 4, "At night the horde comes: keep your soldiers near the walls" }, { 15.5, "Hold until dawn: every wave is stronger than the last" } }, { "zombie", "knight", "wall" } },
-	{ "Research", 18, { { 0, "Build an Academy to research" }, { 3, "Each research takes time and makes your kingdom stronger" }, { 9, "Masonry lets you build in stone" } }, { "academy", "peasant" } },
-	{ "The King", 18, { { 0, "Summon King Naraige at the castle: he arrives with 2 royal guards" }, { 6, "He fights the horde and gains levels" }, { 11, "His skills can turn a fight: use them at the right time" } }, { "king", "guard", "guard" } },
-	{ "Co-op", 20, { { 0, "Co-op: host a game and share the room code with a friend" }, { 4.5, "Two kingdoms, one horde: defend together" }, { 13.4, "Send a convoy to share resources with your partner" } }, { "castle", "castle" } },
-	{ "Traps", 18, { { 0, "Spike traps are in the Defense menu: cheap, one tile each" }, { 5.5, "Zombies walking on a trap are hurt until it breaks" }, { 11, "Research Boiling oil: your walls scald the zombies that touch them" } }, { "trap", "zombie", "wall" } },
-	{ "Seasons", 17.5, { { 0, "A season lasts 4 waves: spring, summer, autumn, winter" }, { 6, "Each wave has its weather: clear, rain, fog or snow" }, { 12, "Seasons change the light and the sounds, not the rules" } }, { "castle", "farm" } },
-	{ "Market and barter", 19, { { 0, "Market: sell wood, stone or food for gold, or buy them" }, { 6, "Selling the same resource again and again pays less for a while" }, { 9.4, "Barter swaps 50 of one resource for another at a better rate" }, { 13, "A merchant caravan passes at times: take its goods or escort it to the market" } }, { "market", "peasant" } },
-	{ "Rebel camps and envoys", 18.5, { { 0, "Build an embassy, then train an envoy at the castle" }, { 5.5, "Send to a rebel camp: tribute of gold and food, once per camp" }, { 13, "When rebel envoys come, take their tribute or refuse it for renown: later tributes pay more" } }, { "embassy", "envoy" } },
-	{ "King talents", 19, { { 0, "The King gains XP when zombies die near him, after each wave and from bosses" }, { 5, "Each new level gives one talent point" }, { 9, "Two branches of four talents, learned in order: the war cry or the charge" } }, { "king" } },
+	{ "Your hero", 15, { { 0, "You play one hero. Walk with W A S D" }, { 4, "Hold the left click to strike the zombies" }, { 9, "A quick right click parries a blow" } }, { "knight" } },
+	{ "The lobby", 15, { { 0, "The lobby is safe: nobody fights here" }, { 4, "Four altars stand along the walls: walk up to one and press E" }, { 9, "PLAY or the portal takes you to the battle" } }, { "knight", "archer", "spearman" } },
+	{ "The Armoury", 15, { { 0, "Choose your class at the Armoury" }, { 4, "Knight, Archer and Spearman are open from the start" }, { 9, "The others open with your account level, two with a game pass" } }, { "knight", "archer", "spearman" } },
+	{ "The battle", 16, { { 0, "Everyone defends the same castle" }, { 4, "The bar at the top is the castle's health: keep it green" }, { 10, "When no zombie is in sight, the gold arrow shows the way" } }, { "castle", "knight" } },
+	{ "Waves", 15, { { 0, "The zombies come in waves, each one stronger than the last" }, { 5, "Between two waves the clock counts down: catch your breath" }, { 10, "Every tenth wave brings a boss" } }, { "zombie", "zombie", "wall" } },
+	{ "Abilities", 15, { { 0, "Your abilities sit at the bottom of the screen: keys 1 to 4" }, { 5, "A dark button is resting: the number is the seconds left" }, { 10, "Learn new abilities at the Skill wheel" } }, { "bannerman", "captain" } },
+	{ "If you fall", 15, { { 0, "A fallen hero comes back at the castle after a few seconds" }, { 5, "The wait grows a little with each wave" }, { 10, "A Priest can raise you where you fell" } }, { "knight", "zombie" } },
+	{ "Levels and the Skill wheel", 18, { { 0, "Zombies, waves and bosses give xp to the class you play" }, { 5, "Each level gives one point for the Skill wheel" }, { 9, "Click a glowing skill to learn it, or press Auto" }, { 14, "Resetting the wheel is free in the lobby" } }, { "knight" } },
+	{ "The kingdom fights with you", 15, { { 0, "Soldiers, villagers and the King fight beside you" }, { 5, "They raise and mend the walls by themselves: you only fight" }, { 10, "At night, stay near the lights" } }, { "king", "guard", "knight" } },
+	{ "When the castle falls", 15, { { 0, "The battle ends when the castle falls" }, { 4, "The results show your waves, your xp and your coins" }, { 9, "Everyone goes back to the lobby, and a new world rises" } }, { "castle" } },
+	{ "Wardrobe and Pass", 15, { { 0, "Spend coins on looks at the Wardrobe: helmets, capes, colours" }, { 5, "Looks never change a fight" }, { 9, "Playing fills the Pass: claim its rewards at the Pass altar" } }, { "captain", "bannerman" } },
+	{ "The Dragon", 15, { { 0, "The Dragon class flies: Space goes up, Left Ctrl goes down" }, { 5, "Hold the left click to breathe fire" }, { 9, "Keys 1 to 3: dive, fireball and roar" } }, { "castle" } },
 }
 
 local gui = Instance.new("ScreenGui")
@@ -36,7 +34,7 @@ local K = require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaUI"
 local hex = K.hex
 local shade = K.root(gui)
 local UW, UH = K.UW(shade), 360
-local b0 = K.screen(shade, UW, UH, { title = "Video guide", close = function() lp:SetAttribute("GuideClose", true) end, fh = 20, maxW = 560, ver = "v109" })
+local b0 = K.screen(shade, UW, UH, { title = "Guide", close = function() lp:SetAttribute("GuideClose", true) end, fh = 20, maxW = 560, ver = "v109" })
 local box = shade
 
 -- chapter list

@@ -46,7 +46,7 @@ local SCREENS = { "armoury", "wheel", "wardrobe", "pass" }
 local TITLE = { armoury = "Armoury", wheel = "Skill wheel", wardrobe = "Wardrobe", pass = "Pass" }
 local OPEN -- the screen shown, or nil
 local V = { pend = {}, claim = {} } -- what the player looks at: cls, wcls, node, hover, slot, resetT, scroll positions
-local STATUS, STATUST = "", 0
+local STATUS, STATUST, STATUSG = "", 0, false -- the line under the content: what the server answered, and whether it is good news
 local holder, statusL
 local build -- defined below
 
@@ -89,7 +89,10 @@ local function accOf(p)
 end
 local function unlockedOf(p, id) return C.unlocked(id, accOf(p), tbl(p.gp), STUDIO) end
 local function coinsOf(p) return tonumber(p.coins) or 0 end
-local function say(t) STATUS, STATUST = t or "", os.clock() if statusL and statusL.Parent then statusL.Text = STATUS end end
+local function say(t, good)
+	STATUS, STATUST, STATUSG = t or "", os.clock(), good == true
+	if statusL and statusL.Parent then statusL.Text = STATUS statusL.TextColor3 = STATUSG and GOOD or BAD end
+end
 local function send(...) Cmd:FireServer(...) end
 local function buyPass(id)
 	if type(id) ~= "number" or id == 0 then return end
@@ -97,7 +100,8 @@ local function buyPass(id)
 end
 
 -- ===== the catalogue's items =====
-local SLOTNAME = { helmet = "Helmet", cape = "Cape", weapon = "Weapon", banner = "Banner", trail = "Trail", emote = "Emote", colors = "Colours" }
+-- the name of a slot is the catalogue's (hd-quality4: the copy kept here said Weapon / Trail / Emote where the server said Weapon finish / Footsteps / Victory emote)
+local function slotName(s) return (CAT and type(CAT.SLOT_NAMES) == "table" and CAT.SLOT_NAMES[s]) or tostring(s) end
 local function slots() return (CAT and type(CAT.SLOTS) == "table" and #CAT.SLOTS > 0) and CAT.SLOTS or { "helmet", "cape", "weapon", "banner", "trail", "emote", "colors" } end
 local function item(id) return CAT and type(CAT.ITEMS) == "table" and CAT.ITEMS[id] or nil end
 local function owns(p, id)
@@ -144,7 +148,7 @@ local function num(n)
 	return string.format("%.1f", n)
 end
 local function soon(h, b, what)
-	K.goldTitle(h, "Soon", b.x + b.w / 2, b.y + b.h / 2 - 30, 26, "center", 300)
+	K.goldTitle(h, "Not ready yet", b.x + b.w / 2, b.y + b.h / 2 - 30, 22, "center", 300)
 	K.para(h, what, b.x + b.w / 2 - 160, b.y + b.h / 2 + 8, 320, 40, 1, K.KC.txt, { al = "center" })
 end
 
@@ -168,7 +172,7 @@ local function lockLine(p, id)
 	if ok then return nil end
 	local u = C.CLASSES[id].unlock
 	if why == "account" then return "Account level " .. tostring(u.level) end
-	return "Gamepass", why
+	return "Game pass", why
 end
 local function buildArmoury(h, b, p)
 	local cur = classOf(p)
@@ -207,14 +211,17 @@ local function buildArmoury(h, b, p)
 	-- three bars on the left, the three paths of the class on the right
 	local half = math.floor(b.w / 2) - 8
 	local mx, bs = statMax(), c.base
-	local rows = { { "hp", "Health", (bs.hp or 0) / mx.hp, hex("6fcf78") }, { "damage", "Damage", (bs.damage or 0) / mx.damage, hex("ee7a52") },
+	-- hd-quality4: beside each bar the number this hero really has in the battle, at his level and with his skills (the life bar's own)
+	local st = C.statsFor(sel, lv, takenOf(p, sel))
+	local rows = { { "hp", "Health", (bs.hp or 0) / mx.hp, hex("6fcf78"), st and C.heroLife(sel, st) }, { "damage", "Damage", (bs.damage or 0) / mx.damage, hex("ee7a52"), st and st.damage },
 		{ "speed", "Speed", (bs.speed or 0) / mx.speed, hex("c49af0") } }
 	for i = 1, #rows do
 		local r = rows[i]
 		local yy = y + (i - 1) * 16
 		local ic = icon(h, r[1], b.x + 2, yy, 13, 2)
 		txt(h, r[2], b.x + (ic and 19 or 2), yy + 2, 1, K.KC.txt, { w = 56, fit = true })
-		K.bar(h, b.x + 78, yy + 3, half - 80, 8, r[3], r[4])
+		K.bar(h, b.x + 78, yy + 3, half - 80 - (r[5] and 36 or 0), 8, r[3], r[4])
+		if r[5] then px(h, num(r[5]), b.x + half - 2, yy + 7, 9, K.KC.txt, { al = "right", max = 32 }) end
 	end
 	for i = 1, #c.specOrder do
 		local sp = c.specs[c.specOrder[i]]
@@ -231,22 +238,22 @@ local function buildArmoury(h, b, p)
 	local note, nc
 	if sel == cur then
 		K.plate(h, bx, by, bw, bh, "In use", "ok", nil, {})
-		note, nc = "This is the unit you take into the battle", GOOD
+		note, nc = "This is the hero you take into the battle", GOOD
 	elseif not lock then
 		K.bevelBtn(h, bx, by, bw, bh, "Choose", "go", function() say("") send("class", sel) end, {})
 		note, nc = "Weapon: " .. c.weapon.name, K.KC.txt
-	elseif lock == "Gamepass" then
+	elseif lock == "Game pass" then
 		local gid = C.GAMEPASS[c.unlock.key or sel] or 0
 		if gid ~= 0 then
 			K.bevelBtn(h, bx, by, bw, bh, "Buy", "gold", function() buyPass(gid) end, {})
-			note, nc = "Gamepass class", K.KC.gold
+			note, nc = "Game pass class", K.KC.gold
 		else
-			K.plate(h, bx, by, bw, bh, "Gamepass", "off", nil, { dis = true })
-			note, nc = "Gamepass class: not on sale yet", BAD
+			K.plate(h, bx, by, bw, bh, "Game pass", "off", nil, { dis = true })
+			note, nc = "Game pass class: not on sale yet", BAD
 		end
 	else
 		K.plate(h, bx, by, bw, bh, lock, "off", nil, { dis = true })
-		note, nc = "Your account level: " .. accOf(p) .. " (the levels of all your classes)", BAD
+		note, nc = "Your account level is " .. accOf(p) .. ": it adds up the levels of all your classes", BAD
 	end
 	txt(h, note, b.x + b.w / 2, by - 14, 0.95, nc, { al = "center", w = b.w, fit = true })
 end
@@ -276,37 +283,18 @@ local function whyNot(c, taken, node, reason)
 	if reason == "points" then return "No point left: one comes with each level" end
 	if reason == "needs" then
 		local n = c.nodes[node.needs[1]]
-		return "Take first: " .. (n and n.name or "the node before it")
+		return "Learn first: " .. (n and n.name or "the skill before it")
 	end
 	if reason == "ring" then
 		local below = 0
 		local ids = c.specs[node.spec].nodes
 		for i = 1, #ids do if taken[ids[i]] and c.nodes[ids[i]].ring < node.ring then below = below + 1 end end
 		local gate = C.RING_GATE[node.ring]
-		return "Ring " .. node.ring .. " opens with " .. gate .. " " .. c.specs[node.spec].name .. " nodes of the rings before (you hold " .. below .. ")"
+		local more = math.max(1, gate - below)
+		return "Learn " .. more .. " more " .. c.specs[node.spec].name .. (more == 1 and " skill" or " skills") .. " first"
 	end
 	if reason == "mastery" then return "Only one weapon mastery can be held: reset to change it" end
 	return "Locked"
-end
--- the lines of the build's summary: label, value before, value after
-local SUMMARY = { { "Health", "hp" }, { "Damage", "damage" }, { "Hits a second", "rate" }, { "Damage a second", "dps" }, { "Reach", "range" }, { "Speed", "speed" } }
-local function summary(st)
-	local out = {}
-	if not st then return out end
-	for i = 1, #SUMMARY do
-		local k = SUMMARY[i][2]
-		out[#out + 1] = { SUMMARY[i][1], k == "rate" and (1 / math.max(0.05, st.period)) or st[k], "" }
-	end
-	local keys = {}
-	for k in pairs(C.STATS) do keys[#keys + 1] = k end
-	table.sort(keys)
-	for i = 1, #keys do
-		local k = keys[i]
-		if k ~= "hp" and k ~= "damage" and k ~= "range" and k ~= "speed" and k ~= "attack_speed" and (st[k] or 0) ~= 0 then
-			out[#out + 1] = { C.STATS[k].name, st[k], C.STATS[k].unit == "%" and "%" or "" }
-		end
-	end
-	return out
 end
 local function buildWheel(h, b, p)
 	local cid = (V.wcls and C.CLASSES[V.wcls]) and V.wcls or classOf(p)
@@ -393,7 +381,7 @@ local function buildWheel(h, b, p)
 					end
 				end
 			end
-			if #plan == 0 then say("Nothing to take") return end
+			if #plan == 0 then say("Nothing to learn") return end
 			V.autoT = os.clock() + #plan * 0.08 + 0.6
 			for i = 1, #plan do task.delay((i - 1) * 0.08, function() send("node", cid, plan[i]) end) end
 			task.delay(#plan * 0.08 + 0.7, function() if OPEN == "wheel" then build() end end)
@@ -410,6 +398,20 @@ local function buildWheel(h, b, p)
 			txt(h, sp.name, lx + 12, y, 0.9, SCOL[i], { w = sw - 40, fit = true })
 			txt(h, tostring(per[sp.id] or 0), lx + sw - 2, y, 0.9, K.KC.txt, { al = "right", w = 24 })
 			y = y + 11
+		end
+	end
+	-- hd-quality4: what this build really has in the battle (the number on the life bar, the damage of one hit)
+	do
+		local st = C.statsFor(cid, lv, taken)
+		if st and y + 28 <= ly + sh then
+			y = y + 5
+			local rows2 = { { "hp", "Health", C.heroLife(cid, st) }, { "damage", "Damage", st.damage } }
+			for i = 1, 2 do
+				local ic = icon(h, rows2[i][1], lx + 2, y - 1, 10, 2)
+				txt(h, rows2[i][2], lx + (ic and 15 or 2), y, 0.9, K.KC.txt, { w = sw - 62, fit = true })
+				txt(h, num(rows2[i][3]), lx + sw - 2, y, 0.9, GOOD, { al = "right", w = 44 })
+				y = y + 11
+			end
 		end
 	end
 	-- ---- the skill under the pointer (or the one clicked): its icon, its name, what it does, what it costs ----
@@ -435,15 +437,15 @@ local function buildWheel(h, b, p)
 		local yy = nh - 36
 		txt(nbox, "Cost: " .. node.cost .. (node.cost == 1 and " point" or " points"), 2, yy, 0.85, K.KC.sec, { w = sw - 4 })
 		local ok, reason = C.canTake(cid, taken, id, left)
-		local line, lc = "Click to take", K.KC.gold
-		if taken[id] then line, lc = "Taken", GOOD elseif not ok then line, lc = whyNot(c, taken, node, reason), BAD end
+		local line, lc = "Click to learn", K.KC.gold
+		if taken[id] then line, lc = "Learned", GOOD elseif not ok then line, lc = whyNot(c, taken, node, reason), BAD end
 		K.para(nbox, line, 2, yy + 11, sw - 4, 24, 0.85, lc)
 	end
 	-- Reset: free, asked twice
 	do
 		local ask = V.resetT and os.clock() - V.resetT < 3 and V.resetC == cid
 		K.bevelBtn(h, rx + 2, ry + sh - 24, sw - 4, 22, ask and "Confirm" or "Reset", ask and "red" or "dark", function()
-			if spent == 0 then say("Nothing to reset") return end
+			if spent == 0 then say("Nothing to reset", true) return end
 			if ask then
 				V.resetT, V.pend, V.node = nil, {}, nil
 				say("")
@@ -451,7 +453,7 @@ local function buildWheel(h, b, p)
 				build()
 			else
 				V.resetT, V.resetC = os.clock(), cid
-				say("Reset is free: click Confirm to take every point back")
+				say("Reset is free: click Confirm to get every point back", true)
 				build()
 				task.delay(3.1, function() if OPEN == "wheel" and V.resetT and os.clock() - V.resetT >= 3 then V.resetT = nil build() end end)
 			end
@@ -567,7 +569,7 @@ end
 
 -- ============================================================ WARDROBE ============================================================
 local function buildWardrobe(h, b, p)
-	if not CAT then soon(h, b, "The wardrobe opens as soon as the catalogue is there.") return end
+	if not CAT then soon(h, b, "The Wardrobe is not ready yet. Come back in a moment!") return end
 	local sl = slots()
 	local sel = V.slot
 	local found = false
@@ -581,7 +583,7 @@ local function buildWardrobe(h, b, p)
 	for i = 1, #sl do
 		local s = sl[i]
 		local it = item(cos[s])
-		K.kitRow(h, b.x, y, lw, 22, { label = SLOTNAME[s] or s, value = it and "On" or "", on = s == sel, fn = function() V.slot = s V.wscroll = nil build() end, sc = 1 })
+		K.kitRow(h, b.x, y, lw, 22, { label = slotName(s), value = it and "On" or "", on = s == sel, fn = function() V.slot = s V.wscroll = nil build() end, sc = 1 })
 		y = y + 25
 	end
 	px(h, "Coins: " .. coinsOf(p), b.x + 2, b.y + b.h - 8, 10, K.KC.gold, { max = lw - 4 })
@@ -645,32 +647,12 @@ local function buildWardrobe(h, b, p)
 end
 
 -- ============================================================ PASS ============================================================
--- the xp that opens each tier, as a running total (the catalogue's tiers may give it per tier or as a total: tierFor tells which)
-local function passSteps(P)
-	local n = #P.tiers
-	local raw, cum, s = {}, {}, 0
-	for i = 1, n do
-		raw[i] = tonumber(tbl(P.tiers[i]).xp) or 0
-		s = s + raw[i]
-		cum[i] = s
-	end
-	local k = math.min(5, n)
-	if type(CAT.tierFor) == "function" and k > 1 then
-		local ok, t = pcall(CAT.tierFor, raw[k])
-		if ok and t == k then return raw end
-		ok, t = pcall(CAT.tierFor, cum[k])
-		if ok and t == k then return cum end
-	end
-	local rising = true
-	for i = 2, n do if raw[i] <= raw[i - 1] then rising = false end end
-	return rising and raw or cum
-end
 local function rewardLook(r)
 	r = tbl(r)
 	if r.kind == "coins" then return tostring(r.amount or 0), "Coins", hex("f0cd73"), "$" end
 	if r.kind == "item" then
 		local it = item(r.id)
-		return tostring(it and it.name or r.id or "?"), it and (SLOTNAME[it.slot] or tostring(it.slot)) or "Look", lookColor(it and it.look, r.id), nil
+		return tostring(it and it.name or r.id or "?"), it and slotName(it.slot) or "Look", lookColor(it and it.look, r.id), nil
 	end
 	if r.kind == "class" then
 		local c = C.CLASSES[r.id]
@@ -680,10 +662,12 @@ local function rewardLook(r)
 end
 local function buildPass(h, b, p)
 	local P = CAT and CAT.PASS
-	if type(P) ~= "table" or type(P.tiers) ~= "table" or #P.tiers == 0 then soon(h, b, "The pass opens as soon as its season is there.") return end
+	if type(P) ~= "table" or type(P.tiers) ~= "table" or #P.tiers == 0 then soon(h, b, "The Pass is not ready yet. Come back in a moment!") return end
 	local pass = tbl(p.pass)
 	local xp = tonumber(pass.xp) or 0
-	local steps = passSteps(P)
+	-- the catalogue's tiers hold the total pass xp that opens each of them (NaranxiaCatalog.tierFor reads the same field)
+	local steps = {}
+	for i = 1, #P.tiers do steps[i] = tonumber(tbl(P.tiers[i]).xp) or 0 end
 	local n = #P.tiers
 	local cur = 0
 	for i = 1, n do if xp >= steps[i] then cur = i end end
@@ -802,7 +786,7 @@ function build()
 	local UW, UH = root:GetAttribute("UW") or 640, root:GetAttribute("UH") or 360
 	holder = K.box(root, 0, 0, UW, UH)
 	-- hd-lobby2: a soft veil (the yard stays in sight; a click on it closes) and a panel of about 70 % of the window
-	local veil = K.new("TextButton", { Size = K.U2(UW, UH), BackgroundColor3 = BLACK, BackgroundTransparency = 0.6, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, holder)
+	local veil = K.new("TextButton", { Position = K.U2(0, -8), Size = K.U2(UW, UH + 16), BackgroundColor3 = BLACK, BackgroundTransparency = 0.6, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, holder)
 	veil.MouseButton1Click:Connect(close)
 	local pw = math.floor(math.min(UW - 20, 560, math.max(400, UW * 0.8)))
 	local ph = math.floor(math.min(UH - 20, UH * 0.84))
@@ -823,7 +807,7 @@ function build()
 	K.R(holder, x0 + m, y0 + 40, pw - 2 * m, 1, K.KC.goldD, 0.32)
 	local b = { x = x0 + m, y = y0 + 48, w = pw - 2 * m, h = ph - 48 - 26 }
 	-- what the server answered, under the content
-	statusL = txt(holder, (os.clock() - STATUST < 6) and STATUS or "", x0 + pw / 2, y0 + ph - 20, 0.95, BAD, { al = "center", w = pw - 2 * m, fit = true })
+	statusL = txt(holder, (os.clock() - STATUST < 6) and STATUS or "", x0 + pw / 2, y0 + ph - 20, 0.95, STATUSG and GOOD or BAD, { al = "center", w = pw - 2 * m, fit = true })
 	local ok, err = pcall(function()
 		if OPEN == "armoury" then buildArmoury(holder, b, p)
 		elseif OPEN == "wheel" then buildWheel(holder, b, p)
@@ -832,7 +816,7 @@ function build()
 	end)
 	if not ok then
 		warn("NaranxiaLobbyUI: " .. tostring(err))
-		soon(holder, b, "This screen could not be drawn: " .. tostring(err))
+		soon(holder, b, "This screen has a problem. Close it and open it again.")
 	end
 	K.footer(holder, UW, UH, { { "Bksp", "Close" } }, { band = false, cy = math.min(UH - 8, (V.panelEnd or UH) + 11) })
 end
@@ -850,6 +834,7 @@ local function open(name)
 	lp:SetAttribute("HeroMenu", name)
 	gui.Enabled = true
 	build()
+	if holder then K.slideIn(holder) end -- hd-quality4: the panel rises into place
 end
 -- one redraw a frame at most, whatever changed
 local dirty = false
@@ -865,12 +850,12 @@ task.spawn(function()
 	local fx = NX:WaitForChild("Fx", 60)
 	if not fx then return end
 	fx.OnClientEvent:Connect(function(kind, a, ...)
-		if kind ~= "msg" or not OPEN or type(a) ~= "string" then return end
+		if (kind ~= "msg" and kind ~= "ok") or not OPEN or type(a) ~= "string" then return end -- "ok": good news (NaranxiaProfile)
 		local args = { ... }
 		local t = string.gsub(a, "{(%d)}", function(d) local v = args[tonumber(d) + 1] return v == nil and "" or tostring(v) end)
 		-- a refusal: what was shown as done is taken back
-		V.pend, V.claim = {}, {}
-		say(t)
+		if kind == "msg" then V.pend, V.claim = {}, {} end
+		say(t, kind == "ok")
 		refresh()
 	end)
 end)
@@ -1054,7 +1039,7 @@ local function findStands()
 			if key then
 				n = n + 1
 				STAND[key] = g.Parent.Position
-				if labs[2] and labs[2].Text == "Soon" then labs[2].Text = "" end
+				if labs[2] then labs[2].Text = "" end -- no second line of an older yard under an altar's name
 				-- the marker takes the sign's place
 				local ok, err = pcall(marker, key, g.Parent)
 				if ok then g.Enabled = false else warn("NaranxiaLobbyUI marker: " .. tostring(err)) end

@@ -1,0 +1,2 @@
+# hd-quality4
+23 patches: hero-game texts everywhere (title sub-screens, settings, guide, game menu), one source for hero life/respawn/slot names/HUD layout, 13 more icons (dragon skills, top-bar plates), title closes itself, Back to the lobby, lobby camera kept in the yard, sounds for altar/portal/level/coin/refusal, green success vs red refusal. check.py: 168 defects before, 0 after. Mock runs only.

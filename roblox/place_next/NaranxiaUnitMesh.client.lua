@@ -10,6 +10,19 @@ local NX = game:GetService("ReplicatedStorage"):WaitForChild("Naranxia")
 local folder = NX:WaitForChild("UnitTpl", 120)
 if not folder then return end
 local Units = workspace:WaitForChild("Game"):WaitForChild("Units")
+-- hd-perf3: the units' packets (ReplicatedStorage.NaranxiaUnitNet) move the boxes this script reads; ensure() at the top of the frame,
+-- so they are read after they moved. Missing or broken: the boxes are the server's, as before.
+local UNET
+do
+	local mod = game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaUnitNet", 5)
+	if mod then
+		local ok, v = pcall(require, mod)
+		if ok and type(v) == "table" then UNET = v end
+	end
+end
+-- hd-perf3 LOD: SHADOW: the drawn bodies cast shadows until there are more than UnitShadowMax of them (workspace attribute, 300);
+-- NEARR: the radius inside which a body is posed every frame, drawn in when more than UnitPoseBudget (150) are posed in a frame
+local SHADOW, nRigs, shT, NEARR = true, 0, 0, 170
 
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 local DEC = {}
@@ -191,6 +204,7 @@ local function rig(m)
 		p.Size = me.size * S
 		p.Name = me.name
 		p.Transparency = me.hidden and 1 or 0
+		if not SHADOW then p.CastShadow = false end
 		p.Parent = look
 		pm[me.name] = p
 	end
@@ -223,9 +237,11 @@ local function rig(m)
 	end)
 	look.Parent = VIS
 	rigs[m] = r
+	nRigs += 1
 	m.AncestryChanged:Connect(function()
 		if m:IsDescendantOf(workspace) or rigs[m] ~= r then return end
 		rigs[m] = nil
+		nRigs -= 1
 		if r.hp <= 0 and not r.hidden then corpse(r) else look:Destroy() end
 	end)
 end
@@ -253,7 +269,21 @@ local frameN = 0
 local parts, cfs = {}, {}
 RunS.RenderStepped:Connect(function(dt0)
 	frameN += 1
+	if UNET then UNET.ensure() end
 	local clock = os.clock()
+	local posed, posedNear = 0, 0
+	-- the shadows of a great crowd go (and come back when it thins), looked at every two seconds
+	shT -= dt0
+	if shT <= 0 then
+		shT = 2
+		local mx = tonumber(workspace:GetAttribute("UnitShadowMax")) or 300
+		local want = SHADOW
+		if nRigs > mx then want = false elseif nRigs < mx * 0.75 then want = true end
+		if want ~= SHADOW then
+			SHADOW = want
+			for _, r in pairs(rigs) do for _, p in pairs(r.pm) do p.CastShadow = want end end
+		end
+	end
 	local camPos = workspace.CurrentCamera.CFrame.Position
 	table.clear(parts) table.clear(cfs)
 	cheerT = math.max(0, cheerT - dt0)
@@ -281,12 +311,15 @@ RunS.RenderStepped:Connect(function(dt0)
 		if not r.slot then r.slot = math.random(0, 7) end
 		-- BEHIND: men well behind the camera (over 107 degrees off the view, beyond 40 studs) are posed like the middle distance
 		-- OFFSCREEN / FAR: out of the view like the middle distance; beyond 300 studs every eighth frame
-		local mid = d > 170 or (d > 40 and rel:Dot(camLook) < offC * d)
+		local mid = d > NEARR or (d > 40 and rel:Dot(camLook) < offC * d)
 		local every = (d > 300) and 8 or 4
 		if mid and (frameN + r.slot) % every ~= 0 then continue end
 		if mid then dt *= every end
+		posed += 1
+		if not mid then posedNear += 1 end
 		local jump = (piv.Position - r.cf.Position).Magnitude
-		if jump > 24 then r.cf = piv else r.cf = r.cf:Lerp(piv, 1 - math.exp(-dt * 10)) end
+		-- (a box eased from the packets is already smooth: the body follows it closer)
+		if jump > 24 then r.cf = piv else r.cf = r.cf:Lerp(piv, 1 - math.exp(-dt * ((UNET and UNET.isLive(m)) and 22 or 10))) end
 		local bp = r.cf.Position
 		local v = (Vector3.new(bp.X, 0, bp.Z) - Vector3.new(r.last.X, 0, r.last.Z)).Magnitude / math.max(dt, 1e-3)
 		r.last = bp
@@ -342,6 +375,10 @@ RunS.RenderStepped:Connect(function(dt0)
 		end
 	end
 	if #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+	-- the radius of the bodies posed every frame follows the load
+	local budget = tonumber(workspace:GetAttribute("UnitPoseBudget")) or 150
+	if posedNear > budget then NEARR = math.max(48, NEARR * 0.96) elseif posedNear < budget * 0.7 and NEARR < 170 then NEARR = math.min(170, NEARR * 1.03) end
+	if UNET then UNET.posedF, UNET.partsF, UNET.rigs = posed, #parts, nRigs end
 end)
 
 local function watch(m)

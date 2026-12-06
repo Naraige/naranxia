@@ -56,9 +56,6 @@ pcall(function()
 	local okS, S = pcall(function() return require(RS0:WaitForChild("NaranxiaIconSet", 5)) end)
 	if okS and type(S) == "table" and S.has("heart") then
 		S.draw(lifeBg, "heart", { pos = UDim2.new(0, 4, 0.5, -10), size = UDim2.new(0, 20, 0, 20), z = 2 })
-	else
-		local ic = require(RS0:WaitForChild("NaranxiaIcons", 10)).label(lifeBg, "heart", UDim2.new(0, 4, 0.5, -10), UDim2.new(0, 20, 0, 20))
-		ic.ZIndex = 2
 	end
 end)
 
@@ -100,14 +97,17 @@ while true do
 		local it, mt = "", ""
 		if ses == "over" then
 			-- the results panel (NaranxiaBattleHUD) carries the countdown when it is shown
-			it = lp:GetAttribute("ResultsShown") and "" or ("Back to the lobby in " .. math.max(0, math.ceil((State:GetAttribute("LobbyAt") or 0) - now)) .. " s")
+			-- hd-quality4: a player who waits in the lobby is told what happens there
+			if lp:GetAttribute("ResultsShown") then it = ""
+			elseif inGame then it = "Back to the lobby in " .. math.max(0, math.ceil((State:GetAttribute("LobbyAt") or 0) - now)) .. " s"
+			else it = "The castle has fallen! A new battle starts soon" end
 		elseif not inGame then
 			if ses == "idle" then it = "" -- KIDS: the PLAY button says it
 			elseif ses == "run" then
 				local w = State:GetAttribute("Wave") or 0
-				if State:GetAttribute("Phase") == "rest" then it = "Wave " .. (w + 1) .. " in " .. (State:GetAttribute("Timer") or 0)
-				else it = "Wave " .. w .. "  -  join now!" end
-			else it = "New world..." end
+				if State:GetAttribute("Phase") == "rest" then it = "Wave " .. (w + 1) .. " in " .. (State:GetAttribute("Timer") or 0) .. " s: join now!"
+				else it = "Wave " .. w .. " is on: join now!" end
+			else it = "A new world is rising..." end
 		end
 		local rs = lp:GetAttribute("Respawn") or 0
 		if inGame and ses == "run" and rs > now then mt = "Back in " .. math.ceil(rs - now) end

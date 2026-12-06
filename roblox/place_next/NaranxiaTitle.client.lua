@@ -1,4 +1,4 @@
--- Naranxia title screen and settings, laid out like the game (v109): logo, side menu, leaderboard, Play.
+-- Naranxia title screen, laid out like the game (v109): logo, side menu, leaderboard, Play. Its screens tell the heroes' game (hd-quality4).
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local TS = game:GetService("TweenService")
@@ -8,7 +8,6 @@ local NX = game.ReplicatedStorage:WaitForChild("Naranxia")
 local Cmd, State = NX:WaitForChild("Cmd"), NX:WaitForChild("State")
 local CFG = require(NX:WaitForChild("Config"))
 local LG = require(game.ReplicatedStorage:WaitForChild("NaranxiaLang"))
-local IC = require(game.ReplicatedStorage:WaitForChild("NaranxiaIcons"))
 lp:SetAttribute("Title", true)
 task.spawn(function() local h = lp:WaitForChild("PlayerGui"):WaitForChild("NaranxiaHUD", 30) if h and lp:GetAttribute("Title") then h.Enabled = false end end)
 
@@ -38,20 +37,20 @@ local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Co
 new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.3, 0.9), NumberSequenceKeypoint.new(0.6, 0.86), NumberSequenceKeypoint.new(1, 0.28) }) }, shade)
 local root = K.root(gui, "CanvasGroup")
 
-local TIPS = { "Walk up to a stand in the lobby: Armoury, Skill wheel, Wardrobe, Pass", "Every class has its own level: one point for the skill wheel a level",
-	"Three specialisations a class, each with its own weapon: the wheel decides which one you carry", "Resetting the skill wheel is free in the lobby",
-	"Step into the portal to join the battle, even when it has begun", "When the castle falls, everyone goes back to the lobby with what he earned",
-	"A fallen hero rises again at the castle: the wait grows with the waves", "Keys 1 to 9 use your abilities in the battle" }
+local TIPS = { "Walk up to an altar in the lobby and press E: Armoury, Skill wheel, Wardrobe, Pass", "Every class has its own level: each level gives one point for the Skill wheel",
+	"Each class has three paths, each with its own weapon: the Skill wheel decides which one you carry", "Resetting the Skill wheel is free in the lobby",
+	"Step into the portal to join the battle, even when it has begun", "When the castle falls, everyone goes back to the lobby and keeps what they earned",
+	"A fallen hero rises again at the castle: the wait grows with the waves", "Hold the left click to strike; keys 1 to 4 use your abilities" }
 local TIPN = (os.time() // 86400) % #TIPS + 1
 local MCSPL = { "Survive the night!", "Pick your class!", "Hold the line!", "100% blocky!", "Mind the swarm!", "Spin the wheel!", "Zombies hate walls!", "Protect the castle!",
-	"Now with heroes!", "Ten classes!", "100x the swarm!", "Ten thousand zombies!", "Red eyes in the dark!", "The last bastion of humanity", "Rebel camps watch from afar", "Hold the last light" }
+	"Now with heroes!", "Ten classes!", "Play with friends!", "Ten thousand zombies!", "Red eyes in the dark!", "The last bastion of humanity", "Rebel camps watch from afar", "Hold the last light" }
 local SEASC = { hex("9be07a"), hex("ffd86a"), hex("ff9a4a"), hex("bfe4ff") }
 local function pxW(t, S) return #t * S * 0.57 end
 
 local overlay -- the open sub screen
 local function closeOverlay() if overlay then overlay:Destroy() overlay = nil end end
 local function UWH() return K.UW(root), 360 end
--- a list screen of the menu template (kitScreen + key-hint footer): Update, Your kingdom, Bestiary, Statistics, Credits, Leaderboard, Load game
+-- a list screen of the menu template (kitScreen + key-hint footer): Update, Your hero, Leaderboard, Heroes, Bestiary, Statistics, Credits
 local function openPanel(title, lines)
 	closeOverlay()
 	local UW, UH = UWH()
@@ -69,23 +68,23 @@ local function openPanel(title, lines)
 	K.footer(overlay, UW, UH, { { "Esc", "Back" } })
 	return overlay
 end
--- the game's bestiary (ui/title-menu.js BESTI): name, what it does, weak to, and what the bastion tells of it
+-- the bestiary: name, what it does, which heroes beat it, and what the bastion tells of it (hd-quality4: in the heroes' words)
 local BESTI = {
-		{ "Zombie", "Slow and many. Any soldier deals with it", "Weak to: everything" },
-		{ "Husk", "The swarm: hundreds of them, they flow round walls", "Weak to: towers and splash damage" },
-		{ "Runner", "Fast, goes for peasants and gaps", "Weak to: archers and spearmen" },
-		{ "Brute", "Big and tough, breaks walls", "Weak to: spearmen and the cannon" },
-		{ "Bomber", "Blows up at walls or when it dies (from wave 5)", "Weak to: archers, kill it far from walls" },
-		{ "Acid spitter", "Its acid keeps burning men and walls (from wave 10)", "Weak to: spread troops, archers" },
-		{ "Miner", "Digs through cliffs, rock and woods (from wave 15)", "Weak to: towers watching the cliffs" },
-		{ "Ram bearer", "Aims at gates and walls", "Weak to: knights before it reaches the gate" },
-		{ "Chieftain", "Leads the horde and makes it bolder", "Weak to: the King and his charge" },
-		{ "Boss", "Every tenth wave, with its own blows", "Weak to: spearmen, the cannon, the King's charge" },
-		{ "Shield bearer", "Its shield halves arrows on the dead around it (from wave 6)", "Weak to: knights and spearmen", "Once a town guard. The shield kept its duty longer than the man." },
-		{ "Shaman", "Raises the dead around it (from wave 9)", "Weak to: archers who strike it first", "It does not speak. The dead answer it anyway." },
-		{ "Giant carrier", "Four runners jump off its back when it falls (from wave 12)", "Weak to: the cannon, with spearmen behind", "A porter of the old roads. Its load is hungrier now." },
-		{ "Frozen dead", "Comes in winter, its blows slow your men", "Weak to: fire and the cannon", "Winter did not stop them. It came with them." },
-		{ "Crows of the dead", "Fly over walls to peck at your peasants (from wave 8)", "Weak to: archers, and soldiers close by", "They ate well when the old world fell. They want more." }
+		{ "Zombie", "Slow and many. Any hero deals with it", "Weak to: everything" },
+		{ "Husk", "The swarm: hundreds of them, they flow round walls", "Weak to: the Mage and every wide blow" },
+		{ "Runner", "Fast, slips through gaps to the castle", "Weak to: the Archer and the Spearman" },
+		{ "Brute", "Big and tough, breaks walls", "Weak to: the Spearman" },
+		{ "Bomber", "Blows up at walls or when it dies (from wave 5)", "Weak to: the Archer: bring it down far from the walls" },
+		{ "Acid spitter", "Its acid keeps burning heroes and walls (from wave 10)", "Weak to: the Archer; spread out" },
+		{ "Miner", "Digs through cliffs, rock and woods (from wave 15)", "Weak to: heroes who watch the cliffs" },
+		{ "Ram bearer", "Aims at gates and walls", "Weak to: the Knight, before it reaches the gate" },
+		{ "Chieftain", "Leads the horde and makes it bolder", "Weak to: the King and the Captain" },
+		{ "Boss", "Every tenth wave, with its own blows", "Weak to: the Spearman, and everyone together" },
+		{ "Shield bearer", "Its shield halves arrows on the zombies around it (from wave 6)", "Weak to: the Knight and the Spearman", "Once a town guard. The shield kept its duty longer than the man." },
+		{ "Shaman", "Raises the zombies around it again (from wave 9)", "Weak to: the Archer who strikes it first", "It does not speak. The dead answer it anyway." },
+		{ "Giant carrier", "Four runners jump off its back when it falls (from wave 12)", "Weak to: the Spearman, with the Mage behind", "A porter of the old roads. Its load is hungrier now." },
+		{ "Frozen dead", "Comes in winter, its blows slow you down", "Weak to: fire", "Winter did not stop them. It came with them." },
+		{ "Crows of the dead", "Fly over the walls (from wave 8)", "Weak to: the Archer", "They ate well when the old world fell. They want more." }
 }
 local function bestiary()
 	local L = { #BESTI .. " / " .. #BESTI }
@@ -97,41 +96,111 @@ local function bestiary()
 	end
 	return L
 end
--- ACHLIST: the game's list (gameplay/achievements.js ACHD, ACHL difficulty, ACHH hidden)
+-- hd-quality4: the screens of the title tell the heroes' game from the player's saved profile (NaranxiaProfile's view, the attribute
+-- "Profile") and from NaranxiaClasses / NaranxiaCatalog: one source for every name and number shown here.
+local CL = require(game.ReplicatedStorage:WaitForChild("NaranxiaClasses"))
+local function prof()
+	local ok, v = pcall(function() return game:GetService("HttpService"):JSONDecode(lp:GetAttribute("Profile")) end)
+	return (ok and type(v) == "table") and v or {}
+end
+local function levelOf(p, id)
+	local e = type(p.classes) == "table" and p.classes[id]
+	return CL.levelFor((type(e) == "table" and tonumber(e.xp)) or 0)
+end
+local function accOf(p)
+	if tonumber(p.acc) then return tonumber(p.acc) end
+	local lv = {}
+	if type(p.classes) == "table" then for id in pairs(p.classes) do if CL.CLASSES[id] then lv[id] = levelOf(p, id) end end end
+	return CL.accountLevel(lv)
+end
+local function classNow(p)
+	local id = lp:GetAttribute("Class") or p.class
+	return (type(id) == "string" and CL.CLASSES[id]) and id or CL.ORDER[1]
+end
+local function bestLine(p)
+	local b = type(p.best) == "table" and p.best or {}
+	local w, k = tonumber(b.wave) or 0, tonumber(b.kills) or 0
+	if w <= 0 and k <= 0 then return "No battle yet: step into the portal!" end
+	return "Best battle: " .. w .. (w == 1 and " wave held, " or " waves held, ") .. k .. " zombies slain"
+end
+-- how a class opens, in a few words
+local function opens(c)
+	if c.unlock.kind == "account" then return "Opens at account level " .. c.unlock.level end
+	if c.unlock.kind == "gamepass" then return "Game pass" end
+	return "Open from the start"
+end
+local function yourHero()
+	local p = prof()
+	local id = classNow(p)
+	local _, tier = CL.tierFor(levelOf(p, id))
+	local L = { "<b>" .. lp.DisplayName .. "</b>", "Class: " .. CL.CLASSES[id].name .. ", level " .. levelOf(p, id) .. " (" .. tier.name .. ")",
+		"Account level " .. accOf(p) .. "   -   " .. (tonumber(p.coins) or 0) .. " coins", bestLine(p), "<b>Your classes</b>" }
+	for _, cid in ipairs(CL.ORDER) do
+		local c = CL.CLASSES[cid]
+		local played = type(p.classes) == "table" and type(p.classes[cid]) == "table"
+		table.insert(L, played and (c.name .. " - level " .. levelOf(p, cid)) or ('<font color="#948e80">' .. c.name .. " - " .. opens(c) .. "</font>"))
+	end
+	table.insert(L, '<font color="#b9a676">Change class at the Armoury, spend points at the Skill wheel, change looks at the Wardrobe.</font>')
+	openPanel("Your hero", L)
+end
+local function heroes()
+	local L = { #CL.ORDER .. " classes, three paths each" }
+	for _, cid in ipairs(CL.ORDER) do
+		local c = CL.CLASSES[cid]
+		local paths = {}
+		for i, sid in ipairs(c.specOrder) do paths[i] = c.specs[sid].name end
+		table.insert(L, "<b>" .. c.name .. "</b>")
+		table.insert(L, c.role)
+		table.insert(L, '<font color="#9fe39f">Paths: ' .. table.concat(paths, ", ") .. "</font>")
+		table.insert(L, '<font color="#a99c88">' .. opens(c) .. "</font>")
+	end
+	openPanel("Heroes", L)
+end
 local function statistics()
-	local ACH = { { "house", "Home Sweet Home", "Build a house", 1 }, { "barracks", "Call to Arms", "Build a barracks", 1 }, { "academy", "Enchanter", "Build an academy", 1 }, { "farm", "A Seedy Place", "Build a farm", 1 }, { "storage", "Storage Box", "Build a storage", 1 }, { "tower", "Watchtower", "Build a tower", 1 }, { "wall", "Stone Wall", "Build a wall", 1 }, { "gate", "Open Sesame", "Build a gate", 1 }, { "keep", "Keep Calm", "Merge four towers into a keep", 2 }, { "move", "Moving Day", "Move your castle", 2 }, { "w1", "Survivor", "Survive your first wave", 1 }, { "w5", "Night Watch", "Survive 5 waves", 2 }, { "w10", "Monsters Hunted", "Survive 10 waves", 3 }, { "k1", "Monster Hunter", "Slay a zombie", 1 }, { "k100", "Zombie Slayer", "Slay 100 zombies", 2 }, { "k500", "The End?", "Slay 500 zombies", 3 }, { "res", "Getting an Upgrade", "Finish a research", 2 }, { "col", "Giant Slayer", "Fell the Colossus", 4 }, { "fort", "Bridge Warden", "Raise a bridge fort", 3 }, { "heir", "Long Live the King", "An heir takes the crown", 3 }, { "egg", "Hatchling", "The dragon egg hatches", 3 }, { "duo5", "Shoulder to Shoulder", "Survive 5 waves in co-op", 2 }, { "duo10", "Brothers in Arms", "Survive 10 waves in co-op", 3 }, { "gift", "Supply Line", "A convoy reaches your partner", 2 }, { "race", "Sky Courier", "Win a ring race in co-op", 3 }, { "colduo", "Giants Fall Together", "Fell the Colossus in co-op", 4 }, { "w20", "Unbreakable", "Survive 20 waves", 4 }, { "w30", "Last Bastion", "Survive 30 waves", 4 }, { "k2000", "Bane of the Dead", "Slay 2000 zombies", 4 }, { "flaw", "Not a Scratch", "Beat a wave without losing a man", 3 }, { "boss", "Boss Breaker", "Slay a wave boss", 2 }, { "wise", "Wise King", "Learn four talents", 3 }, { "chest", "Treasure Hunter", "Pick up a chest", 2 } }
-	local HID = { col = true, fort = true, heir = true, egg = true }
+	local p = prof()
+	local okC, CAT = pcall(function() return require(game.ReplicatedStorage:WaitForChild("NaranxiaCatalog", 5)) end)
+	local ACH = (okC and type(CAT) == "table" and CAT.ACHIEVEMENTS) or {}
 	local LV = { "Easy", "Medium", "Hard", "Very hard" }
 	local own = "," .. (lp:GetAttribute("Ach") or "") .. ","
 	local n, L = 0, {}
 	for _, a in ipairs(ACH) do if own:find("," .. a[1] .. ",", 1, true) then n += 1 end end
-	local w = State:GetAttribute("Wave") or 0
-	if State:GetAttribute("Phase") == "wave" then w -= 1 end
-	table.insert(L, "<b>Totals</b>")
-	table.insert(L, "Waves beaten: " .. math.max(0, w))
-	table.insert(L, "Zombies slain: " .. tostring(State:GetAttribute("Kills") or 0))
-	table.insert(L, "<b>Advancements " .. n .. " / " .. #ACH .. "</b>")
+	table.insert(L, "<b>Your hero</b>")
+	table.insert(L, bestLine(p))
+	table.insert(L, "Account level " .. accOf(p) .. "   -   " .. (tonumber(p.coins) or 0) .. " coins")
+	table.insert(L, "<b>Achievements " .. n .. " / " .. #ACH .. "</b>")
 	for lv = 1, 4 do
 		table.insert(L, '<font color="#e9b93c">' .. LV[lv] .. "</font>")
 		for _, a in ipairs(ACH) do
 			if a[4] == lv then
 				local has = own:find("," .. a[1] .. ",", 1, true) ~= nil
-				if not has and HID[a[1]] then table.insert(L, '<font color="#7c7f8a">??? - Hidden</font>')
-				else table.insert(L, '<font color="' .. (has and "#9fe39f" or "#8f96a6") .. '">' .. a[2] .. " - " .. a[3] .. "</font>") end
+				table.insert(L, '<font color="' .. (has and "#9fe39f" or "#8f96a6") .. '">' .. a[2] .. " - " .. a[3] .. "</font>")
 			end
 		end
 	end
 	openPanel("Statistics", L)
 end
 local function openUpdate()
-	openPanel("Update", { "<b>v109</b>", "A brighter, richer look: glowing fire and light, warm light at night and stronger effects.", "- Fire, lamps, magic and blasts now glow (option \"Glow of fire and light\" in the settings).",
-		"- Lamps and torches cast warm pools of light on the ground at night, and the moon lights the land in blue.",
-		"- Blasts come in layers: a fireball, sparks thrown out and rising smoke.", "- Blows land with a flash and sparks; cannon balls trail smoke and thrown stones shed dust." })
+	openPanel("Update", { "<b>Heroes of the bastion</b>", "Everyone plays one hero, and the whole server defends the same castle.",
+		"- Ten classes: Knight, Archer, Spearman, Bannerman, Engineer, Captain, Mage, Priest, King and Dragon.",
+		"- A lobby with four altars: Armoury, Skill wheel, Wardrobe and Pass.",
+		"- Step into the portal to join the battle, even when it has begun.",
+		"- Every class has its own level. Each level gives one point for the Skill wheel.",
+		"- When the castle falls, everyone goes back to the lobby and keeps what they earned." })
 	lp:SetAttribute("SeenVer", GVER)
 end
 local function openLeaderboard()
-	local L = {}
-	for _, p in ipairs(Players:GetPlayers()) do table.insert(L, p.DisplayName .. "   wave " .. tostring(State:GetAttribute("Wave") or 0)) end
+	local w = State:GetAttribute("Wave") or 0
+	local run = State:GetAttribute("Session") == "run"
+	local L = { "<b>This server</b>", run and ("A battle is on: wave " .. math.max(1, w)) or "No battle right now: the portal is open" }
+	local rows = {}
+	for _, q in ipairs(Players:GetPlayers()) do
+		local c = CL.CLASSES[q:GetAttribute("Class") or ""]
+		table.insert(rows, { q:GetAttribute("Kills") or 0, q.DisplayName .. "   " .. (c and c.name or "Hero") .. ((q:GetAttribute("InGame") == true) and ("   " .. (q:GetAttribute("Kills") or 0) .. " zombies slain") or "   in the lobby") })
+	end
+	table.sort(rows, function(a, b) return a[1] > b[1] end)
+	for i, r in ipairs(rows) do table.insert(L, i .. ". " .. r[2]) end
+	table.insert(L, "<b>Your best</b>")
+	table.insert(L, bestLine(prof()))
 	openPanel("Leaderboard", L)
 end
 
@@ -184,11 +253,12 @@ local function build()
 		end)
 	end
 	-- season card
-	local items = { { "Update", openUpdate, lp:GetAttribute("SeenVer") ~= GVER }, { "Your kingdom", function() openPanel("Your kingdom", { "<b>King " .. lp.DisplayName .. "</b>", "Its name and its banner fly over your castle, your men and the title army." }) end },
-		{ "Leaderboard", openLeaderboard }, { "Gallery", function() openPanel("Gallery", { "Peasant", "Knight", "Spearman", "Archer", "Bannerman", "Captain", "Royal guard", "King Naraige", "Cannon", "Zombie", "Runner", "Husk", "Brute" }) end },
+	local items = { { "Update", openUpdate, lp:GetAttribute("SeenVer") ~= GVER }, { "Your hero", yourHero },
+		{ "Leaderboard", openLeaderboard }, { "Heroes", heroes },
 		{ "Bestiary", function() openPanel("Bestiary", bestiary()) end }, { "Statistics", statistics },
-		{ "Credits", function() openPanel("Credits", { "<b>The game</b>", '<font color="#e9b93c">Naranxia v109</font>', "Made by Naraige (King Naraige).", "A last bastion against the horde, alone or with a friend.",
-		"<b>Built with</b>", "Three.js for the 3D world (MIT licence)", "PeerJS for co-op between two computers (MIT licence)", "Electron for the desktop launcher (MIT licence)", "Inter and Pixelify Sans fonts (SIL Open Font Licence)",
+		{ "Credits", function() openPanel("Credits", { "<b>The game</b>", '<font color="#e9b93c">Naranxia: Heroes of the bastion</font>', "Made by Naraige (King Naraige) and Hammerdawn Studio.",
+		"From the browser game Naranxia: the same last bastion, seen through the eyes of one hero.",
+		"<b>Fonts</b>", "Press Start 2P and Inter (SIL Open Font Licence)",
 		"<b>Thanks</b>", "To the players of the Naranxia clan, and to everyone who sent a bug report or an idea." }) end } }
 	local cw = math.min(184, UW * 0.3)
 	local cx0, cy0, rh, lbR = UW - m - cw, 30, 18, 11
@@ -197,7 +267,7 @@ local function build()
 	-- bottom left: mode band, Play; bottom right: compact buttons flowed in rows
 	local pw = math.min(214, math.max(170, UW * 0.33))
 	local px, ph = m + 6, 40
-	local key = { { "Options", "o", openSettings },
+	local key = { { "Settings", "o", openSettings },
 		{ PREF.sound and "Sound: on" or "Sound: off", "", function() end, false, "sound" } } -- English only: no language button
 	local kh, kg = 20, 4
 	local avail = UW - m - 6 - (px + pw + 14)
@@ -259,13 +329,13 @@ local function build()
 		end
 	end
 	if lbN > 0 then
-		-- leaderboard card: title row and the top 10 (none kept on Roblox yet: "No record yet")
+		-- leaderboard card: its row, and the player's best battle (his saved profile)
 		local ly2 = cy0 + ch + 6
 		local lh2 = rh + 10 + 1 * lbR + 5
 		K.kitCard(UI, cx0, ly2, cw, lh2)
 		K.kitRow(UI, cx0 + 5, ly2 + 4, cw - 10, rh, { label = "Leaderboard", fn = openLeaderboard, sc = 0.82 })
 		K.R(UI, cx0 + 8, ly2 + rh + 6, cw - 16, 1, K.KC.goldD, 0.35)
-		K.T(UI, "No record yet", cx0 + 9, ly2 + rh + 10 + lbR / 2 - 5, 0.72, hex("c4a37a"))
+		K.T(UI, (string.gsub(bestLine(prof()), "^Best battle: ", "Your best: ")), cx0 + 9, ly2 + rh + 10 + lbR / 2 - 5, 0.72, hex("c4a37a"), { w = cw - 18, fit = true })
 	end
 	-- key hints between Play and the buttons
 	if kLeft - (px + pw) > 190 and not UIS.TouchEnabled then
@@ -290,7 +360,7 @@ function start()
 end
 UIS.InputBegan:Connect(function(io, gpe)
 	if gpe then return end
-	-- the title's keys (title-menu.js): Enter plays, O Options; Backspace closes a sub screen. In game the keys are NaranxiaClient's
+	-- the title's keys (title-menu.js): Enter plays, O Settings; Backspace closes a sub screen. In game the keys are NaranxiaClient's
 	if settingsOpen() then return end
 	if io.KeyCode == Enum.KeyCode.Escape or io.KeyCode == Enum.KeyCode.Backspace then
 		if overlay then closeOverlay() end
@@ -322,245 +392,17 @@ local function playLabel() if playL then playL.Text = "Play" end end
 State:GetAttributeChangedSignal("Started"):Connect(playLabel)
 playLabel()
 
--- SITEPICKER: choose where to found the kingdom (game ui/site-picker.js drawPicker: title strip with Turn castle / World map, bottom panel with
--- the map code pills, Random spot, New map, Back, Daily map, Found kingdom, the Map # line and the hint)
-local picker
-local function b36(n)
-	local d, s = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", ""
-	n = math.floor(n)
-	repeat local r = n % 36 s = d:sub(r + 1, r + 1) .. s n = n // 36 until n == 0
-	return s
-end
-local function mapCode() local n = State:GetAttribute("MapCode") return (n and n > 0) and ("NX-" .. b36(n)) or "" end
-local function fromCode(s)
-	local c = string.match(string.upper(tostring(s or "")), "^%s*NX%-([0-9A-Z]+)%s*$")
-	if not c or #c > 7 then return nil end
-	local n = tonumber(c, 36)
-	if n and n > 0 and n < 4294967296 then return n end
-	return nil
-end
-local function openPicker()
-	if State:GetAttribute("Founded") or (State:GetAttribute("Wave") or 0) > 0 then return end
-	lp:SetAttribute("KingCam", false)
-	lp:SetAttribute("Picking", true)
-	picker = new("ScreenGui", { Name = "NaranxiaPicker", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 60, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, lp.PlayerGui)
-	local proot = K.root(picker)
-	local ghost = Instance.new("Part")
-	ghost.Anchored = true; ghost.CanCollide = false; ghost.CanQuery = false; ghost.Transparency = 0.5; ghost.Color = Color3.fromRGB(90, 220, 90)
-	ghost.Size = Vector3.new(80, 2, 80); ghost.Material = Enum.Material.SmoothPlastic; ghost.Parent = workspace
-	-- the door side of the castle (Turn castle turns it a quarter turn)
-	local door = Instance.new("Part")
-	door.Anchored = true; door.CanCollide = false; door.CanQuery = false; door.Transparency = 0.3; door.Color = Color3.fromRGB(240, 205, 115)
-	door.Size = Vector3.new(16, 2.4, 6); door.Material = Enum.Material.SmoothPlastic; door.Parent = ghost
-	local cp = State:GetAttribute("CastlePos") or Vector3.zero
-	local spot = Vector3.new(cp.X, cp.Y, cp.Z)
-	local rot = 0
-	local PC = { t = spot, yaw = 0, pitch = 0.9, dist = 260, world = false }
-	local msgT = "" -- pickMsg: a red line in place of Map # (clipboard, bad site)
-	local function place()
-		local cf = CFrame.new(spot + Vector3.new(0, 1, 0)) * CFrame.Angles(0, -rot * math.pi / 2, 0)
-		ghost.CFrame = cf
-		door.CFrame = cf * CFrame.new(0, 0.3, 40)
-	end
-	place()
-	local rp = RaycastParams.new(); rp.FilterType = Enum.RaycastFilterType.Include
-	local function refreshRp() rp.FilterDescendantsInstances = { workspace:FindFirstChild("VoxelWorld") } end
-	refreshRp()
-	local function randomSite()
-		for _ = 1, 40 do
-			local a, r = math.random() * 6.28, math.random() * 500
-			local o = Vector3.new(cp.X + math.cos(a) * r, 600, cp.Z + math.sin(a) * r)
-			local h = workspace:Raycast(o, Vector3.new(0, -1200, 0), rp)
-			if h and h.Normal.Y > 0.95 then spot = h.Position place() PC.t = spot break end
+-- (revamp: there is no site picker: the server founds the kingdom itself at a good site, NaranxiaBastion; its 220 lines left with hd-quality4)
+-- hd-quality4: the title never stays over a hero. When the server has this player's hero in the lobby or in the battle while the title
+-- still shows ("play" reached the server by another way), the title closes itself as Play does. Two seconds of grace after it opens:
+-- Quit to title sends "hleave" and the hero is gone a moment later.
+task.spawn(function()
+	local t0 = os.clock()
+	while gui.Parent do
+		task.wait(0.5)
+		if lp:GetAttribute("Title") and root.Visible and os.clock() - t0 > 2
+			and ((lp:GetAttribute("HeroId") or 0) ~= 0 or lp:GetAttribute("InGame") == true) then
+			start()
 		end
 	end
-
-	local UW, UH
-	local UIp
-	local mapL, hintL, codeA, worldA
-	local function setMsg(s) msgT = s or "" end
-	-- the code box: Roblox cannot read or write the clipboard, so the code shows in a text box (Ctrl+C / Ctrl+V)
-	local function codeBox(text, editable, onDone)
-		local old = proot:FindFirstChild("CodeBox") if old then old:Destroy() end
-		local pw = math.min(UW - 12, 600)
-		local px = (UW - pw) / 2
-		local tb = new("TextBox", { Name = "CodeBox", Position = K.U2(px + 8, UH - 50 - 6 - 22 - 22), Size = K.U2(150 * 2 + 5, 18), BackgroundColor3 = hex("12141b"), BorderSizePixel = 0,
-			Text = text, PlaceholderText = "NX-...", ClearTextOnFocus = false, TextEditable = true, FontFace = K.PIX, TextSize = 14, TextColor3 = hex("f2e4c4") }, proot)
-		new("UIStroke", { Color = hex("c9a24f"), Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, tb)
-		tb:CaptureFocus()
-		tb.SelectionStart = 1
-		tb.CursorPosition = #tb.Text + 1
-		tb.FocusLost:Connect(function(enter)
-			if onDone and enter then onDone(tb.Text) end
-			tb:Destroy()
-		end)
-	end
-	local function buildUI()
-		if UIp then UIp:Destroy() end
-		UW, UH = K.UW(proot), 360
-		UIp = K.box(proot, 0, 0, UW, UH)
-		local pw = math.min(UW - 12, 600)
-		local px, ph = (UW - pw) / 2, 50
-		local py = UH - ph - 6
-		local rw = pw >= 420 and 112 or 0
-		-- title strip
-		K.panFrame(UIp, px, 5, pw, 22)
-		K.icon(UIp, "home", px + 8, 8, 15)
-		K.px(UIp, "Choose where to found your kingdom", px + 26, 16, 11, K.KC.gold, { max = pw - (pw >= 300 and 132 or 34) - rw })
-		if pw >= 300 then
-			local _, _, a = K.plate(UIp, px + pw - 96, 7, 90, 18, PC.world and "Castle view" or "World map", "rest", function()
-				PC.world = not PC.world
-				if worldA then worldA.text(PC.world and "Castle view" or "World map") end
-			end, { icon = "map", sc = 0.8 })
-			worldA = a
-		end
-		if rw > 0 then
-			K.plate(UIp, px + pw - 96 - rw, 7, rw - 6, 18, "Turn castle [R]", "rest", function() rot = (rot + 1) % 4 place() setMsg("") end, { icon = "rotate", sc = 0.8 })
-		end
-		-- bottom panel
-		K.panFrame(UIp, px, py, pw, ph)
-		local by = py + 7
-		local bw = math.min(92, (pw - 24) / 4)
-		K.plate(UIp, px + 8, by, bw, 18, "Random spot", "rest", function() randomSite() setMsg("") end, { icon = "dice", sc = 0.85 })
-		K.plate(UIp, px + 8 + bw + 5, by, bw, 18, "New map", "rest", function() Cmd:FireServer("newmap") setMsg("") end, { icon = "map", sc = 0.85 })
-		K.plate(UIp, px + 8 + (bw + 5) * 2, by, bw, 18, "Back", "rest", function() lp:SetAttribute("PickBack", true) end, { sc = 0.85 })
-		if pw >= 560 then
-			K.plate(UIp, px + 8 + (bw + 5) * 3, by, bw, 18, "Daily map", "rest", function() Cmd:FireServer("newmap", "daily") setMsg("") end, { icon = "map", sc = 0.85 })
-			-- the code of this map: copy it for a friend, paste one to play the same island
-			local cw = math.min(150, bw * 1.6)
-			local cy = by - 22
-			local code = mapCode()
-			local _, _, a = K.plate(UIp, px + 8, cy, cw, 16, code ~= "" and "Copy map code" or "New map: then copy its code", "rest", function()
-				local c = mapCode()
-				if c ~= "" then codeBox(c, false, nil) setMsg("Map code copied") end
-			end, { sc = 0.72, dis = code == "" })
-			codeA = a
-			K.plate(UIp, px + 8 + cw + 5, cy, cw, 16, "Paste map code", "rest", function()
-				codeBox("", true, function(s)
-					local n = fromCode(s)
-					if not n then setMsg("No map code in the clipboard") return end
-					Cmd:FireServer("newmap", n)
-					setMsg("")
-				end)
-			end, { sc = 0.72 })
-		end
-		local sw = math.max(44, math.min(140, pw - 16 - (bw + 5) * (pw >= 560 and 4 or 3)))
-		K.bevelBtn(UIp, px + pw - 8 - sw, by - 1, sw, 20, "Found kingdom", "go", function()
-			if workspace:GetAttribute("MapBusy") then return end
-			Cmd:FireServer("found", spot.X, spot.Z, rot)
-		end, { sc = 0.9 })
-		mapL = K.T(UIp, "", px + 8, py + 31, 0.8, hex("b59773"), { w = pw - 16 })
-		hintL = K.T(UIp, "", px + 8, py + 40, 0.7, hex("b59773"), { w = pw - 16, fit = true })
-	end
-	buildUI()
-	proot:GetAttributeChangedSignal("UW"):Connect(buildUI)
-	-- a new island (New map / Daily map / a pasted code): the server rebuilds it, the spot goes back to its castle site
-	local function onNewMap()
-		refreshRp()
-		cp = State:GetAttribute("CastlePos") or cp
-		spot = Vector3.new(cp.X, cp.Y, cp.Z)
-		PC.t = spot
-		place()
-		buildUI()
-	end
-	local mapConn = State:GetAttributeChangedSignal("CastlePos"):Connect(onNewMap)
-	-- the picker's camera (game: centred on the chosen spot, seen from the south at about 50 degrees): WASD / arrows move, wheel zooms, Q E or right drag turn;
-	-- World map: the same spot seen from high above
-	local cam = workspace.CurrentCamera
-	local held = {}
-	local hover = nil
-	local RS2 = game:GetService("RunService")
-	RS2:BindToRenderStep("NaranxiaPickerCam", Enum.RenderPriority.Camera.Value + 30, function(dt)
-		if not lp:GetAttribute("Picking") then return end
-		local mv = Vector3.zero
-		local f, r = Vector3.new(-math.sin(PC.yaw), 0, -math.cos(PC.yaw)), Vector3.new(math.cos(PC.yaw), 0, -math.sin(PC.yaw))
-		if held.W or held.Up then mv += f end
-		if held.S or held.Down then mv -= f end
-		if held.D or held.Right then mv += r end
-		if held.A or held.Left then mv -= r end
-		if held.Q then PC.yaw += dt * 1.6 end
-		if held.E then PC.yaw -= dt * 1.6 end
-		if held.MouseButton2 then local d = UIS:GetMouseDelta() PC.yaw -= d.X * 0.006 end
-		local dist = PC.world and 900 or PC.dist
-		local pitch = PC.world and 1.45 or PC.pitch
-		PC.t += mv * dt * dist * 0.9
-		local cp2 = math.cos(pitch)
-		cam.CameraType = Enum.CameraType.Scriptable
-		cam.FieldOfView = 42
-		cam.CFrame = CFrame.lookAt(PC.t + Vector3.new(math.sin(PC.yaw) * cp2 * dist, math.sin(pitch) * dist, math.cos(PC.yaw) * cp2 * dist), PC.t)
-		-- the line under the buttons: message, or what the site under the mouse is worth, or the map number
-		if mapL then
-			local ml = UIS:GetMouseLocation()
-			local ray = cam:ViewportPointToRay(ml.X, ml.Y)
-			local h = workspace:Raycast(ray.Origin, ray.Direction * 3000, rp)
-			hover = h and { ok = h.Normal.Y > 0.95 and not (h.Instance.Color.B > h.Instance.Color.R * 1.3 and h.Instance.Color.B > h.Instance.Color.G) } or nil
-			if workspace:GetAttribute("MapBusy") then
-				mapL.Text = "Generating the island..." mapL.TextColor3 = hex("b59773")
-			elseif msgT ~= "" then
-				mapL.Text = msgT mapL.TextColor3 = hex("ff9a9a")
-			elseif hover then
-				mapL.Text = hover.ok and "Good site - click to place your castle here" or "Not suitable: needs dry, gentle land away from the edge"
-				mapL.TextColor3 = hover.ok and hex("9ff0b0") or hex("b59773")
-			else
-				mapL.Text = "Map #" .. tostring(workspace:GetAttribute("MapNum") or State:GetAttribute("Seed") or "") mapL.TextColor3 = hex("b59773")
-			end
-			hintL.Text = PC.world and "Left drag: move   Right drag: rotate   Wheel: zoom" or "Click to place the castle  -  drag / WASD: move   Right drag: rotate   Wheel: zoom"
-		end
-	end)
-	local keyConn = UIS.InputBegan:Connect(function(io, gpe)
-		if gpe then return end
-		if io.UserInputType == Enum.UserInputType.MouseButton2 then held.MouseButton2 = true UIS.MouseBehavior = Enum.MouseBehavior.LockCurrentPosition return end
-		if io.KeyCode == Enum.KeyCode.R then rot = (rot + 1) % 4 place() setMsg("") end
-		if io.KeyCode then held[io.KeyCode.Name] = true end
-	end)
-	local keyUp = UIS.InputEnded:Connect(function(io)
-		if io.UserInputType == Enum.UserInputType.MouseButton2 then held.MouseButton2 = nil UIS.MouseBehavior = Enum.MouseBehavior.Default return end
-		if io.KeyCode then held[io.KeyCode.Name] = nil end
-	end)
-	local wheel = UIS.InputChanged:Connect(function(io, gpe)
-		if not gpe and io.UserInputType == Enum.UserInputType.MouseWheel then PC.dist = math.clamp(PC.dist * (io.Position.Z > 0 and 0.88 or 1.14), 110, 700) end
-	end)
-	local conn = UIS.InputBegan:Connect(function(io, gpe)
-		if gpe or io.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
-		local ml = UIS:GetMouseLocation()
-		local r = workspace.CurrentCamera:ViewportPointToRay(ml.X, ml.Y)
-		local h = workspace:Raycast(r.Origin, r.Direction * 3000, rp)
-		if h then spot = h.Position place() setMsg("") end
-	end)
-	local function teardown()
-		conn:Disconnect(); RS2:UnbindFromRenderStep("NaranxiaPickerCam"); keyConn:Disconnect(); keyUp:Disconnect(); wheel:Disconnect(); mapConn:Disconnect()
-		ghost:Destroy(); picker:Destroy(); picker = nil
-		UIS.MouseBehavior = Enum.MouseBehavior.Default
-		cam.CameraType = Enum.CameraType.Custom; cam.FieldOfView = 70
-		lp:SetAttribute("Picking", false)
-	end
-	local done, back
-	done = State:GetAttributeChangedSignal("Founded"):Connect(function()
-		if not State:GetAttribute("Founded") then return end
-		done:Disconnect(); back:Disconnect()
-		teardown()
-		lp:SetAttribute("KingCam", true)
-	end)
-	-- Back: return to the title (the same fresh title and cinematic as Quit to title of the game menu)
-	lp:SetAttribute("PickBack", false)
-	back = lp:GetAttributeChangedSignal("PickBack"):Connect(function()
-		if not lp:GetAttribute("PickBack") then return end
-		lp:SetAttribute("PickBack", false)
-		done:Disconnect(); back:Disconnect()
-		teardown()
-		local ps = lp:FindFirstChild("PlayerScripts")
-		local SPS = game:GetService("StarterPlayer").StarterPlayerScripts
-		local tpl, ts = SPS:FindFirstChild("NaranxiaTitle"), SPS:FindFirstChild("NaranxiaTitleScene")
-		if not (ps and tpl) then return end
-		-- the windows hidden while picking come back (they hide themselves on the title), the HUD stays off
-		for g in pairs(HIDDENBYPICK) do if g.Parent and g.Name ~= "NaranxiaHUD" then g.Enabled = true end end
-		lp:SetAttribute("Title", true)
-		local old2 = ps:FindFirstChild("NaranxiaTitleScene")
-		if old2 then old2:Destroy() end
-		if ts then ts:Clone().Parent = ps end
-		gui:Destroy()
-		tpl:Clone().Parent = ps
-		script:Destroy()
-	end)
-end
--- (revamp: the site picker never opens: the server founds the kingdom itself at a good site, NaranxiaBastion)
+end)

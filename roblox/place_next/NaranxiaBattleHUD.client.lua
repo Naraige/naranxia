@@ -34,7 +34,7 @@ local function classId(p)
 	return nil
 end
 
--- ===== level and xp, left of and under the life bar (same pixels as NaranxiaHero's bar: 320 x 20, 46 px over the bottom) =====
+-- ===== level and xp, left of and under the life bar (NaranxiaHero's bar: 320 x 26, 52 px over the bottom; NaranxiaUI.hudLayout) =====
 local lvl = Instance.new("Frame")
 lvl.Position, lvl.Size = UDim2.new(0.5, -250, 1, -50), UDim2.new(0, 84, 0, 28)
 lvl.BackgroundColor3 = Color3.fromRGB(12, 17, 26); lvl.BackgroundTransparency = 0.2; lvl.BorderSizePixel = 0; lvl.Visible = false; lvl.Parent = gui
@@ -55,12 +55,14 @@ local toastBox
 local function toast(big, small)
 	if toastBox then toastBox:Destroy() end
 	local UW = root:GetAttribute("UW") or 640
+	-- hd-quality4: on the left at mid height: the top centre is the boss bar's, the arrow's and the banner's
 	local w = 250
-	local bx = K.box(root, 0, 0, UW, 120)
+	local bx = K.box(root, 0, 0, w + 16, 210)
 	toastBox = bx
-	K.kitCard(bx, UW / 2 - w / 2, 62, w, 46)
-	K.goldTitle(bx, big, UW / 2, 67, 17, "center", w - 20)
-	K.T(bx, small, UW / 2, 91, 1, K.KC.txt, { al = "center", w = w - 16, fit = true })
+	K.kitCard(bx, 8, 150, w, 46)
+	K.goldTitle(bx, big, 8 + w / 2, 155, 17, "center", w - 20)
+	K.T(bx, small, 8 + w / 2, 179, 1, K.KC.txt, { al = "center", w = w - 16, fit = true })
+	K.slideIn(bx)
 	task.delay(4, function() if toastBox == bx then toastBox = nil end bx:Destroy() end)
 end
 local lastC, lastL
@@ -77,7 +79,7 @@ local function readLevel()
 		local t0, t1 = C.tierFor(lastL), C.tierFor(lv)
 		local _, tier = C.tierFor(lv)
 		if t1 > t0 then toast(tier.name .. "!", C.CLASSES[id].name .. " level " .. lv .. ": a new look and a skill point")
-		else toast("Level " .. lv, "One more point for the skill wheel") end
+		else toast("Level " .. lv .. "!", "+1 point for your Skill wheel") end
 	end
 	lastC, lastL = id, lv
 end
@@ -100,12 +102,7 @@ local function use(sl)
 	if (sl.ready or 0) - workspace:GetServerTimeNow() > 0.15 then return end
 	Cmd:FireServer("hskill", sl.key, lp:GetAttribute("AimYaw")) -- KIDS: cast toward the nearest of the dead (NaranxiaKing's soft aim); nil = the way he looks
 end
--- KIDS: the kit's icon of an ability when it has one that fits (else two letters)
-local ABICON = { heal = "heart", sanctuary = "heart", revive = "plus", taunt = "skull", roar = "skull", whirl = "sword", rage = "sword", charge = "knight", smash = "hammer",
-	guard = "plate", ward = "plate", barrier = "wall", barricade = "wall", rally = "rally", banner = "bannerman", squad = "army", haste = "ff", blink = "ff",
-	volley = "archer", pierce_shot = "ballista", turret = "tower", repair = "repair", trap = "dig", snare = "dig", tar = "dig", bomb = "cannon", bombard = "trebuchet",
-	fire = "torch", breath = "torch" }
--- hd-lobby2: the pixel icon set has an icon for every ability key (NaranxiaIconSet); the kit's icons and the letters stay as fallbacks
+-- the pixel icon set has an icon for every ability key, a class dragon's three included (NaranxiaIconSet); letters only if it is missing
 local ICS
 do
 	local m = game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaIconSet", 10)
@@ -131,7 +128,10 @@ local function buildAbilities()
 	local nb = math.min(4, n)
 	local s, s2, gap = 40, 24, 10
 	local tot = nb * s + (nb - 1) * gap + (n - nb) * (s2 + 5)
-	local x, y0 = math.floor(UW / 2 - tot / 2), UH - 46 - s
+	-- hd-quality4: the names under the discs end 58 px over the bottom at any scale (NaranxiaUI.hudLayout abilityBottom)
+	local usc = root:FindFirstChildOfClass("UIScale")
+	local px1 = K.Z * math.max(0.01, usc and usc.Scale or 1)
+	local x, y0 = math.floor(UW / 2 - tot / 2), math.floor((gui.AbsoluteSize.Y - 58) / px1) - 16 - s
 	abBox = K.box(root, 0, 0, UW, UH)
 	abBox.Visible = lp:GetAttribute("InGame") == true and State:GetAttribute("Session") == "run"
 	for i = 1, n do
@@ -146,7 +146,6 @@ local function buildAbilities()
 		local btn = K.new("TextButton", { Position = K.U2(x, cy - d / 2), Size = K.U2(d, d), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, abBox)
 		local face
 		if ICS and ICS.has(a.key) then face = ICS.draw(btn, a.key, { pos = K.U2(d * 0.15, d * 0.15), size = K.U2(d * 0.7, d * 0.7), z = 2 })
-		elseif ABICON[a.key] then face = K.icon(btn, ABICON[a.key], d * 0.19, d * 0.19, d * 0.62)
 		else face = K.px(btn, letters(a.name, a.key), d / 2, d / 2 + 1, big and 14 or 9, hex("ffe9a8"), { al = "center", max = d - 8 }) end
 		local secs = K.new("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", FontFace = K.PIX, TextSize = big and 30 or 16, TextColor3 = WHITE,
 			TextStrokeTransparency = 0.2, ZIndex = 3 }, btn)
@@ -198,14 +197,15 @@ local function buildResults()
 	local w, h = 320, 232
 	local x, y = math.floor(UW / 2 - w / 2), math.floor(UH / 2 - h / 2) - 8
 	resBox = K.box(root, 0, 0, UW, UH)
-	K.R(resBox, 0, 0, UW, UH, hex("090a0f"), 0.55)
+	K.R(resBox, 0, -8, UW, UH + 16, hex("090a0f"), 0.55)
 	K.menuPanel(resBox, x, y, w, h)
-	K.goldTitle(resBox, "The castle has fallen", UW / 2, y + 12, 18, "center", w - 30)
+	K.goldTitle(resBox, "The castle has fallen!", UW / 2, y + 12, 18, "center", w - 30)
+	K.slideIn(resBox)
 	local lv = tbl(r.levels)
 	local from, to = tonumber(lv.from), tonumber(lv.to)
 	local lvText = "-"
 	if from and to then lvText = to > from and (from .. "  >  " .. to) or tostring(to) end
-	local rows = { { "Waves held", r.waves }, { "Kills", r.kills }, { "Class xp gained", r.xp and ("+" .. tostring(r.xp)) }, { "Level", lvText },
+	local rows = { { "Waves held", r.waves }, { "Zombies slain", r.kills }, { "Class xp", r.xp and ("+" .. tostring(r.xp)) }, { "Level", lvText },
 		{ "Coins", r.coins and ("+" .. tostring(r.coins)) }, { "Pass xp", r.passXp and ("+" .. tostring(r.passXp)) } }
 	local yy = y + 44
 	for i = 1, #rows do
