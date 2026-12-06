@@ -135,10 +135,12 @@ task.spawn(function()
 		if not FIRST[t] then
 			while workspace:GetAttribute("MapBusy") or not workspace:FindFirstChild("VoxelWorld") do task.wait(0.25) end
 		end
-		if LATE[t] then
+		-- (one wait for all of them, not one each; and none in a Studio test while the place has no baked meshes: the copy to paste
+		-- is wanted soon)
+		if LATE[t] and not (game:GetService("RunService"):IsStudio() and not game:GetService("ServerStorage"):FindFirstChild("NaranxiaBaked")) then
 			local S = NXF:WaitForChild("State", 30)
-			local w0 = os.clock()
-			while not (S and S:GetAttribute("Started")) and os.clock() - w0 < 150 do task.wait(0.5) end
+			LATEUNTIL = LATEUNTIL or (os.clock() + 150)
+			while not (S and S:GetAttribute("Started")) and os.clock() < LATEUNTIL do task.wait(0.5) end
 		end
 		local okT, err = pcall(function()
 			local f = Instance.new("Folder")

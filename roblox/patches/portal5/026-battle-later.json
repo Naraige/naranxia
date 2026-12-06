@@ -8,5 +8,10 @@
   "script": "NaranxiaServer",
   "old": "\t\tif not FIRST[t] then\n\t\t\twhile workspace:GetAttribute(\"MapBusy\") or not workspace:FindFirstChild(\"VoxelWorld\") do task.wait(0.25) end\n\t\tend\n",
   "new": "\t\tif not FIRST[t] then\n\t\t\twhile workspace:GetAttribute(\"MapBusy\") or not workspace:FindFirstChild(\"VoxelWorld\") do task.wait(0.25) end\n\t\tend\n\t\tif LATE[t] then\n\t\t\tlocal S = NXF:WaitForChild(\"State\", 30)\n\t\t\tlocal w0 = os.clock()\n\t\t\twhile not (S and S:GetAttribute(\"Started\")) and os.clock() - w0 < 150 do task.wait(0.5) end\n\t\tend\n"
+ },
+ {
+  "script": "NaranxiaServer",
+  "old": "\t\tif LATE[t] then\n\t\t\tlocal S = NXF:WaitForChild(\"State\", 30)\n\t\t\tlocal w0 = os.clock()\n\t\t\twhile not (S and S:GetAttribute(\"Started\")) and os.clock() - w0 < 150 do task.wait(0.5) end\n\t\tend\n",
+  "new": "\t\t-- (one wait for all of them, not one each; and none in a Studio test while the place has no baked meshes: the copy to paste\n\t\t-- is wanted soon)\n\t\tif LATE[t] and not (game:GetService(\"RunService\"):IsStudio() and not game:GetService(\"ServerStorage\"):FindFirstChild(\"NaranxiaBaked\")) then\n\t\t\tlocal S = NXF:WaitForChild(\"State\", 30)\n\t\t\tLATEUNTIL = LATEUNTIL or (os.clock() + 150)\n\t\t\twhile not (S and S:GetAttribute(\"Started\")) and os.clock() < LATEUNTIL do task.wait(0.5) end\n\t\tend\n"
  }
 ]
