@@ -121,6 +121,39 @@ local function dress(r)
 	r.acc = HL.dress(r, at)
 end
 
+-- NAMEPLATE (a hundred players' wishes): under a hero's name, his class, his level and his rank's colour (the server's name card,
+-- grown on this machine)
+local CLSN
+local PLATEC = { Color3.fromRGB(210, 214, 222), Color3.fromRGB(170, 205, 245), Color3.fromRGB(255, 205, 80) }
+local function plate(m)
+	if CLSN == nil then
+		CLSN = false
+		pcall(function() CLSN = require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaClasses", 10)) end)
+	end
+	local pp = m.PrimaryPart
+	local g = pp and pp:WaitForChild("HeroName", 5)
+	if not g or g:FindFirstChild("Sub") then return end
+	local top = g:FindFirstChildWhichIsA("TextLabel")
+	if not top then return end
+	g.Size = UDim2.new(0, 170, 0, 34)
+	top.Size = UDim2.new(1, 0, 0.56, 0)
+	local sub = Instance.new("TextLabel")
+	sub.Name = "Sub"; sub.Position = UDim2.new(0, 0, 0.56, 0); sub.Size = UDim2.new(1, 0, 0.44, 0); sub.BackgroundTransparency = 1
+	sub.Font = Enum.Font.GothamBold; sub.TextSize = 12; sub.TextStrokeTransparency = 0.3
+	sub.Parent = g
+	local function fill()
+		local cls = m:GetAttribute("Class")
+		local c = CLSN and CLSN.CLASSES and CLSN.CLASSES[cls]
+		local lv = tonumber(m:GetAttribute("Lvl"))
+		sub.Text = ((c and c.name) or "") .. (lv and ("  Lv " .. lv) or "")
+		sub.TextColor3 = PLATEC[tonumber(m:GetAttribute("Tier")) or 1] or PLATEC[1]
+	end
+	fill()
+	m:GetAttributeChangedSignal("Class"):Connect(fill)
+	m:GetAttributeChangedSignal("Lvl"):Connect(fill)
+	m:GetAttributeChangedSignal("Tier"):Connect(fill)
+end
+
 local function rig(m)
 	if rigs[m] or not m:IsA("Model") or not m.Parent then return end
 	local t = m:GetAttribute("Type")
@@ -172,6 +205,7 @@ local function rig(m)
 	end)
 	look.Parent = VIS
 	rigs[m] = r
+	if m:GetAttribute("Hero") then task.spawn(plate, m) end -- NAMEPLATE
 	nRigs += 1
 	m.AncestryChanged:Connect(function()
 		if m:IsDescendantOf(workspace) or rigs[m] ~= r then return end
@@ -181,24 +215,116 @@ local function rig(m)
 	end)
 end
 
--- TRYON (lobby): a hero who steps up to a mannequin of the Wardrobe wears its helm or cape on his own body, on this machine only, for as
--- long as he stands by it, so he sees it on his class before he buys it; a small card over the mannequin says so
-local TRY = { r = nil, m = nil, gui = nil }
-local function tryTag(m)
-	if TRY.gui then TRY.gui:Destroy() TRY.gui = nil end
-	if not m then return end
+-- LOBBYROOMS (a hundred players' wishes, lot 1): what the rooms of the lobby do on this machine
+--  TRYON: a hero who steps up to a mannequin of the Wardrobe wears its helm or cape on his own body (this machine only) for as long as
+--   he stands by it, and the mannequin offers what he can do with it (a button, E): Equip, Take off, or Buy for its coins (the server's own ops,
+--   "equip" and "buy", checked there); a card over it says he is trying it on, or how the item is unlocked
+--  RANKS: the class mannequins of the Armoury wear, in turn, the three ranks of their class (Recruit, Veteran, Champion), three
+--   seconds each, the rank's name and level on a card under their name
+local RSV = game:GetService("ReplicatedStorage")
+local CLS, CAT
+pcall(function() CLS = require(RSV:WaitForChild("NaranxiaClasses", 10)) end)
+pcall(function() CAT = require(RSV:WaitForChild("NaranxiaCatalog", 10)) end)
+local Cmd = NX:WaitForChild("Cmd", 10)
+local LOBBY = Vector3.new(2400, 300, 0) -- the courtyard's centre (NaranxiaBastion LOBBY)
+local function room(pos)
+	local x, z = pos.X - LOBBY.X, pos.Z - LOBBY.Z
+	if math.abs(pos.Y - LOBBY.Y) > 30 or x > -86 or x < -128 then return nil end
+	return (z > 4) and "wardrobe" or ((z < -4) and "armoury" or nil)
+end
+local PRAW, PROF = nil, {}
+local function profile()
+	local raw = lp:GetAttribute("Profile")
+	if raw ~= PRAW then
+		PRAW = raw
+		local ok, v = pcall(function() return HS:JSONDecode(raw) end)
+		PROF = (ok and type(v) == "table") and v or {}
+	end
+	return PROF
+end
+local function card(parent, adornee, y, text, col, w)
 	local g = Instance.new("BillboardGui")
-	g.Name = "TryOn"; g.Size = UDim2.fromOffset(120, 22); g.StudsOffsetWorldSpace = Vector3.new(0, 8.5, 0); g.AlwaysOnTop = true; g.LightInfluence = 0
+	g.Size = UDim2.fromOffset(w or 130, 20); g.StudsOffsetWorldSpace = Vector3.new(0, y, 0); g.LightInfluence = 0; g.MaxDistance = 30
 	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1); t.BackgroundColor3 = Color3.fromRGB(24, 22, 30); t.BackgroundTransparency = 0.25
-	t.Font = Enum.Font.GothamBold; t.TextScaled = true; t.TextColor3 = Color3.fromRGB(255, 226, 140); t.Text = "Trying it on"
+	t.Name = "T"; t.Size = UDim2.fromScale(1, 1); t.BackgroundColor3 = Color3.fromRGB(24, 22, 30); t.BackgroundTransparency = 0.25
+	t.Font = Enum.Font.GothamBold; t.TextScaled = true; t.TextColor3 = col; t.Text = text
 	local u = Instance.new("UICorner"); u.CornerRadius = UDim.new(0, 6); u.Parent = t
 	local pd = Instance.new("UIPadding"); pd.PaddingLeft = UDim.new(0, 6); pd.PaddingRight = UDim.new(0, 6); pd.PaddingTop = UDim.new(0, 3); pd.PaddingBottom = UDim.new(0, 3); pd.Parent = t
 	t.Parent = g
-	g.Adornee = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
-	g.Parent = m
-	TRY.gui = g
+	g.Adornee = adornee
+	g.Parent = parent
+	return g, t
 end
+local TRY = { r = nil, m = nil, gui = nil, pp = nil, key = nil, press = nil }
+-- what the hero may do with the item he tries on: an action and the op that does it, or nil (and the unlock to show)
+local function offer(id)
+	local it = CAT and CAT.ITEMS and CAT.ITEMS[id]
+	if not it then return nil end
+	local p = profile()
+	local cos = type(p.cos) == "table" and p.cos or {}
+	local owns = false
+	pcall(function() owns = CAT.owns(p, id, tonumber(p.acc) or 0) end)
+	if owns then
+		if cos[it.slot] == id then return "Take off", { "equip", it.slot, "" } end
+		return "Equip", { "equip", it.slot, id }
+	end
+	local u = it.unlock or {}
+	if u.kind == "coins" then return "Buy (" .. tostring(u.price) .. " coins)", { "buy", id } end
+	return nil
+end
+local function tryUi(m)
+	if TRY.gui then TRY.gui:Destroy() TRY.gui = nil end
+	if TRY.pp then TRY.pp:Destroy() TRY.pp = nil end
+	TRY.key = nil
+	TRY.press = nil
+	if not m then return end
+	local ad = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
+	if not ad then return end
+	local id = (m:GetAttribute("Cos_helmet") or "") ~= "" and m:GetAttribute("Cos_helmet") or m:GetAttribute("Cos_cape")
+	local act, op = offer(id)
+	TRY.key = tostring(act)
+	TRY.gui = card(m, ad, 5.2, act and "Trying it on" or "Trying it on - locked", Color3.fromRGB(255, 226, 140))
+	if act then
+		-- the hero has no Roblox character (he is a unit), so no ProximityPrompt shows: a button of our own at the foot of the screen,
+		-- E or a click / tap; buying asks a second press within 3 s
+		local g = Instance.new("ScreenGui")
+		g.Name = "TryAct"; g.ResetOnSpawn = false; g.DisplayOrder = 5
+		local bt = Instance.new("TextButton")
+		bt.AnchorPoint = Vector2.new(0.5, 1); bt.Position = UDim2.new(0.5, 0, 1, -150); bt.Size = UDim2.fromOffset(300, 40)
+		bt.BackgroundColor3 = (op[1] == "buy") and Color3.fromRGB(196, 150, 40) or Color3.fromRGB(60, 130, 74)
+		bt.Font = Enum.Font.GothamBold; bt.TextScaled = true; bt.TextColor3 = Color3.new(1, 1, 1); bt.AutoButtonColor = true
+		local nm = (CAT.ITEMS[id] and CAT.ITEMS[id].name) or ""
+		local key = game:GetService("UserInputService").TouchEnabled and "" or "[E] "
+		local label = key .. act .. "  -  " .. nm
+		bt.Text = label
+		local u = Instance.new("UICorner"); u.CornerRadius = UDim.new(0, 8); u.Parent = bt
+		local st = Instance.new("UIStroke"); st.Thickness = 2; st.Color = Color3.fromRGB(24, 22, 30); st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = bt
+		local pd = Instance.new("UIPadding"); pd.PaddingLeft = UDim.new(0, 10); pd.PaddingRight = UDim.new(0, 10); pd.PaddingTop = UDim.new(0, 7); pd.PaddingBottom = UDim.new(0, 7); pd.Parent = bt
+		bt.Parent = g
+		g.Parent = lp:WaitForChild("PlayerGui")
+		local armed = 0
+		TRY.press = function()
+			if op[1] == "buy" and os.clock() > armed then
+				armed = os.clock() + 3
+				bt.Text = key .. "again to buy " .. nm
+				task.delay(3, function() if bt.Parent and os.clock() >= armed then bt.Text = label end end)
+				return
+			end
+			armed = 0
+			if Cmd then Cmd:FireServer(table.unpack(op)) end
+		end
+		bt.Activated:Connect(function() if TRY.press then TRY.press() end end)
+		TRY.pp = g
+	else
+		TRY.press = nil
+	end
+end
+game:GetService("UserInputService").InputBegan:Connect(function(io, gpe)
+	if gpe or io.KeyCode ~= Enum.KeyCode.E or not TRY.press then return end
+	TRY.press()
+end)
+local RANKC = { Color3.fromRGB(220, 220, 220), Color3.fromRGB(190, 210, 235), Color3.fromRGB(255, 210, 90) }
+local RANKG = {} -- the rank cards of the Armoury's mannequins, by model
 task.spawn(function()
 	while true do
 		task.wait(0.25)
@@ -206,10 +332,11 @@ task.spawn(function()
 		local me
 		if id and id ~= 0 then for m, r in pairs(rigs) do if r.m:GetAttribute("Id") == id then me = r break end end end
 		local near, nd = nil, 4.5
-		if me and lp:GetAttribute("InGame") ~= true then
+		local inLobby = lp:GetAttribute("InGame") ~= true
+		if me and inLobby then
 			local p = me.cf.Position
 			for m, r in pairs(rigs) do
-				if r ~= me and m:GetAttribute("Lobby") and ((m:GetAttribute("Cos_helmet") or "") ~= "" or (m:GetAttribute("Cos_cape") or "") ~= "") then
+				if r ~= me and m:GetAttribute("Lobby") and room(r.cf.Position) == "wardrobe" and ((m:GetAttribute("Cos_helmet") or "") ~= "" or (m:GetAttribute("Cos_cape") or "") ~= "") then
 					local q = r.cf.Position
 					local d = Vector2.new(q.X - p.X, q.Z - p.Z).Magnitude
 					if d < nd and math.abs(q.Y - p.Y) < 6 then nd, near = d, m end
@@ -224,7 +351,32 @@ task.spawn(function()
 				if me.try then for k, v in pairs(me.try) do if v == nil or v == "" then me.try[k] = nil end end end
 				dress(me)
 			end
-			tryTag(near)
+			tryUi(near)
+		elseif near then
+			-- bought or equipped since: the offer changes
+			local idn = (near:GetAttribute("Cos_helmet") or "") ~= "" and near:GetAttribute("Cos_helmet") or near:GetAttribute("Cos_cape")
+			if tostring((offer(idn))) ~= TRY.key then tryUi(near) end
+		end
+		-- RANKS: the Armoury's class mannequins wear their class's ranks in turn
+		if inLobby and CLS and CLS.TIERS then
+			local k = math.floor(os.clock() / 3) % #CLS.TIERS + 1
+			for m, r in pairs(rigs) do
+				if m:GetAttribute("Lobby") and room(r.cf.Position) == "armoury" then
+					if r.rank ~= k then
+						r.rank = k
+						r.try = { Tier = k }
+						dress(r)
+						local ad = m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
+						local g = RANKG[m]
+						if (not g or not g.Parent) and ad then g = card(m, ad, 4.6, "", RANKC[1], 110) g.MaxDistance = 26 RANKG[m] = g end
+						if g then
+							local tr = CLS.TIERS[k]
+							g.T.Text = tr.name .. " - level " .. tr.level
+							g.T.TextColor3 = RANKC[k] or RANKC[1]
+						end
+					end
+				end
+			end
 		end
 	end
 end)

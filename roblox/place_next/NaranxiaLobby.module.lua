@@ -604,6 +604,10 @@ function M.build(LOBBY, opt)
 		t.Text = text
 		t.Parent = sg
 		sg.Parent = b
+		-- and on the room's side, read on the way back
+		local back = sg:Clone()
+		back.Face = (sd < 0) and Enum.NormalId.Left or Enum.NormalId.Right
+		back.Parent = b
 	end
 	local function shell(sd)
 		local X = function(v) return sd * v end
