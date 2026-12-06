@@ -218,6 +218,7 @@ local function heroAt(h, u)
 	p:SetAttribute("HeroAtF", u.face or 0)
 	p:SetAttribute("HeroAtN", (p:GetAttribute("HeroAtN") or 0) + 1)
 	h.mT, h.al = os.clock(), 6
+	u.cown = true -- his machine walks him from the first step (a dash before any step is his machine's too)
 	h.spA = nil
 	heroSpd(h, u)
 end
