@@ -24,6 +24,68 @@ local DARK = Color3.fromRGB(11, 16, 32)
 local back = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = DARK, BorderSizePixel = 0 }, gui)
 new("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(130, 130, 140)), Rotation = 90 }, back)
 
+-- GAMEDRESS (the King: "upgrade max the logo window to match all the menu design we have in the game, more animation and effect"):
+-- the card wears the game's menu dress (NaranxiaUI K.screen, redrawn here because this script runs before anything else is there):
+-- the near-black ground with its faint checker, the red glow rising from the foot, the thin gold frame with its corner pieces, the
+-- version line, the tip strip. Embers rise behind the mark. All of it sits in one group so that it fades as one.
+local RunS = game:GetService("RunService")
+local PIXF = Font.new("rbxasset://fonts/families/PressStart2P.json")
+local INTERF = Font.new("rbxasset://fonts/families/Inter.json", Enum.FontWeight.SemiBold)
+local GOLDC = Color3.fromRGB(240, 194, 74)
+local GOLDD, TXT, DIM = Color3.fromRGB(184, 149, 76), Color3.fromRGB(236, 230, 216), Color3.fromRGB(148, 142, 128)
+back.BackgroundColor3 = Color3.fromRGB(9, 10, 15)
+local deco = new("CanvasGroup", { Name = "Deco", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0 }, gui)
+do
+	local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
+	local W, H = math.max(1920, vp.X), math.max(1080, vp.Y) -- the window is not at its size yet this early: enough squares for a large one
+	-- the checker: squares of 48 px at 2.2 %
+	local S = 48
+	for j = 0, math.ceil(H / S) do
+		for i = j % 2, math.ceil(W / S), 2 do
+			new("Frame", { Position = UDim2.fromOffset(i * S, j * S), Size = UDim2.fromOffset(S, S), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.978, BorderSizePixel = 0 }, deco)
+		end
+	end
+	-- the red glow of the foot
+	local red = new("Frame", { Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5), BackgroundColor3 = Color3.fromRGB(120, 20, 24), BorderSizePixel = 0 }, deco)
+	new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new(1, 0.62) }, red)
+	-- the gold frame and its four corner pieces
+	local m = 20
+	local function line(x, y, w, h, sx, sy, ox, oy)
+		return new("Frame", { Position = UDim2.new(x, ox or 0, y, oy or 0), Size = UDim2.new(sx or 0, w, sy or 0, h), BackgroundColor3 = GOLDD, BackgroundTransparency = 0.3, BorderSizePixel = 0 }, deco)
+	end
+	line(0, 0, -2 * m, 2, 1, 0, m, m) line(0, 1, -2 * m, 2, 1, 0, m, -m - 2)
+	line(0, 0, 2, -2 * m, 0, 1, m, m) line(1, 0, 2, -2 * m, 0, 1, -m - 2, m)
+	for _, c in ipairs({ { 0, 0, 1, 1 }, { 1, 0, -1, 1 }, { 0, 1, 1, -1 }, { 1, 1, -1, -1 } }) do
+		local function sq(d, s, col, a)
+			local ox = c[3] > 0 and (m - 6 + d) or (-m + 6 - d - s)
+			local oy = c[4] > 0 and (m - 6 + d) or (-m + 6 - d - s)
+			new("Frame", { Position = UDim2.new(c[1], ox, c[2], oy), Size = UDim2.fromOffset(s, s), BackgroundColor3 = col, BackgroundTransparency = 1 - a, BorderSizePixel = 0 }, deco)
+		end
+		sq(0, 22, GOLDC, 0.95) sq(4, 14, Color3.fromRGB(9, 10, 15), 1) sq(8, 6, GOLDC, 0.95)
+	end
+	new("TextLabel", { Position = UDim2.fromOffset(m + 22, m + 18), Size = UDim2.fromOffset(400, 16), BackgroundTransparency = 1, Text = "v109  ·  NARANXIA", FontFace = PIXF, TextSize = 14, TextColor3 = DIM, TextXAlignment = Enum.TextXAlignment.Left }, deco)
+	-- embers: small squares of fire that rise and drift, behind the mark
+	local EM = {}
+	local rng = Random.new(7)
+	for i = 1, 34 do
+		local s = rng:NextInteger(2, 4) * 2
+		local e = { x = rng:NextNumber(), y = rng:NextNumber(), v = rng:NextNumber(0.03, 0.09), w = rng:NextNumber(0, 6.28), s = s,
+			f = new("Frame", { Size = UDim2.fromOffset(s, s), BackgroundColor3 = (i % 3 == 0) and Color3.fromRGB(255, 120, 50) or GOLDC, BorderSizePixel = 0 }, deco) }
+		EM[i] = e
+	end
+	RunS.RenderStepped:Connect(function(dt)
+		if not deco.Parent then return end
+		local now = os.clock()
+		for _, e in ipairs(EM) do
+			e.y = e.y - e.v * dt
+			if e.y < -0.02 then e.y = 1.02; e.x = rng:NextNumber() end
+			e.f.Position = UDim2.new(e.x + math.sin(now * 0.7 + e.w) * 0.012, 0, e.y, 0)
+			-- they light up as they leave the foot and die out towards the top
+			e.f.BackgroundTransparency = 1 - math.clamp(e.y * 1.6, 0, 1) * math.clamp((1 - e.y) * 3, 0, 1) * 0.55
+		end
+	end)
+end
+
 -- card 1: the studio
 local c1 = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
 -- the warm light behind the mark: soft rings, each a little more see-through outward
@@ -71,9 +133,13 @@ sun.Position = UDim2.fromScale(0, 0.16)
 local skipped = false
 local function finish()
 	if gui.Parent == nil then return end
+	tw(deco, 0.8, { GroupTransparency = 1 })
 	for _, d in ipairs(gui:GetDescendants()) do
-		if d:IsA("Frame") then tw(d, 0.9, { BackgroundTransparency = 1 }) end
-		if d:IsA("TextLabel") then tw(d, 0.6, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
+		if not d:IsDescendantOf(deco) then
+			if d:IsA("Frame") then tw(d, 0.9, { BackgroundTransparency = 1 }) end
+			if d:IsA("TextLabel") then tw(d, 0.6, { TextTransparency = 1, TextStrokeTransparency = 1 }) end
+			if d:IsA("UIStroke") then tw(d, 0.6, { Transparency = 1 }) end
+		end
 	end
 	tw(back, 0.9, { BackgroundTransparency = 1 }).Completed:Connect(function() gui:Destroy() end)
 end
@@ -116,29 +182,66 @@ if not QUICK then
 end
 tw(name, 1 * q, { TextTransparency = 0 }, nil, nil, 0.55 * q)
 tw(pres, 1 * q, { TextTransparency = 0 }, nil, nil, 0.85 * q)
+-- the strike throws sparks (pixels of gold that fly out from the foot of the hammer and die)
+if not QUICK then
+	task.delay(0.92, function()
+		if skipped then return end
+		for i = 1, 14 do
+			local a = math.pi * (0.15 + 0.7 * i / 14)
+			local s = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(20 * PX, 23 * PX), Size = UDim2.fromOffset(6, 6), BackgroundColor3 = (i % 2 == 0) and Color3.fromRGB(255, 240, 160) or GOLD, BorderSizePixel = 0 }, mark)
+			local d = 60 + (i * 37 % 70)
+			tw(s, 0.55, { Position = UDim2.fromOffset(20 * PX + math.cos(a) * d * ((i % 2 == 0) and 1 or -1), 23 * PX - math.sin(a) * d), BackgroundTransparency = 1 })
+		end
+	end)
+end
 -- LOADSCREEN: the bar, its line and its number, under the mark and the studio's name; "presents" becomes what is being loaded.
 -- REALLOAD (the King: "make sure the loading screen doesn't stop till the menu is fully charged even if it takes longer; a real
 -- loading who tells what is charged and the %"): five things are really waited for, one after the other, each with its own share
--- of the hundred; nothing opens the curtain but all five being done, however long that takes (only the last, smooth frames, gives
--- up after 10 s: a slow machine is not held back for ever).
+-- of the hundred; nothing opens the curtain but all five being done, however long that takes (only smooth frames give up, after
+-- 10 s: a slow machine is not held back for ever; and requests that do not move for 5 s are not coming).
 --   1  the place itself (game:IsLoaded)                                         0 to 15 %
 --   2  the server's world (State.Ready: the island, the lobby, the kingdom)     15 to 35 %
 --   3  the title's scene, four steps (attribute TS_n: land, props, army, horde) 35 to 75 %
 --   4  pictures and sounds still coming in (ContentProvider.RequestQueueSize)   75 to 95 %
 --   5  the menu drawn and the frames running smooth                             95 to 100 %
+-- SMOOTHBAR (the King: "make it start at 0 % and as smooth as possible"): the number starts at 0 and is moved every frame, never
+-- back, never by a jump (40 points a second at most); while a step is waited for it keeps creeping towards the end of that step's
+-- share, slower and slower, so the bar never stands still and never lies about a step that is not done.
 do
-	local RunS = game:GetService("RunService")
 	local CP = game:GetService("ContentProvider")
-	local barB = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 28 * PX / 2 + 100), Size = UDim2.fromOffset(320, 8), BackgroundColor3 = Color3.fromRGB(40, 34, 30), BorderSizePixel = 0 }, gui)
-	local barF = new("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(240, 196, 64), BorderSizePixel = 0 }, barB)
-	local pct = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 28 * PX / 2 + 116), Size = UDim2.fromOffset(320, 22), BackgroundTransparency = 1, Text = "0 %", Font = Enum.Font.Arcade, TextSize = 18, TextColor3 = GOLD, TextTransparency = 1 }, gui)
-	tw(pct, 0.5, { TextTransparency = 0 }, nil, nil, 0.85 * q)
+	local by = 28 * PX / 2 + 104
+	-- the bar in the game's dress: a dark slot in a gold rim, a gold fill with a light that runs along it
+	local rim = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by - 3), Size = UDim2.fromOffset(426, 22), BackgroundColor3 = GOLDD, BorderSizePixel = 0 }, gui)
+	local barB = new("Frame", { Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), BackgroundColor3 = Color3.fromRGB(12, 14, 22), BorderSizePixel = 0 }, rim)
+	local barF = new("Frame", { Position = UDim2.fromOffset(2, 2), Size = UDim2.new(0, 0, 1, -4), BackgroundColor3 = Color3.fromRGB(240, 196, 64), BorderSizePixel = 0, ClipsDescendants = true }, barB)
+	local hi = new("Frame", { Size = UDim2.new(1, 0, 0.4, 0), BackgroundColor3 = Color3.fromRGB(255, 236, 150), BorderSizePixel = 0 }, barF)
+	local shine = new("Frame", { Position = UDim2.fromOffset(-80, 0), Size = UDim2.new(0, 60, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, BorderSizePixel = 0 }, barF)
+	local pct = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 30), Size = UDim2.fromOffset(420, 26), BackgroundTransparency = 1, Text = "0 %", FontFace = PIXF, TextSize = 22, TextColor3 = GOLD }, gui)
+	new("UIStroke", { Color = Color3.fromRGB(40, 24, 4), Thickness = 2 }, pct)
+	local stepL = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 64), Size = UDim2.fromOffset(760, 18), BackgroundTransparency = 1, Text = "", FontFace = INTERF, TextSize = 14, TextColor3 = DIM }, gui)
+	pres.FontFace = INTERF; pres.TextSize = 17; pres.TextColor3 = TXT
 	local smooth = 0
-	local con = RunS.RenderStepped:Connect(function(dt) if dt < 0.09 then smooth += 1 else smooth = 0 end end)
+	local shown, target, stepEnd, stepT = 0, 0, 0.15, os.clock()
+	local con = RunS.RenderStepped:Connect(function(dt)
+		if dt < 0.09 then smooth += 1 else smooth = 0 end
+		-- towards what is done, and a slow creep into what is being done
+		local creep = target + (stepEnd - target) * 0.85 * (1 - math.exp(-(os.clock() - stepT) / 9))
+		local goal = math.max(target, creep)
+		if goal > shown then shown = math.min(goal, shown + math.min(0.4 * dt, (goal - shown) * math.min(1, dt * 6) + 0.02 * dt)) end
+		barF.Size = UDim2.new(shown, shown >= 1 and -4 or 0, 1, -4)
+		pct.Text = math.floor(shown * 100) .. " %"
+		local w = barF.AbsoluteSize.X
+		shine.Position = UDim2.fromOffset(((os.clock() * 220) % (w + 200)) - 100, 0)
+	end)
 	local SCENE = { "the land", "the trees and rocks", "the King's army", "the horde" }
-	local shown, word = 0, nil
+	local word, stepK = nil, 0
 	local qMax, qZero, doneT = 0, 0, nil
 	local qLast, qT = -1, os.clock()
+	local function step(k, lo, hi2, w)
+		if k ~= stepK then stepK = k; stepT = os.clock() end
+		target, stepEnd = lo, hi2
+		if w ~= word and os.clock() - T0 > 2.2 * q then word = w; pres.Text = w; stepL.Text = "Step " .. math.min(5, math.floor(k)) .. " of 5" end
+	end
 	while true do
 		local n = math.clamp(lp:GetAttribute("TS_n") or 0, 0, 4)
 		local nx = game.ReplicatedStorage:FindFirstChild("Naranxia")
@@ -148,32 +251,32 @@ do
 		local scene = n >= 4 or lp:GetAttribute("Title") == false
 		local qs = CP.RequestQueueSize
 		if qs > qMax then qMax = qs end
-		-- requests that do not move for 5 s are not coming (a picture or a sound that does not exist): they are not waited for
-		if qs ~= qLast then qLast = qs; qT = os.clock() end
 		if qs == 0 then qZero += 1 else qZero = 0 end
+		if qs ~= qLast then qLast = qs; qT = os.clock() end
 		local menu = lp:GetAttribute("Title") ~= nil and lp.PlayerGui:FindFirstChild("NaranxiaTitle") ~= nil
-		local p, w
-		if not loaded then p, w = 0.05, "L O A D I N G   T H E   P L A C E"
-		elseif not ready then p, w = (st and 0.25 or 0.15), "T H E   S E R V E R   B U I L D S   T H E   W O R L D"
-		elseif not scene then p, w = 0.35 + 0.1 * n, "T I T L E   S C E N E :   " .. string.upper(SCENE[n + 1] or "")
-		elseif qZero < 5 and os.clock() - qT < 5 then p, w = 0.75 + 0.2 * (qMax > 0 and (1 - math.min(1, qs / qMax)) or 1), "P I C T U R E S   A N D   S O U N D S :   " .. qs .. "   L E F T"
-		elseif not menu then p, w = 0.95, "T H E   M E N U"
+		if not loaded then step(1, 0, 0.15, "Loading the place")
+		elseif not ready then step(2, 0.15, 0.35, "The server builds the world")
+		elseif not scene then step(3 + n / 10, 0.35 + 0.1 * n, 0.45 + 0.1 * n, "Title scene: " .. (SCENE[n + 1] or ""))
+		elseif qZero < 5 and os.clock() - qT < 5 then
+			local k = qMax > 0 and (1 - math.min(1, qs / qMax)) or 1
+			step(4, 0.75 + 0.2 * k, 0.95, "Pictures and sounds: " .. qs .. " left")
+		elseif not menu then step(5, 0.95, 0.98, "The menu")
 		else
 			doneT = doneT or os.clock()
-			p, w = 0.97, "A L M O S T   T H E R E"
-			if os.clock() - T0 > 2.8 * q and (smooth >= 30 or os.clock() - doneT > 10) then break end
+			step(5.5, 0.98, 0.995, "Almost there")
+			if os.clock() - T0 > 2.8 * q and shown >= 0.975 and (smooth >= 30 or os.clock() - doneT > 10) then break end
 		end
-		if w ~= word and os.clock() - T0 > 2.2 * q then word = w; pres.Text = w end
-		-- the bar never goes back and never jumps: it walks to where the loading is
-		shown = math.max(shown, shown + (p - shown) * 0.3)
-		barF.Size = UDim2.new(shown, 0, 1, 0)
-		pct.Text = math.floor(shown * 100 + 0.5) .. " %"
 		task.wait(0.1)
 	end
+	-- the last points, walked like the others
+	target, stepEnd = 1, 1
+	pres.Text = "Ready"
+	local t1 = os.clock()
+	while shown < 0.999 and os.clock() - t1 < 2 do task.wait() end
 	con:Disconnect()
-	barF.Size = UDim2.new(1, 0, 1, 0)
+	barF.Size = UDim2.new(1, -4, 1, -4)
 	pct.Text = "100 %"
-	task.wait(0.35)
+	task.wait(0.3)
 end
 READY = true
 skipped = true
