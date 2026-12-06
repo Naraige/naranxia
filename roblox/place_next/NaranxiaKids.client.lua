@@ -41,7 +41,7 @@ local RED, GREEN, ORANGE = Color3.fromRGB(232, 80, 66), Color3.fromRGB(96, 208, 
 local DARK = Color3.fromRGB(12, 17, 26)
 local new = K.new
 
-local gui = new("ScreenGui", { Name = "NaranxiaKids", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 7, Enabled = false }, lp:WaitForChild("PlayerGui"))
+local gui = new("ScreenGui", { Name = "NaranxiaKids", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 7, Enabled = false }, lp:WaitForChild("PlayerGui"))
 local function text(parent, pos, size, ts, col, al)
 	return new("TextLabel", { Position = pos, Size = size, BackgroundTransparency = 1, Text = "", FontFace = K.PIX, TextSize = ts, TextColor3 = col,
 		TextStrokeColor3 = BLACK, TextStrokeTransparency = 0.25, TextXAlignment = Enum.TextXAlignment[al or "Center"] }, parent)

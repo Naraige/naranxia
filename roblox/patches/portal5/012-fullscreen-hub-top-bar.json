@@ -1,0 +1,55 @@
+[
+ {
+  "script": "NaranxiaLobbyUI",
+  "edits": [
+   {
+    "old": "\tlocal pw = math.floor(math.min(UW - 20, 560, math.max(400, UW * 0.8)))\n\tlocal ph = math.floor(math.min(UH - 20, UH * 0.84))\n\tlocal x0, y0 = math.floor((UW - pw) / 2), math.floor((UH - ph) / 2) - 2\n",
+    "new": "\t-- FULLSCREEN (the King: \"pour les differents menu du hub assure toi que le menu soit en plein ecran\"): the panel fills the\n\t-- window, but for the strip of the keys at its foot\n\tlocal pw = UW - 8\n\tlocal ph = UH - 24\n\tlocal x0, y0 = 4, 4\n"
+   },
+   {
+    "old": "BackgroundColor3 = BLACK, BackgroundTransparency = 0.6, BorderSizePixel = 0, Text = \"\", AutoButtonColor = false }, holder)\n\tveil.MouseButton1Click:Connect(close)\n",
+    "new": "BackgroundColor3 = BLACK, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = \"\", AutoButtonColor = false }, holder)\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaClient",
+  "edits": [
+   {
+    "old": "gui.Name = \"NaranxiaHUD\"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = false;",
+    "new": "gui.Name = \"NaranxiaHUD\"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true; -- TOPBAR: the HUD starts at the very top of the window"
+   },
+   {
+    "old": "local kingL = label(top, UDim2.new(0, 36, 0, 0), UDim2.new(0, 150, 1, 0), lp.DisplayName, 19, Color3.new(1, 1, 1), Enum.TextXAlignment.Left)\n",
+    "new": "local kingL = label(top, UDim2.new(0, 36, 0, 0), UDim2.new(0, 150, 1, 0), lp.DisplayName, 19, Color3.new(1, 1, 1), Enum.TextXAlignment.Left)\ndo\n\t-- TOPBAR (the King: \"le menu in game du hud en haut soit bien tout en haut, adapte avec les menus roblox\"): the bar is the top of\n\t-- the window; what stands in it keeps clear of Roblox's own buttons, wherever Roblox says they are (GuiService.TopbarInset)\n\tlocal GS = game:GetService(\"GuiService\")\n\tlocal pad = Instance.new(\"UIPadding\"); pad.Parent = top\n\tlocal function fitTop()\n\t\tlocal ok, r = pcall(function() return GS.TopbarInset end)\n\t\tlocal w = gui.AbsoluteSize.X\n\t\tif ok and r and w > 0 and r.Width > 200 then\n\t\t\tpad.PaddingLeft = UDim.new(0, math.max(0, r.Min.X))\n\t\t\tpad.PaddingRight = UDim.new(0, math.max(0, w - r.Max.X))\n\t\tend\n\tend\n\tpcall(function() GS:GetPropertyChangedSignal(\"TopbarInset\"):Connect(fitTop) end)\n\tgui:GetPropertyChangedSignal(\"AbsoluteSize\"):Connect(fitTop)\n\tfitTop()\nend\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaKids",
+  "edits": [
+   {
+    "old": "Name = \"NaranxiaKids\", ResetOnSpawn = false, IgnoreGuiInset = false,",
+    "new": "Name = \"NaranxiaKids\", ResetOnSpawn = false, IgnoreGuiInset = true,"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaHero",
+  "edits": [
+   {
+    "old": "gui.DisplayOrder = 4; gui.IgnoreGuiInset = false;",
+    "new": "gui.DisplayOrder = 4; gui.IgnoreGuiInset = true;"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaBattleHUD",
+  "edits": [
+   {
+    "old": "gui.Name = \"NaranxiaBattleHUD\"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = false;",
+    "new": "gui.Name = \"NaranxiaBattleHUD\"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true;"
+   }
+  ]
+ }
+]

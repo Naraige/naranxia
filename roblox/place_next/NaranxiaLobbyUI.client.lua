@@ -786,11 +786,12 @@ function build()
 	local UW, UH = root:GetAttribute("UW") or 640, root:GetAttribute("UH") or 360
 	holder = K.box(root, 0, 0, UW, UH)
 	-- hd-lobby2: a soft veil (the yard stays in sight; a click on it closes) and a panel of about 70 % of the window
-	local veil = K.new("TextButton", { Position = K.U2(0, -8), Size = K.U2(UW, UH + 16), BackgroundColor3 = BLACK, BackgroundTransparency = 0.6, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, holder)
-	veil.MouseButton1Click:Connect(close)
-	local pw = math.floor(math.min(UW - 20, 560, math.max(400, UW * 0.8)))
-	local ph = math.floor(math.min(UH - 20, UH * 0.84))
-	local x0, y0 = math.floor((UW - pw) / 2), math.floor((UH - ph) / 2) - 2
+	local veil = K.new("TextButton", { Position = K.U2(0, -8), Size = K.U2(UW, UH + 16), BackgroundColor3 = BLACK, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, holder)
+	-- FULLSCREEN (the King: "pour les differents menu du hub assure toi que le menu soit en plein ecran"): the panel fills the
+	-- window, but for the strip of the keys at its foot
+	local pw = UW - 8
+	local ph = UH - 24
+	local x0, y0 = 4, 4
 	V.panelEnd = y0 + ph
 	K.new("TextButton", { Position = K.U2(x0, y0), Size = K.U2(pw, ph), BackgroundColor3 = hex("0c1019"), BackgroundTransparency = 0.07, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, holder)
 	K.kitFrame(holder, x0, y0, pw, ph, true, 0.9)

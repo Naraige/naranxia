@@ -16,7 +16,7 @@ local hex = K.hex
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "NaranxiaBattleHUD"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = false; gui.DisplayOrder = 6; gui.Enabled = false
+gui.Name = "NaranxiaBattleHUD"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true; gui.DisplayOrder = 6; gui.Enabled = false
 gui.Parent = lp:WaitForChild("PlayerGui")
 local root = K.fitRoot(gui)
 

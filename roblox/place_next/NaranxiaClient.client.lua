@@ -183,7 +183,7 @@ end)
 NUI = require(game.ReplicatedStorage:WaitForChild("NaranxiaUI"))
 -- ===== HUD =====
 local gui = Instance.new("ScreenGui")
-gui.Name = "NaranxiaHUD"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Name = "NaranxiaHUD"; gui.ResetOnSpawn = false; gui.IgnoreGuiInset = true; -- TOPBAR: the HUD starts at the very top of the window gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = lp:WaitForChild("PlayerGui")
 NUI.skinFonts(gui)
 local GOLD = Color3.fromRGB(232, 196, 90)
@@ -243,6 +243,23 @@ do
 	local cross = Instance.new("Frame"); cross.Position = UDim2.new(0, 7, 0, 0); cross.Size = UDim2.new(0, 4, 1, 0); cross.BorderSizePixel = 0; cross.BackgroundColor3 = Color3.fromRGB(232, 196, 90); cross.Parent = flag
 end
 local kingL = label(top, UDim2.new(0, 36, 0, 0), UDim2.new(0, 150, 1, 0), lp.DisplayName, 19, Color3.new(1, 1, 1), Enum.TextXAlignment.Left)
+do
+	-- TOPBAR (the King: "le menu in game du hud en haut soit bien tout en haut, adapte avec les menus roblox"): the bar is the top of
+	-- the window; what stands in it keeps clear of Roblox's own buttons, wherever Roblox says they are (GuiService.TopbarInset)
+	local GS = game:GetService("GuiService")
+	local pad = Instance.new("UIPadding"); pad.Parent = top
+	local function fitTop()
+		local ok, r = pcall(function() return GS.TopbarInset end)
+		local w = gui.AbsoluteSize.X
+		if ok and r and w > 0 and r.Width > 200 then
+			pad.PaddingLeft = UDim.new(0, math.max(0, r.Min.X))
+			pad.PaddingRight = UDim.new(0, math.max(0, w - r.Max.X))
+		end
+	end
+	pcall(function() GS:GetPropertyChangedSignal("TopbarInset"):Connect(fitTop) end)
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitTop)
+	fitTop()
+end
 kingL.TextTruncate = Enum.TextTruncate.AtEnd
 local resL = { Text = "" }
 -- RESICONS: the game's stock icons (gold bar, plank crate, stone block, bread, population), 8x8 pixel maps

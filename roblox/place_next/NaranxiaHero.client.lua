@@ -11,7 +11,7 @@ local Units = workspace:WaitForChild("Game"):WaitForChild("Units")
 local GOLD = Color3.fromRGB(232, 196, 90)
 
 local gui = Instance.new("ScreenGui")
-gui.Name = "NaranxiaHero"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4; gui.IgnoreGuiInset = false; gui.Enabled = false
+gui.Name = "NaranxiaHero"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4; gui.IgnoreGuiInset = true; gui.Enabled = false
 gui.Parent = lp:WaitForChild("PlayerGui")
 local function label(pos, size, ts, col)
 	local l = Instance.new("TextLabel")
