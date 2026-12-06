@@ -208,6 +208,7 @@ local function refresh()
 	local roots = {}
 	local vw = workspace:FindFirstChild("VoxelWorld") if vw then roots[#roots + 1] = vw end
 	local g = workspace:FindFirstChild("Game") if g and g:FindFirstChild("Structures") then roots[#roots + 1] = g.Structures end
+	if g and g:FindFirstChild("Portals") then roots[#roots + 1] = g.Portals end -- ONEWAY: the road of the dead and its gate
 	local ts = nil
 	for _, r in ipairs(roots) do hook(r) end
 	local cf = cam.CFrame

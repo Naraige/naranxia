@@ -1987,6 +1987,36 @@ local function addLane()
 			m:PivotTo(CFrame.new(bx, groundY(bx, bz), bz) * CFrame.Angles(0, -ba + math.pi / 2, 0))
 			m.Parent = FP
 			lanes[#lanes + 1] = { a = ba, x = bx, z = bz, m = m }
+			-- ONEWAY: the way is seen (the King: "comme le pont avec le portail"): the game's gate stands round the portal and a road of
+			-- flagstones runs from it to the castle, laid on the land. Looks only: nothing of it stops a body or a ray of the walk.
+			pcall(function()
+				local rot = CFrame.Angles(0, -ba + math.pi / 2, 0)
+				local steps = math.floor(bd / 8)
+				for i = 0, steps do
+					local k = i / steps
+					local x, z = bx + (castle.x - bx) * k, bz + (castle.z - bz) * k
+					local y = groundY(x, z)
+					if y and (x - castle.x) ^ 2 + (z - castle.z) ^ 2 > (castle.half + 6) ^ 2 then
+						local p = Instance.new("Part")
+						p.Name = "Road"
+						p.Anchored = true; p.CanCollide = false; p.CanTouch = false; p.CastShadow = false
+						p.Material = Enum.Material.SmoothPlastic
+						p.Color = Color3.fromRGB(118, 116, 110)
+						p.Size = Vector3.new(12, 0.4, 8.4)
+						p.CFrame = CFrame.new(x, y + 0.2, z) * rot
+						p:SetAttribute("K", 79)
+						p.Parent = m
+					end
+				end
+				if VR and VR.has("gate2:1") then
+					local g = VR.build("gate2:1")
+					if g then
+						g.Name = "PortalGate"
+						g:PivotTo(CFrame.new(bx, groundY(bx, bz), bz) * rot)
+						g.Parent = m
+					end
+				end
+			end)
 			return true
 		end
 	end

@@ -1,0 +1,20 @@
+[
+ {
+  "script": "NaranxiaServer",
+  "edits": [
+   {
+    "old": "\t\t\tm.Parent = FP\n\t\t\tlanes[#lanes + 1] = { a = ba, x = bx, z = bz, m = m }\n\t\t\treturn true\n",
+    "new": "\t\t\tm.Parent = FP\n\t\t\tlanes[#lanes + 1] = { a = ba, x = bx, z = bz, m = m }\n\t\t\t-- ONEWAY: the way is seen (the King: \"comme le pont avec le portail\"): the game's gate stands round the portal and a road of\n\t\t\t-- flagstones runs from it to the castle, laid on the land. Looks only: nothing of it stops a body or a ray of the walk.\n\t\t\tpcall(function()\n\t\t\t\tlocal rot = CFrame.Angles(0, -ba + math.pi / 2, 0)\n\t\t\t\tlocal steps = math.floor(bd / 8)\n\t\t\t\tfor i = 0, steps do\n\t\t\t\t\tlocal k = i / steps\n\t\t\t\t\tlocal x, z = bx + (castle.x - bx) * k, bz + (castle.z - bz) * k\n\t\t\t\t\tlocal y = groundY(x, z)\n\t\t\t\t\tif y and (x - castle.x) ^ 2 + (z - castle.z) ^ 2 > (castle.half + 6) ^ 2 then\n\t\t\t\t\t\tlocal p = Instance.new(\"Part\")\n\t\t\t\t\t\tp.Name = \"Road\"\n\t\t\t\t\t\tp.Anchored = true; p.CanCollide = false; p.CanTouch = false; p.CastShadow = false\n\t\t\t\t\t\tp.Material = Enum.Material.SmoothPlastic\n\t\t\t\t\t\tp.Color = Color3.fromRGB(118, 116, 110)\n\t\t\t\t\t\tp.Size = Vector3.new(12, 0.4, 8.4)\n\t\t\t\t\t\tp.CFrame = CFrame.new(x, y + 0.2, z) * rot\n\t\t\t\t\t\tp:SetAttribute(\"K\", 79)\n\t\t\t\t\t\tp.Parent = m\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\t\tif VR and VR.has(\"gate2:1\") then\n\t\t\t\t\tlocal g = VR.build(\"gate2:1\")\n\t\t\t\t\tif g then\n\t\t\t\t\t\tg.Name = \"PortalGate\"\n\t\t\t\t\t\tg:PivotTo(CFrame.new(bx, groundY(bx, bz), bz) * rot)\n\t\t\t\t\t\tg.Parent = m\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\tend)\n\t\t\treturn true\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaBlockTex",
+  "edits": [
+   {
+    "old": "\tlocal g = workspace:FindFirstChild(\"Game\") if g and g:FindFirstChild(\"Structures\") then roots[#roots + 1] = g.Structures end\n",
+    "new": "\tlocal g = workspace:FindFirstChild(\"Game\") if g and g:FindFirstChild(\"Structures\") then roots[#roots + 1] = g.Structures end\n\tif g and g:FindFirstChild(\"Portals\") then roots[#roots + 1] = g.Portals end -- ONEWAY: the road of the dead and its gate\n"
+   }
+  ]
+ }
+]
