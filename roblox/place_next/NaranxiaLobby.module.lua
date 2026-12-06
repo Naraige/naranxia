@@ -38,7 +38,9 @@ local FLAG = { k = 79, solid = true }
 -- who stands where: unit type, x, z (the lobby's own space), facing, height of what he stands on
 M.NPCS = {
 	-- LOBBYFLOW: the King on a dais beside the portal (his throne stands behind it), a guard on each side of the way in
-	{ "king", -20, -22, math.pi - 0.35, 1.2 }, { "guard", -10.5, -14.5, math.pi, 0.2 }, { "guard", 10.5, -14.5, math.pi, 0.2 },
+	-- THRONEYARD: the King sits on the throne of the title's hall, rebuilt on his dais (attribute Seat: NaranxiaUnitMesh seats him); his
+	-- feet's frame is lowered so his hip rests on the cushion (2.1 studs over the yard's floor, the dais' top at 1.2)
+	{ "king", -20, -22, math.pi - 0.35, 2.1, { Seat = true } }, { "guard", -10.5, -14.5, math.pi, 0.2 }, { "guard", 10.5, -14.5, math.pi, 0.2 },
 	{ "engineer", -51, -14, -math.pi / 2, 0 }, { "scout", -51, 16, -math.pi / 2, 0 },
 	{ "captain", 51, -14, math.pi / 2, 0 }, { "bannerman", 51, 16, math.pi / 2, 0 },
 	{ "peasant", -42, 41, 0, 0 }, { "spearman", -11, 41, 0, 0 }, { "spearman", 11, 41, 0, 0 },
@@ -806,8 +808,55 @@ function M.build(LOBBY, opt)
 		end
 	end)
 	chunk("Throne", function()
-		-- the King's dais beside the portal: two slabs of the game's polished stone, a blue cloth on it
-		g(-20, -22, 7, 0.6, 7, STONE2, 0, { k = 85 }) g(-20, -22, 5, 0.6, 5, STONE, 0.6, { k = 85 }) g(-20, -22, 3.4, 0.05, 3.4, BLUE, 1.2)
+		-- THRONEYARD (the King: "que la cinematique et le build soient meilleurs, et les implementer dans le lobby"): the King's dais
+		-- beside the portal carries the throne of the title's hall (NaranxiaTitleScene HALLPLUS), block for block at the yard's scale (one
+		-- tile of the hall = 4.68 studs: the yard's units are 1.17 times the hall's), turned the way he looks
+		do
+			local face = math.pi - 0.35
+			local F = CFrame.new(-20, 1.2, -22) * CFrame.Angles(0, face, 0)
+			local k = 4.68
+			-- a box of the hall's own coordinates (x across, y up from the dais, z: the hall's, the throne's back at -7.25, the King at -6.1)
+			local function tb(x0, y0, z0, x1, y1, z1, col, o)
+				local cx, cy, cz = (x0 + x1) / 2 * k, ((y0 + y1) / 2 - 1) * k, -((z0 + z1) / 2 + 6.1) * k
+				return raw(F * CFrame.new(cx, cy, cz), math.abs(x1 - x0) * k, math.abs(y1 - y0) * k, math.abs(z1 - z0) * k, col, o)
+			end
+			local DIRON, RUBY, SAPH = rgb(46, 48, 56), rgb(200, 40, 50), rgb(70, 140, 255)
+			-- the dais, wider now, turned with him; a red carpet down its front
+			gy(-20, -22, 15, 0.6, 15, STONE2, 0, face, { k = 85 }) gy(-20, -22, 12, 0.6, 12, STONE, 0.6, face, { k = 85 })
+			tb(-1.1, 1, -5.3, 1.1, 1.02, -3.95, RED, { k = 69 })
+			-- the throne: gold base, red seat, gold arms, tall gold back with its blue panel and red velvet, the crest, finials and stones
+			tb(-1, 1, -7, 1, 1.5, -5.5, GOLD, { k = 74 })
+			tb(-0.75, 1.5, -6.9, 0.75, 1.75, -5.6, RED, { k = 69 })
+			tb(-1, 1.5, -7, -0.75, 2.25, -5.5, GOLD, { k = 74 }) tb(0.75, 1.5, -7, 1, 2.25, -5.5, GOLD, { k = 74 })
+			tb(-1, 1.5, -7.25, 1, 4.25, -6.9, GOLD, { k = 74 })
+			tb(-0.75, 1.75, -6.95, 0.75, 4, -6.85, BLUE, { k = 69 })
+			tb(-0.6, 2.1, -6.86, 0.6, 3.8, -6.8, RED, { k = 69 })
+			tb(-0.5, 4.25, -7.25, 0.5, 4.75, -6.9, GOLD, { k = 74 }) tb(-0.25, 4.75, -7.25, 0.25, 5, -6.9, GOLD, { k = 74 })
+			tb(-0.07, 4.43, -6.9, 0.07, 4.57, -6.82, SAPH, NEON)
+			for _, x in ipairs({ -1, 1 }) do
+				tb(x - 0.18, 4.25, -7.25, x + 0.18, 4.6, -6.9, GOLD, { k = 74 })
+				tb(x - 0.1, 4.6, -7.15, x + 0.1, 4.8, -7.0, GOLD, { k = 74 })
+				tb(x - 0.16, 2.25, -5.66, x + 0.16, 2.45, -5.4, GOLD, { k = 74 })
+				tb(x - 0.06, 2.45, -5.59, x + 0.06, 2.57, -5.47, RUBY, NEON)
+			end
+			for _, y in ipairs({ 2.4, 3.0, 3.6 }) do
+				for _, x in ipairs({ -0.45, 0.45 }) do tb(x - 0.05, y - 0.05, -6.81, x + 0.05, y + 0.05, -6.75, GOLD) end
+			end
+			tb(-0.5, 1, -5.3, 0.5, 1.24, -4.8, GOLD, { k = 74 }) tb(-0.45, 1.24, -5.25, 0.45, 1.36, -4.85, RED, { k = 69 })
+			-- the two iron candelabra beside the throne, three candles each and a warm light
+			for _, sd in ipairs({ -1, 1 }) do
+				local x, z = sd * 1.55, -6.55
+				tb(x - 0.25, 1, z - 0.25, x + 0.25, 1.1, z + 0.25, DIRON, { k = 74 })
+				tb(x - 0.06, 1.1, z - 0.06, x + 0.06, 3, z + 0.06, IRON, { k = 74 })
+				tb(x - 0.35, 3, z - 0.06, x + 0.35, 3.08, z + 0.06, IRON, { k = 74 })
+				for _, o in ipairs({ -0.3, 0, 0.3 }) do
+					local h = (o == 0) and 3.45 or 3.3
+					tb(x + o - 0.05, 3.08, z - 0.05, x + o + 0.05, h, z + 0.05, WHITE)
+					local fl = tb(x + o - 0.035, h, z - 0.035, x + o + 0.035, h + 0.1, z + 0.035, FLAME, NEON)
+					if o == 0 then light(fl, rgb(255, 170, 90), 16, 0.9) end
+				end
+			end
+		end
 		g(0, -40, 36, 1, 12, STONE) g(0, -41.5, 28, 1, 9, STONE2, 1)
 		g(0, -39.5, 9, 0.1, 13, BLUE, 1) g(0, -41.5, 9, 0.1, 9, BLUE, 2)
 		g(0, -43, 5, 2.4, 4.4, GOLD, 2) g(0, -42.6, 4, 0.5, 3.4, RED, 4.4)

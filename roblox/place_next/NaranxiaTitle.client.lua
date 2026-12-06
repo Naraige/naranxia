@@ -43,7 +43,7 @@ local TIPS = { "Walk up to an altar in the lobby and press E: Armoury, Skill whe
 	"A fallen hero rises again at the castle: the wait grows with the waves", "Hold the left click to strike; keys 1 to 4 use your abilities" }
 local TIPN = (os.time() // 86400) % #TIPS + 1
 local MCSPL = { "Survive the night!", "Pick your class!", "Hold the line!", "100% blocky!", "Mind the swarm!", "Spin the wheel!", "Zombies hate walls!", "Protect the castle!",
-	"Now with heroes!", "Ten classes!", "Play with friends!", "Ten thousand zombies!", "Red eyes in the dark!", "The last bastion of humanity", "Rebel camps watch from afar", "Hold the last light" }
+	"Now with heroes!", "Ten classes!", "Play with friends!", "Ten thousand zombies!", "Red eyes in the dark!", "The last bastion of humanity", "Hold the last light" } -- (no rebel camps in the heroes' game)
 local SEASC = { hex("9be07a"), hex("ffd86a"), hex("ff9a4a"), hex("bfe4ff") }
 local function pxW(t, S) return #t * S * 0.57 end
 
@@ -120,7 +120,7 @@ end
 local function bestLine(p)
 	local b = type(p.best) == "table" and p.best or {}
 	local w, k = tonumber(b.wave) or 0, tonumber(b.kills) or 0
-	if w <= 0 and k <= 0 then return "No battle yet: step into the portal!" end
+	if w <= 0 and k <= 0 then return "No battle yet: press Play, then walk into the portal" end
 	return "Best battle: " .. w .. (w == 1 and " wave held, " or " waves held, ") .. k .. " zombies slain"
 end
 -- how a class opens, in a few words
@@ -154,7 +154,7 @@ local function heroes()
 		table.insert(L, '<font color="#9fe39f">Paths: ' .. table.concat(paths, ", ") .. "</font>")
 		table.insert(L, '<font color="#a99c88">' .. opens(c) .. "</font>")
 	end
-	openPanel("Heroes", L)
+	openPanel("Classes", L)
 end
 local function statistics()
 	local p = prof()
@@ -164,9 +164,8 @@ local function statistics()
 	local own = "," .. (lp:GetAttribute("Ach") or "") .. ","
 	local n, L = 0, {}
 	for _, a in ipairs(ACH) do if own:find("," .. a[1] .. ",", 1, true) then n += 1 end end
-	table.insert(L, "<b>Your hero</b>")
-	table.insert(L, bestLine(p))
-	table.insert(L, "Account level " .. accOf(p) .. "   -   " .. (tonumber(p.coins) or 0) .. " coins")
+	-- MENU500: the hero's own lines live in "Your hero"; this screen is the achievements only
+	local _ = p
 	table.insert(L, "<b>Achievements " .. n .. " / " .. #ACH .. "</b>")
 	for lv = 1, 4 do
 		table.insert(L, '<font color="#e9b93c">' .. LV[lv] .. "</font>")
@@ -177,7 +176,7 @@ local function statistics()
 			end
 		end
 	end
-	openPanel("Statistics", L)
+	openPanel("Achievements", L)
 end
 local function openUpdate()
 	openPanel("Update", { "<b>Heroes of the bastion</b>", "Everyone plays one hero, and the whole server defends the same castle.",
@@ -254,8 +253,9 @@ local function build()
 	end
 	-- season card
 	local items = { { "Update", openUpdate, lp:GetAttribute("SeenVer") ~= GVER }, { "Your hero", yourHero },
-		{ "Leaderboard", openLeaderboard }, { "Heroes", heroes },
-		{ "Bestiary", function() openPanel("Bestiary", bestiary()) end }, { "Statistics", statistics },
+		-- MENU500 (500 players' reviews: "Heroes or Your hero?", "Statistics says what Your hero says"): Classes, Achievements
+		{ "Leaderboard", openLeaderboard }, { "Classes", heroes },
+		{ "Bestiary", function() openPanel("Bestiary", bestiary()) end }, { "Achievements", statistics },
 		{ "Credits", function() openPanel("Credits", { "<b>The game</b>", '<font color="#e9b93c">Naranxia: Heroes of the bastion</font>', "Made by Naraige (King Naraige) and Hammerdawn Studio.",
 		"From the browser game Naranxia: the same last bastion, seen through the eyes of one hero.",
 		"<b>Fonts</b>", "Press Start 2P and Inter (SIL Open Font Licence)",
@@ -316,9 +316,25 @@ local function build()
 	end
 	-- season card: version, season, the season bar, the menu rows
 	K.kitCard(UI, cx0, cy0, cw, ch)
-	K.px(UI, GVER, cx0 + 8, cy0 + 9, 9, K.KC.gold, { max = 60 })
-	K.T(UI, "Spring", cx0 + cw - 8, cy0 + 5, 0.78, SEASC[1], { al = "right", w = 100 })
+	-- MENU500 (500 players' reviews: "the version twice", "Spring? the bar never moves"): the card's head is the Pass season and how far
+	-- he stands in it, the bar filled to his tier (the version is the screen's own line, top left)
+	local pt, pfrac = 0, 0
+	do
+		local okC, CATP = pcall(function() return require(game.ReplicatedStorage:WaitForChild("NaranxiaCatalog", 5)) end)
+		local pp = prof()
+		local pxp = type(pp.pass) == "table" and tonumber(pp.pass.xp) or 0
+		if okC and type(CATP) == "table" and CATP.PASS then
+			local T = CATP.PASS.tiers
+			local nextXp
+			pt, nextXp = CATP.tierFor(pxp)
+			local prev = (T[pt] and T[pt].xp) or 0
+			pfrac = (pt + (nextXp and math.clamp((pxp - prev) / math.max(1, nextXp - prev), 0, 1) or 0)) / math.max(1, #T)
+		end
+	end
+	K.px(UI, "SEASON 1", cx0 + 8, cy0 + 9, 9, K.KC.gold, { max = 80 })
+	K.T(UI, "Pass tier " .. pt .. " / 30", cx0 + cw - 8, cy0 + 5, 0.72, SEASC[2], { al = "right", w = 110 })
 	K.R(UI, cx0 + 8, cy0 + 18, cw - 16, 5, hex("0c0d12"))
+	if pfrac > 0 then K.R(UI, cx0 + 8, cy0 + 18, math.max(1, math.round((cw - 16) * pfrac)), 5, K.KC.gold) end
 	for i = 1, 3 do K.R(UI, cx0 + 8 + math.round((cw - 16) * i / 4), cy0 + 18, 1, 5, Color3.new(0, 0, 0), 0.5) end
 	local ry = cy0 + 29
 	for _, it in ipairs(items) do
@@ -344,6 +360,16 @@ local function build()
 end
 build()
 if LG then LG.Changed:Connect(function() if root.Visible then build() end end) end
+-- MENU500: the season card and the best battle are read from his profile: drawn again when it arrives or changes
+do
+	local lastP = nil
+	lp:GetAttributeChangedSignal("Profile"):Connect(function()
+		local raw = lp:GetAttribute("Profile")
+		if raw == lastP or not root.Visible then return end
+		lastP = raw
+		task.defer(function() if root.Visible then build() end end)
+	end)
+end
 root:GetAttributeChangedSignal("UW"):Connect(function() if root.Visible then build() end end)
 
 -- leaving the title: the menu fades as one layer (CanvasGroup), the dusk shade after it

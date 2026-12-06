@@ -192,6 +192,7 @@ local function rig(m)
 		r.job = m:GetAttribute("Job")
 		r.work = m:GetAttribute("Work") == true
 		r.carry = (m:GetAttribute("Carry") or "") ~= ""
+		r.seat = m:GetAttribute("Seat") == true
 	end
 	read()
 	m.AttributeChanged:Connect(function(a)
@@ -500,6 +501,18 @@ RunS.RenderStepped:Connect(function(dt0)
 		end
 		IN.kingBy, IN.drill = kb, dr
 		Pose.solve(r.R, IN)
+		if r.seat then
+			-- THRONEYARD: seated as on the title's throne: legs out before him, hands on the throne's arms, his head looking about slowly
+			local st = r.R.st
+			st.lL, st.lR = -1.5, -1.5
+			st.ax, st.az = -0.28 + math.sin(clock * 0.7) * 0.02, -0.18
+			st.lx, st.lz = -0.28, 0.18
+			st.by, st.bx = 0, -0.04
+			st.hy = math.sin(clock * 0.23) * 0.35
+			st.hx = 0.04 + math.sin(clock * 0.31) * 0.05
+			st.lunge, st.rc, st.hop = 0, 0, 0
+			if r.R.rsw then r.R.rsw.p.Transparency = 1 end
+		end
 		-- the stroke of work throws a puff before the man (18 px of the game = 1.8 studs)
 		if r.R.st.fx and d < 170 then
 			puff(bp + r.cf.LookVector * 1.8 + Vector3.new(0, 1, 0), Pose.CHOPC[r.job] or Color3.fromRGB(204, 204, 204), 3, 0.6, 0.5, 4, -6)

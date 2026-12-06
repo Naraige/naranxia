@@ -269,6 +269,19 @@ local function buildHall()
 			box(x - sd * 0.13 - 0.02, 2.38, z - 0.3, x - sd * 0.13 + 0.02, 2.47, z + 0.3, GOLD, K_METAL)
 		end
 	end
+	-- CINEMA2: two tall windows of the north wall either side of the cloth, iron bars over night-blue glass, the moon's cold light
+	-- through them (a counterweight to the torches' warm one)
+	for _, sd in ipairs({ -1, 1 }) do
+		local x = sd * 3.25
+		box(x - 0.5, 5.1, -7.9, x + 0.5, 7.5, -7.78, rgb(36, 38, 46), K_METAL)
+		local gl = box(x - 0.38, 5.22, -7.78, x + 0.38, 7.38, -7.74, rgb(70, 110, 190))
+		gl.Material = Enum.Material.Neon; gl.Transparency = 0.35
+		box(x - 0.03, 5.22, -7.74, x + 0.03, 7.38, -7.7, rgb(36, 38, 46), K_METAL)
+		box(x - 0.38, 6.27, -7.74, x + 0.38, 6.33, -7.7, rgb(36, 38, 46), K_METAL)
+		box(x - 0.6, 5.0, -7.9, x + 0.6, 5.12, -7.62, POLC, K_POLISH)
+		local sl = Instance.new("SurfaceLight")
+		sl.Face = Enum.NormalId.Back; sl.Color = rgb(150, 180, 255); sl.Brightness = 1.2; sl.Range = 14; sl.Angle = 70; sl.Parent = gl
+	end
 	-- two benches of dark wood along each side wall, for the court
 	for _, sd in ipairs({ -1, 1 }) do
 		local x = sd * 7.4
