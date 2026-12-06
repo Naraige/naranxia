@@ -1,0 +1,93 @@
+[
+ {
+  "script": "NaranxiaLobby",
+  "edits": [
+   {
+    "old": "local SOLID = { solid = true }\nlocal NEON = { neon = true }\n",
+    "new": "local SOLID = { solid = true }\nlocal NEON = { neon = true }\n-- GAMESTYLE (the King: \"respecte le style du jeu et des characters dans le lobby\"). Three things make the yard the game's own:\n--  1. its walls, corner towers, gate and keep are the game's fortification models (NaranxiaVoxel: wall, tower1, gate2, keep);\n--  2. its blocks carry the game's block kinds (attribute K, as the buildings' blocks do), so NaranxiaBlockTex draws the game's\n--     pixel textures on them: stone bricks, flagstones, planks, thatch, wool, metal, grass, leaves;\n--  3. its people are the game's units (M.NPCS: NaranxiaBastion spawns them as it spawns a hero's body), not figures of blocks.\n-- The block kind of each colour of the yard (NaranxiaBlockTex layersFor): 64 stone bricks, 79 flagstone, 60 planks, 61 upright log,\n-- 67 thatch, 69 wool, 74 metal, 21 grass, 30 leaves, 82 water.\nlocal KOF = {\n\t[STONE] = 64, [STONE2] = 64, [DARK] = 64, [JOINT] = 64, [WOOD] = 60, [DWOOD] = 60, [HAY] = 67,\n\t[BLUE] = 69, [DBLUE] = 69, [RED] = 69, [WHITE] = 69, [GOLD] = 74, [IRON] = 74, [SILVER] = 74,\n\t[GRASS] = 21, [GRASS2] = 21, [LEAF] = 30, [LEAF2] = 30, [PINE] = 30, [WATER] = 82,\n}\nlocal FLAG = { k = 79, solid = true }\n-- who stands where: unit type, x, z (the lobby's own space), facing, height of what he stands on\nM.NPCS = {\n\t{ \"king\", 0, -37.4, math.pi, 1 }, { \"guard\", -7.5, -37.5, math.pi, 1 }, { \"guard\", 7.5, -37.5, math.pi, 1 },\n\t{ \"engineer\", -51, -13.5, -math.pi / 2, 0 }, { \"scout\", -53.6, 19.6, -math.pi / 2, 0 },\n\t{ \"captain\", 46.6, -8.4, math.pi / 2, 0 }, { \"bannerman\", 50, 24.6, math.pi / 2, 0 },\n\t{ \"peasant\", -42, 41, 0, 0 }, { \"spearman\", -11, 41, 0, 0 }, { \"spearman\", 11, 41, 0, 0 },\n}\n"
+   },
+   {
+    "old": "\tlocal ORIGIN = CFrame.new(LOBBY.X, LOBBY.Y, LOBBY.Z)\n",
+    "new": "\tlocal ORIGIN = CFrame.new(LOBBY.X, LOBBY.Y, LOBBY.Z)\n\t-- GAMESTYLE: the game's block models, when the server has them (they come from the web at its start)\n\tlocal VR\n\tdo\n\t\tlocal okv, v = pcall(function() return require(game:GetService(\"ServerScriptService\"):FindFirstChild(\"NaranxiaVoxel\")) end)\n\t\tif okv and type(v) == \"table\" and type(v.has) == \"function\" then\n\t\t\tlocal t0 = os.clock()\n\t\t\twhile not v.has(\"wall:1\") and os.clock() - t0 < (opt.modelWait or 6) do pause() end\n\t\t\tif v.has(\"wall:1\") and v.has(\"tower1:1\") and v.has(\"gate2:1\") then VR = v end\n\t\tend\n\tend\n\tL:SetAttribute(\"GameModels\", VR ~= nil)\n"
+   },
+   {
+    "old": "\t\t\tif o.ball then p.Shape = Enum.PartType.Ball end\n\t\tend\n",
+    "new": "\t\t\tif o.ball then p.Shape = Enum.PartType.Ball end\n\t\tend\n\t\t-- GAMESTYLE: the game's block kind of this colour (not for lights, glass, or what is too small to show a pixel)\n\t\tif not (o and (o.neon or o.mat or o.ball or (o.a and o.a > 0.25))) and math.max(sx, sy, sz) >= 1 then\n\t\t\tlocal k = (o and o.k) or KOF[col]\n\t\t\tif k then p:SetAttribute(\"K\", k) end\n\t\tend\n"
+   },
+   {
+    "old": "\tlocal function light(p, col, range, bri)\n",
+    "new": "\t-- GAMESTYLE: one of the game's block models (one block = 4 studs), its foot at x, z, turned by quarter turns. Nothing of it\n\t-- stops a ray or a body: the walk is the server's box, the camera's the yard's (attribute Yard).\n\tlocal function piece(key, x, z, rot, y0)\n\t\tlocal m = VR and VR.build(key)\n\t\tif not m then return nil end\n\t\tlocal n = 0\n\t\tfor _, p in ipairs(m:GetDescendants()) do\n\t\t\tif p:IsA(\"BasePart\") then\n\t\t\t\tp.CanQuery = false\n\t\t\t\tp.CanTouch = false\n\t\t\t\tp.CanCollide = false\n\t\t\t\tn = n + 1\n\t\t\tend\n\t\tend\n\t\tm:PivotTo(ORIGIN * CFrame.new(x, y0 or 0, z) * CFrame.Angles(0, (rot or 0) * math.pi / 2, 0))\n\t\tm.Parent = cur\n\t\tcount = count + n\n\t\treturn m\n\tend\n\tlocal function light(p, col, range, bri)\n"
+   },
+   {
+    "old": "\tlocal function npc(x, z, yaw, o)\n\t\tlocal cf = CFrame.new(x, o.y0 or 0, z) * CFrame.Angles(0, yaw, 0)\n",
+    "new": "\tlocal function npc(x, z, yaw, o)\n\t\t-- GAMESTYLE: the yard's people are the game's units (M.NPCS); only a thing shaped like a man (o.prop: the mannequin) is built\n\t\tif not o.prop and not opt.figures then return end\n\t\tlocal cf = CFrame.new(x, o.y0 or 0, z) * CFrame.Angles(0, yaw, 0)\n"
+   },
+   {
+    "old": "\t\tbp(0, 7, 0, 2, 2, 2, SKIN)\n",
+    "new": "\t\tbp(0, 7, 0, 2, 2, 2, o.prop and WOOD or SKIN)\n"
+   },
+   {
+    "old": "\t\tnpc(-52, z, -math.pi / 2, { y0 = 1.2, legs = WOOD, shirt = BLUE, arms = WOOD, tabard = GOLD })\n",
+    "new": "\t\tnpc(-52, z, -math.pi / 2, { y0 = 1.2, legs = WOOD, shirt = BLUE, arms = WOOD, tabard = GOLD, prop = true })\n"
+   },
+   {
+    "old": "\t\tg(0, 0, 116, 4, 92, STONE, -4, SOLID)\n\t\t-- paving: flags of eight studs, every second row of them a little darker, joints between them\n\t\tfor i = -5, 5, 2 do g(i * 8, 0, 8, 0.04, 92, STONE2) end\n",
+    "new": "\t\tg(0, 0, VR and 148 or 116, 4, VR and 124 or 92, STONE, -4, FLAG)\n\t\t-- paving: flags of eight studs, every second row of them a little darker, joints between them\n\t\tfor i = -5, 5, 2 do g(i * 8, 0, 8, 0.04, 92, STONE2, 0, { k = 79 }) end\n"
+   },
+   {
+    "old": "\tlocal function walls()\n\t\tblk(0, 9, -48, 124, 18, 4, STONE2, SOLID)\n",
+    "new": "\tlocal function walls()\n\t\tif VR then return end -- GAMESTYLE: the game's own walls stand there (chunks Fort..., below)\n\t\tblk(0, 9, -48, 124, 18, 4, STONE2, SOLID)\n"
+   },
+   {
+    "old": "\tchunk(\"Towers\", function()\n\t\tfor _, c in ipairs({ { -60, -48 }, { 60, -48 }, { -60, 48 }, { 60, 48 } }) do\n",
+    "new": "\t-- GAMESTYLE: the game's fortifications round the yard, their inner faces where the plain walls' were (x = 58, z = 46): pieces of\n\t-- wall of one cell (16 studs), the camp tower at each corner, the gate on the south side, the keep behind the north wall.\n\t-- The same side of every piece looks out (a quarter turn from one side of the yard to the next).\n\tif VR then\n\t\tchunk(\"FortNorth\", function() for _, x in ipairs({ -56, -40, -24, -8, 8, 24, 40, 56 }) do piece(\"wall:1\", x, -54, 0) end end)\n\t\tchunk(\"FortWest\", function() for _, z in ipairs({ -40, -24, -8, 8, 24, 40 }) do piece(\"wall:1\", -66, z, 1) end end)\n\t\tchunk(\"FortSouth\", function()\n\t\t\tfor _, x in ipairs({ -56, -40, -24, 24, 40, 56 }) do piece(\"wall:1\", x, 54, 2) end\n\t\t\tpiece(\"gate2:1\", 0, 54, 2)\n\t\tend)\n\t\tchunk(\"FortEast\", function() for _, z in ipairs({ -40, -24, -8, 8, 24, 40 }) do piece(\"wall:1\", 66, z, 3) end end)\n\t\tchunk(\"FortTowersNorth\", function() piece(\"tower1:1\", -66, -54, 0) piece(\"tower1:1\", 66, -54, 3) end)\n\t\tchunk(\"FortTowersSouth\", function() piece(\"tower1:1\", -66, 54, 1) piece(\"tower1:1\", 66, 54, 2) end)\n\t\tif VR.has(\"keep:1\") then chunk(\"FortKeep\", function() piece(\"keep:1\", 0, -80, 2) end) end\n\tend\n\tif not VR then chunk(\"Towers\", function()\n\t\tfor _, c in ipairs({ { -60, -48 }, { 60, -48 }, { -60, 48 }, { 60, 48 } }) do\n"
+   },
+   {
+    "old": "\t\t\tcloth(f, Enum.NormalId.Back, 2, GOLD, WHITE)\n\t\tend\n\tend)\n\tchunk(\"Gate\", function()\n",
+    "new": "\t\t\tcloth(f, Enum.NormalId.Back, 2, GOLD, WHITE)\n\t\tend\n\tend) end\n\tif not VR then chunk(\"Gate\", function()\n"
+   },
+   {
+    "old": "\t\tblk(0, 16, 45.7, 1.4, 3.4, 0.3, GOLD)\n\tend)\n\tchunk(\"Banners\", function()\n",
+    "new": "\t\tblk(0, 16, 45.7, 1.4, 3.4, 0.3, GOLD)\n\tend) end\n\tchunk(\"Banners\", function()\n"
+   },
+   {
+    "old": "\t\tfor i, t in ipairs(T) do\n\t\t\tif i % 4 == 0 then oak(t[1], t[2], 30 + rnd() * 6, -0.3) else pine(t[1], t[2], 36 + rnd() * 12, -0.3) end\n\t\tend\n",
+    "new": "\t\tfor i, t in ipairs(T) do\n\t\t\t-- GAMESTYLE: the game's walls are thicker than the plain ones were and the keep stands behind the north wall\n\t\t\tlocal inFort = VR and ((math.abs(t[1]) < 86 and math.abs(t[2]) < 74) or (math.abs(t[1]) < 30 and t[2] < -60 and t[2] > -108))\n\t\t\tif inFort then rnd()\n\t\t\telseif i % 4 == 0 then oak(t[1], t[2], 30 + rnd() * 6, -0.3) else pine(t[1], t[2], 36 + rnd() * 12, -0.3) end\n\t\tend\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaBlockTex",
+  "edits": [
+   {
+    "old": "local dirty, lastCenter, lastN, still = true, nil, -1, 0\n",
+    "new": "local dirty, lastCenter, lastN, still = true, nil, -1, 0\n-- GAMESTYLE: the heroes' lobby wears the game's blocks too. Its parts answer no query (nothing there stops a ray), so they are listed\n-- once (those that carry a kind K) and taken by distance; the list is made again when the lobby streams back in or grows.\nlocal LBM, LBP\n"
+   },
+   {
+    "old": "\tlocal center = cf.Position + lv * d\n",
+    "new": "\tlocal lb = workspace:FindFirstChild(\"NaranxiaLobby\")\n\tif lb ~= LBM then LBM = lb; LBP = nil end\n\tlocal lc = lb and lb:GetAttribute(\"Centre\")\n\tlocal inLobby = lc ~= nil and (cf.Position - lc).Magnitude < 240\n\t-- in the lobby the ground is its floor, not the island's\n\tif inLobby and lv.Y < -0.05 then d = math.clamp((cf.Position.Y - lc.Y) / -lv.Y, 10, 90) end\n\tlocal center = cf.Position + lv * d\n"
+   },
+   {
+    "old": "\ttable.sort(list, function(a, b) return a[3] < b[3] end)\n",
+    "new": "\tif inLobby then\n\t\tif not hooked[lb] then\n\t\t\thooked[lb] = true\n\t\t\tlb.DescendantAdded:Connect(function() if LBM == lb then LBP = nil end dirty = true end)\n\t\tend\n\t\tif not LBP then\n\t\t\tLBP = {}\n\t\t\tfor _, p in ipairs(lb:GetDescendants()) do\n\t\t\t\tif p:IsA(\"BasePart\") then\n\t\t\t\t\tlocal k = p:GetAttribute(\"K\")\n\t\t\t\t\tif k then KC[p] = k; LBP[#LBP + 1] = p end\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\t\tlocal R2 = (R + 40) * (R + 40)\n\t\tfor _, p in ipairs(LBP) do\n\t\t\tif p.Parent then\n\t\t\t\tlocal dp = p.Position - center\n\t\t\t\tlocal ls = layers(KC[p], false) -- no winter in the yard\n\t\t\t\tif ls and p.Transparency < 0.3 and dp.X * dp.X + dp.Y * dp.Y + dp.Z * dp.Z < R2 + p.Size.Magnitude ^ 2 then\n\t\t\t\t\tlist[#list + 1] = { p, ls, dp.Magnitude - p.Size.Magnitude / 2 }\n\t\t\t\tend\n\t\t\tend\n\t\tend\n\tend\n\ttable.sort(list, function(a, b) return a[3] < b[3] end)\n"
+   },
+   {
+    "old": "\tfor i = 1, math.min(#list, MAXP) do\n",
+    "new": "\tfor i = 1, math.min(#list, inLobby and 1400 or MAXP) do\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaBastion",
+  "edits": [
+   {
+    "old": "-- where the n-th hero stands when he comes to the lobby: rows before the portal, on the gate side\n",
+    "new": "-- GAMESTYLE (the King: \"respecte le style du jeu et des characters dans le lobby\"): the lobby's people are the game's own units\n-- (NaranxiaLobby.NPCS: the King on his throne, his guards, the smith, the gate's spearmen...), spawned as a hero's body is and kept\n-- out of the simulation: nothing sees them, nothing moves them. Looked at now and then: one that is gone is put back.\nlocal LFOLK = {}\nlocal function lobbyFolk()\n\tlocal tpl = game:GetService(\"ReplicatedStorage\"):FindFirstChild(\"Naranxia\")\n\ttpl = tpl and tpl:FindFirstChild(\"UnitTpl\")\n\tif not tpl then return end -- the units' own looks are not there yet\n\tlocal okm, mod = pcall(function() return require(SSS:FindFirstChild(\"NaranxiaLobby\")) end)\n\tlocal list = okm and type(mod) == \"table\" and mod.NPCS\n\tlocal Lm = workspace:FindFirstChild(\"NaranxiaLobby\")\n\tif type(list) ~= \"table\" or not Lm then return end\n\tfor i, n in ipairs(list) do\n\t\tlocal u = LFOLK[i]\n\t\tif not (u and u.m and u.m.Parent) and A.U[n[1]] and tpl:FindFirstChild(n[1]) then\n\t\t\tlocal ok, e = pcall(function()\n\t\t\t\tlocal x, z = LOBBY.X + n[2], LOBBY.Z + n[3]\n\t\t\t\tlocal nu = A.spawnUnit(n[1], x, z, \"player\", 1)\n\t\t\t\tA.units()[nu.id] = nil\n\t\t\t\tnu.x, nu.z, nu.y, nu.face = x, z, LOBBY.Y + (n[5] or 0), n[4] or 0\n\t\t\t\tnu.m:SetAttribute(\"Lobby\", true)\n\t\t\t\tnu.m:PivotTo(CFrame.new(nu.x, nu.y, nu.z) * CFrame.Angles(0, nu.face, 0))\n\t\t\t\tLFOLK[i] = nu\n\t\t\tend)\n\t\t\tif not ok then warn(\"NaranxiaBastion lobby folk: \" .. tostring(e)) return end\n\t\tend\n\tend\nend\n-- where the n-th hero stands when he comes to the lobby: rows before the portal, on the gate side\n"
+   },
+   {
+    "old": "\tif slowN % 2 == 0 and portalL then\n",
+    "new": "\tif slowN % 6 == 3 and M.session ~= \"boot\" then lobbyFolk() end\n\tif slowN % 2 == 0 and portalL then\n"
+   }
+  ]
+ }
+]

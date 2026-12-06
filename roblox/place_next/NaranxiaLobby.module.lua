@@ -18,6 +18,26 @@ local GRASS, GRASS2, LEAF, LEAF2, PINE = rgb(118, 158, 74), rgb(98, 142, 66), rg
 local SKIN, WATER, FLAME, WARM = rgb(240, 196, 150), rgb(86, 156, 226), rgb(255, 176, 70), rgb(255, 206, 130)
 local SOLID = { solid = true }
 local NEON = { neon = true }
+-- GAMESTYLE (the King: "respecte le style du jeu et des characters dans le lobby"). Three things make the yard the game's own:
+--  1. its walls, corner towers, gate and keep are the game's fortification models (NaranxiaVoxel: wall, tower1, gate2, keep);
+--  2. its blocks carry the game's block kinds (attribute K, as the buildings' blocks do), so NaranxiaBlockTex draws the game's
+--     pixel textures on them: stone bricks, flagstones, planks, thatch, wool, metal, grass, leaves;
+--  3. its people are the game's units (M.NPCS: NaranxiaBastion spawns them as it spawns a hero's body), not figures of blocks.
+-- The block kind of each colour of the yard (NaranxiaBlockTex layersFor): 64 stone bricks, 79 flagstone, 60 planks, 61 upright log,
+-- 67 thatch, 69 wool, 74 metal, 21 grass, 30 leaves, 82 water.
+local KOF = {
+	[STONE] = 64, [STONE2] = 64, [DARK] = 64, [JOINT] = 64, [WOOD] = 60, [DWOOD] = 60, [HAY] = 67,
+	[BLUE] = 69, [DBLUE] = 69, [RED] = 69, [WHITE] = 69, [GOLD] = 74, [IRON] = 74, [SILVER] = 74,
+	[GRASS] = 21, [GRASS2] = 21, [LEAF] = 30, [LEAF2] = 30, [PINE] = 30, [WATER] = 82,
+}
+local FLAG = { k = 79, solid = true }
+-- who stands where: unit type, x, z (the lobby's own space), facing, height of what he stands on
+M.NPCS = {
+	{ "king", 0, -37.4, math.pi, 1 }, { "guard", -7.5, -37.5, math.pi, 1 }, { "guard", 7.5, -37.5, math.pi, 1 },
+	{ "engineer", -51, -13.5, -math.pi / 2, 0 }, { "scout", -53.6, 19.6, -math.pi / 2, 0 },
+	{ "captain", 46.6, -8.4, math.pi / 2, 0 }, { "bannerman", 50, 24.6, math.pi / 2, 0 },
+	{ "peasant", -42, 41, 0, 0 }, { "spearman", -11, 41, 0, 0 }, { "spearman", 11, 41, 0, 0 },
+}
 
 function M.build(LOBBY, opt)
 	opt = opt or {}
@@ -38,6 +58,17 @@ function M.build(LOBBY, opt)
 		return seed / 2147483647
 	end
 	local ORIGIN = CFrame.new(LOBBY.X, LOBBY.Y, LOBBY.Z)
+	-- GAMESTYLE: the game's block models, when the server has them (they come from the web at its start)
+	local VR
+	do
+		local okv, v = pcall(function() return require(game:GetService("ServerScriptService"):FindFirstChild("NaranxiaVoxel")) end)
+		if okv and type(v) == "table" and type(v.has) == "function" then
+			local t0 = os.clock()
+			while not v.has("wall:1") and os.clock() - t0 < (opt.modelWait or 6) do pause() end
+			if v.has("wall:1") and v.has("tower1:1") and v.has("gate2:1") then VR = v end
+		end
+	end
+	L:SetAttribute("GameModels", VR ~= nil)
 	-- one block at a CFrame given in the lobby's own space. o: solid, neon, a (transparency), name, shadow, mat, ball
 	local function raw(cf, sx, sy, sz, col, o)
 		local p = Instance.new("Part")
@@ -62,6 +93,11 @@ function M.build(LOBBY, opt)
 			if o.shadow == false then p.CastShadow = false end
 			if o.ball then p.Shape = Enum.PartType.Ball end
 		end
+		-- GAMESTYLE: the game's block kind of this colour (not for lights, glass, or what is too small to show a pixel)
+		if not (o and (o.neon or o.mat or o.ball or (o.a and o.a > 0.25))) and math.max(sx, sy, sz) >= 1 then
+			local k = (o and o.k) or KOF[col]
+			if k then p:SetAttribute("K", k) end
+		end
 		p.Parent = cur
 		count = count + 1
 		return p
@@ -70,6 +106,25 @@ function M.build(LOBBY, opt)
 	local function blk(x, y, z, sx, sy, sz, col, o) return raw(CFrame.new(x, y, z), sx, sy, sz, col, o) end
 	local function g(x, z, sx, sy, sz, col, y0, o) return raw(CFrame.new(x, (y0 or 0) + sy / 2, z), sx, sy, sz, col, o) end
 	local function gy(x, z, sx, sy, sz, col, y0, yaw, o) return raw(CFrame.new(x, (y0 or 0) + sy / 2, z) * CFrame.Angles(0, yaw, 0), sx, sy, sz, col, o) end
+	-- GAMESTYLE: one of the game's block models (one block = 4 studs), its foot at x, z, turned by quarter turns. Nothing of it
+	-- stops a ray or a body: the walk is the server's box, the camera's the yard's (attribute Yard).
+	local function piece(key, x, z, rot, y0)
+		local m = VR and VR.build(key)
+		if not m then return nil end
+		local n = 0
+		for _, p in ipairs(m:GetDescendants()) do
+			if p:IsA("BasePart") then
+				p.CanQuery = false
+				p.CanTouch = false
+				p.CanCollide = false
+				n = n + 1
+			end
+		end
+		m:PivotTo(ORIGIN * CFrame.new(x, y0 or 0, z) * CFrame.Angles(0, (rot or 0) * math.pi / 2, 0))
+		m.Parent = cur
+		count = count + n
+		return m
+	end
 	local function light(p, col, range, bri)
 		local l = Instance.new("PointLight")
 		l.Color = col
@@ -177,6 +232,8 @@ function M.build(LOBBY, opt)
 	end
 	-- ===== people: the Minecraft player's shape (head 8 px, body 8 x 12 x 4, limbs 4 x 12 x 4) at a quarter stud a pixel, posed and still =====
 	local function npc(x, z, yaw, o)
+		-- GAMESTYLE: the yard's people are the game's units (M.NPCS); only a thing shaped like a man (o.prop: the mannequin) is built
+		if not o.prop and not opt.figures then return end
 		local cf = CFrame.new(x, o.y0 or 0, z) * CFrame.Angles(0, yaw, 0)
 		local function bp(lx, ly, lz, sx, sy, sz, col, oo) return raw(cf * CFrame.new(lx, ly, lz), sx, sy, sz, col, oo) end
 		bp(-0.5, 1.5, 0, 1, 3, 1, o.legs)
@@ -184,7 +241,7 @@ function M.build(LOBBY, opt)
 		bp(0, 4.5, 0, 2, 3, 1, o.shirt)
 		bp(-1.5, 4.5, 0, 1, 3, 1, o.arms or o.shirt)
 		raw(cf * CFrame.new(1.5, 5.6, -0.9) * CFrame.Angles(math.rad(-70), 0, 0) * CFrame.new(0, -0.6, 0), 1, 3, 1, o.arms or o.shirt) -- the right arm held out
-		bp(0, 7, 0, 2, 2, 2, SKIN)
+		bp(0, 7, 0, 2, 2, 2, o.prop and WOOD or SKIN)
 		if o.tabard then bp(0, 4.5, -0.55, 0.9, 3, 0.12, o.tabard) end
 		if o.helm then bp(0, 7.55, 0, 2.3, 1.2, 2.3, o.helm) bp(0, 6.9, 0.65, 2.3, 1.6, 1, o.helm) end
 		if o.hat then bp(0, 8.15, 0, 3, 0.3, 3, o.hat) bp(0, 8.6, 0, 1.6, 0.7, 1.6, o.hat) end
@@ -235,13 +292,13 @@ function M.build(LOBBY, opt)
 		g(x, z, 0.6, 0.6, 0.6, FLOWERS[math.floor(rnd() * #FLOWERS) + 1], (y0 or 0) + 0.9)
 	end
 	local function pine(x, z, h, y0)
-		g(x, z, 2.6, h * 0.34, 2.6, DWOOD, y0, { shadow = false })
+		g(x, z, 2.6, h * 0.34, 2.6, DWOOD, y0, { shadow = false, k = 31 }) -- GAMESTYLE: bark
 		g(x, z, 12, h * 0.24, 12, PINE, (y0 or 0) + h * 0.3, { shadow = false })
 		g(x, z, 8.5, h * 0.24, 8.5, rgb(66, 118, 68), (y0 or 0) + h * 0.54, { shadow = false })
 		g(x, z, 5, h * 0.22, 5, PINE, (y0 or 0) + h * 0.78, { shadow = false })
 	end
 	local function oak(x, z, h, y0)
-		g(x, z, 3, h * 0.5, 3, DWOOD, y0, { shadow = false })
+		g(x, z, 3, h * 0.5, 3, DWOOD, y0, { shadow = false, k = 31 }) -- GAMESTYLE: bark
 		g(x, z, h * 0.55, h * 0.34, h * 0.55, LEAF, (y0 or 0) + h * 0.45, { shadow = false })
 		g(x + h * 0.12, z - h * 0.1, h * 0.36, h * 0.24, h * 0.36, LEAF2, (y0 or 0) + h * 0.72, { shadow = false })
 		g(x - h * 0.22, z + h * 0.12, h * 0.3, h * 0.2, h * 0.3, LEAF2, (y0 or 0) + h * 0.4, { shadow = false })
@@ -250,9 +307,9 @@ function M.build(LOBBY, opt)
 	-- ============================================================ the core: floor, walls, portal, stands ============================================================
 	local portalL
 	local function floor()
-		g(0, 0, 116, 4, 92, STONE, -4, SOLID)
+		g(0, 0, VR and 148 or 116, 4, VR and 124 or 92, STONE, -4, FLAG)
 		-- paving: flags of eight studs, every second row of them a little darker, joints between them
-		for i = -5, 5, 2 do g(i * 8, 0, 8, 0.04, 92, STONE2) end
+		for i = -5, 5, 2 do g(i * 8, 0, 8, 0.04, 92, STONE2, 0, { k = 79 }) end
 		for i = -7, 6 do g(i * 8 + 4, 0, 0.4, 0.06, 92, JOINT) end
 		for j = -5, 5 do g(0, j * 8, 116, 0.06, 0.4, JOINT) end
 		-- the edge of the walk (a hero cannot step past it)
@@ -268,6 +325,7 @@ function M.build(LOBBY, opt)
 		end
 	end
 	local function walls()
+		if VR then return end -- GAMESTYLE: the game's own walls stand there (chunks Fort..., below)
 		blk(0, 9, -48, 124, 18, 4, STONE2, SOLID)
 		blk(-34.5, 9, 48, 55, 18, 4, STONE2, SOLID) blk(34.5, 9, 48, 55, 18, 4, STONE2, SOLID)
 		blk(0, 15.5, 48, 14, 5, 4, STONE2, SOLID)
@@ -362,7 +420,22 @@ function M.build(LOBBY, opt)
 	local CHUNKS = {}
 	local function chunk(name, f) CHUNKS[#CHUNKS + 1] = { name, f } end
 
-	chunk("Towers", function()
+	-- GAMESTYLE: the game's fortifications round the yard, their inner faces where the plain walls' were (x = 58, z = 46): pieces of
+	-- wall of one cell (16 studs), the camp tower at each corner, the gate on the south side, the keep behind the north wall.
+	-- The same side of every piece looks out (a quarter turn from one side of the yard to the next).
+	if VR then
+		chunk("FortNorth", function() for _, x in ipairs({ -56, -40, -24, -8, 8, 24, 40, 56 }) do piece("wall:1", x, -54, 0) end end)
+		chunk("FortWest", function() for _, z in ipairs({ -40, -24, -8, 8, 24, 40 }) do piece("wall:1", -66, z, 1) end end)
+		chunk("FortSouth", function()
+			for _, x in ipairs({ -56, -40, -24, 24, 40, 56 }) do piece("wall:1", x, 54, 2) end
+			piece("gate2:1", 0, 54, 2)
+		end)
+		chunk("FortEast", function() for _, z in ipairs({ -40, -24, -8, 8, 24, 40 }) do piece("wall:1", 66, z, 3) end end)
+		chunk("FortTowersNorth", function() piece("tower1:1", -66, -54, 0) piece("tower1:1", 66, -54, 3) end)
+		chunk("FortTowersSouth", function() piece("tower1:1", -66, 54, 1) piece("tower1:1", 66, 54, 2) end)
+		if VR.has("keep:1") then chunk("FortKeep", function() piece("keep:1", 0, -80, 2) end) end
+	end
+	if not VR then chunk("Towers", function()
 		for _, c in ipairs({ { -60, -48 }, { 60, -48 }, { -60, 48 }, { 60, 48 } }) do
 			local x, z = c[1], c[2]
 			local ix, iz = x < 0 and 1 or -1, z < 0 and 1 or -1
@@ -380,8 +453,8 @@ function M.build(LOBBY, opt)
 			cloth(f, Enum.NormalId.Front, 2, GOLD, WHITE)
 			cloth(f, Enum.NormalId.Back, 2, GOLD, WHITE)
 		end
-	end)
-	chunk("Gate", function()
+	end) end
+	if not VR then chunk("Gate", function()
 		g(-8, 45.3, 2, 13, 1.4, DARK) g(8, 45.3, 2, 13, 1.4, DARK)
 		blk(0, 13.7, 45.3, 18, 1.4, 1.4, DARK)
 		g(-3.5, 46.6, 6.9, 13, 0.8, DWOOD) g(3.5, 46.6, 6.9, 13, 0.8, DWOOD)
@@ -394,7 +467,7 @@ function M.build(LOBBY, opt)
 		-- the kingdom's colours over the gate: a square of blue and gold (a pattern, like its banners)
 		blk(0, 16, 45.85, 4, 3.4, 0.3, BLUE)
 		blk(0, 16, 45.7, 1.4, 3.4, 0.3, GOLD)
-	end)
+	end) end
 	chunk("Banners", function()
 		-- north wall (they face south), either side of the throne and further out
 		banner(-11, 11.5, -45.8, math.pi, 5, 10, 4) banner(11, 11.5, -45.8, math.pi, 5, 10, 4)
@@ -486,7 +559,7 @@ function M.build(LOBBY, opt)
 		local z = 16
 		-- the mannequin in the kingdom's tunic and a red cape, on its stand
 		g(-52, z, 2.4, 0.4, 2.4, DWOOD) g(-52, z, 0.5, 1.6, 0.5, DWOOD, 0.4)
-		npc(-52, z, -math.pi / 2, { y0 = 1.2, legs = WOOD, shirt = BLUE, arms = WOOD, tabard = GOLD })
+		npc(-52, z, -math.pi / 2, { y0 = 1.2, legs = WOOD, shirt = BLUE, arms = WOOD, tabard = GOLD, prop = true })
 		blk(-52.7, 5.2, z, 0.2, 4.6, 2.4, RED)
 		-- the mirror on the wall
 		blk(-57.6, 6, z - 4.5, 0.5, 9, 5, GOLD) blk(-57.3, 6, z - 4.5, 0.2, 8, 4, rgb(190, 226, 240), { mat = Enum.Material.Glass })
@@ -606,7 +679,10 @@ function M.build(LOBBY, opt)
 		local T = { { -78, -62 }, { -92, -30 }, { -76, -6 }, { -90, 22 }, { -78, 52 }, { -96, 70 }, { 78, -60 }, { 94, -34 }, { 76, -8 }, { 92, 20 }, { 78, 50 }, { 96, 72 },
 			{ -52, -68 }, { -26, -74 }, { 0, -66 }, { 28, -76 }, { 54, -66 }, { -40, 70 }, { 40, 68 }, { -66, 86 }, { 66, 88 }, { -112, -70 }, { 112, -68 }, { 14, -92 } }
 		for i, t in ipairs(T) do
-			if i % 4 == 0 then oak(t[1], t[2], 30 + rnd() * 6, -0.3) else pine(t[1], t[2], 36 + rnd() * 12, -0.3) end
+			-- GAMESTYLE: the game's walls are thicker than the plain ones were and the keep stands behind the north wall
+			local inFort = VR and ((math.abs(t[1]) < 86 and math.abs(t[2]) < 74) or (math.abs(t[1]) < 30 and t[2] < -60 and t[2] > -108))
+			if inFort then rnd()
+			elseif i % 4 == 0 then oak(t[1], t[2], 30 + rnd() * 6, -0.3) else pine(t[1], t[2], 36 + rnd() * 12, -0.3) end
 		end
 	end)
 	chunk("Horizon", function()

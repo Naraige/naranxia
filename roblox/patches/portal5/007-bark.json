@@ -1,0 +1,15 @@
+[
+ {
+  "script": "NaranxiaLobby",
+  "edits": [
+   {
+    "old": "\t\tg(x, z, 2.6, h * 0.34, 2.6, DWOOD, y0, { shadow = false })\n",
+    "new": "\t\tg(x, z, 2.6, h * 0.34, 2.6, DWOOD, y0, { shadow = false, k = 31 }) -- GAMESTYLE: bark\n"
+   },
+   {
+    "old": "\t\tg(x, z, 3, h * 0.5, 3, DWOOD, y0, { shadow = false })\n",
+    "new": "\t\tg(x, z, 3, h * 0.5, 3, DWOOD, y0, { shadow = false, k = 31 }) -- GAMESTYLE: bark\n"
+   }
+  ]
+ }
+]

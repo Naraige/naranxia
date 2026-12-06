@@ -158,6 +158,34 @@ local function buildLobby2()
 	end
 end
 
+-- GAMESTYLE (the King: "respecte le style du jeu et des characters dans le lobby"): the lobby's people are the game's own units
+-- (NaranxiaLobby.NPCS: the King on his throne, his guards, the smith, the gate's spearmen...), spawned as a hero's body is and kept
+-- out of the simulation: nothing sees them, nothing moves them. Looked at now and then: one that is gone is put back.
+local LFOLK = {}
+local function lobbyFolk()
+	local tpl = game:GetService("ReplicatedStorage"):FindFirstChild("Naranxia")
+	tpl = tpl and tpl:FindFirstChild("UnitTpl")
+	if not tpl then return end -- the units' own looks are not there yet
+	local okm, mod = pcall(function() return require(SSS:FindFirstChild("NaranxiaLobby")) end)
+	local list = okm and type(mod) == "table" and mod.NPCS
+	local Lm = workspace:FindFirstChild("NaranxiaLobby")
+	if type(list) ~= "table" or not Lm then return end
+	for i, n in ipairs(list) do
+		local u = LFOLK[i]
+		if not (u and u.m and u.m.Parent) and A.U[n[1]] and tpl:FindFirstChild(n[1]) then
+			local ok, e = pcall(function()
+				local x, z = LOBBY.X + n[2], LOBBY.Z + n[3]
+				local nu = A.spawnUnit(n[1], x, z, "player", 1)
+				A.units()[nu.id] = nil
+				nu.x, nu.z, nu.y, nu.face = x, z, LOBBY.Y + (n[5] or 0), n[4] or 0
+				nu.m:SetAttribute("Lobby", true)
+				nu.m:PivotTo(CFrame.new(nu.x, nu.y, nu.z) * CFrame.Angles(0, nu.face, 0))
+				LFOLK[i] = nu
+			end)
+			if not ok then warn("NaranxiaBastion lobby folk: " .. tostring(e)) return end
+		end
+	end
+end
 -- where the n-th hero stands when he comes to the lobby: rows before the portal, on the gate side
 local slotN = 0
 local function slotPos()
@@ -894,6 +922,7 @@ local function slow()
 			setSession("idle")
 		end)
 	end
+	if slowN % 6 == 3 and M.session ~= "boot" then lobbyFolk() end
 	if slowN % 2 == 0 and portalL then
 		local t
 		if M.session == "idle" then t = "Walk in!"

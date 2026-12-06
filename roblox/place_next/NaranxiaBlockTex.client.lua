@@ -180,6 +180,9 @@ local season = -1
 local KC = setmetatable({}, { __mode = "k" })
 local hooked = setmetatable({}, { __mode = "k" })
 local dirty, lastCenter, lastN, still = true, nil, -1, 0
+-- GAMESTYLE: the heroes' lobby wears the game's blocks too. Its parts answer no query (nothing there stops a ray), so they are listed
+-- once (those that carry a kind K) and taken by distance; the list is made again when the lobby streams back in or grows.
+local LBM, LBP
 local function hook(root)
 	if hooked[root] then return end
 	hooked[root] = true
@@ -211,6 +214,12 @@ local function refresh()
 	local lv = cf.LookVector
 	local d = 60
 	if lv.Y < -0.05 then d = math.clamp((cf.Position.Y - (ts and (cf.Position.Y - 6) or 48)) / -lv.Y, 10, 260) end
+	local lb = workspace:FindFirstChild("NaranxiaLobby")
+	if lb ~= LBM then LBM = lb; LBP = nil end
+	local lc = lb and lb:GetAttribute("Centre")
+	local inLobby = lc ~= nil and (cf.Position - lc).Magnitude < 240
+	-- in the lobby the ground is its floor, not the island's
+	if inLobby and lv.Y < -0.05 then d = math.clamp((cf.Position.Y - lc.Y) / -lv.Y, 10, 90) end
 	local center = cf.Position + lv * d
 	still += 1
 	if not dirty and still < 4 and lastCenter and #roots == lastN and (center - lastCenter).Magnitude < 1 then return end
@@ -224,10 +233,35 @@ local function refresh()
 		local ls = k and layers(k, win)
 		if ls and p.Transparency < 0.3 then list[#list + 1] = { p, ls, (p.Position - center).Magnitude - p.Size.Magnitude / 2 } end
 	end
+	if inLobby then
+		if not hooked[lb] then
+			hooked[lb] = true
+			lb.DescendantAdded:Connect(function() if LBM == lb then LBP = nil end dirty = true end)
+		end
+		if not LBP then
+			LBP = {}
+			for _, p in ipairs(lb:GetDescendants()) do
+				if p:IsA("BasePart") then
+					local k = p:GetAttribute("K")
+					if k then KC[p] = k; LBP[#LBP + 1] = p end
+				end
+			end
+		end
+		local R2 = (R + 40) * (R + 40)
+		for _, p in ipairs(LBP) do
+			if p.Parent then
+				local dp = p.Position - center
+				local ls = layers(KC[p], false) -- no winter in the yard
+				if ls and p.Transparency < 0.3 and dp.X * dp.X + dp.Y * dp.Y + dp.Z * dp.Z < R2 + p.Size.Magnitude ^ 2 then
+					list[#list + 1] = { p, ls, dp.Magnitude - p.Size.Magnitude / 2 }
+				end
+			end
+		end
+	end
 	table.sort(list, function(a, b) return a[3] < b[3] end)
 	local want = {}
 	local made = 0
-	for i = 1, math.min(#list, MAXP) do
+	for i = 1, math.min(#list, inLobby and 1400 or MAXP) do
 		local p, ls = list[i][1], list[i][2]
 		want[p] = true
 		local r = on[p]
