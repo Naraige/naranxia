@@ -534,6 +534,14 @@ function M.cmd(plr, op, a, b, c, d)
 		-- every other key is an ability of his class (NaranxiaClasses.ABILITIES); b = the way he looks, if the client sends it
 		if a ~= "parry" then KIT.skill(h, a, b) end
 		if h.u then heroSpd(h, h.u) end -- a dash, a haste: his machine walks him at the new speed at once
+	elseif op == "hemote" then
+		-- CHEER (100 players' wishes: "an emote in the lobby"): his hero cheers; every machine sees it (attribute Emote counts up), one in 2 s
+		local u = h and h.u
+		local now = os.clock()
+		if u and u.m and now > (h.emT or 0) then
+			h.emT = now + 2
+			u.m:SetAttribute("Emote", (u.m:GetAttribute("Emote") or 0) + 1)
+		end
 	elseif op == "hleave" then
 		-- back to the title screen: his hero leaves the world
 		remove(plr)

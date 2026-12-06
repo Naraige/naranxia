@@ -268,3 +268,81 @@ do
 		end
 	end)
 end
+
+-- ===== CHEER (100 players' wishes: "an emote in the lobby"): C, or the round button on a touch screen, makes his hero cheer; every
+-- machine sees it (NaranxiaBastion op "hemote", attribute Emote, NaranxiaUnitMesh) =====
+do
+	local cheerB = Instance.new("TextButton")
+	cheerB.AnchorPoint = Vector2.new(1, 1); cheerB.Position = UDim2.new(1, -18, 1, -190); cheerB.Size = UDim2.fromOffset(64, 64)
+	cheerB.BackgroundColor3 = Color3.fromRGB(16, 22, 36); cheerB.BackgroundTransparency = 0.1; cheerB.Font = Enum.Font.GothamBold
+	cheerB.TextSize = 14; cheerB.TextColor3 = Color3.fromRGB(255, 220, 120); cheerB.Text = "Cheer!"; cheerB.Visible = false; cheerB.Parent = gui
+	local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(1, 0); cc.Parent = cheerB
+	local cs = Instance.new("UIStroke"); cs.Color = Color3.fromRGB(232, 196, 90); cs.Thickness = 2; cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; cs.Parent = cheerB
+	local lastC = 0
+	local function cheer()
+		if not inLobby() or os.clock() < lastC then return end
+		lastC = os.clock() + 2
+		Cmd:FireServer("hemote")
+	end
+	cheerB.Activated:Connect(cheer)
+	UIS.InputBegan:Connect(function(io, gpe)
+		if gpe or io.KeyCode ~= Enum.KeyCode.C or UIS:GetFocusedTextBox() then return end
+		cheer()
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.5)
+			cheerB.Visible = TOUCH and inLobby() and (lp:GetAttribute("HeroId") or 0) ~= 0
+		end
+	end)
+end
+
+-- ===== LIGHTTAGS (100 players' wishes: "the names in the rooms pile up"): in the rooms, only the tag of the plinth he stands by shows
+-- how its thing is had; the others keep their name only, and are read from closer =====
+do
+	local TAGS, findT2 = nil, 0
+	local near0 = false -- (false: nothing applied yet)
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			if not TAGS and os.clock() > findT2 then
+				findT2 = os.clock() + 3
+				local lb = workspace:FindFirstChild("NaranxiaLobby")
+				local list = {}
+				for _, cn in ipairs({ "RoomsWest", "RoomsEast" }) do
+					local m = lb and lb:FindFirstChild(cn)
+					for _, d in ipairs(m and m:GetDescendants() or {}) do
+						if d:IsA("BillboardGui") and d.Parent and d.Parent.Name == "Tag" then
+							local ls = {}
+							for _, t in ipairs(d:GetChildren()) do if t:IsA("TextLabel") then ls[#ls + 1] = t end end
+							table.sort(ls, function(a, b) return a.Position.Y.Scale < b.Position.Y.Scale end)
+							list[#list + 1] = { g = d, p = d.Parent, t = ls[1], s = ls[2] }
+						end
+					end
+				end
+				if #list > 0 then TAGS = list end
+			end
+			if TAGS then
+				local hp = inLobby() and heroPos() or nil
+				local best, bd = nil, 9
+				if hp then
+					for _, e in ipairs(TAGS) do
+						if e.p.Parent then
+							local d = Vector2.new(e.p.Position.X - hp.X, e.p.Position.Z - hp.Z).Magnitude
+							if d < bd then bd, best = d, e end
+						end
+					end
+				end
+				if best ~= near0 then
+					near0 = best
+					for _, e in ipairs(TAGS) do
+						local on = e == best
+						if e.s then e.s.Visible = on end
+						if e.t then e.t.Size = on and UDim2.new(1, 0, 0.56, 0) or UDim2.new(1, 0, 0.5, 0) end
+						e.g.MaxDistance = on and 30 or 16
+					end
+				end
+			end
+		end
+	end)
+end

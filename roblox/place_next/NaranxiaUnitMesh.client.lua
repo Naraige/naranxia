@@ -201,6 +201,7 @@ local function rig(m)
 			if hp < r.hp then r.hurtT = Pose.HURT end
 			r.hp = hp
 		elseif a == "Tier" or string.sub(a, 1, 4) == "Cos_" then dress(r) -- HEROLOOK
+		elseif a == "Emote" then r.emoteT = 2.6 -- CHEER: he cheers (the lobby's emote, NaranxiaWelcome C / button)
 		else read() end
 	end)
 	look.Parent = VIS
@@ -488,7 +489,8 @@ RunS.RenderStepped:Connect(function(dt0)
 		if r.wA ~= nil then r.wl = r.wA else r.wl = v > 0.6 end
 		IN.dt, IN.clock, IN.ty, IN.z, IN.wl, IN.atk, IN.hurt = dt, clock, r.ty, r.z, r.wl, r.atkT, r.hurtT
 		IN.job, IN.work, IN.carry, IN.mine, IN.boss, IN.calm = r.job, r.work, r.carry, r.mine, r.boss, calm
-		IN.cheer = cheerT > 0
+		r.emoteT = math.max(0, (r.emoteT or 0) - dt)
+		IN.cheer = cheerT > 0 or r.emoteT > 0
 		local kb, dr = false, false
 		if r.mine and not r.wl and r.atkT <= 0 then
 			for _, kp in ipairs(KINGS) do if math.abs(kp.X - bp.X) < 12 and math.abs(kp.Z - bp.Z) < 12 then kb = true break end end

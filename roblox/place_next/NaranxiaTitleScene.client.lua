@@ -474,10 +474,18 @@ local function frame(dt)
 	local S = SHOTS[si]
 	if st >= S.d then st -= S.d si = si % #SHOTS + 1 S = SHOTS[si] end
 	local p, l = S.f(st / S.d, TT)
+	-- SOFTCUT (100 players' wishes: "the black between the views gets in the way of the menu"): no black any more; over the last 2.2 s
+	-- of a view the camera glides to where the next one begins, so the cut is a slow move through the hall
+	local BL = 2.2
+	if S.d - st < BL then
+		local p2, l2 = SHOTS[si % #SHOTS + 1].f(0, TT)
+		local u = 1 - (S.d - st) / BL
+		u = u * u * (3 - 2 * u)
+		p = { p[1] + (p2[1] - p[1]) * u, p[2] + (p2[2] - p[2]) * u, p[3] + (p2[3] - p[3]) * u }
+		l = { l[1] + (l2[1] - l[1]) * u, l[2] + (l2[2] - l[2]) * u, l[3] + (l2[3] - l[3]) * u }
+	end
 	cam.CFrame = CFrame.lookAt(W(p[1], p[2], p[3]), W(l[1], l[2], l[3]))
-	-- black for a moment at each cut (0.6 s out, 0.6 s in); not at the very start
-	local edge = math.min(st, S.d - st)
-	fade.BackgroundTransparency = (TT < S.d and si == 1 and st < 1) and 1 or math.clamp(edge / 0.6, 0, 1)
+	fade.BackgroundTransparency = 1
 	hallLight()
 	table.clear(AP) table.clear(AC)
 	TIN.clock = TT
