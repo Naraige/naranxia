@@ -1,0 +1,28 @@
+[
+ {
+  "script": "NaranxiaKing",
+  "edits": [
+   {
+    "old": "local yaw, pitch, dist = 0, 0.3, 30",
+    "new": "local LOBT -- when he last jumped: the view turns to the lobby's portal once the lobby is there (it streams in)\nlocal yaw, pitch, dist = 0, 0.3, 30"
+   },
+   {
+    "old": "\tif jumped then\n\t\tlocal L0 = workspace:FindFirstChild(\"NaranxiaLobby\")\n\t\tlocal c0 = L0 and L0:GetAttribute(\"Centre\")\n\t\tif c0 then\n\t\t\tlocal dx, dz = c0.X - tp.X, c0.Z - tp.Z\n\t\t\tlocal d2 = dx * dx + dz * dz\n\t\t\tif d2 > 16 and d2 < 150 * 150 then yaw = math.atan2(-dx, -dz); pitch = math.rad(8) end -- as level as the view goes: the portal's words are in it\n\t\tend\n\tend\n",
+    "new": "\t-- The lobby streams out while he fights far from it: back from a battle it is not there yet at the jump, so the turn waits for it.\n\tif jumped then LOBT = os.clock() end\n\tif LOBT then\n\t\tlocal L0 = workspace:FindFirstChild(\"NaranxiaLobby\")\n\t\tlocal c0 = L0 and L0:GetAttribute(\"Centre\")\n\t\tif c0 then\n\t\t\tLOBT = nil\n\t\t\tlocal dx, dz = c0.X - tp.X, c0.Z - tp.Z\n\t\t\tlocal d2 = dx * dx + dz * dz\n\t\t\tif d2 > 16 and d2 < 150 * 150 then yaw = math.atan2(-dx, -dz); pitch = math.rad(8) end -- as level as the view goes: the portal's words are in it\n\t\telseif lp:GetAttribute(\"InGame\") or os.clock() - LOBT > 6 then\n\t\t\tLOBT = nil\n\t\tend\n\tend\n"
+   }
+  ]
+ },
+ {
+  "script": "NaranxiaHero",
+  "edits": [
+   {
+    "old": "local portalSign\ntask.spawn(function()\n\tlocal L = workspace:WaitForChild(\"NaranxiaLobby\", 120)\n\tlocal a = L and L:WaitForChild(\"PortalSign\", 60)\n\tportalSign = a and a:FindFirstChildOfClass(\"BillboardGui\")\nend)\n",
+    "new": "local portalSign -- found again each time the lobby streams back in (it leaves this machine while he fights)\n"
+   },
+   {
+    "old": "\t\tif portalSign and portalSign.Parent then\n",
+    "new": "\t\tif not inGame and not (portalSign and portalSign:IsDescendantOf(workspace)) then\n\t\t\tlocal L = workspace:FindFirstChild(\"NaranxiaLobby\")\n\t\t\tlocal a = L and L:FindFirstChild(\"PortalSign\")\n\t\t\tportalSign = a and a:FindFirstChildOfClass(\"BillboardGui\")\n\t\tend\n\t\tif portalSign and portalSign.Parent then\n"
+   }
+  ]
+ }
+]

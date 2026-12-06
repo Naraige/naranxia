@@ -9,6 +9,7 @@ local NX = game.ReplicatedStorage:WaitForChild("Naranxia")
 local Cmd = NX:WaitForChild("Cmd")
 local G = workspace:WaitForChild("Game")
 local cam = workspace.CurrentCamera
+local LOBT -- when he last jumped: the view turns to the lobby's portal once the lobby is there (it streams in)
 local yaw, pitch, dist = 0, 0.3, 30 -- the game's King view (input/king-view.js): 7.5 tiles back, 0.3 rad, looking at his shoulders 2.6 tiles up
 local LIFT = 0 -- p (his look's centre + 6) is already 10.4 studs (2.6 tiles) over his feet
 local sendT, keepT, lastV = 0, 0, Vector2.zero
@@ -101,13 +102,18 @@ RunS.RenderStepped:Connect(function(dt)
 	local jumped = not SM or (tp - SM).Magnitude > 24
 	if jumped then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end
 	-- he arrives in the lobby: the view turns to the portal in its middle, the way in (the King: no Play button, the portal)
-	if jumped then
+	-- The lobby streams out while he fights far from it: back from a battle it is not there yet at the jump, so the turn waits for it.
+	if jumped then LOBT = os.clock() end
+	if LOBT then
 		local L0 = workspace:FindFirstChild("NaranxiaLobby")
 		local c0 = L0 and L0:GetAttribute("Centre")
 		if c0 then
+			LOBT = nil
 			local dx, dz = c0.X - tp.X, c0.Z - tp.Z
 			local d2 = dx * dx + dz * dz
 			if d2 > 16 and d2 < 150 * 150 then yaw = math.atan2(-dx, -dz); pitch = math.rad(8) end -- as level as the view goes: the portal's words are in it
+		elseif lp:GetAttribute("InGame") or os.clock() - LOBT > 6 then
+			LOBT = nil
 		end
 	end
 	local p = SM + Vector3.new(0, 10.4, 0) -- his shoulders, 2.6 tiles over his feet

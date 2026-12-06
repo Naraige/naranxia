@@ -42,12 +42,7 @@ play.MouseButton1Click:Connect(function() Cmd:FireServer("hplay") end)
 -- The King: no Play button in the lobby, the portal is the way in. The button is never shown; the portal's own words ("PLAY",
 -- hung across its pane by NaranxiaLobby) bob here, on this machine only, so that the eye goes to them.
 play.Visible = false
-local portalSign
-task.spawn(function()
-	local L = workspace:WaitForChild("NaranxiaLobby", 120)
-	local a = L and L:WaitForChild("PortalSign", 60)
-	portalSign = a and a:FindFirstChildOfClass("BillboardGui")
-end)
+local portalSign -- found again each time the lobby streams back in (it leaves this machine while he fights)
 -- life bar, bottom centre
 local lifeBg = Instance.new("Frame")
 lifeBg.Position, lifeBg.Size = UDim2.new(0.5, -160, 1, -52), UDim2.new(0, 320, 0, 26)
@@ -128,6 +123,11 @@ while true do
 		set(info, "Text", it)
 		set(mid, "Text", mt)
 		-- the portal's words bob while it is open (two steps, as the game's pixel things move)
+		if not inGame and not (portalSign and portalSign:IsDescendantOf(workspace)) then
+			local L = workspace:FindFirstChild("NaranxiaLobby")
+			local a = L and L:FindFirstChild("PortalSign")
+			portalSign = a and a:FindFirstChildOfClass("BillboardGui")
+		end
 		if portalSign and portalSign.Parent then
 			local up = (not inGame and (ses == "idle" or ses == "run") and math.floor(os.clock() * 2.4) % 2 == 0) and 0.6 or 0
 			local o = portalSign.StudsOffset
