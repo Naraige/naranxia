@@ -217,7 +217,7 @@ local function hook(root)
 	end
 end
 -- THRONEROOM: the title's great hall (NaranxiaTitleScene) is built of the game's blocks: listed once when it is built, all dressed
-local TSM, TSP
+local TSM, TSP, TLB, TLL
 local function refreshTitle()
 	local ts = workspace:FindFirstChild("NaranxiaTitleScene")
 	if not ts or not ts:GetAttribute("Built") then return end
@@ -237,6 +237,35 @@ local function refreshTitle()
 			if not on[p] then
 				local ls = layers(KC[p], false)
 				if ls then enqueue(p, ls) end
+			end
+		end
+	end
+	-- VIEW5000 ("the yard is grey for a moment after Play"): once the hall is dressed, the yard's blocks around where a hero first
+	-- stands are dressed too while the menu is open (the biggest first), so the yard wears its pixels when he arrives
+	if QH > QT then
+		local lb = workspace:FindFirstChild("NaranxiaLobby")
+		local lc = lb and lb:GetAttribute("Centre")
+		if lc then
+			if TLB ~= lb or not TLL or os.clock() > TLL.t then -- (the yard streams in: listed again every 5 s)
+				TLB, TLL = lb, { t = os.clock() + 5 }
+				local c = lc + Vector3.new(0, 4, -4)
+				for _, p in ipairs(lb:GetDescendants()) do
+					if p:IsA("BasePart") and p.Transparency < 0.3 then
+						local k = p:GetAttribute("K")
+						if k then KC[p] = k; TLL[#TLL + 1] = { p, (p.Position - c).Magnitude - p.Size.Magnitude * 1.6 } end
+					end
+				end
+				table.sort(TLL, function(x, y) return x[2] < y[2] end)
+			end
+			for i = 1, math.min(#TLL, 900) do
+				local p = TLL[i][1]
+				if p.Parent then
+					want[p] = true
+					if not on[p] then
+						local ls = layers(KC[p], false)
+						if ls then enqueue(p, ls) end
+					end
+				end
 			end
 		end
 	end

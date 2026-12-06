@@ -238,8 +238,8 @@ local function build()
 				TextColor3 = c, TextTransparency = tr, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, UI)
 		end
 		local s1 = sp(1, 1.5, hex("040308"), 0.25)
-		local s2 = sp(0, 0, hex("c8f3ff"), 0)
-		local glow = new("UIStroke", { Color = Color3.fromRGB(60, 190, 255), Thickness = 2, Transparency = 0.6 }, s2)
+		local s2 = sp(0, 0, hex("ffec7a"), 0) -- VIEW5000: the splash in the gold of the logo, as the block game's own
+		local glow = new("UIStroke", { Color = Color3.fromRGB(255, 150, 40), Thickness = 2, Transparency = 0.6 }, s2)
 		-- the splash changes every 7 s and its blue glow breathes (0.7 + 0.3 sin 2.3 t)
 		task.spawn(function()
 			while s2.Parent do
@@ -251,7 +251,8 @@ local function build()
 			end
 		end)
 	end
-	-- season card
+	-- season card (VIEW5000: every row with its icon of the game's HUD)
+	local ROWIC = { Update = "bell", ["Your hero"] = "knight", Classes = "sword", Bestiary = "skull", Achievements = "statue", Credits = "hammer", Leaderboard = "crown" }
 	local items = { { "Update", openUpdate, lp:GetAttribute("SeenVer") ~= GVER }, { "Your hero", yourHero },
 		-- MENU500 (500 players' reviews: "Heroes or Your hero?", "Statistics says what Your hero says"): Classes, Achievements
 		{ "Leaderboard", openLeaderboard }, { "Classes", heroes },
@@ -340,7 +341,7 @@ local function build()
 	local ry = cy0 + 29
 	for _, it in ipairs(items) do
 		if not (lbN > 0 and it[1] == "Leaderboard") then
-			local row = K.kitRow(UI, cx0 + 5, ry, cw - 10, rh, { label = it[1], fn = it[2], sc = 0.82 })
+			local row = K.kitRow(UI, cx0 + 5, ry, cw - 10, rh, { label = it[1], fn = it[2], sc = 0.82, icon = ROWIC[it[1]] })
 			if it[3] then K.newPill(row, cw - 10 - 8, rh / 2, true) end
 			ry += rh + 2
 		end

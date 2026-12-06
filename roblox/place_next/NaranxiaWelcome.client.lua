@@ -227,7 +227,10 @@ do
 	local cr = Instance.new("UICorner"); cr.CornerRadius = UDim.new(0, 8); cr.Parent = f
 	local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(232, 196, 90); st.Thickness = 2; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = f
 	local a = Instance.new("TextLabel")
-	a.BackgroundTransparency = 1; a.Position = UDim2.new(0, 12, 0, 4); a.Size = UDim2.new(1, -24, 0.5, -2); a.Font = Enum.Font.GothamBold
+	-- VIEW5000: the coin of the game's HUD before his coins
+	local okI, ICN = pcall(function() return require(RS:WaitForChild("NaranxiaIcons", 10)) end)
+	if okI and ICN then ICN.label(f, "coin", UDim2.fromOffset(8, 3), UDim2.fromOffset(20, 20)) end
+	a.BackgroundTransparency = 1; a.Position = UDim2.new(0, 32, 0, 4); a.Size = UDim2.new(1, -44, 0.5, -2); a.Font = Enum.Font.GothamBold
 	a.TextScaled = true; a.TextXAlignment = Enum.TextXAlignment.Left; a.TextColor3 = Color3.new(1, 1, 1); a.Parent = f
 	local b = Instance.new("TextLabel")
 	b.BackgroundTransparency = 1; b.Position = UDim2.new(0, 12, 0.5, 0); b.Size = UDim2.new(1, -24, 0.5, -4); b.Font = Enum.Font.GothamBold
@@ -617,5 +620,36 @@ do
 			db.Visible = target ~= nil
 			if target then db.Text = (TOUCH and "" or "[E] ") .. "Strike the training dummy" end
 		end
+	end)
+end
+
+-- ===== GOLDDIP (5000 players' wishes: "Play cuts straight into the yard"): pressing Play dips the screen into the throne room's dark gold
+-- and opens it again on the yard (0.15 s in, 0.7 s out) =====
+do
+	local fg = Instance.new("ScreenGui")
+	fg.Name = "NaranxiaDip"; fg.ResetOnSpawn = false; fg.IgnoreGuiInset = true; fg.DisplayOrder = 60
+	local fr = Instance.new("Frame"); fr.Size = UDim2.fromScale(1, 1); fr.BorderSizePixel = 0; fr.BackgroundColor3 = Color3.new(1, 1, 1); fr.BackgroundTransparency = 1; fr.Parent = fg
+	local gl = Instance.new("UIGradient"); gl.Rotation = 90
+	gl.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 12, 6)), ColorSequenceKeypoint.new(0.75, Color3.fromRGB(40, 22, 8)), ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 60, 16)) })
+	gl.Parent = fr
+	fg.Parent = lp:WaitForChild("PlayerGui")
+	local was = lp:GetAttribute("Title") == true
+	local n = 0
+	lp:GetAttributeChangedSignal("Title"):Connect(function()
+		local now = lp:GetAttribute("Title") == true
+		if was and not now then
+			n += 1
+			local my = n
+			task.spawn(function()
+				local t0 = os.clock()
+				while os.clock() - t0 < 0.15 and my == n do fr.BackgroundTransparency = 1 - (os.clock() - t0) / 0.15 task.wait() end
+				fr.BackgroundTransparency = 0
+				task.wait(0.12)
+				t0 = os.clock()
+				while os.clock() - t0 < 0.7 and my == n do local k = (os.clock() - t0) / 0.7 fr.BackgroundTransparency = k * k task.wait() end
+				if my == n then fr.BackgroundTransparency = 1 end
+			end)
+		end
+		was = now
 	end)
 end
