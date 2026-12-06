@@ -1,0 +1,7 @@
+[
+ {
+  "script": "NaranxiaKids",
+  "old": "\tset(card, \"Visible\", lobby)\n\tif lobby then\n\t\tdrawCard()\n",
+  "new": "\t-- NOCARD (the King: \"pourquoi avoir ce menu alors qu'il y a un PNJ pour\"): the class is chosen at the Armoury stall, not on a\n\t-- card at the foot of the screen\n\tset(card, \"Visible\", false)\n\tif lobby then\n"
+ }
+]

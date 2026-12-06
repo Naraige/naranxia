@@ -436,9 +436,10 @@ while true do
 	end
 	-- the lobby's card: with the Play button (NaranxiaHero), hidden while a screen of the lobby is open
 	local lobby = not title and not inGame and hid and (ses == "idle" or ses == "run") and not lp:GetAttribute("HeroMenu")
-	set(card, "Visible", lobby)
+	-- NOCARD (the King: "pourquoi avoir ce menu alors qu'il y a un PNJ pour"): the class is chosen at the Armoury stall, not on a
+	-- card at the foot of the screen
+	set(card, "Visible", false)
 	if lobby then
-		drawCard()
 		if not SEEN.w then sayHint("w", true) elseif not SEEN.a then sayHint("a", true) else sayHint("m", true) end -- the portal has its own words and the line over the card
 		-- the portal is the way in: while it is out of his view the arrow points to it
 		local m = hero()
