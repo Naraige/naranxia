@@ -1091,7 +1091,7 @@ function M.build(LOBBY, opt)
 			end
 		end
 		-- tufts between the flags of the yard, flowers along the carpet's far ends
-		for i = 1, 12 do tuft(((i * 37) % 80) - 40 + rnd(), ((i * 53) % 56) - 28 + rnd() * 0.5) end
+		-- (VIEW5000: no tufts on the flagstones of the yard: they read as green blocks dropped on the stone)
 		for i = 1, 6 do flower(-47 + rnd() * 4, -30 + i * 10 + rnd() * 3) flower(47 - rnd() * 4, -32 + i * 10 + rnd() * 3) end
 		for _, c in ipairs({ { -30, -43.5 }, { 30, -43.5 }, { 33, 43.5 }, { -22, 43.8 } }) do
 			g(c[1], c[2], 3 + rnd(), 2 + rnd() * 0.8, 3 + rnd(), rnd() < 0.5 and LEAF or LEAF2, 0.1)

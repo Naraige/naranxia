@@ -31,7 +31,8 @@ local function inLobby() return lp:GetAttribute("Title") ~= true and lp:GetAttri
 local gui = Instance.new("ScreenGui")
 gui.Name = "NaranxiaWelcome"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4; gui.IgnoreGuiInset = false
 local card = Instance.new("Frame")
-card.AnchorPoint = Vector2.new(0, 0.5); card.Position = UDim2.new(0, 12, 0.42, 0); card.Size = UDim2.fromOffset(250, 128)
+card.AnchorPoint = Vector2.new(0, 0); card.Position = UDim2.new(0, 12, 0, 12); -- VIEW5000: top left, off the throne
+ card.Size = UDim2.fromOffset(250, 128)
 card.BackgroundColor3 = Color3.fromRGB(16, 22, 36); card.BackgroundTransparency = 0.12; card.Visible = false; card.Parent = gui
 local c1 = Instance.new("UICorner"); c1.CornerRadius = UDim.new(0, 8); c1.Parent = card
 local s1 = Instance.new("UIStroke"); s1.Color = Color3.fromRGB(232, 196, 90); s1.Thickness = 2; s1.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s1.Parent = card

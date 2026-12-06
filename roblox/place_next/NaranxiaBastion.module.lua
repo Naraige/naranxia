@@ -202,7 +202,7 @@ local slotN = 0
 local function slotPos()
 	slotN = (slotN + 1) % 96
 	local i = slotN % 16
-	return ((i % 2 == 0) and 1 or -1) * (i // 2 + 0.5) * 4, 18 + (slotN // 16) * 3
+	return ((i % 2 == 0) and 1 or -1) * (i // 2 + 0.5) * 4, 8 + (slotN // 16) * 3 -- VIEW5000: 26 studs before the south wall, the view sits back
 end
 
 -- ===== heroes =====

@@ -106,7 +106,7 @@ while true do
 			elseif inGame then it = "Back to the lobby in " .. math.max(0, math.ceil((State:GetAttribute("LobbyAt") or 0) - now)) .. " s"
 			else it = "The castle has fallen! A new battle starts soon" end
 		elseif not inGame then
-			if ses == "idle" then it = "Walk into the portal to play!"
+			if ses == "idle" then it = "" -- VIEW5000: the portal's sign, the welcome quest and the arrow already say it
 			elseif ses == "run" then
 				local w = State:GetAttribute("Wave") or 0
 				if State:GetAttribute("Phase") == "rest" then it = "Wave " .. (w + 1) .. " in " .. (State:GetAttribute("Timer") or 0) .. " s: walk into the portal!"

@@ -333,6 +333,7 @@ local function build()
 	end
 	K.px(UI, "SEASON 1", cx0 + 8, cy0 + 9, 9, K.KC.gold, { max = 80 })
 	K.T(UI, "Pass tier " .. pt .. " / 30", cx0 + cw - 8, cy0 + 5, 0.72, SEASC[2], { al = "right", w = 110 })
+	K.R(UI, cx0 + 7, cy0 + 17, cw - 14, 7, hex("6a5426")) -- VIEW5000: a gold rim, so the empty bar shows
 	K.R(UI, cx0 + 8, cy0 + 18, cw - 16, 5, hex("0c0d12"))
 	if pfrac > 0 then K.R(UI, cx0 + 8, cy0 + 18, math.max(1, math.round((cw - 16) * pfrac)), 5, K.KC.gold) end
 	for i = 1, 3 do K.R(UI, cx0 + 8 + math.round((cw - 16) * i / 4), cy0 + 18, 1, 5, Color3.new(0, 0, 0), 0.5) end
