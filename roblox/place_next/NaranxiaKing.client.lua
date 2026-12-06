@@ -23,7 +23,7 @@ local strike = false
 -- are searched five times a second at most
 local KM, KID, KSCAN = nil, 0, 0
 local SM -- the eased spot the camera looks at (the drawn bodies follow the server's ten moves a second with the same easing)
-local HV = { blk = 0, free = 0, fT = 0, mvT = 0, listT = 0, nb = 0 } -- HMOVE: where his hero stands on this machine
+local HV = { blk = 0, free = 0, fT = 0, mvT = 0, listT = 0, nb = 0, dn = lp:GetAttribute("HeroDash") or 0 } -- HMOVE: where his hero stands on this machine
 -- the server put him somewhere: he starts again from there. True when this machine walks him.
 local function ownAt()
 	local n = lp:GetAttribute("HeroAtN")
