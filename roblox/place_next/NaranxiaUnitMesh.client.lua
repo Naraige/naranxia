@@ -348,6 +348,27 @@ task.spawn(function()
 				end
 			end
 		end
+		-- TRYCAM (100 players' wishes: "I cannot see my helm"): standing still by a mannequin, the view swings in front of him (NaranxiaKing
+		-- eases to the CFrame of the attribute TryCam); one step and it goes back
+		if me and near then
+			local p = me.cf.Position
+			if TRY.lastP and (p - TRY.lastP).Magnitude > 0.3 then TRY.stillT = os.clock() end
+			TRY.lastP = p
+			TRY.stillT = TRY.stillT or os.clock()
+			if os.clock() - TRY.stillT > 0.7 then
+				local lv = me.cf.LookVector
+				local fl = Vector3.new(lv.X, 0, lv.Z)
+				fl = fl.Magnitude > 0.01 and fl.Unit or Vector3.new(0, 0, -1)
+				local rt = fl:Cross(Vector3.yAxis)
+				local head = p + Vector3.new(0, me.S * 0.55, 0)
+				lp:SetAttribute("TryCam", CFrame.lookAt(head + fl * 9 + rt * 3.5 + Vector3.new(0, 1.6, 0), head - Vector3.new(0, 0.8, 0)))
+			else
+				lp:SetAttribute("TryCam", nil)
+			end
+		else
+			TRY.stillT, TRY.lastP = nil, nil
+			if lp:GetAttribute("TryCam") ~= nil then lp:SetAttribute("TryCam", nil) end
+		end
 		if TRY.r ~= me or TRY.m ~= near then
 			if TRY.r and TRY.r ~= me then TRY.r.try = nil if rigs[TRY.r.m] then dress(TRY.r) end end
 			TRY.r, TRY.m = me, near

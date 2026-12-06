@@ -191,6 +191,7 @@ local function tell()
 	l.Parent = g
 	task.delay(7, function() g:Destroy() end)
 end
+local TRYB, TRYC = 0, nil -- TRYCAM: how far the view has eased to the try-on view, and that view
 RunS.RenderStepped:Connect(function(dt)
 	if not active() then
 		-- a panel opened while he walked: he stands (HMOVE writes his walk here)
@@ -421,5 +422,15 @@ RunS.RenderStepped:Connect(function(dt)
 	end
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 42
-	cam.CFrame = CFrame.lookAt(campos, head)
+	-- TRYCAM: by a Wardrobe mannequin, standing still, the view eases in front of him (NaranxiaUnitMesh sets TryCam), and back
+	local tc = (not lp:GetAttribute("InGame")) and lp:GetAttribute("TryCam") or nil
+	if typeof(tc) == "CFrame" then TRYC = tc end
+	TRYB = math.clamp((TRYB or 0) + ((typeof(tc) == "CFrame") and dt * 1.6 or -dt * 2.4), 0, 1)
+	local base = CFrame.lookAt(campos, head)
+	if TRYB > 0 and TRYC then
+		local k = TRYB * TRYB * (3 - 2 * TRYB)
+		cam.CFrame = base:Lerp(TRYC, k)
+	else
+		cam.CFrame = base
+	end
 end)

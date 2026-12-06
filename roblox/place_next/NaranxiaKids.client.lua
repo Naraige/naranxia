@@ -450,7 +450,9 @@ while true do
 		local L0 = workspace:FindFirstChild("NaranxiaLobby")
 		local c0 = L0 and (L0:GetAttribute("Portal") or L0:GetAttribute("Centre")) -- LOBBYFLOW: the portal, before the throne
 		local away = false
-		if m and c0 and cam and (ses == "idle" or ses == "run") then
+		-- ONEGUIDE (100 players' wishes: "too many texts at once"): only in the yard; in the passages, halls and rooms the arrow is still
+		local inYard = m and c0 and math.abs(m:GetPivot().Position.X - c0.X) < 46
+		if inYard and cam and (ses == "idle" or ses == "run") then
 			local v, on = cam:WorldToViewportPoint(c0 + Vector3.new(0, 8, 0))
 			if not on or v.Z <= 0 then
 				away = true

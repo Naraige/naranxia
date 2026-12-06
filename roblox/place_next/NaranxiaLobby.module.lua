@@ -830,6 +830,28 @@ function M.build(LOBBY, opt)
 		local p = blk(20, 2.6, -22, 4, 3, 3, GOLD, { a = 1, name = "DailyChest" })
 		p:SetAttribute("DailyChest", true)
 	end)
+	-- GATEPLAQUES (100 players' wishes: "I did not know there were rooms"): over each side gate, on the yard's face, a plaque names
+	-- the two rooms behind it (the gate's front is at 48 studs from the middle, its arch opens 16 studs up)
+	chunk("GatePlaques", function()
+		for _, sd in ipairs({ -1, 1 }) do
+			local x = sd * 47.7
+			blk(x, 19.6, 0, 0.5, 4.4, 17, DWOOD, { k = 61 })
+			local b = blk(x - sd * 0.3, 19.6, 0, 0.2, 3.6, 16.2, rgb(36, 28, 22))
+			blk(x - sd * 0.32, 17.6, 0, 0.25, 0.3, 17, GOLD) blk(x - sd * 0.32, 21.6, 0, 0.25, 0.3, 17, GOLD)
+			local sg = Instance.new("SurfaceGui")
+			sg.Face = (sd < 0) and Enum.NormalId.Right or Enum.NormalId.Left
+			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; sg.PixelsPerStud = 30; sg.LightInfluence = 0.3
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.new(1, 0, 0.62, 0); t.BackgroundTransparency = 1; t.Font = Enum.Font.Arcade; t.TextScaled = true
+			t.TextColor3 = Color3.fromRGB(255, 214, 110); t.Text = (sd < 0) and "ARMOURY  -  WARDROBE" or "SKILL WHEEL  -  PASS"
+			t.Parent = sg
+			local u = Instance.new("TextLabel")
+			u.Position = UDim2.new(0, 0, 0.62, 0); u.Size = UDim2.new(1, 0, 0.32, 0); u.BackgroundTransparency = 1; u.Font = Enum.Font.GothamBold
+			u.TextScaled = true; u.TextColor3 = WHITE; u.Text = "the rooms behind this gate"
+			u.Parent = sg
+			sg.Parent = b
+		end
+	end)
 	-- HEROBOARD (100 players' wishes: "show who is the best, in the yard"): a notice board of planks on two posts under a little roof,
 	-- in the yard's west half, its face to the arrivals; NaranxiaWelcome writes on it (the part HeroBoard, face Back = +Z)
 	chunk("HeroBoard", function()
@@ -1009,8 +1031,11 @@ function M.build(LOBBY, opt)
 		end
 		oak(53, -30.5, 15) oak(-53.5, 28, 13)
 		for i = 1, 4 do
-			blk(-57.85, 4 + rnd() * 3, -40 + i * 19 + rnd() * 3, 0.2, 7 + rnd() * 4, 2 + rnd(), LEAF)
-			blk(57.85, 4 + rnd() * 3, -42 + i * 19 + rnd() * 3, 0.2, 7 + rnd() * 4, 2 + rnd(), LEAF2)
+			-- (none in the side gates' openings, z -10 to 10: ivy hung in the passage to the rooms)
+			local y1, z1, h1, w1 = 4 + rnd() * 3, -40 + i * 19 + rnd() * 3, 7 + rnd() * 4, 2 + rnd()
+			local y2, z2, h2, w2 = 4 + rnd() * 3, -42 + i * 19 + rnd() * 3, 7 + rnd() * 4, 2 + rnd()
+			if math.abs(z1) > 10 then blk(-57.85, y1, z1, 0.2, h1, w1, LEAF) end
+			if math.abs(z2) > 10 then blk(57.85, y2, z2, 0.2, h2, w2, LEAF2) end
 		end
 	end)
 	chunk("Meadow", function()

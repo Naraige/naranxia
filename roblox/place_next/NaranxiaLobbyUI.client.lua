@@ -942,7 +942,7 @@ end
 local function marker(key, part)
 	local mk = MARK[key]
 	if mk then mk.gui.Adornee = part return end
-	local g = K.new("BillboardGui", { Name = "NaranxiaAltar_" .. key, Adornee = part, Size = UDim2.fromOffset(190, 150), StudsOffset = Vector3.new(0, 3, 0), AlwaysOnTop = true,
+	local g = K.new("BillboardGui", { Name = "NaranxiaAltar_" .. key, Adornee = part, Size = UDim2.fromOffset(190, 160), StudsOffset = Vector3.new(0, 3, 0), AlwaysOnTop = true,
 		MaxDistance = 400, LightInfluence = 0, Active = true, ResetOnSpawn = false, Enabled = false }, lp.PlayerGui)
 	local hit = K.new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, g)
 	local tile = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(64, 64), BackgroundColor3 = hex("101624"),
@@ -956,7 +956,11 @@ local function marker(key, part)
 	end
 	K.new("TextLabel", { Position = UDim2.new(0, 0, 0, 76), Size = UDim2.new(1, 0, 0, 22), BackgroundTransparency = 1, Text = TITLE[key], FontFace = K.PIX, TextSize = 16,
 		TextColor3 = K.KC.gold, TextStrokeColor3 = BLACK, TextStrokeTransparency = 0 }, g)
-	local prompt = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 104), Size = UDim2.fromOffset(160, 40), BackgroundColor3 = hex("101624"),
+	-- ALTARROOM (100 players' wishes: "altar or room?"): the altar is the quick way, its room behind the gate shows it all
+	K.new("TextLabel", { Position = UDim2.new(0, 0, 0, 96), Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1,
+		Text = (key == "armoury" or key == "wardrobe") and "its room: west gate" or "its room: east gate", Font = Enum.Font.GothamBold, TextSize = 12,
+		TextColor3 = Color3.fromRGB(220, 226, 240), TextStrokeColor3 = BLACK, TextStrokeTransparency = 0.2 }, g)
+	local prompt = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 114), Size = UDim2.fromOffset(160, 40), BackgroundColor3 = hex("101624"),
 		BackgroundTransparency = 0.1, BorderSizePixel = 0, Visible = false }, g)
 	K.new("UICorner", { CornerRadius = UDim.new(0, 6) }, prompt)
 	K.new("UIStroke", { Color = K.KC.gold, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, prompt)

@@ -215,3 +215,56 @@ do
 		end
 	end)
 end
+
+-- ===== TITLESTRIP (100 players' wishes: "the menu shows nothing of my progress"): over the menu's Play button, his coins, his account
+-- level and what waits in the lobby (the daily chest, the welcome quest) =====
+do
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "NaranxiaTitleStrip"; sg.ResetOnSpawn = false; sg.IgnoreGuiInset = true; sg.DisplayOrder = 51
+	local f = Instance.new("Frame")
+	f.BackgroundColor3 = Color3.fromRGB(16, 22, 36); f.BackgroundTransparency = 0.15; f.Visible = false; f.Parent = sg
+	local cr = Instance.new("UICorner"); cr.CornerRadius = UDim.new(0, 8); cr.Parent = f
+	local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(232, 196, 90); st.Thickness = 2; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = f
+	local a = Instance.new("TextLabel")
+	a.BackgroundTransparency = 1; a.Position = UDim2.new(0, 12, 0, 4); a.Size = UDim2.new(1, -24, 0.5, -2); a.Font = Enum.Font.GothamBold
+	a.TextScaled = true; a.TextXAlignment = Enum.TextXAlignment.Left; a.TextColor3 = Color3.new(1, 1, 1); a.Parent = f
+	local b = Instance.new("TextLabel")
+	b.BackgroundTransparency = 1; b.Position = UDim2.new(0, 12, 0.5, 0); b.Size = UDim2.new(1, -24, 0.5, -4); b.Font = Enum.Font.GothamBold
+	b.TextScaled = true; b.TextXAlignment = Enum.TextXAlignment.Left; b.TextColor3 = Color3.fromRGB(255, 210, 90); b.Parent = f
+	sg.Parent = lp:WaitForChild("PlayerGui")
+	local play
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			local title = lp:GetAttribute("Title") == true
+			if title and (not play or not play.Parent) then
+				local tg = lp.PlayerGui:FindFirstChild("NaranxiaTitle")
+				play = nil
+				for _, d in ipairs(tg and tg:GetDescendants() or {}) do
+					if (d:IsA("TextButton") or d:IsA("TextLabel")) and d.Text == "Play" then play = d break end
+				end
+			end
+			local p = profile()
+			local show = title and play ~= nil and play.Visible and play.AbsoluteSize.X > 40 and p.coins ~= nil
+			f.Visible = show
+			if show then
+				-- the button itself may be the label inside it: the strip sits over the largest of the two
+				local box = (play.Parent and play.Parent:IsA("GuiObject") and play.Parent.AbsoluteSize.X >= play.AbsoluteSize.X) and play.Parent or play
+				local w = math.max(260, box.AbsoluteSize.X)
+				f.Size = UDim2.fromOffset(w, 48)
+				-- (AbsolutePosition is counted under the top bar even in a gui that ignores it: the inset is added back)
+				local ins = game:GetService("GuiService"):GetGuiInset()
+				f.Position = UDim2.fromOffset(box.AbsolutePosition.X + ins.X, box.AbsolutePosition.Y + ins.Y - 58)
+				a.Text = tostring(p.coins) .. " coins     Account level " .. tostring(math.max(1, tonumber(p.acc) or 1))
+				local due = {}
+				if type(p.daily) == "table" and p.day ~= nil and tonumber(p.daily.d) ~= tonumber(p.day) then due[#due + 1] = "Daily chest ready" end
+				local pi = tonumber(p.intro)
+				if pi and pi < 15 then
+					local n = (bit32.band(pi, 1) ~= 0 and 1 or 0) + (bit32.band(pi, 2) ~= 0 and 1 or 0) + (bit32.band(pi, 4) ~= 0 and 1 or 0)
+					due[#due + 1] = "Welcome quest " .. n .. " / 3"
+				end
+				b.Text = (#due > 0) and table.concat(due, "   |   ") or "Walk into the portal to defend the castle"
+			end
+		end
+	end)
+end
