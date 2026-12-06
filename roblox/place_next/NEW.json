@@ -48,5 +48,15 @@
   "kind": "LocalScript",
   "parent": "StarterPlayer.StarterPlayerScripts",
   "file": "NaranxiaWelcome.client.lua"
+ },
+ "NaranxiaDragonRig": {
+  "kind": "ModuleScript",
+  "parent": "ReplicatedStorage",
+  "file": "NaranxiaDragonRig.module.lua"
+ },
+ "NaranxiaDragonLook": {
+  "kind": "LocalScript",
+  "parent": "StarterPlayer.StarterPlayerScripts",
+  "file": "NaranxiaDragonLook.client.lua"
  }
 }

@@ -2000,14 +2000,14 @@ function achLost() if phase == "wave" then lostWave = true end end
 -- ===== the rider's progress (game: gameplay/dragon-skills.js, dragon-prog.js): xp, renown, dragon gold and the skill tree, kept per player =====
 local DR_TREE = {
 	{ "f1", "fire", "Searing Breath", "+30% breath damage", 30, 1, "" }, { "f2", "fire", "Searing Breath II", "+30% breath damage", 80, 3, "f1" },
-	{ "b1", "ball", "Fireball", "Key F: an explosive shot", 150, 5, "f2" }, { "f3", "fire", "Searing Breath III", "+30% breath damage", 260, 8, "b1" },
+	{ "b1", "ball", "Fireball", "Key E: an explosive shot", 150, 5, "f2" }, { "f3", "fire", "Searing Breath III", "+30% breath damage", 260, 8, "b1" },
 	{ "b2", "ball", "Meteor", "Fireball: wider blast, +35% damage", 420, 11, "f3" }, { "f4", "fire", "Inferno", "+30% breath damage", 700, 15, "b2" },
-	{ "l1", "lungs", "Forge Lungs", "The dragon mends faster", 40, 2, "f1" }, { "l2", "lungs", "Forge Lungs II", "The dragon mends faster", 160, 6, "l1" },
-	{ "l3", "lungs", "Forge Lungs III", "The dragon mends faster", 340, 10, "l2" }, { "b3", "ball", "Cataclysm", "Fireball: wider blast, +35% damage", 600, 13, "l3" },
-	{ "w1", "wings", "Mighty Wings", "+8% speed", 30, 1, "" }, { "w2", "wings", "Mighty Wings II", "+8% speed", 100, 4, "w1" },
-	{ "g1", "grow", "Growth", "The dragon grows 6% larger, +10% life", 200, 6, "w2" }, { "w3", "wings", "Mighty Wings III", "+8% speed", 300, 9, "g1" },
+	{ "l1", "lungs", "Forge Lungs", "Heat builds slower and cools faster", 40, 2, "f1" }, { "l2", "lungs", "Forge Lungs II", "Heat builds slower and cools faster", 160, 6, "l1" },
+	{ "l3", "lungs", "Forge Lungs III", "Heat builds slower and cools faster", 340, 10, "l2" }, { "b3", "ball", "Cataclysm", "Fireball: wider blast, +35% damage", 600, 13, "l3" },
+	{ "w1", "wings", "Mighty Wings", "+8% speed, turning and stamina", 30, 1, "" }, { "w2", "wings", "Mighty Wings II", "+8% speed, turning and stamina", 100, 4, "w1" },
+	{ "g1", "grow", "Growth", "The dragon grows 6% larger, +10% life", 200, 6, "w2" }, { "w3", "wings", "Mighty Wings III", "+8% speed, turning and stamina", 300, 9, "g1" },
 	{ "g2", "grow", "Growth II", "The dragon grows 6% larger, +10% life", 450, 12, "w3" }, { "g3", "grow", "Titan", "The dragon grows 6% larger, +10% life", 800, 16, "g2" },
-	{ "r1", "roar", "Roar", "Key G: slows the horde around the dragon", 90, 3, "w1" }, { "r2", "roar", "Thunder Roar", "The roar slows the horde 1 s longer", 220, 7, "r1" },
+	{ "r1", "roar", "Roar", "Key R: slows the horde around the dragon", 90, 3, "w1" }, { "r2", "roar", "Thunder Roar", "The roar slows the horde 1 s longer", 220, 7, "r1" },
 	{ "r3", "roar", "Dread Roar", "The roar slows the horde 1 s longer", 480, 13, "r2" },
 	{ "k1", "wide", "Wide Flame", "+10% breath radius", 30, 1, "" }, { "k2", "wide", "Wide Flame II", "+10% breath radius", 100, 4, "k1" },
 	{ "k3", "wide", "Wide Flame III", "+10% breath radius", 240, 8, "k2" }, { "k4", "wide", "Wide Flame IV", "+10% breath radius", 400, 12, "k3" },
@@ -2029,10 +2029,12 @@ local function drRankName(r) local nm = DR_RANKS[1][2] for _, k in ipairs(DR_RAN
 function drProg(plr)
 	local p = DP[plr.UserId]
 	if p then return p end
-	p = { xp = 0, ren = 0, gold = 0, tree = {} }
+	p = { xp = 0, ren = 0, gold = 0, tree = {}, lk = 0, fc = 0, sc = 0 }
 	if DStore then
 		local ok, v = pcall(function() return DStore:GetAsync("u" .. plr.UserId) end)
-		if ok and type(v) == "table" then p.xp, p.ren, p.gold = v.xp or 0, v.ren or 0, v.gold or 0; for _, id in ipairs(v.tree or {}) do p.tree[id] = true end end
+		if ok and type(v) == "table" then p.xp, p.ren, p.gold = v.xp or 0, v.ren or 0, v.gold or 0; for _, id in ipairs(v.tree or {}) do p.tree[id] = true end
+			-- DRAGONLOOK: his look, his flame and the scales of the bosses that fell while he flew (game: dragon-prog.js lk, fc, sc)
+			p.lk, p.fc, p.sc = math.clamp(tonumber(v.lk) or 0, 0, 7), math.clamp(tonumber(v.fc) or 0, 0, 6), math.clamp(tonumber(v.sc) or 0, 0, 99) end
 	end
 	DP[plr.UserId] = p
 	return p
@@ -2046,13 +2048,16 @@ function drSync(plr)
 	plr:SetAttribute("DGold", math.floor(p.gold)); plr:SetAttribute("DRank", drRankName(p.ren)); plr:SetAttribute("DStage", DR_STAGES[drEv(l) + 1])
 	plr:SetAttribute("DTree", table.concat(ids, ","))
 	plr:SetAttribute("DWing", drCount(p, "wings"))
+	-- DRAGONLOOK: what his own machine needs to fly as the game flies (heat: Forge Lungs; the keys E and R: Fireball, Roar) and to dress it
+	plr:SetAttribute("DLungs", drCount(p, "lungs")); plr:SetAttribute("DBall", drCount(p, "ball")); plr:SetAttribute("DRoar", drCount(p, "roar"))
+	plr:SetAttribute("DLook", p.lk or 0); plr:SetAttribute("DFlame", p.fc or 0); plr:SetAttribute("DScales", p.sc or 0)
 end
 function drSave(plr)
 	local p = DP[plr.UserId]
 	if not p or not DStore then return end
 	local ids = {}
 	for id in pairs(p.tree) do ids[#ids + 1] = id end
-	pcall(function() DStore:SetAsync("u" .. plr.UserId, { xp = p.xp, ren = p.ren, gold = p.gold, tree = ids }) end)
+	pcall(function() DStore:SetAsync("u" .. plr.UserId, { xp = p.xp, ren = p.ren, gold = p.gold, tree = ids, lk = p.lk, fc = p.fc, sc = p.sc }) end)
 end
 function drBuy(plr, id)
 	local p = drProg(plr)
@@ -2081,8 +2086,10 @@ function drApply(d)
 	d.radK = 1 + 0.1 * drCount(p, "wide")
 	d.ballN = drCount(p, "ball")
 	d.roarN = drCount(p, "roar")
-	d.mendK = (1 + 0.3 * drCount(p, "lungs")) * (d.mendW or 1)
+	d.mendK = d.mendW or 1 -- (the game's Forge Lungs cool the breath on the rider's machine; they do not mend)
 	local sc = DR_EVS[drEv(l) + 1] * (1 + 0.06 * g)
+	-- DRAGONLOOK: what every machine draws (NaranxiaDragonLook: the game's model of this look and stage, this flame)
+	ASET(d.m, "Look", p.lk or 0); ASET(d.m, "Flame", p.fc or 0); ASET(d.m, "Stage", drEv(l))
 	if d.sc ~= sc then pcall(function() d.m:ScaleTo(sc) end) d.sc = sc end
 end
 function drWaveEnd(w)
@@ -2245,7 +2252,10 @@ function dragonRole(plr)
 	msg(plr.DisplayName .. " flies the dragon")
 	return d
 end
-function dragonInput(plr, pos, aim, breath)
+-- c: 1 the breath, 2 flying (DRAGONFLY: the game's flight, flown on the rider's machine); pose: yaw (the game's: x = sin, z = cos), pitch, roll
+function dragonInput(plr, pos, aim, c, pose)
+	local breath = c == true or (type(c) == "number" and c % 2 == 1)
+	local fly = not (type(c) == "number" and c < 2)
 	for _, d in ipairs(dragons) do
 		if d.plr == plr and d.downT <= 0 and typeof(pos) == "Vector3" and cmdFin(pos.X) and cmdFin(pos.Z) and cmdFin(pos.Y, 3000) then
 			-- DRAGONSTEP: the rider moves at most 130 studs a second (Mighty Wings III fly about 55), so a client cannot teleport the dragon
@@ -2258,10 +2268,15 @@ function dragonInput(plr, pos, aim, breath)
 			local g = groundY(pos.X, pos.Z) or castle.y
 			local lowOk = (d.lowT or 0) > os.clock()
 			local top = g
-			for _, st in pairs(structs) do if math.abs(st.x - pos.X) < st.half + 6 and math.abs(st.z - pos.Z) < st.half + 6 then top = math.max(top, st.y + ((st.t == "castle") and 70 or 30)) end end
+			if fly then for _, st in pairs(structs) do if math.abs(st.x - pos.X) < st.half + 6 and math.abs(st.z - pos.Z) < st.half + 6 then top = math.max(top, st.y + ((st.t == "castle") and 70 or 30)) end end end
 			-- HEROES3 (landing, as in the game): the dragon may fly low and stand on the ground (the claws reach it under 24 studs, it mends
 			-- three times faster landed by its castle); its floor is the ground, or the roof of the building under it
-			d.x, d.z, d.y = pos.X, pos.Z, math.clamp(pos.Y, math.max(g + 5, top), g + 180)
+			d.x, d.z, d.y = pos.X, pos.Z, math.clamp(pos.Y, math.max(g + (fly and 5 or 1), top), g + 330)
+			d.fly = fly
+			if typeof(pose) == "Vector3" and cmdFin(pose.X, 100) and cmdFin(pose.Y, 2) and cmdFin(pose.Z, 2) then
+				d.yaw = pose.X
+				ASET(d.m, "Pose", Vector3.new(math.floor(pose.Y * 100 + 0.5) / 100, math.floor(pose.Z * 100 + 0.5) / 100, fly and 1 or 0))
+			end
 			-- the aim is where the rider's mouse ray (600 studs) meets the ground: never farther than that from the dragon
 			d.aim = (typeof(aim) == "Vector3" and cmdFin(aim.Y, 3000) and cmdFin(aim.X) and cmdFin(aim.Z) and (aim.X - d.x) ^ 2 + (aim.Z - d.z) ^ 2 < 700 * 700) and aim or nil
 			d.breath = breath == true
@@ -2274,13 +2289,18 @@ function dragonSkill(plr, k)
 	for _, d in ipairs(dragons) do
 		if d.plr == plr and d.downT <= 0 then
 			local c = os.clock()
-			if k == "ball" and d.ball <= c and d.aim and d.ballN > 0 then
+			local at = d.ballAt
+			d.ballAt = nil
+			if typeof(at) ~= "Vector3" or (at.X - d.x) ^ 2 + (at.Z - d.z) ^ 2 > 140 * 140 then at = d.aim end
+			if k == "ball" and d.ball <= c and at and d.ballN > 0 then
 				d.ball = c + DRAGON.ballCool
-				local a = d.aim
+				ASET(d.m, "CdBallAt", workspace:GetServerTimeNow() + DRAGON.ballCool)
+				local a = at
 				RING(a, "charge")
 				arrow(Vector3.new(d.x, d.y, d.z), a, "bomb")
 				sfx("dragonball", Vector3.new(d.x, d.y, d.z)); task.delay(0.7, sfx, "boom", a)
-				local br, bd = 16 * (1 + 0.25 * (d.ballN - 1)), 120 * (1 + 0.35 * (d.ballN - 1)) * (d.fireW or 1)
+				-- the game's fireball (dragon-skills.js drBallDmg, drBallRad): 150 damage, 35 % more a skill; a blast of 6.5 tiles, one more a skill
+				local br, bd = 4 * (6.5 + d.ballN), 150 * (1 + 0.35 * (d.ballN - 1)) * (d.fireW or 1)
 				task.delay(0.7, function()
 					if not table.find(dragons, d) then return end
 					for _, z in ipairs(table.clone(GRIDBOX(ZG, a.X, a.Z, br))) do
@@ -2290,11 +2310,14 @@ function dragonSkill(plr, k)
 				return true
 			elseif k == "roar" and d.roar <= c and d.roarN > 0 then
 				d.roar = c + DRAGON.roarCool
+				ASET(d.m, "CdRoarAt", workspace:GetServerTimeNow() + DRAGON.roarCool)
 				RING(Vector3.new(d.x, d.y, d.z), "cry"); sfx("dragonroar", Vector3.new(d.x, d.y, d.z))
-				for _, z in pairs(units) do if z.team == "zombie" and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.roarRad ^ 2 then z.rslT = c + 5 + d.roarN end end
+				-- the game's roar (drRoarT): 3 s of slowing, one more a skill
+				for _, z in pairs(units) do if z.team == "zombie" and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.roarRad ^ 2 then z.rslT = c + 3 + d.roarN end end
 				return true
 			elseif k == "dive" and d.dive <= c then
 				d.dive = c + DRAGON.diveCool
+				ASET(d.m, "CdDiveAt", workspace:GetServerTimeNow() + DRAGON.diveCool)
 				local g = groundY(d.x, d.z) or castle.y
 				d.y = g + 6
 				d.lowT = c + 2
@@ -2356,6 +2379,8 @@ function dragonTick()
 			d.aim = best > 0 and Vector3.new(tx, groundY(tx, tz) or g, tz) or nil
 			d.breath = best > 0 and dist < DRAGON.reach
 			if best > 0 and d.ball <= c then d.ball = c + DRAGON.ballCool * 1.5 end
+		elseif d.yaw then
+			d.face = d.yaw + math.pi -- DRAGONFLY: it faces where the rider flies it (the game's yaw), not where it breathes
 		elseif d.aim then
 			d.face = math.atan2(-(d.aim.X - d.x), -(d.aim.Z - d.z))
 		end
@@ -2393,7 +2418,7 @@ function dragonTick()
 			ASET(d.m, "Breath", d.breath and d.aim ~= nil)
 			if d.aim and d.breath then ASET(d.m, "Aim", d.aim) end
 			ASET(d.m, "CdBall", d.ball); ASET(d.m, "CdRoar", d.roar); ASET(d.m, "CdDive", d.dive)
-			if d.cls then ASET(d.m, "Landed", d.y - g < 8); DRRACE(d, dt) end
+			if d.cls then ASET(d.m, "Landed", d.fly == false or d.y - g < 8); DRRACE(d, dt) end
 		end
 	end
 end
@@ -2842,6 +2867,15 @@ local function bossTick(dt)
 		State:SetAttribute("BossName", "")
 		if u.col then banner("THE COLOSSUS HAS FALLEN", "Naranxia stands. A game by King Naraige - thank you for holding the walls")
 		else banner("BOSS SLAIN", BOSSN[u.bn + 1] .. " - has fallen") end
+		-- DRAGONLOOK: a scale for every rider who flew while it fell (game #201)
+		for _, dd in ipairs(dragons or {}) do
+			if dd.plr and dd.plr.Parent then
+				local pr = drProg(dd.plr)
+				pr.sc = (pr.sc or 0) + 1
+				Fx:FireClient(dd.plr, "msg", "A scale of the boss: " .. pr.sc)
+				drSync(dd.plr); drSave(dd.plr)
+			end
+		end
 		if ach then pcall(ach, u.col and "col" or "boss") end
 		return
 	end
@@ -3610,10 +3644,24 @@ CMDH = function(plr, op, a, b, c, d)
 		-- a Dragon-class hero flies the rider's dragon: its two ops pass ("dg" flight, aim and held fire; "dgs" the dive)
 		-- HEROES3: its skills go through the hero kit (cooldowns on the hero HUD), and the rider's skill tree is bought as before ("dbuy")
 		if (op == "dg" or op == "dgs" or op == "dbuy") and plr:GetAttribute("Dragon") then
-			if op == "dg" then dragonInput(plr, a, b, c)
+			if op == "dg" then dragonInput(plr, a, b, c, d)
 			elseif op == "dbuy" then
 				if type(a) == "string" then drBuy(plr, a); if BASTION.dref then BASTION.dref(plr) end end
-			else BASTION.cmd(plr, "hskill", (a == "ball" and "dball") or (a == "roar" and "droar") or "ddive") end
+			else
+				-- DRAGONFLY: the fireball lands where the rider's breath would land, a little farther (the game's key E)
+				if a == "ball" and typeof(b) == "Vector3" then for _, dd in ipairs(dragons) do if dd.plr == plr then dd.ballAt = b end end end
+				BASTION.cmd(plr, "hskill", (a == "ball" and "dball") or (a == "roar" and "droar") or "ddive")
+			end
+			return
+		end
+		-- DRAGONLOOK: his dragon's look and flame (the game's dragon panel); Obsidian asks for a boss's scale, Dawn for three
+		if op == "dlook" and type(a) == "number" and type(b) == "number" then
+			local pr = drProg(plr)
+			local lk, fc = math.clamp(math.floor(a), 0, 7), math.clamp(math.floor(b), 0, 6)
+			if (pr.sc or 0) < (({ 0, 0, 0, 0, 0, 0, 1, 3 })[lk + 1] or 0) then Fx:FireClient(plr, "msg", "That look asks for more scales of fallen bosses") return end
+			pr.lk, pr.fc = lk, fc
+			drSync(plr); drSave(plr)
+			for _, dd in ipairs(dragons) do if dd.plr == plr then drApply(dd) end end
 			return
 		end
 		-- hd-perf3 (Studio only): "dbgbots", n: n fake heroes who walk and strike round the castle, to measure load with one player
@@ -3854,7 +3902,7 @@ CMDH = function(plr, op, a, b, c, d)
 	elseif op == "role" then
 		if a == "dragon" then dragonRole(plr) elseif ROLESET then ROLESET(plr, a) end
 	elseif op == "dg" then
-		dragonInput(plr, a, b, c)
+		dragonInput(plr, a, b, c, d)
 	elseif op == "dbuy" then
 		drBuy(plr, a)
 	elseif op == "dgs" then
@@ -4672,6 +4720,19 @@ function GARTICK(u, dt)
 	end
 	return true
 end
+-- DRAGONDATA: the game's dragon (rendering/models/dragon.js) exported for each look and stage (roblox/data/dragon), one StringValue a look
+-- under Naranxia.DragonData; NaranxiaDragonRig builds it on the clients
+task.spawn(function()
+	local HS = game:GetService("HttpService")
+	local base = "https://raw.githubusercontent.com/Naraige/naranxia/6352797218a57049b98b92fd1167345fac86e053/roblox/data/dragon/"
+	local f = Instance.new("Folder"); f.Name = "DragonData"
+	for _, nm in ipairs({ "tex", "0", "1", "2", "3", "4", "5", "6", "7" }) do
+		local ok, body = pcall(function() return HS:GetAsync(base .. "dragon_" .. nm .. ".json") end)
+		if not ok then warn("dragon data " .. nm .. ": " .. tostring(body)) return end
+		local sv = Instance.new("StringValue"); sv.Name = (nm == "tex") and "tex" or ("L" .. nm); sv.Value = body; sv.Parent = f
+	end
+	f.Parent = game.ReplicatedStorage:WaitForChild("Naranxia")
+end)
 -- ICONS: the game's HUD icons (ui/icons.js drawn at 32x32, RLE) as one StringValue each under Naranxia.Icons
 task.spawn(function()
 	local HS = game:GetService("HttpService")
@@ -4831,6 +4892,7 @@ if HEROMODE then
 			for _, d in ipairs(dragons) do if d.plr == plr then return d end end
 			local d = newDragon(plr, true)
 			plr:SetAttribute("Dragon", true)
+			Fx:FireClient(plr, "banner", "DRAGON RIDER", "Space takes off, the mouse steers, hold the left button to breathe fire") -- the game's first words
 			return d
 		end,
 		dragonDrop = function(plr)
