@@ -86,13 +86,29 @@ do
 	end)
 end
 
+-- FITSCREEN (500 players' reviews: "the studio's name runs off my phone"): the mark, its name, the bar and its lines stand on one
+-- stage scaled to the window (a phone 0.5 to 0.7, a computer 1 to 1.25), the stage stretched by the inverse so it still fills it
+local stage = new("Frame", { Name = "Stage", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
+local stS = new("UIScale", {}, stage)
+local function fit()
+	local cam = workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	if vp.X < 10 then return end
+	local s = math.clamp(math.min(vp.X / 900, vp.Y / 640), 0.5, 1.25)
+	stS.Scale = s
+	stage.Size = UDim2.fromScale(1 / s, 1 / s)
+end
+fit()
+if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit) end
+task.delay(0.5, fit)
 -- card 1: the studio
-local c1 = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
+local c1 = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, stage)
 -- the warm light behind the mark: soft rings, each a little more see-through outward
 local glow = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(700, 700), BackgroundTransparency = 1 }, c1)
 local GLOWR = {}
-for i = 1, 10 do
-	local f = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(i / 10, i / 10), BackgroundColor3 = Color3.fromRGB(240, 160, 50), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, glow)
+-- SOFTGLOW (500 players' reviews: "the glow looks like a target"): sixteen rings, fainter each, so no ring edge is seen
+for i = 1, 16 do
+	local f = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(i / 16, i / 16), BackgroundColor3 = Color3.fromRGB(240, 160, 50), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 0 }, glow)
 	new("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
 	GLOWR[i] = f
 end
@@ -108,6 +124,9 @@ end
 local GOLD = Color3.fromRGB(240, 194, 74)
 local sun = layer("Sun")
 rects(sun, { { 10, 22, 20, 1 }, { 10, 21, 20, 1 }, { 10, 20, 20, 1 }, { 11, 19, 18, 1 }, { 11, 18, 18, 1 }, { 12, 17, 16, 1 }, { 12, 16, 16, 1 }, { 13, 15, 14, 1 }, { 15, 14, 10, 1 }, { 17, 13, 6, 1 } }, GOLD)
+-- SUNCORE (500 players' reviews: "the dawn reads as a gold pyramid"): a pale heart makes the half disc a rising sun
+local SUNP = Color3.fromRGB(255, 236, 168)
+rects(sun, { { 14, 20, 12, 3, SUNP }, { 15, 18, 10, 2, SUNP }, { 16, 16, 8, 2, SUNP }, { 18, 15, 4, 1, SUNP } }, GOLD)
 local RAYS = {
 	{ { 31, 17, 2, 2 }, { 32, 17, 2, 2 }, { 33, 16, 2, 2 }, { 34, 16, 2, 2 } },
 	{ { 27, 12, 2, 2 }, { 28, 11, 2, 2 }, { 28, 10, 2, 2 }, { 29, 9, 2, 2 } },
@@ -164,7 +183,7 @@ local q = QUICK and 0.02 or 1
 local T0 = os.clock()
 task.wait(0.4 * q)
 -- the sun rises, the base grows, the rays pop, the hammer swings and strikes
-for _, f in ipairs(GLOWR) do tw(f, 1.2 * q, { BackgroundTransparency = 0.9 }, nil, nil, 0.9 * q) end
+for _, f in ipairs(GLOWR) do tw(f, 1.2 * q, { BackgroundTransparency = 0.94 }, nil, nil, 0.9 * q) end
 tw(base, 0.6 * q, { Size = UDim2.fromOffset(34 * PX, PX) }, nil, nil, 0.05 * q)
 tw(sun, 0.8 * q, { Position = UDim2.fromScale(0, 0) }, nil, nil, 0.15 * q)
 for _, f in ipairs(sun:GetChildren()) do tw(f, 0.8 * q, { BackgroundTransparency = 0 }, nil, nil, 0.15 * q) end
@@ -211,14 +230,38 @@ do
 	local CP = game:GetService("ContentProvider")
 	local by = 28 * PX / 2 + 104
 	-- the bar in the game's dress: a dark slot in a gold rim, a gold fill with a light that runs along it
-	local rim = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by - 3), Size = UDim2.fromOffset(426, 22), BackgroundColor3 = GOLDD, BorderSizePixel = 0 }, gui)
+	local rim = new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by - 3), Size = UDim2.fromOffset(426, 22), BackgroundColor3 = GOLDD, BorderSizePixel = 0 }, stage)
 	local barB = new("Frame", { Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4), BackgroundColor3 = Color3.fromRGB(12, 14, 22), BorderSizePixel = 0 }, rim)
 	local barF = new("Frame", { Position = UDim2.fromOffset(2, 2), Size = UDim2.new(0, 0, 1, -4), BackgroundColor3 = Color3.fromRGB(240, 196, 64), BorderSizePixel = 0, ClipsDescendants = true }, barB)
 	local hi = new("Frame", { Size = UDim2.new(1, 0, 0.4, 0), BackgroundColor3 = Color3.fromRGB(255, 236, 150), BorderSizePixel = 0 }, barF)
 	local shine = new("Frame", { Position = UDim2.fromOffset(-80, 0), Size = UDim2.new(0, 60, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, BorderSizePixel = 0 }, barF)
-	local pct = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 30), Size = UDim2.fromOffset(420, 26), BackgroundTransparency = 1, Text = "0 %", FontFace = PIXF, TextSize = 22, TextColor3 = GOLD }, gui)
+	local pct = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 30), Size = UDim2.fromOffset(420, 26), BackgroundTransparency = 1, Text = "0 %", FontFace = PIXF, TextSize = 22, TextColor3 = GOLD }, stage)
 	new("UIStroke", { Color = Color3.fromRGB(40, 24, 4), Thickness = 2 }, pct)
-	local stepL = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 64), Size = UDim2.fromOffset(760, 18), BackgroundTransparency = 1, Text = "", FontFace = INTERF, TextSize = 16, TextColor3 = TXT }, gui)
+	local stepL = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 64), Size = UDim2.fromOffset(760, 18), BackgroundTransparency = 1, Text = "", FontFace = INTERF, TextSize = 16, TextColor3 = TXT }, stage)
+	-- LOADTIPS (500 players' reviews: "nothing to read while it loads"): the game's tips, one every five seconds, under the bar; the
+	-- loading still waits for everything (REALLOAD), the wait just teaches something
+	local TIPS = { "Every class has its own level: each level gives one point for the Skill wheel",
+		"Walk up to an altar in the lobby to open it: Armoury, Skill wheel, Wardrobe, Pass",
+		"Try a cape or a helm on your own hero in the Wardrobe before you buy it",
+		"The King's chest beside the portal opens once a day: come back tomorrow for more",
+		"Step into the portal to join the battle, even when it has begun",
+		"When the castle falls, everyone goes back to the lobby and keeps what they earned",
+		"Each class has three paths, each with its own weapon", "Resetting the Skill wheel is free in the lobby" }
+	local tipL = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 100), Size = UDim2.fromOffset(760, 18), BackgroundTransparency = 1,
+		Text = "", FontFace = INTERF, TextSize = 15, TextColor3 = DIM, TextTransparency = 1, TextWrapped = true }, stage)
+	task.spawn(function()
+		local i = (os.time() // 7) % #TIPS
+		task.wait(3 * q)
+		while tipL.Parent and not skipped do
+			i = i % #TIPS + 1
+			tipL.Text = "Tip:  " .. TIPS[i]
+			tw(tipL, 0.5, { TextTransparency = 0 })
+			task.wait(4.5)
+			if not tipL.Parent or skipped then break end
+			tw(tipL, 0.5, { TextTransparency = 1 })
+			task.wait(0.55)
+		end
+	end)
 	pres.FontFace = INTERF; pres.TextSize = 17; pres.TextColor3 = TXT
 	-- ASSETCOUNT (the King: "don't say step by step but all the assets [0/1159633]"): every picture, sound and mesh the place holds
 	-- is really asked for (ContentProvider:PreloadAsync, thirty at a time) and counted under the bar; what arrives later (the
