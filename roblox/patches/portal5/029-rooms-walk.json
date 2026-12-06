@@ -1,0 +1,42 @@
+[
+ {
+  "script": "NaranxiaBastion",
+  "old": "local SSS = game:GetService(\"ServerScriptService\")\n",
+  "new": "local SSS = game:GetService(\"ServerScriptService\")\n-- ROOMS: where a hero may walk in the lobby (the yard, the gates, the halls and rooms behind the walls)\nlocal LWALK = require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"NaranxiaLobbyWalk\"))\n"
+ },
+ {
+  "script": "NaranxiaBastion",
+  "old": "\t\tif not h.inGame then\n\t\t\tx = math.clamp(x, LOBBY.X - LX, LOBBY.X + LX)\n\t\t\tz = math.clamp(z, LOBBY.Z - LZ, LOBBY.Z + LZ)\n\t\tend\n",
+  "new": "\t\tif not h.inGame then\n\t\t\tlocal lx, lz = LWALK.clamp(x - LOBBY.X, z - LOBBY.Z)\n\t\t\tx, z = LOBBY.X + lx, LOBBY.Z + lz\n\t\tend\n"
+ },
+ {
+  "script": "NaranxiaBastion",
+  "old": "\t\t\t\tu.x = math.clamp(u.x + dr.x * sp, LOBBY.X - LX, LOBBY.X + LX)\n\t\t\t\tu.z = math.clamp(u.z + dr.z * sp, LOBBY.Z - LZ, LOBBY.Z + LZ)\n",
+  "new": "\t\t\t\tlocal lx, lz = LWALK.clamp(u.x + dr.x * sp - LOBBY.X, u.z + dr.z * sp - LOBBY.Z)\n\t\t\t\tu.x, u.z = LOBBY.X + lx, LOBBY.Z + lz\n"
+ },
+ {
+  "script": "NaranxiaBastion",
+  "old": "\tlocal okm, mod = pcall(function() return require(SSS:FindFirstChild(\"NaranxiaLobby\")) end)\n\tlocal list = okm and type(mod) == \"table\" and mod.NPCS\n\tlocal Lm = workspace:FindFirstChild(\"NaranxiaLobby\")\n\tif type(list) ~= \"table\" or not Lm then return end\n",
+  "new": "\tlocal okm, mod = pcall(function() return require(SSS:FindFirstChild(\"NaranxiaLobby\")) end)\n\tlocal list = okm and type(mod) == \"table\" and mod.NPCS\n\tlocal Lm = workspace:FindFirstChild(\"NaranxiaLobby\")\n\tif type(list) ~= \"table\" or not Lm then return end\n\t-- ROOMS: the yard's people, then the rooms' (every class, the helmets and capes worn, the classes the pass gives)\n\tif type(mod.ROOMFOLK) == \"table\" and #mod.ROOMFOLK > 0 then\n\t\tlocal all = table.clone(list)\n\t\tfor _, n in ipairs(mod.ROOMFOLK) do all[#all + 1] = n end\n\t\tlist = all\n\tend\n"
+ },
+ {
+  "script": "NaranxiaBastion",
+  "old": "\t\t\t\tnu.m:SetAttribute(\"Lobby\", true)\n",
+  "new": "\t\t\t\tnu.m:SetAttribute(\"Lobby\", true)\n\t\t\t\tif type(n[6]) == \"table\" then for k, v in pairs(n[6]) do nu.m:SetAttribute(k, v) end end\n"
+ },
+ {
+  "script": "NaranxiaKing",
+  "old": "local lp = Players.LocalPlayer\n",
+  "new": "local lp = Players.LocalPlayer\n-- ROOMS: where the hero may walk in the lobby and the boxes its view stays in (the yard, the gates, the rooms behind the walls)\nlocal LWALK\ndo\n\tlocal m = game:GetService(\"ReplicatedStorage\"):WaitForChild(\"NaranxiaLobbyWalk\", 10)\n\tif m then local ok, v = pcall(require, m) if ok then LWALK = v end end\nend\n"
+ },
+ {
+  "script": "NaranxiaKing",
+  "old": "\t\t\t\t-- the lobby's floor (NaranxiaBastion LX, LZ)\n\t\t\t\tnx = math.clamp(nx, c0.X - 45, c0.X + 45)\n\t\t\t\tnz = math.clamp(nz, c0.Z - 33, c0.Z + 33)\n",
+  "new": "\t\t\t\t-- the lobby's floor (NaranxiaLobbyWalk, as the server checks it)\n\t\t\t\tif LWALK then\n\t\t\t\t\tlocal lx, lz = LWALK.clamp(nx - c0.X, nz - c0.Z)\n\t\t\t\t\tnx, nz = c0.X + lx, c0.Z + lz\n\t\t\t\telse\n\t\t\t\t\tnx = math.clamp(nx, c0.X - 45, c0.X + 45)\n\t\t\t\t\tnz = math.clamp(nz, c0.Z - 33, c0.Z + 33)\n\t\t\t\tend\n"
+ },
+ {
+  "script": "NaranxiaKing",
+  "old": "\t\t\tlocal bx, bz = c0.X + (o.X > 0 and yd.X or -yd.X), c0.Z + (o.Z > 0 and yd.Z or -yd.Z)\n",
+  "new": "\t\t\tlocal bx, bz = c0.X + (o.X > 0 and yd.X or -yd.X), c0.Z + (o.Z > 0 and yd.Z or -yd.Z)\n\t\t\tif LWALK then\n\t\t\t\t-- ROOMS: the box of the part of the lobby the head is in (the yard, a passage, a hall and its rooms)\n\t\t\t\tlocal x0, z0, x1, z1 = LWALK.camBox(head.X - c0.X, head.Z - c0.Z)\n\t\t\t\tbx, bz = c0.X + (o.X > 0 and x1 or x0), c0.Z + (o.Z > 0 and z1 or z0)\n\t\t\tend\n"
+ }
+]

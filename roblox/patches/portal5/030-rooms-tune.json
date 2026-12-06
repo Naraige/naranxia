@@ -1,0 +1,26 @@
+[
+ {
+  "script": "NaranxiaLobby",
+  "old": "\t\tgui.Size = UDim2.fromOffset(190, 50)\n\t\tgui.MaxDistance = 46\n",
+  "new": "\t\tgui.Size = UDim2.fromOffset(150, 38)\n\t\tgui.MaxDistance = 26 -- read from close by: a room full of names stays readable\n",
+  "n": 1
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\t\t\tlocal t, at = c.unit, { Tier = 2 }\n",
+  "new": "\t\t\tlocal t, at = c.unit, { Tier = 0 } -- each class as it starts (its own colours, no plume over the head)\n",
+  "n": 1
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\t\t\ttag(s[1], 11.5, s[2], s[4], s[5], GOLD)\n",
+  "new": "\t\t\ttag(s[1], 10, s[2], s[4], s[5], GOLD)\n",
+  "n": 2
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\t\t\tif r.kind == \"class\" then return \"Class: \" .. tostring(r.id) end\n",
+  "new": "\t\t\tif r.kind == \"class\" then local cc = CLS and CLS.CLASSES[r.id] return \"Class: \" .. (cc and cc.name or tostring(r.id)) end\n",
+  "n": 1
+ }
+]

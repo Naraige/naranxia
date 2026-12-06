@@ -8,6 +8,8 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 -- hd-revamp2: the classes (NaranxiaClasses), the saved profile (NaranxiaProfile) and what makes a hero his class (NaranxiaHeroKit)
 local SSS = game:GetService("ServerScriptService")
+-- ROOMS: where a hero may walk in the lobby (the yard, the gates, the halls and rooms behind the walls)
+local LWALK = require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaLobbyWalk"))
 local CLS = require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaClasses"))
 local PROF = require(SSS:WaitForChild("NaranxiaProfile"))
 local KIT = require(SSS:WaitForChild("NaranxiaHeroKit"))
@@ -171,6 +173,12 @@ local function lobbyFolk()
 	local list = okm and type(mod) == "table" and mod.NPCS
 	local Lm = workspace:FindFirstChild("NaranxiaLobby")
 	if type(list) ~= "table" or not Lm then return end
+	-- ROOMS: the yard's people, then the rooms' (every class, the helmets and capes worn, the classes the pass gives)
+	if type(mod.ROOMFOLK) == "table" and #mod.ROOMFOLK > 0 then
+		local all = table.clone(list)
+		for _, n in ipairs(mod.ROOMFOLK) do all[#all + 1] = n end
+		list = all
+	end
 	for i, n in ipairs(list) do
 		local u = LFOLK[i]
 		if not (u and u.m and u.m.Parent) and A.U[n[1]] and tpl:FindFirstChild(n[1]) then
@@ -180,6 +188,7 @@ local function lobbyFolk()
 				A.units()[nu.id] = nil
 				nu.x, nu.z, nu.y, nu.face = x, z, LOBBY.Y + (n[5] or 0), n[4] or 0
 				nu.m:SetAttribute("Lobby", true)
+				if type(n[6]) == "table" then for k, v in pairs(n[6]) do nu.m:SetAttribute(k, v) end end
 				nu.m:PivotTo(CFrame.new(nu.x, nu.y, nu.z) * CFrame.Angles(0, nu.face, 0))
 				LFOLK[i] = nu
 			end)
@@ -486,8 +495,8 @@ function M.cmd(plr, op, a, b, c, d)
 		h.mT = now
 		local x, z = a, b
 		if not h.inGame then
-			x = math.clamp(x, LOBBY.X - LX, LOBBY.X + LX)
-			z = math.clamp(z, LOBBY.Z - LZ, LOBBY.Z + LZ)
+			local lx, lz = LWALK.clamp(x - LOBBY.X, z - LOBBY.Z)
+			x, z = LOBBY.X + lx, LOBBY.Z + lz
 		end
 		local dx, dz = x - u.x, z - u.z
 		local dd = math.sqrt(dx * dx + dz * dz)
@@ -651,8 +660,8 @@ local function lobbyStep(dt)
 			local mv = false
 			if dr and now - dr.t < 0.6 and (dr.x ~= 0 or dr.z ~= 0) then
 				local sp = u.d.spd * dt
-				u.x = math.clamp(u.x + dr.x * sp, LOBBY.X - LX, LOBBY.X + LX)
-				u.z = math.clamp(u.z + dr.z * sp, LOBBY.Z - LZ, LOBBY.Z + LZ)
+				local lx, lz = LWALK.clamp(u.x + dr.x * sp - LOBBY.X, u.z + dr.z * sp - LOBBY.Z)
+				u.x, u.z = LOBBY.X + lx, LOBBY.Z + lz
 				u.face = math.atan2(-dr.x, -dr.z)
 				A.place(u)
 				mv = true

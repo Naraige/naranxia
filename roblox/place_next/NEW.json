@@ -33,5 +33,10 @@
   "kind": "LocalScript",
   "parent": "StarterPlayer.StarterPlayerScripts",
   "file": "NaranxiaMouse.client.lua"
+ },
+ "NaranxiaLobbyWalk": {
+  "kind": "ModuleScript",
+  "parent": "ReplicatedStorage",
+  "file": "NaranxiaLobbyWalk.module.lua"
  }
 }

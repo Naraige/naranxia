@@ -10,6 +10,12 @@ local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunS = game:GetService("RunService")
 local lp = Players.LocalPlayer
+-- ROOMS: where the hero may walk in the lobby and the boxes its view stays in (the yard, the gates, the rooms behind the walls)
+local LWALK
+do
+	local m = game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaLobbyWalk", 10)
+	if m then local ok, v = pcall(require, m) if ok then LWALK = v end end
+end
 local NX = game.ReplicatedStorage:WaitForChild("Naranxia")
 local Cmd = NX:WaitForChild("Cmd")
 local G = workspace:WaitForChild("Game")
@@ -90,9 +96,14 @@ local function ownStep(m, v, dt)
 					if workspace:Raycast(Vector3.new(HV.x, HV.y + 3.5, HV.z), Vector3.new(dx / l, 0, dz / l) * (l + 1.6), HV.bp) then return false end
 				end
 			elseif c0 then
-				-- the lobby's floor (NaranxiaBastion LX, LZ)
-				nx = math.clamp(nx, c0.X - 45, c0.X + 45)
-				nz = math.clamp(nz, c0.Z - 33, c0.Z + 33)
+				-- the lobby's floor (NaranxiaLobbyWalk, as the server checks it)
+				if LWALK then
+					local lx, lz = LWALK.clamp(nx - c0.X, nz - c0.Z)
+					nx, nz = c0.X + lx, c0.Z + lz
+				else
+					nx = math.clamp(nx, c0.X - 45, c0.X + 45)
+					nz = math.clamp(nz, c0.Z - 33, c0.Z + 33)
+				end
 				if nx == HV.x and nz == HV.z then return false end
 			end
 			HV.x, HV.y, HV.z = nx, ny, nz
@@ -397,6 +408,11 @@ RunS.RenderStepped:Connect(function(dt)
 			local o = campos - head
 			local t = 1
 			local bx, bz = c0.X + (o.X > 0 and yd.X or -yd.X), c0.Z + (o.Z > 0 and yd.Z or -yd.Z)
+			if LWALK then
+				-- ROOMS: the box of the part of the lobby the head is in (the yard, a passage, a hall and its rooms)
+				local x0, z0, x1, z1 = LWALK.camBox(head.X - c0.X, head.Z - c0.Z)
+				bx, bz = c0.X + (o.X > 0 and x1 or x0), c0.Z + (o.Z > 0 and z1 or z0)
+			end
 			if o.X ~= 0 and (bx - head.X) / o.X < t then t = (bx - head.X) / o.X end
 			if o.Z ~= 0 and (bz - head.Z) / o.Z < t then t = (bz - head.Z) / o.Z end
 			if o.Y > 0 and (c0.Y + yd.Y - head.Y) / o.Y < t then t = (c0.Y + yd.Y - head.Y) / o.Y end

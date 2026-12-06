@@ -43,6 +43,85 @@ M.NPCS = {
 	{ "captain", 51, -14, math.pi / 2, 0 }, { "bannerman", 51, 16, math.pi / 2, 0 },
 	{ "peasant", -42, 41, 0, 0 }, { "spearman", -11, 41, 0, 0 }, { "spearman", 11, 41, 0, 0 },
 }
+-- ROOMS (the King: "fais une salle supplementaire pour chaque PNJ avec des previews, exemple armurerie: perso avec toutes les classes"):
+-- behind the west and east walls, through a gate in each, a hall and two rooms (NaranxiaLobbyWalk says where one may walk):
+-- the Armoury shows every class on a plinth, the Wardrobe the helmets and capes worn, the Skill wheel a class's wheel in stone, the Pass
+-- its thirty tiers. The people of the rooms are the game's units, spawned by NaranxiaBastion as the yard's are (M.ROOMFOLK: unit type,
+-- x, z, facing, height of the plinth, attributes their looks read: Tier, Cos_helmet, Cos_cape, Cos_colors).
+local RSRV = game:GetService("ReplicatedStorage")
+local okC, CLS = pcall(function() return require(RSRV:WaitForChild("NaranxiaClasses", 10)) end)
+local okK, CAT = pcall(function() return require(RSRV:WaitForChild("NaranxiaCatalog", 10)) end)
+if not okC then CLS = nil end
+if not okK then CAT = nil end
+M.ROOMFOLK = {}
+M.ROOMS = { armoury = {}, wardrobe = {}, pass = {} } -- what each plinth shows, for the builder: { x, z, face, title, sub, egg }
+local BODY = { knight = true, archer = true, spearman = true, bannerman = true, engineer = true, captain = true, king = true, guard = true, peasant = true, scout = true }
+-- classes whose body the units have not: a body near it, dressed by the wardrobe's items
+local SUBST = { mage = { "peasant", { Cos_helmet = "helmet.wizard", Cos_cape = "cape.long" } }, priest = { "peasant", { Cos_helmet = "helmet.hood", Cos_cape = "cape.royal", Cos_colors = "colors.ivory" } } }
+local function unlockText(u)
+	if not u or u.kind == "start" then return "Ready to play" end
+	if u.kind == "account" then return "Account level " .. tostring(u.level) end
+	if u.kind == "coins" then return tostring(u.price) .. " coins" end
+	if u.kind == "pass" then return "Pass tier " .. tostring(u.tier) .. ((u.track == "premium") and " (premium)" or "") end
+	return "Game pass"
+end
+M.unlockText = unlockText
+if CLS then
+	-- the Armoury (west, north room): six plinths along the north wall, four along the far wall
+	local spots = {}
+	for _, x in ipairs({ 90, 96, 102, 108, 114, 120 }) do spots[#spots + 1] = { -x, -36, math.pi } end
+	for _, z in ipairs({ -9, -16, -23, -30 }) do spots[#spots + 1] = { -120, z, -math.pi / 2 } end
+	for i, id in ipairs(CLS.ORDER) do
+		local s = spots[i]
+		local c = CLS.CLASSES[id]
+		if s and c then
+			local t, at = c.unit, { Tier = 0 } -- each class as it starts (its own colours, no plume over the head)
+			if SUBST[id] then t = SUBST[id][1] for k, v in pairs(SUBST[id][2]) do at[k] = v end end
+			local egg = not BODY[t]
+			if not egg then M.ROOMFOLK[#M.ROOMFOLK + 1] = { t, s[1], s[2], s[3], 1.2, at } end
+			table.insert(M.ROOMS.armoury, { s[1], s[2], s[3], c.name, unlockText(c.unlock), egg })
+		end
+	end
+end
+if CAT then
+	-- the Wardrobe (west, south room): the helmets along the south wall, the capes in a row turned away (their backs to the hall)
+	local hx, cz = 120, 9
+	for _, id in ipairs(CAT.ORDER) do
+		local it = CAT.ITEMS[id]
+		if it.slot == "helmet" and id ~= "helmet.none" and hx >= 90 then
+			M.ROOMFOLK[#M.ROOMFOLK + 1] = { "knight", -hx, 36, 0, 1.2, { Tier = 0, Cos_helmet = id } }
+			table.insert(M.ROOMS.wardrobe, { -hx, 36, 0, it.name, unlockText(it.unlock) })
+			hx -= 5
+		elseif it.slot == "cape" and id ~= "cape.none" and cz <= 34 then
+			M.ROOMFOLK[#M.ROOMFOLK + 1] = { "knight", -104, cz, math.pi / 2, 1.2, { Tier = 0, Cos_cape = id } }
+			table.insert(M.ROOMS.wardrobe, { -104, cz, math.pi / 2, it.name, unlockText(it.unlock) })
+			cz += 5
+		end
+	end
+	-- the Pass (east, south room): the classes it gives stand on their tier's plinth
+	local P = CAT.PASS and CAT.PASS.tiers
+	if P then
+		local function spot(n)
+			if n <= 10 then return 88 + n * 3.2, 37, 0 end -- along the south wall, facing north
+			if n <= 20 then return 121, 37 - (n - 10) * 2.9, math.pi / 2 end -- along the far wall, facing west
+			return 118 - (n - 21) * 3.2, 8.5, math.pi -- along the room's north side, facing south
+		end
+		for n = 1, #P do
+			local x, z, f = spot(n)
+			local T = P[n]
+			table.insert(M.ROOMS.pass, { x, z, f, n, T.free, T.premium })
+			for _, r in ipairs({ T.free, T.premium }) do
+				if r and r.kind == "class" then
+					local t, at = "peasant", { Tier = 1 }
+					local c = CLS and CLS.CLASSES[r.id]
+					if c and BODY[c.unit] then t = c.unit end
+					if SUBST[r.id] then t = SUBST[r.id][1] for k, v in pairs(SUBST[r.id][2]) do at[k] = v end end
+					M.ROOMFOLK[#M.ROOMFOLK + 1] = { t, x, z, f, 3.4, at }
+				end
+			end
+		end
+	end
+end
 
 function M.build(LOBBY, opt)
 	opt = opt or {}
@@ -469,17 +548,201 @@ function M.build(LOBBY, opt)
 		end
 	end) end
 
+	-- ROOMS: the halls and rooms behind the west and east walls (see M.ROOMFOLK); sd = -1 west, 1 east
+	local function tag(x, y, z, title, sub, col)
+		local p = blk(x, y, z, 1, 1, 1, DARK, { a = 1, name = "Tag", shadow = false })
+		local gui = Instance.new("BillboardGui")
+		gui.Size = UDim2.fromOffset(150, 38)
+		gui.MaxDistance = 26 -- read from close by: a room full of names stays readable
+		gui.LightInfluence = 0
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.new(1, 0, 0.56, 0)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.Arcade
+		t.TextScaled = true
+		t.TextColor3 = col or GOLD
+		t.TextStrokeTransparency = 0.25
+		t.Text = title
+		t.Parent = gui
+		if sub and sub ~= "" then
+			local s = Instance.new("TextLabel")
+			s.Position = UDim2.new(0, 0, 0.56, 0)
+			s.Size = UDim2.new(1, 0, 0.44, 0)
+			s.BackgroundTransparency = 1
+			s.Font = Enum.Font.GothamBold
+			s.TextScaled = true
+			s.TextColor3 = WHITE
+			s.TextStrokeTransparency = 0.35
+			s.Text = sub
+			s.Parent = gui
+		end
+		gui.Parent = p
+		return p
+	end
+	-- a plinth of the game's polished stone with a gold rim; its top at 1.2
+	local function plinth(x, z, w)
+		w = w or 4
+		g(x, z, w + 0.6, 0.4, w + 0.6, DARK, 0)
+		g(x, z, w, 0.8, w, STONE, 0.4, { k = 85 })
+		g(x, z, w + 0.2, 0.15, w + 0.2, GOLD, 1.05)
+	end
+	-- a board over a room's opening, its name on the hall side
+	local function board(sd, z, text, col)
+		local x = sd * 86
+		blk(x, 15.5, z, 1.2, 1.2, 33, DWOOD, { k = 61 })
+		local b = blk(x - sd * 0.3, 13, z, 0.6, 4, 16, col)
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = (sd < 0) and Enum.NormalId.Right or Enum.NormalId.Left
+		sg.LightInfluence = 1
+		local t = Instance.new("TextLabel")
+		t.Size = UDim2.fromScale(1, 1)
+		t.BackgroundTransparency = 1
+		t.Font = Enum.Font.Arcade
+		t.TextScaled = true
+		t.TextColor3 = WHITE
+		t.TextStrokeTransparency = 0.2
+		t.Text = text
+		t.Parent = sg
+		sg.Parent = b
+	end
+	local function shell(sd)
+		local X = function(v) return sd * v end
+		-- the floor (flagstones), the walls of stone bricks (far wall, north and south walls, the wall between the two rooms), their caps
+		g(X(101), 0, 56, 4, 90, STONE, -4, FLAG)
+		blk(X(127), 9, 0, 6, 18, 90, STONE2, SOLID)
+		blk(X(100.5), 9, -42.5, 53, 18, 5, STONE2, SOLID) blk(X(100.5), 9, 42.5, 53, 18, 5, STONE2, SOLID)
+		blk(X(106), 9, 0, 40, 18, 8, STONE2, SOLID)
+		blk(X(127), 18.5, 0, 7, 1, 91, STONE) blk(X(100.5), 18.5, -42.5, 54, 1, 6, STONE) blk(X(100.5), 18.5, 42.5, 54, 1, 6, STONE)
+		blk(X(106), 18.5, 0, 41, 1, 9, STONE)
+		for i = 0, 6 do blk(X(78 + i * 8), 20.5, -42.5, 4, 3, 5.6, STONE) blk(X(78 + i * 8), 20.5, 42.5, 4, 3, 5.6, STONE) end
+		for j = -5, 5 do blk(X(127), 20.5, j * 8, 6.6, 3, 4, STONE) end
+		-- the hall's floor: a runner of the kingdom's blue from the gate to both rooms
+		g(X(80), 0, 7, 0.1, 78, BLUE) g(X(62), 0, 32, 0.1, 7, BLUE)
+		-- torches on the far wall and the room walls
+		for _, z in ipairs({ -30, -14, 14, 30 }) do torch(X(123.6), 8, z, -sd, 0, false) end
+		for _, x in ipairs({ 94, 112 }) do torch(X(x), 8, -39.6, 0, 1, false) torch(X(x), 8, 39.6, 0, -1, false) torch(X(x), 8, -4.4, 0, -1, false) torch(X(x), 8, 4.4, 0, 1, false) end
+		-- the evening light reaches in
+		local p = blk(X(104), 30, 0, 1, 1, 1, WARM, { a = 1, name = "EveningLight" })
+		light(p, rgb(255, 188, 118), 60, 0.55)
+	end
+	chunk("RoomsWest", function()
+		shell(-1)
+		board(-1, -22.5, "ARMOURY", rgb(150, 60, 52))
+		board(-1, 22.5, "WARDROBE", rgb(170, 120, 50))
+		-- the Armoury's floor of planks, a weapon rack on the divider
+		g(-105, -22.5, 37, 0.06, 34, WOOD, 0, { k = 60 })
+		for i = 0, 3 do
+			blk(-96 + i * 3, 4, -4.4, 0.4, 7, 0.4, (i % 2 == 0) and SILVER or IRON)
+		end
+		blk(-91.5, 2, -4.6, 12, 0.5, 0.6, DWOOD) blk(-91.5, 6.5, -4.6, 12, 0.5, 0.6, DWOOD)
+		for _, s in ipairs(M.ROOMS.armoury) do
+			plinth(s[1], s[2])
+			tag(s[1], 10, s[2], s[4], s[5], GOLD)
+			if s[6] then
+				-- a body the units have not (the dragon): its egg, as the game's dragon egg, black and violet
+				g(s[1], s[2], 2.2, 1, 2.2, rgb(26, 20, 34), 1.2) g(s[1], s[2], 2.6, 1.6, 2.6, rgb(36, 26, 48), 2.2) g(s[1], s[2], 2.2, 1, 2.2, rgb(26, 20, 34), 3.8)
+				g(s[1], s[2], 1.2, 0.6, 1.2, PURPLE, 4.8, NEON)
+			end
+		end
+		-- the Wardrobe: a carpet, a long mirror, rails of cloth
+		g(-105, 22.5, 37, 0.06, 34, RED, 0, { k = 69 })
+		blk(-123.6, 7, 22.5, 0.5, 10, 12, GOLD) blk(-123.3, 7, 22.5, 0.2, 9, 11, rgb(190, 226, 240), { mat = Enum.Material.Glass })
+		for _, s in ipairs(M.ROOMS.wardrobe) do
+			plinth(s[1], s[2], 3.4)
+			tag(s[1], 10, s[2], s[4], s[5], GOLD)
+		end
+	end)
+	chunk("RoomsEast", function()
+		shell(1)
+		board(1, -22.5, "SKILL WHEEL", rgb(60, 130, 80))
+		board(1, 22.5, "PASS", rgb(70, 100, 190))
+		-- the Skill wheel: a disc of stone, the rings of a class's wheel (the Knight's first path) as standing stones with their names
+		local cx, cz = 105, -22.5
+		g(cx, cz, 34, 0.1, 33, DARK) g(cx, cz, 30, 0.14, 30, rgb(74, 110, 96))
+		local c = CLS and CLS.CLASSES and CLS.CLASSES.knight
+		local spec = c and c.specs and c.specOrder and c.specs[c.specOrder[1]]
+		local RC = { rgb(111, 207, 120), rgb(111, 164, 244), rgb(238, 122, 82), rgb(250, 210, 90) }
+		local core = g(cx, cz, 3, 2.4, 3, STONE, 0.14, { k = 85 })
+		local cr = blk(cx, 4.4, cz, 2, 2, 2, rgb(140, 255, 214), { neon = true, a = 0.15 })
+		light(cr, rgb(130, 255, 200), 26, 1.4)
+		tag(cx, 9, cz, "SKILL WHEEL", c and (c.name .. ": " .. (spec and spec.name or "")) or "", GOLD)
+		if spec then
+			local rings = {}
+			for _, id in ipairs(spec.nodes) do
+				local n = c.nodes[id]
+				rings[n.ring] = rings[n.ring] or {}
+				table.insert(rings[n.ring], n)
+			end
+			for ring = 1, 4 do
+				local list = rings[ring] or {}
+				local r = 3 + ring * 3.2
+				for i, n in ipairs(list) do
+					local a = (i - 0.5) / #list * math.pi * 2 + ring * 0.4
+					local x, z = cx + math.cos(a) * r, cz + math.sin(a) * r
+					local h = 1.6 + ring * 0.7
+					gy(x, z, 1.6, h, 1.6, (ring % 2 == 0) and STONE2 or DARK, 0.14, -a)
+					blk(x, h + 0.6, z, 0.9, 0.9, 0.9, RC[ring], NEON)
+					tag(x, h + 3.2, z, n.name, nil, RC[ring])
+				end
+			end
+		end
+		-- the Pass: thirty plinths round the room, each tier's number and its two rewards on its face (free in white, premium in gold)
+		g(105, 22.5, 37, 0.06, 34, rgb(60, 70, 110), 0, { k = 69 })
+		local function rewardText(r)
+			if not r then return "" end
+			if r.kind == "coins" then return tostring(r.amount) .. " coins" end
+			if r.kind == "class" then local cc = CLS and CLS.CLASSES[r.id] return "Class: " .. (cc and cc.name or tostring(r.id)) end
+			local it = CAT and CAT.ITEMS[r.id]
+			return it and it.name or tostring(r.id)
+		end
+		for _, s in ipairs(M.ROOMS.pass) do
+			local x, z, f, n, fr, pr = s[1], s[2], s[3], s[4], s[5], s[6]
+			local b = gy(x, z, 2.8, 3.2, 2.8, STONE, 0, f, { k = 85 })
+			g(x, z, 3, 0.2, 3, GOLD, 3.2)
+			local sg = Instance.new("SurfaceGui")
+			sg.Face = Enum.NormalId.Front
+			sg.LightInfluence = 1
+			sg.CanvasSize = Vector2.new(120, 140)
+			local function line(y, h, txt, col, font)
+				local t = Instance.new("TextLabel")
+				t.Position = UDim2.new(0, 4, 0, y)
+				t.Size = UDim2.new(1, -8, 0, h)
+				t.BackgroundTransparency = 1
+				t.Font = font
+				t.TextScaled = true
+				t.TextColor3 = col
+				t.TextStrokeTransparency = 0.4
+				t.Text = txt
+				t.Parent = sg
+			end
+			line(4, 44, tostring(n), GOLD, Enum.Font.Arcade)
+			line(54, 36, rewardText(fr), WHITE, Enum.Font.GothamBold)
+			line(94, 36, rewardText(pr), GOLD, Enum.Font.GothamBold)
+			sg.Parent = b
+			-- what the tier gives, on top: a chest for an item, gold for coins (the classes stand there themselves)
+			local top = (fr and fr.kind ~= "coins") and fr or ((pr and pr.kind ~= "coins") and pr or nil)
+			if not top then
+				g(x, z, 1, 0.5, 1, GOLD, 3.4)
+			elseif top.kind == "item" then
+				local it = CAT and CAT.ITEMS[top.id]
+				local col = GOLD
+				if it and it.look and it.look.color then pcall(function() col = Color3.fromHex(it.look.color) end) end
+				g(x, z, 1.8, 1.2, 1.4, WOOD, 3.4, { k = 76 }) g(x, z, 0.8, 0.8, 0.8, col, 4.6, NEON)
+			end
+		end
+		tag(105, 12, 22.5, "THE PASS", "30 tiers, free and premium", GOLD)
+	end)
 	-- GAMESTYLE: the game's fortifications round the yard, their inner faces where the plain walls' were (x = 58, z = 46): pieces of
 	-- wall of one cell (16 studs), the camp tower at each corner, the gate on the south side, the keep behind the north wall.
 	-- The same side of every piece looks out (a quarter turn from one side of the yard to the next).
 	if VR then
 		chunk("FortNorth", function() for _, x in ipairs({ -56, -40, -24, -8, 8, 24, 40, 56 }) do piece("wall:1", x, -54, 0) end end)
-		chunk("FortWest", function() for _, z in ipairs({ -40, -24, -8, 8, 24, 40 }) do piece("wall:1", -66, z, 1) end end)
+		chunk("FortWest", function() for _, z in ipairs({ -40, -24, 24, 40 }) do piece("wall:1", -66, z, 1) end piece("gate2:1", -66, 0, 1) end) -- ROOMS: a gate to the west rooms
 		chunk("FortSouth", function()
 			for _, x in ipairs({ -56, -40, -24, 24, 40, 56 }) do piece("wall:1", x, 54, 2) end
 			piece("gate2:1", 0, 54, 2)
 		end)
-		chunk("FortEast", function() for _, z in ipairs({ -40, -24, -8, 8, 24, 40 }) do piece("wall:1", 66, z, 3) end end)
+		chunk("FortEast", function() for _, z in ipairs({ -40, -24, 24, 40 }) do piece("wall:1", 66, z, 3) end piece("gate2:1", 66, 0, 3) end) -- ROOMS: a gate to the east rooms
 		chunk("FortTowersNorth", function() piece("tower1:1", -66, -54, 0) piece("tower1:1", 66, -54, 3) end)
 		chunk("FortTowersSouth", function() piece("tower1:1", -66, 54, 1) piece("tower1:1", 66, 54, 2) end)
 		if VR.has("keep:1") then chunk("FortKeep", function() piece("keep:1", 0, -80, 2) end) end
@@ -524,8 +787,8 @@ function M.build(LOBBY, opt)
 		-- south wall (they face north)
 		banner(-24, 11.5, 45.8, 0, 5, 10, 5) banner(24, 11.5, 45.8, 0, 5, 10, 6)
 		-- west wall (they face east) and east wall (they face west)
-		banner(-57.8, 11.5, -32, -math.pi / 2, 5, 10, 7) banner(-57.8, 11.5, 1, -math.pi / 2, 5, 10, 8) banner(-57.8, 11.5, 33, -math.pi / 2, 5, 10, 9)
-		banner(57.8, 11.5, -32, math.pi / 2, 5, 10, 9) banner(57.8, 11.5, 1, math.pi / 2, 5, 10, 10) banner(57.8, 11.5, 33, math.pi / 2, 5, 10, 2)
+		banner(-57.8, 11.5, -32, -math.pi / 2, 5, 10, 7) banner(-57.8, 11.5, 33, -math.pi / 2, 5, 10, 9) -- (the gate to the rooms stands at z 0)
+		banner(57.8, 11.5, -32, math.pi / 2, 5, 10, 9) banner(57.8, 11.5, 33, math.pi / 2, 5, 10, 2)
 	end)
 	chunk("Torches", function()
 		torch(-24, 8, -45, 0, -1, true) torch(24, 8, -45, 0, -1, true) torch(-47, 8, -45, 0, -1, false) torch(47, 8, -45, 0, -1, false)
@@ -703,7 +966,7 @@ function M.build(LOBBY, opt)
 	end)
 	chunk("Green", function()
 		-- lawns in the corners and along the side walls, grass and flowers on them, bushes, two trees, ivy on the walls
-		local LAWNS = { { -44, -40, 26, 11 }, { 44, -40, 26, 11 }, { -44, 40.5, 26, 10 }, { 44, 40.5, 26, 10 }, { -52, 1, 11, 12 }, { 52, 1, 11, 12 } }
+		local LAWNS = { { -44, -40, 26, 11 }, { 44, -40, 26, 11 }, { -44, 40.5, 26, 10 }, { 44, 40.5, 26, 10 } } -- (the passages to the rooms run at z 0)
 		for i, l in ipairs(LAWNS) do
 			g(l[1], l[2], l[3], 0.14, l[4], (i % 2 == 0) and GRASS or GRASS2)
 			for k = 1, 5 do
@@ -714,7 +977,7 @@ function M.build(LOBBY, opt)
 		-- tufts between the flags of the yard, flowers along the carpet's far ends
 		for i = 1, 12 do tuft(((i * 37) % 80) - 40 + rnd(), ((i * 53) % 56) - 28 + rnd() * 0.5) end
 		for i = 1, 6 do flower(-47 + rnd() * 4, -30 + i * 10 + rnd() * 3) flower(47 - rnd() * 4, -32 + i * 10 + rnd() * 3) end
-		for _, c in ipairs({ { -52, -3.5 }, { -52, 5.5 }, { 52, -3.5 }, { 52, 5.5 }, { -30, -43.5 }, { 30, -43.5 }, { 33, 43.5 }, { -22, 43.8 } }) do
+		for _, c in ipairs({ { -30, -43.5 }, { 30, -43.5 }, { 33, 43.5 }, { -22, 43.8 } }) do
 			g(c[1], c[2], 3 + rnd(), 2 + rnd() * 0.8, 3 + rnd(), rnd() < 0.5 and LEAF or LEAF2, 0.1)
 		end
 		oak(53, -30.5, 15) oak(-53.5, 28, 13)
@@ -731,7 +994,7 @@ function M.build(LOBBY, opt)
 			{ -52, -68 }, { -26, -74 }, { 0, -66 }, { 28, -76 }, { 54, -66 }, { -40, 70 }, { 40, 68 }, { -66, 86 }, { 66, 88 }, { -112, -70 }, { 112, -68 }, { 14, -92 } }
 		for i, t in ipairs(T) do
 			-- GAMESTYLE: the game's walls are thicker than the plain ones were and the keep stands behind the north wall
-			local inFort = VR and ((math.abs(t[1]) < 86 and math.abs(t[2]) < 74) or (math.abs(t[1]) < 30 and t[2] < -60 and t[2] > -108))
+			local inFort = (math.abs(t[1]) < 134 and math.abs(t[2]) < 50) or (VR and ((math.abs(t[1]) < 86 and math.abs(t[2]) < 74) or (math.abs(t[1]) < 30 and t[2] < -60 and t[2] > -108)))
 			if inFort then rnd()
 			elseif i % 4 == 0 then oak(t[1], t[2], 30 + rnd() * 6, -0.3) else pine(t[1], t[2], 36 + rnd() * 12, -0.3) end
 		end
