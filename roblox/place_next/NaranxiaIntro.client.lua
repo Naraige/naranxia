@@ -350,20 +350,22 @@ do
 		if not NT and ready and #AST > 0 then NT = #AST end
 		if NT then
 			dDone = math.max(dDone, math.min(NT, math.floor(NT * aDone / math.max(#AST, NT))))
-			stepL.Text = "Assets  [" .. dDone .. " / " .. NT .. "]"
+			stepL.Text = "Pictures and sounds  " .. dDone .. " / " .. NT
 		else
 			stepL.Text = "" -- the very first launch: no number is shown before the total is known
 		end
-		if not loaded then step(1, 0, 0.15, "Loading the place")
-		elseif not ready then step(2, 0.15, 0.35, "The server builds the world")
-		elseif not scene then step(3 + n / 10, 0.35 + 0.1 * n, 0.45 + 0.1 * n, "Title scene: " .. (SCENE[n + 1] or ""))
+		-- LOADWORDS (500 players' reviews: "the % and the assets do not agree", "what is a title scene?"): each line says which of the
+		-- five steps it is (the % is all five together, the count under it the pictures and sounds only), in the players' words
+		if not loaded then step(1, 0, 0.15, "1 / 5   Loading Naranxia")
+		elseif not ready then step(2, 0.15, 0.35, "2 / 5   The server builds the world")
+		elseif not scene then step(3 + n / 10, 0.35 + 0.1 * n, 0.45 + 0.1 * n, "3 / 5   The throne room: " .. (SCENE[n + 1] or ""))
 		elseif aDone < #AST or os.clock() - growT < 3 or (qZero < 5 and os.clock() - qT < 5) then
 			local k = aDone / math.max(#AST, NT or 1, 1)
-			step(4, 0.75 + 0.2 * k, 0.95, "Pictures, sounds and models")
-		elseif not menu then step(5, 0.95, 0.98, "The menu")
+			step(4, 0.75 + 0.2 * k, 0.95, "4 / 5   Pictures, sounds and models")
+		elseif not menu then step(5, 0.95, 0.98, "5 / 5   Opening the menu")
 		else
 			doneT = doneT or os.clock()
-			step(5.5, 0.98, 0.995, "Almost there")
+			step(5.5, 0.98, 0.995, "5 / 5   Almost there")
 			if os.clock() - T0 > 2.8 * q and shown >= 0.975 and (smooth >= 30 or os.clock() - doneT > 10) then break end
 		end
 		task.wait(0.1)
@@ -371,7 +373,7 @@ do
 	-- the last points, walked like the others
 	target, stepEnd = 1, 1
 	pres.Text = "Ready"
-	if NT then stepL.Text = "Assets  [" .. NT .. " / " .. NT .. "]" end
+	if NT then stepL.Text = "Pictures and sounds  " .. NT .. " / " .. NT end
 	pcall(function() NPI.set("assetN", #AST) end)
 	local t1 = os.clock()
 	while shown < 0.999 and os.clock() - t1 < 2 do task.wait() end

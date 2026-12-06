@@ -353,8 +353,8 @@ task.spawn(function()
 		table.insert(MEN, { R = Rg, ty = t, at = Vector3.new(x, y, z), face = face, seat = seat })
 	end
 	add("king", 0, 0, -6.1, 0, true)
-	add("guard", -2.4, 0.5, -3.0, 0.15)
-	add("guard", 2.4, 0.5, -3.0, -0.15)
+	add("guard", -2.75, 0.5, -3.0, 0.15)
+	add("guard", 2.75, 0.5, -3.0, -0.15)
 	TSDONE()
 	add("bannerman", -1.95, 1, -5.1, 0.3) -- beside the throne, on the upper step
 	TSDONE()
@@ -456,12 +456,18 @@ end
 -- ===== each frame: the camera breathes before the throne, the men move by the game's animation, the torches flicker =====
 local TT = 0
 -- SHOTS: three slow views, the King always left of the menu; a short fade to black between them
+-- CLEARVIEW (500 players' reviews: "a royal guard hides the King", "the camera slides through things"): every view stands near the
+-- carpet's line, so the line to the King's head passes between the guards (now 2.75 tiles out) and over the kneeling hero; the King sits
+-- left of the middle (the menu is on the right); the glides from one view to the next run along the carpet, through nothing
 local SHOTS = {
-	{ d = 24, f = function(k, TT) return { 3.2 + math.sin(TT * 0.13) * 0.9, 2.5 + math.sin(TT * 0.17) * 0.15, 7.2 + math.sin(TT * 0.09) * 0.8 }, { 2.3 + math.sin(TT * 0.11) * 0.3, 2.35, -5 } end },
-	{ d = 14, f = function(k) return { 2.9 - k * 0.5, 2.6 - k * 0.15, 1.8 - k * 1.4 }, { 1.45 - k * 0.2, 2.75, -6.1 } end },
-	{ d = 14, f = function(k) return { 5.2 - k * 0.8, 1.15 + k * 0.2, -0.2 - k * 0.6 }, { 1.1, 3.1 - k * 0.2, -6.1 } end },
+	-- the hall from the doors, breathing slowly
+	{ d = 22, f = function(k, TT) return { 0.9 + math.sin(TT * 0.13) * 0.4, 2.4 + math.sin(TT * 0.17) * 0.12, 6.8 + math.sin(TT * 0.09) * 0.5 }, { 2.4 + math.sin(TT * 0.11) * 0.2, 2.6, -5.5 } end },
+	-- a slow walk up the carpet towards the throne
+	{ d = 14, f = function(k) return { 0.6 - k * 0.2, 2.2 + k * 0.2, 3.0 - k * 1.6 }, { 1.5, 2.9, -6.1 } end },
 	-- YOURHERO: low behind the kneeling hero, up the carpet to the King (his back, his cape and his helm against the throne)
 	{ d = 12, f = function(k) return { 2.1 - k * 0.5, 0.75 + k * 0.1, 1.9 - k * 0.6 }, { 0.9 - k * 0.1, 2.0 + k * 0.25, -6.1 } end },
+	-- the King's portrait, from the top of the steps, inside the guards' line
+	{ d = 12, f = function(k) return { 1.7 - k * 0.3, 3.15 - k * 0.1, -2.2 - k * 0.4 }, { 0.5, 2.9, -6.1 } end },
 }
 local fadeG = Instance.new("ScreenGui")
 fadeG.Name = "TitleFade"; fadeG.IgnoreGuiInset = true; fadeG.DisplayOrder = -4; fadeG.ResetOnSpawn = false
