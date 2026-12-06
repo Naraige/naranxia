@@ -18,3 +18,7 @@ Measured: frames over 300 ms 4 (was ~11), worst 683 ms (was 3-5 s), loading card
 - 022 SOFTGEN: the island generator paces its full-grid loops and its flood fills (300-450 ms steps).
 Left: AssetService DataModel content calls (unit pieces 119, props 65) still block 4 to 5 s at random, about one boot in two in
 Studio. Only meshes baked into the place (no runtime call) would remove it.
+
+# Baked meshes in the place (2026-12-06)
+ServerStorage.NaranxiaBaked pasted from a Studio test (203 meshes, content kept: ContentSourceType Opaque). Boot with it:
+frames over 250 ms 3, worst 682 ms (lobby arriving), no multi-second freeze, loading card closed at 19 s.
