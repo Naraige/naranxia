@@ -41,7 +41,10 @@ M.NPCS = {
 	-- LOBBYFLOW: the King on a dais beside the portal (his throne stands behind it), a guard on each side of the way in
 	-- THRONEYARD: the King sits on the throne of the title's hall, rebuilt on his dais (attribute Seat: NaranxiaUnitMesh seats him); his
 	-- feet's frame is lowered so his hip rests on the cushion (2.1 studs over the yard's floor, the dais' top at 1.2)
-	{ "king", -20, -22, math.pi - 0.35, 2.1, { Seat = true } }, { "guard", -10.5, -14.5, math.pi, 0.2 }, { "guard", 10.5, -14.5, math.pi, 0.2 },
+	-- INDOOR (the King: "que le tout soit a l'interieur du chateau, pas d'exterieur"): the King sits in his throne room, in the keep
+	-- behind the north door, two guards beside his dais; the two of the portal stay at the way in
+	{ "king", 0, -86, math.pi, 2.1, { Seat = true } }, { "guard", -10.5, -14.5, math.pi, 0.2 }, { "guard", 10.5, -14.5, math.pi, 0.2 },
+	{ "guard", -9, -79, math.pi, 1.2 }, { "guard", 9, -79, math.pi, 1.2 },
 	{ "engineer", -51, -14, -math.pi / 2, 0 }, { "scout", -51, 16, -math.pi / 2, 0 },
 	{ "captain", 51, -14, math.pi / 2, 0 }, { "bannerman", 51, 16, math.pi / 2, 0 },
 	{ "peasant", -42, 41, 0, 0 }, { "spearman", -11, 41, 0, 0 }, { "spearman", 11, 41, 0, 0 },
@@ -131,8 +134,8 @@ end
 -- walk alike; the clients read them from the lobby model's attribute Obstacles)
 do
 	local O = {}
-	O[#O + 1] = { -20, -22, 7.4 } -- the King's dais and throne
-	O[#O + 1] = { 20, -22, 3.1 }  -- the King's chest
+	O[#O + 1] = { 0, -86, 7.4 } -- the King's dais and throne (INDOOR: in the throne room)
+	O[#O + 1] = { 15, -80, 3.1 }  -- the King's chest, by his dais
 	O[#O + 1] = { -34.8, -6.7, -21.2, -5.3 } -- the heroes' board
 	for _, s in ipairs(M.ROOMS.armoury) do O[#O + 1] = { s[1], s[2], 2.4 } end
 	for _, s in ipairs(M.ROOMS.wardrobe) do O[#O + 1] = { s[1], s[2], 2.1 } end
@@ -535,6 +538,8 @@ function M.build(LOBBY, opt)
 	-- BLOCKSTALLS: with the game's models the four stalls are built of the game's whole blocks (chunk "Stalls"); the stalls of small
 	-- free pieces are only for a server without the models
 	local SKIP = VR and { Armoury = true, SkillWheel = true, Wardrobe = true, Pass = true } or {}
+	-- INDOOR: nothing outside the castle is built any more (its meadow, hills, sun and clouds, the lawns, trees and ivy of the yard)
+	SKIP.Meadow, SKIP.Horizon, SKIP.Green = true, true, true
 	local function chunk(name, f) if not SKIP[name] then CHUNKS[#CHUNKS + 1] = { name, f } end end
 	if VR then chunk("Stalls", function()
 		for _, s in ipairs(STANDS) do
@@ -638,8 +643,16 @@ function M.build(LOBBY, opt)
 		blk(X(106), 9, 0, 40, 18, 8, STONE2, SOLID)
 		blk(X(127), 18.5, 0, 7, 1, 91, STONE) blk(X(100.5), 18.5, -42.5, 54, 1, 6, STONE) blk(X(100.5), 18.5, 42.5, 54, 1, 6, STONE)
 		blk(X(106), 18.5, 0, 41, 1, 9, STONE)
-		for i = 0, 6 do blk(X(78 + i * 8), 20.5, -42.5, 4, 3, 5.6, STONE) blk(X(78 + i * 8), 20.5, 42.5, 4, 3, 5.6, STONE) end
-		for j = -5, 5 do blk(X(127), 20.5, j * 8, 6.6, 3, 4, STONE) end
+		-- INDOOR: the walls go up to a ceiling of planks on beams (no shadow: the day's light still comes in), lit windows high up
+		blk(X(127), 23.75, 0, 6, 10.5, 90, STONE2) blk(X(100.5), 23.75, -42.5, 53, 10.5, 5, STONE2) blk(X(100.5), 23.75, 42.5, 53, 10.5, 5, STONE2)
+		blk(X(106), 23.75, 0, 40, 10.5, 8, STONE2)
+		blk(X(101.5), 29.5, 0, 57, 1, 91, DWOOD, { k = 60, shadow = false })
+		for i = 0, 6 do blk(X(78 + i * 8), 28.4, 0, 1.4, 1.2, 84, WOOD, { k = 61, shadow = false }) end
+		for _, z in ipairs({ -22.5, 22.5 }) do
+			blk(X(123.8), 22, z, 0.4, 8, 6, DARK)
+			blk(X(123.45), 22, z, 0.2, 7, 5, rgb(110, 150, 230), { neon = true, a = 0.15 })
+			blk(X(123.3), 22, z, 0.2, 1, 5, rgb(250, 210, 120), { neon = true, a = 0.1 })
+		end
 		-- the hall's floor: a runner of the kingdom's blue from the gate to both rooms
 		g(X(80), 0, 7, 0.1, 78, BLUE) g(X(62), 0, 32, 0.1, 7, BLUE)
 		-- torches on the far wall and the room walls
@@ -760,7 +773,120 @@ function M.build(LOBBY, opt)
 	-- GAMESTYLE: the game's fortifications round the yard, their inner faces where the plain walls' were (x = 58, z = 46): pieces of
 	-- wall of one cell (16 studs), the camp tower at each corner, the gate on the south side, the keep behind the north wall.
 	-- The same side of every piece looks out (a quarter turn from one side of the yard to the next).
-	if VR then
+	-- INDOOR: the yard is the castle's great hall: its inner walls (30 studs, faces where the fort's were: x = 58, z = 46), a ceiling of
+	-- planks on beams (it casts no shadow: the day's light still fills the hall, the sky is never seen), stained windows high up,
+	-- chandeliers; a passage to the rooms at each side, the great doors shut in the south, the throne room's door in the north
+	local INDOOR = true
+	chunk("Interior", function()
+		local H = 30
+		-- the inner walls, their pilasters every 16 studs, a dark foot and a moulding under the windows
+		blk(-33, H / 2, -47, 50, H, 2, STONE2, SOLID) blk(33, H / 2, -47, 50, H, 2, STONE2, SOLID) blk(0, H / 2 + 9, -47, 16, H - 18, 2, STONE2)
+		blk(0, H / 2, 47, 120, H, 2, STONE2, SOLID)
+		for _, sd in ipairs({ -1, 1 }) do
+			blk(sd * 59, H / 2, -27.5, 2, H, 39, STONE2, SOLID) blk(sd * 59, H / 2, 27.5, 2, H, 39, STONE2, SOLID)
+			blk(sd * 59, 24, 0, 2, 12, 16, STONE2) -- the lintel over the passage
+			-- the passage to the rooms: its walls, floor and ceiling (to the hall behind, x 74)
+			blk(sd * 67, H / 2, -8.5, 14, H, 1, STONE2, SOLID) blk(sd * 67, H / 2, 8.5, 14, H, 1, STONE2, SOLID)
+			blk(sd * 67, H + 0.5, 0, 16, 1, 18, DWOOD, { k = 60, shadow = false })
+			g(sd * 67, 0, 16, 0.1, 7, BLUE)
+			for _, z in ipairs({ -7.6, 7.6 }) do torch(sd * 67, 8, z, 0, (z < 0) and -1 or 1, false) end
+			-- the hall's wall on the yard's side, open at the passage
+			blk(sd * 73.5, 14.5, -26.5, 1, 29, 37, STONE2, SOLID) blk(sd * 73.5, 14.5, 26.5, 1, 29, 37, STONE2, SOLID) blk(sd * 73.5, 23.5, 0, 1, 11, 16, STONE2)
+		end
+		for _, x in ipairs({ -56, -40, -24, -8, 8, 24, 40, 56 }) do
+			if math.abs(x) > 8 then blk(x, H / 2, -45.6, 3, H, 1, DARK) end
+			blk(x, H / 2, 45.6, 3, H, 1, DARK)
+		end
+		for _, z in ipairs({ -40, -24, 24, 40 }) do blk(-57.6, H / 2, z, 1, H, 3, DARK) blk(57.6, H / 2, z, 1, H, 3, DARK) end
+		blk(-33, 1.2, -45.8, 50, 2.4, 0.6, DARK) blk(33, 1.2, -45.8, 50, 2.4, 0.6, DARK) blk(0, 1.2, 45.8, 116, 2.4, 0.6, DARK)
+		blk(-57.8, 1.2, -27.5, 0.6, 2.4, 37, DARK) blk(-57.8, 1.2, 27.5, 0.6, 2.4, 37, DARK) blk(57.8, 1.2, -27.5, 0.6, 2.4, 37, DARK) blk(57.8, 1.2, 27.5, 0.6, 2.4, 37, DARK)
+		blk(0, 18.6, 45.7, 116, 0.8, 0.8, STONE) blk(-33, 18.6, -45.7, 50, 0.8, 0.8, STONE) blk(33, 18.6, -45.7, 50, 0.8, 0.8, STONE)
+		-- stained windows high up, between the pilasters: the kingdom's blue and gold in leaded panes (lit from behind, never a view out)
+		local GLASS1, GLASS2 = rgb(110, 150, 230), rgb(250, 210, 120)
+		local function window(x, z, nx, nz)
+			-- (n: the wall's outward side; the frame sits against the wall, the glass before it, the leading before the glass)
+			local w = 7
+			local function pane(dx, y, sx, sy, col, d, neon)
+				blk(x + dx * math.abs(nz) - nx * d, y, z + dx * math.abs(nx) - nz * d, (nz ~= 0) and sx or 0.2, sy, (nx ~= 0) and sx or 0.2, col, neon and { neon = true, a = 0.15 } or nil)
+			end
+			pane(0, 23, w + 1, 9, DARK, -0.4)
+			pane(0, 23, w, 8, GLASS1, -0.15, true)
+			pane(0, 23, w, 1.2, GLASS2, 0, true) pane(0, 25.6, w * 0.6, 1, GLASS2, 0, true)
+			pane(-w / 4, 23, 0.4, 8, IRON, 0.05) pane(w / 4, 23, 0.4, 8, IRON, 0.05)
+		end
+		for _, x in ipairs({ -48, -32, -16, 16, 32, 48 }) do window(x, 45.2, 0, 1) end
+		for _, x in ipairs({ -48, -32, -16, 16, 32, 48 }) do window(x, -45.2, 0, -1) end
+		for _, z in ipairs({ -32, 32 }) do window(-57.2, z, -1, 0) window(57.2, z, 1, 0) end
+		-- the great doors of the castle, shut: heroes are already inside
+		blk(0, 9, 45.4, 15, 18, 1, DWOOD, { k = 60 }) blk(0, 9, 45, 0.4, 18, 0.4, IRON)
+		for _, y in ipairs({ 3, 9, 15 }) do blk(0, y, 44.8, 15, 0.6, 0.3, IRON) end
+		blk(-2, 9, 44.7, 0.6, 0.6, 0.6, GOLD) blk(2, 9, 44.7, 0.6, 0.6, 0.6, GOLD)
+		blk(0, 19, 45.2, 17, 2, 1.2, STONE) blk(-8.3, 9.5, 45.2, 1.6, 19, 1.4, STONE) blk(8.3, 9.5, 45.2, 1.6, 19, 1.4, STONE)
+		-- the ceiling: planks on beams; iron chandeliers with candles hang from it
+		blk(0, H + 0.75, 0, 120, 1.5, 96, DWOOD, { k = 60, shadow = false })
+		for _, x in ipairs({ -48, -32, -16, 0, 16, 32, 48 }) do blk(x, H - 0.8, 0, 1.6, 1.6, 92, WOOD, { k = 61, shadow = false }) end
+		for _, z in ipairs({ -32, -16, 0, 16, 32 }) do blk(0, H - 2.2, z, 116, 1.2, 1.2, WOOD, { k = 61, shadow = false }) end
+		for _, c in ipairs({ { -24, -16 }, { 24, -16 }, { -24, 20 }, { 24, 20 }, { 0, 2 } }) do
+			local x, z = c[1], c[2]
+			blk(x, H - 4, z, 0.3, 6, 0.3, IRON, { shadow = false })
+			blk(x, H - 7, z, 6, 0.4, 6, IRON, { shadow = false }) blk(x, H - 7, z, 4.6, 0.45, 4.6, rgb(40, 34, 30), { shadow = false })
+			for _, o in ipairs({ { -2.7, 0 }, { 2.7, 0 }, { 0, -2.7 }, { 0, 2.7 } }) do
+				blk(x + o[1], H - 6.3, z + o[2], 0.4, 1, 0.4, WHITE, { shadow = false })
+				blk(x + o[1], H - 5.6, z + o[2], 0.3, 0.4, 0.3, FLAME, NEON)
+			end
+			local lp = blk(x, H - 7.5, z, 1, 1, 1, WARM, { a = 1, name = "Chandelier" })
+			light(lp, rgb(255, 196, 130), 44, 0.9)
+		end
+	end)
+	-- THRONEROOM (INDOOR): the King's hall in the keep, behind the north door: pillars of stone, a red carpet up to his dais, stained
+	-- windows, banners behind the throne, two chandeliers, a ceiling higher than the great hall's
+	chunk("ThroneRoom", function()
+		local H = 34
+		g(0, -81, 72, 4, 38, STONE, -4, FLAG) -- (the great hall's floor reaches z -62)
+		for i = -4, 4, 2 do g(i * 8, -73, 8, 0.04, 50, STONE2, 0, { k = 79 }) end
+		blk(-35, H / 2, -73, 2, H, 52, STONE2, SOLID) blk(35, H / 2, -73, 2, H, 52, STONE2, SOLID) blk(0, H / 2, -99, 72, H, 2, STONE2, SOLID)
+		blk(0, H + 0.75, -73, 72, 1.5, 54, DWOOD, { k = 60, shadow = false })
+		for _, z in ipairs({ -56, -68, -80, -92 }) do blk(0, H - 0.8, z, 68, 1.6, 1.6, WOOD, { k = 61, shadow = false }) end
+		-- the door: posts and a lintel of polished stone, the kingdom's colours over it
+		blk(-9, 9, -47.2, 2, 18, 2.4, STONE, { k = 85 }) blk(9, 9, -47.2, 2, 18, 2.4, STONE, { k = 85 }) blk(0, 19, -47.2, 20, 2, 2.4, STONE, { k = 85 })
+		blk(0, 19, -45.9, 6, 1.4, 0.3, GOLD) blk(0, 19, -48.5, 6, 1.4, 0.3, GOLD)
+		brazier(-13, -42) brazier(13, -42)
+		-- the red carpet from the door to the dais, its gold edges
+		g(0, -66, 8, 0.1, 36, RED, 0, { k = 69 }) g(-4.2, -66, 0.6, 0.12, 36, GOLD) g(4.2, -66, 0.6, 0.12, 36, GOLD)
+		-- the pillars, gold at their heads
+		for _, z in ipairs({ -58, -70, -82 }) do
+			for _, sd in ipairs({ -1, 1 }) do
+				local x = sd * 20
+				g(x, z, 4, 1, 4, DARK, 0) g(x, z, 3, H - 2, 3, STONE, 1, { k = 85 }) g(x, z, 4, 1, 4, GOLD, H - 2)
+				torch(x - sd * 1.8, 9, z, -sd, 0, false)
+			end
+		end
+		-- stained windows on the side walls, banners on the back wall
+		local GLASS1, GLASS2 = rgb(110, 150, 230), rgb(250, 210, 120)
+		for _, z in ipairs({ -64, -76, -88 }) do
+			for _, sd in ipairs({ -1, 1 }) do
+				local x = sd * 33.8
+				blk(x, 20, z, 0.4, 12, 7, DARK)
+				blk(x - sd * 0.35, 20, z, 0.2, 11, 6, GLASS1, { neon = true, a = 0.15 })
+				blk(x - sd * 0.5, 20, z, 0.2, 1, 6, GLASS2, { neon = true, a = 0.1 }) blk(x - sd * 0.5, 24, z, 0.2, 1, 4, GLASS2, { neon = true, a = 0.1 })
+			end
+		end
+		banner(-9, 18, -97.8, math.pi, 6, 12, 4) banner(9, 18, -97.8, math.pi, 6, 12, 4) banner(-24, 16, -97.8, math.pi, 5, 10, 1) banner(24, 16, -97.8, math.pi, 5, 10, 3)
+		for _, c in ipairs({ { 0, -60 }, { 0, -74 } }) do
+			local x, z = c[1], c[2]
+			blk(x, H - 4.5, z, 0.3, 7, 0.3, IRON, { shadow = false })
+			blk(x, H - 8, z, 7, 0.4, 7, IRON, { shadow = false })
+			for _, o in ipairs({ { -3.2, 0 }, { 3.2, 0 }, { 0, -3.2 }, { 0, 3.2 } }) do
+				blk(x + o[1], H - 7.3, z + o[2], 0.4, 1, 0.4, WHITE, { shadow = false })
+				blk(x + o[1], H - 6.6, z + o[2], 0.3, 0.4, 0.3, FLAME, NEON)
+			end
+			local lp = blk(x, H - 8.5, z, 1, 1, 1, WARM, { a = 1, name = "Chandelier" })
+			light(lp, rgb(255, 196, 130), 46, 1)
+		end
+		local fill = blk(0, 20, -84, 1, 1, 1, WARM, { a = 1, name = "ThroneLight" })
+		light(fill, rgb(255, 210, 160), 40, 0.8)
+	end)
+	if VR and not INDOOR then
 		chunk("FortNorth", function() for _, x in ipairs({ -56, -40, -24, -8, 8, 24, 40, 56 }) do piece("wall:1", x, -54, 0) end end)
 		chunk("FortWest", function() for _, z in ipairs({ -40, -24, 24, 40 }) do piece("wall:1", -66, z, 1) end piece("gate2:1", -66, 0, 1) end) -- ROOMS: a gate to the west rooms
 		chunk("FortSouth", function()
@@ -831,8 +957,8 @@ function M.build(LOBBY, opt)
 		-- beside the portal carries the throne of the title's hall (NaranxiaTitleScene HALLPLUS), block for block at the yard's scale (one
 		-- tile of the hall = 4.68 studs: the yard's units are 1.17 times the hall's), turned the way he looks
 		do
-			local face = math.pi - 0.35
-			local F = CFrame.new(-20, 1.2, -22) * CFrame.Angles(0, face, 0)
+			local face = math.pi -- INDOOR: in the throne room, facing the door
+			local F = CFrame.new(0, 1.2, -86) * CFrame.Angles(0, face, 0)
 			local k = 4.68
 			-- a box of the hall's own coordinates (x across, y up from the dais, z: the hall's, the throne's back at -7.25, the King at -6.1)
 			local function tb(x0, y0, z0, x1, y1, z1, col, o)
@@ -841,7 +967,7 @@ function M.build(LOBBY, opt)
 			end
 			local DIRON, RUBY, SAPH = rgb(46, 48, 56), rgb(200, 40, 50), rgb(70, 140, 255)
 			-- the dais, wider now, turned with him; a red carpet down its front
-			gy(-20, -22, 15, 0.6, 15, STONE2, 0, face, { k = 85 }) gy(-20, -22, 12, 0.6, 12, STONE, 0.6, face, { k = 85 })
+			gy(0, -86, 15, 0.6, 15, STONE2, 0, face, { k = 85 }) gy(0, -86, 12, 0.6, 12, STONE, 0.6, face, { k = 85 })
 			tb(-1.1, 1, -5.3, 1.1, 1.02, -3.95, RED, { k = 69 })
 			-- the throne: gold base, red seat, gold arms, tall gold back with its blue panel and red velvet, the crest, finials and stones
 			tb(-1, 1, -7, 1, 1.5, -5.5, GOLD, { k = 74 })
@@ -876,36 +1002,31 @@ function M.build(LOBBY, opt)
 				end
 			end
 		end
-		g(0, -40, 36, 1, 12, STONE) g(0, -41.5, 28, 1, 9, STONE2, 1)
-		g(0, -39.5, 9, 0.1, 13, BLUE, 1) g(0, -41.5, 9, 0.1, 9, BLUE, 2)
-		g(0, -43, 5, 2.4, 4.4, GOLD, 2) g(0, -42.6, 4, 0.5, 3.4, RED, 4.4)
-		g(0, -45, 6, 11, 1.2, BLUE, 2) g(0, -45, 4, 1, 1.4, GOLD, 13)
-		g(-3.2, -43, 1.2, 4.2, 4.4, GOLD, 2) g(3.2, -43, 1.2, 4.2, 4.4, GOLD, 2)
-		g(-2.6, -45, 1, 1.6, 1.4, GOLD, 13) g(2.6, -45, 1, 1.6, 1.4, GOLD, 13)
-		brazier(-15.5, -38, 1) brazier(15.5, -38, 1)
+		-- (INDOOR: the old seat against the north wall made way for the throne room's door)
 		npc(-7.5, -37.5, math.pi, { y0 = 1, legs = IRON, shirt = BLUE, tabard = GOLD, helm = SILVER, spear = true, shield = true })
 		npc(7.5, -37.5, math.pi, { y0 = 1, legs = IRON, shirt = BLUE, tabard = GOLD, helm = SILVER, spear = true, shield = true })
 	end)
 	-- DAILY (100 players' wishes: "no reason to come back"): the King's chest beside the portal, across from his dais; opened once a
 	-- day (NaranxiaWelcome on each machine, op "daily" on the server); the part named DailyChest is where it is
 	chunk("DailyChest", function()
-		g(20, -22, 7, 0.6, 7, STONE2, 0, { k = 85 }) g(20, -22, 5, 0.6, 5, STONE, 0.6, { k = 85 })
-		g(20, -22, 3.6, 2, 2.6, WOOD, 1.2, { k = 60 })                         -- the chest's body of planks
-		g(20, -22, 3.7, 0.9, 2.7, DWOOD, 3.2, { k = 60 })                      -- its lid
-		g(20, -22, 3.8, 0.25, 2.8, DWOOD, 2.95)                                -- the seam under the lid
-		blk(20, 3.2, -23.4, 0.6, 0.9, 0.2, IRON)                               -- the latch
-		for _, cx in ipairs({ -1.8, 1.8 }) do for _, cz in ipairs({ -1.3, 1.3 }) do blk(20 + cx, 2.6, -22 + cz, 0.3, 2.9, 0.3, GOLD) end end
-		local p = blk(20, 2.6, -22, 4, 3, 3, GOLD, { a = 1, name = "DailyChest" })
+		local X, Z = 15, -80 -- INDOOR: in the throne room, at the right hand of the King's dais, its latch to the door
+		g(X, Z, 7, 0.6, 7, STONE2, 0, { k = 85 }) g(X, Z, 5, 0.6, 5, STONE, 0.6, { k = 85 })
+		g(X, Z, 3.6, 2, 2.6, WOOD, 1.2, { k = 60 })                         -- the chest's body of planks
+		g(X, Z, 3.7, 0.9, 2.7, DWOOD, 3.2, { k = 60 })                      -- its lid
+		g(X, Z, 3.8, 0.25, 2.8, DWOOD, 2.95)                                -- the seam under the lid
+		blk(X, 3.2, Z + 1.4, 0.6, 0.9, 0.2, IRON)                           -- the latch
+		for _, cx in ipairs({ -1.8, 1.8 }) do for _, cz in ipairs({ -1.3, 1.3 }) do blk(X + cx, 2.6, Z + cz, 0.3, 2.9, 0.3, GOLD) end end
+		local p = blk(X, 2.6, Z, 4, 3, 3, GOLD, { a = 1, name = "DailyChest" })
 		p:SetAttribute("DailyChest", true)
 	end)
 	-- GATEPLAQUES (100 players' wishes: "I did not know there were rooms"): over each side gate, on the yard's face, a plaque names
 	-- the two rooms behind it (the gate's front is at 48 studs from the middle, its arch opens 16 studs up)
 	chunk("GatePlaques", function()
 		for _, sd in ipairs({ -1, 1 }) do
-			local x = sd * 47.7
-			blk(x, 19.6, 0, 0.5, 4.4, 17, DWOOD, { k = 61 })
-			local b = blk(x - sd * 0.3, 19.6, 0, 0.2, 3.6, 16.2, rgb(36, 28, 22))
-			blk(x - sd * 0.32, 17.6, 0, 0.25, 0.3, 17, GOLD) blk(x - sd * 0.32, 21.6, 0, 0.25, 0.3, 17, GOLD)
+			local x = sd * 57.7 -- INDOOR: on the inner wall's lintel over the passage
+			blk(x, 21.6, 0, 0.5, 4.4, 17, DWOOD, { k = 61 })
+			local b = blk(x - sd * 0.3, 21.6, 0, 0.2, 3.6, 16.2, rgb(36, 28, 22))
+			blk(x - sd * 0.32, 19.6, 0, 0.25, 0.3, 17, GOLD) blk(x - sd * 0.32, 23.6, 0, 0.25, 0.3, 17, GOLD)
 			local sg = Instance.new("SurfaceGui")
 			sg.Face = (sd < 0) and Enum.NormalId.Right or Enum.NormalId.Left
 			sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud; sg.PixelsPerStud = 30; sg.LightInfluence = 0.3
