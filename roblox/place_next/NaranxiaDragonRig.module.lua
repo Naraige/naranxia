@@ -35,18 +35,20 @@ local DATA, TEXD = {}, nil
 local function folder() return NX:FindFirstChild("DragonData") end
 function M.ready(lk)
 	local f = folder()
-	return f ~= nil and f:FindFirstChild("L" .. lk) ~= nil and f:FindFirstChild("tex") ~= nil
+	return f ~= nil and f:FindFirstChild("L" .. lk .. "_5") ~= nil and f:FindFirstChild("tex") ~= nil
 end
-local function look(lk)
-	if DATA[lk] then return DATA[lk] end
+-- one stage of one look (NaranxiaServer keeps one value a stage: L<look>_<stage>)
+local function stage(lk, ev)
+	local key = lk .. "_" .. ev
+	if DATA[key] then return DATA[key] end
 	local f = folder()
-	local sv = f and f:FindFirstChild("L" .. lk)
+	local sv = f and f:FindFirstChild("L" .. key)
 	local tv = f and f:FindFirstChild("tex")
 	if not sv or not tv then return nil end
 	local ok, v = pcall(function() return HS:JSONDecode(sv.Value) end)
 	if not ok then return nil end
 	if not TEXD then pcall(function() TEXD = HS:JSONDecode(tv.Value).tex end) end
-	DATA[lk] = v
+	DATA[key] = v
 	return v
 end
 
@@ -94,9 +96,7 @@ local WFA = { 0.02, 0.42, 0.84, 1.28 }
 -- ===== build =====
 -- opts: lk (look), ev (stage), flame (Color3), spm (studs a metre), parent, rider (UnitTpl captain folder or nil), shadow
 function M.build(o)
-	local L = look(o.lk or 0)
-	if not L then return nil end
-	local V = L[tostring(o.ev or 0)]
+	local V = stage(o.lk or 0, o.ev or 0)
 	if not V then return nil end
 	local N, H = V.n, V.rig
 	local n = #N
@@ -168,9 +168,9 @@ function M.build(o)
 					for _, fc in ipairs(FACES) do
 						if fc[2] > st * 0.12 and fc[3] > st * 0.12 then
 							local t = Instance.new("Texture")
-							t.Face = fc[1]; t.ImageContent = tx.c; t.Color3 = col
+							t.Face = fc[1]; t.Color3 = col
 							t.StudsPerTileU = st; t.StudsPerTileV = st
-							t.Parent = p
+							if pcall(function() t.TextureContent = tx.c end) then t.Parent = p else t:Destroy() end
 						end
 					end
 				end

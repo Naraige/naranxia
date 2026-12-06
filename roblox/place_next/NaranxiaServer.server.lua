@@ -4729,7 +4729,13 @@ task.spawn(function()
 	for _, nm in ipairs({ "tex", "0", "1", "2", "3", "4", "5", "6", "7" }) do
 		local ok, body = pcall(function() return HS:GetAsync(base .. "dragon_" .. nm .. ".json") end)
 		if not ok then warn("dragon data " .. nm .. ": " .. tostring(body)) return end
-		local sv = Instance.new("StringValue"); sv.Name = (nm == "tex") and "tex" or ("L" .. nm); sv.Value = body; sv.Parent = f
+		-- (a StringValue holds less than 200 000 characters: one value a stage, L<look>_<stage>)
+		if nm == "tex" then local sv = Instance.new("StringValue"); sv.Name = "tex"; sv.Value = body; sv.Parent = f
+		else
+			local okD, L = pcall(function() return HS:JSONDecode(body) end)
+			if not okD then warn("dragon data " .. nm .. ": " .. tostring(L)) return end
+			for ev, v in pairs(L) do local sv = Instance.new("StringValue"); sv.Name = "L" .. nm .. "_" .. ev; sv.Value = HS:JSONEncode(v); sv.Parent = f end
+		end
 	end
 	f.Parent = game.ReplicatedStorage:WaitForChild("Naranxia")
 end)

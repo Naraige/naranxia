@@ -74,7 +74,9 @@ local function angd(a, b)
 end
 local rpG = RaycastParams.new(); rpG.FilterType = Enum.RaycastFilterType.Exclude
 local function gh(x, z)
-	rpG.FilterDescendantsInstances = { G:FindFirstChild("Units"), workspace:FindFirstChild("NaranxiaDragonLooks"), workspace:FindFirstChild("NaranxiaUnitLooks") }
+	local ex = {}
+	for _, it in ipairs({ G:FindFirstChild("Units"), workspace:FindFirstChild("NaranxiaDragonLooks"), workspace:FindFirstChild("NaranxiaUnitLooks") }) do ex[#ex + 1] = it end
+	rpG.FilterDescendantsInstances = ex
 	local h = workspace:Raycast(Vector3.new(x, 3000, z), Vector3.new(0, -6000, 0), rpG)
 	return h and h.Position.Y or 0
 end
