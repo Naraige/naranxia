@@ -98,7 +98,18 @@ RunS.RenderStepped:Connect(function(dt)
 	end
 	-- the camera follows the server's unit with the easing of its drawn body; a jump (the portal, a respawn) is taken at once
 	local tp = m:GetPivot().Position
-	if not SM or (tp - SM).Magnitude > 24 then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end
+	local jumped = not SM or (tp - SM).Magnitude > 24
+	if jumped then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end
+	-- he arrives in the lobby: the view turns to the portal in its middle, the way in (the King: no Play button, the portal)
+	if jumped then
+		local L0 = workspace:FindFirstChild("NaranxiaLobby")
+		local c0 = L0 and L0:GetAttribute("Centre")
+		if c0 then
+			local dx, dz = c0.X - tp.X, c0.Z - tp.Z
+			local d2 = dx * dx + dz * dz
+			if d2 > 16 and d2 < 150 * 150 then yaw = math.atan2(-dx, -dz); pitch = 0.3 end
+		end
+	end
 	local p = SM + Vector3.new(0, 10.4, 0) -- his shoulders, 2.6 tiles over his feet
 	local v = Vector2.zero
 	if not UIS:GetFocusedTextBox() then
