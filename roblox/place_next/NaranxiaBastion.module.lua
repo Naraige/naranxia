@@ -34,6 +34,7 @@ local EARLY = { 0.5, 0.75, 0.95, 1, 1 } -- KIDS: the size of the first waves (th
 local LOBBY = Vector3.new(2400, 300, 0) -- the courtyard's floor centre, far from the island (which lies within 1100 studs of the origin)
 local LX, LZ = 45, 33 -- half sizes of the floor a hero can walk
 local PORTAL_R = 4.5 -- a hero this close to the portal's centre goes through
+local PORTAL_Z = -19 -- LOBBYFLOW: the portal stands before the throne, north of the yard's centre (NaranxiaLobby.PORTAL_Z)
 local HCLASS = { knight = true, archer = true, spearman = true, bannerman = true, captain = true, engineer = true, scout = true, king = true }
 
 local H = {} -- player -> hero record
@@ -118,11 +119,11 @@ local function buildLobby()
 		blk(bx, 20, -39.5, 5, 1.2, 0.3, GOLD)
 	end
 	-- the portal in the middle: dark posts, a lintel, a pane of light (heroes walk into it)
-	blk(-6, 9, 0, 3, 18, 3, DARK) blk(6, 9, 0, 3, 18, 3, DARK) blk(0, 19.5, 0, 15, 3, 3, DARK) blk(0, 0.4, 0, 15, 0.8, 5, DARK)
-	local pane = blk(0, 9.4, 0, 9, 17.2, 0.6, PURPLE, Enum.Material.Neon)
+	blk(-6, 9, PORTAL_Z, 3, 18, 3, DARK) blk(6, 9, PORTAL_Z, 3, 18, 3, DARK) blk(0, 19.5, PORTAL_Z, 15, 3, 3, DARK) blk(0, 0.4, PORTAL_Z, 15, 0.8, 5, DARK)
+	local pane = blk(0, 9.4, PORTAL_Z, 9, 17.2, 0.6, PURPLE, Enum.Material.Neon)
 	pane.Transparency = 0.35; pane.CanCollide = false; pane.CanQuery = false; pane.Name = "Portal"
 	local pl = Instance.new("PointLight"); pl.Color = PURPLE; pl.Range = 28; pl.Brightness = 1.4; pl.Parent = pane
-	local top = blk(0, 22, 0, 1, 1, 1, DARK)
+	local top = blk(0, 22, PORTAL_Z, 1, 1, 1, DARK)
 	top.Transparency = 1; top.CanCollide = false; top.CanQuery = false
 	local t1, t2 = sign(top, "PLAY", "Walk in!", 30, 7, 5)
 	portalL = t2
@@ -186,13 +187,13 @@ local function lobbyFolk()
 		end
 	end
 end
--- where the n-th hero stands when he comes to the lobby: rows before the portal, on the gate side
+-- where the n-th hero stands when he comes to the lobby: LOBBYFLOW, the arrival plaza by the south gate, 16 abreast and six rows
+-- deep (96 places, then round again), the first ones in the middle; they face north, the avenue and the portal
 local slotN = 0
 local function slotPos()
-	slotN = (slotN + 1) % 132
-	-- from the middle outwards: the first heroes stand right before the portal, the way in
-	local i = slotN % 22
-	return ((i % 2 == 0) and 1 or -1) * (i // 2 + 0.5) * 4, 14 + (slotN // 22) * 3.5
+	slotN = (slotN + 1) % 96
+	local i = slotN % 16
+	return ((i % 2 == 0) and 1 or -1) * (i // 2 + 0.5) * 4, 18 + (slotN // 16) * 3
 end
 
 -- ===== heroes =====
@@ -508,7 +509,7 @@ function M.cmd(plr, op, a, b, c, d)
 			u.strikeReq = true
 			if fin(c, 1000) then u.faceReq = c end
 		end
-		if not h.inGame and (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z) ^ 2 < PORTAL_R * PORTAL_R then
+		if not h.inGame and (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z - PORTAL_Z) ^ 2 < PORTAL_R * PORTAL_R then
 			if M.session == "idle" or M.session == "run" then enter(h)
 			elseif now > (h.pcT or 0) then h.pcT = now + 3; tell(h, "The portal is closed: a new world is rising") end
 		end
@@ -655,7 +656,7 @@ local function lobbyStep(dt)
 				u.face = math.atan2(-dr.x, -dr.z)
 				A.place(u)
 				mv = true
-				if (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z) ^ 2 < PORTAL_R * PORTAL_R then
+				if (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z - PORTAL_Z) ^ 2 < PORTAL_R * PORTAL_R then
 					if M.session == "idle" or M.session == "run" then enter(h)
 					else tell(h, "The portal is closed: a new world is rising") end
 				end

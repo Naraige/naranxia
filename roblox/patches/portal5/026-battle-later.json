@@ -1,0 +1,12 @@
+[
+ {
+  "script": "NaranxiaServer",
+  "old": "\tlocal FIRST = { king = 1, guard = 2, bannerman = 3 } -- THRONEROOM: the three of the title's hall\n\tfor t in pairs(data) do table.insert(ORDER, t) end\n\ttable.sort(ORDER, function(a, b) return (FIRST[a] or 99) < (FIRST[b] or 99) end)\n",
+  "new": "\tlocal FIRST = { king = 1, guard = 2, bannerman = 3 } -- THRONEROOM: the three of the title's hall\n\t-- BATTLELATER: the dead and the beasts are seen only in battle: their meshes are made when the first battle starts (or after\n\t-- 150 s), not while a player is loading (every mesh made is a call that can hold the server for seconds)\n\tlocal LATE = { zombie = true, husk = true, runner = true, brute = true, acid = true, bomber = true, cannon = true, dog = true, miner = true }\n\tfor t in pairs(data) do table.insert(ORDER, t) end\n\ttable.sort(ORDER, function(a, b)\n\t\tlocal ka, kb = FIRST[a] or (LATE[a] and 99 or 50), FIRST[b] or (LATE[b] and 99 or 50)\n\t\tif ka ~= kb then return ka < kb end\n\t\treturn a < b\n\tend)\n"
+ },
+ {
+  "script": "NaranxiaServer",
+  "old": "\t\tif not FIRST[t] then\n\t\t\twhile workspace:GetAttribute(\"MapBusy\") or not workspace:FindFirstChild(\"VoxelWorld\") do task.wait(0.25) end\n\t\tend\n",
+  "new": "\t\tif not FIRST[t] then\n\t\t\twhile workspace:GetAttribute(\"MapBusy\") or not workspace:FindFirstChild(\"VoxelWorld\") do task.wait(0.25) end\n\t\tend\n\t\tif LATE[t] then\n\t\t\tlocal S = NXF:WaitForChild(\"State\", 30)\n\t\t\tlocal w0 = os.clock()\n\t\t\twhile not (S and S:GetAttribute(\"Started\")) and os.clock() - w0 < 150 do task.wait(0.5) end\n\t\tend\n"
+ }
+]

@@ -310,7 +310,7 @@ local function refresh()
 	table.sort(list, function(a, b) return a[3] < b[3] end)
 	local want = {}
 	WANTED = want
-	for i = 1, math.min(#list, inLobby and 1400 or MAXP) do
+	for i = 1, math.min(#list, inLobby and 900 or MAXP) do -- CROWD: a lobby full of heroes keeps fewer textured blocks
 		local p, ls = list[i][1], list[i][2]
 		want[p] = true
 		local r = on[p]

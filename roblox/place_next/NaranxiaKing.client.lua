@@ -252,7 +252,7 @@ RunS.RenderStepped:Connect(function(dt)
 	end
 	if LOBT then
 		local L0 = workspace:FindFirstChild("NaranxiaLobby")
-		local c0 = L0 and L0:GetAttribute("Centre")
+		local c0 = L0 and (L0:GetAttribute("Portal") or L0:GetAttribute("Centre")) -- LOBBYFLOW: the portal, before the throne
 		if c0 then
 			LOBT = nil
 			local dx, dz = c0.X - tp.X, c0.Z - tp.Z

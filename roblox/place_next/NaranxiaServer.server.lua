@@ -95,8 +95,15 @@ task.spawn(function()
 	-- TITLEFIRST: the men of the title scene are built first and shown at once (the menu waits on them); the rest once the island is made
 	local ORDER = {}
 	local FIRST = { king = 1, guard = 2, bannerman = 3 } -- THRONEROOM: the three of the title's hall
+	-- BATTLELATER: the dead and the beasts are seen only in battle: their meshes are made when the first battle starts (or after
+	-- 150 s), not while a player is loading (every mesh made is a call that can hold the server for seconds)
+	local LATE = { zombie = true, husk = true, runner = true, brute = true, acid = true, bomber = true, cannon = true, dog = true, miner = true }
 	for t in pairs(data) do table.insert(ORDER, t) end
-	table.sort(ORDER, function(a, b) return (FIRST[a] or 99) < (FIRST[b] or 99) end)
+	table.sort(ORDER, function(a, b)
+		local ka, kb = FIRST[a] or (LATE[a] and 99 or 50), FIRST[b] or (LATE[b] and 99 or 50)
+		if ka ~= kb then return ka < kb end
+		return a < b
+	end)
 	root.Parent = NXF
 	-- BAKED: meshes made once and kept in the place (ServerStorage.NaranxiaBaked, pasted from a Studio test, see below) are copied,
 	-- not made: making a mesh here is a DataModel content call, and that call now and then held the server for 4 to 5 s
@@ -127,6 +134,11 @@ task.spawn(function()
 		local d = data[t]
 		if not FIRST[t] then
 			while workspace:GetAttribute("MapBusy") or not workspace:FindFirstChild("VoxelWorld") do task.wait(0.25) end
+		end
+		if LATE[t] then
+			local S = NXF:WaitForChild("State", 30)
+			local w0 = os.clock()
+			while not (S and S:GetAttribute("Started")) and os.clock() - w0 < 150 do task.wait(0.5) end
 		end
 		local okT, err = pcall(function()
 			local f = Instance.new("Folder")

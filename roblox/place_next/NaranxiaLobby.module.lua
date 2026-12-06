@@ -9,6 +9,10 @@
 -- Cost: about 850 anchored parts, made once. The walls, the floor and the portal come at once; the rest in chunks, one a frame.
 -- Nothing collides but the floor, the walls and the towers; small things cast no shadow. Written without Luau-only syntax.
 local M = { parts = 0 }
+-- LOBBYFLOW (the King: "ameliore le lobby, fais le plus logique; beaucoup de joueurs seront dans le lobby"): the yard reads from
+-- the gate to the King. Heroes arrive on the plaza by the south gate, pass the four stalls on the avenue, and leave through the
+-- portal in the north, before the King on his throne. Nobody crosses the portal on the way to a stall any more.
+M.PORTAL_Z = -19 -- the portal's centre (lobby space); NaranxiaBastion reads it, the clients read the model's attribute Portal
 local rgb = Color3.fromRGB
 local STONE, STONE2, DARK, JOINT = rgb(146, 136, 122), rgb(126, 116, 102), rgb(84, 78, 72), rgb(104, 96, 86)
 local WOOD, DWOOD, HAY = rgb(150, 110, 70), rgb(104, 72, 44), rgb(226, 192, 96)
@@ -33,7 +37,8 @@ local KOF = {
 local FLAG = { k = 79, solid = true }
 -- who stands where: unit type, x, z (the lobby's own space), facing, height of what he stands on
 M.NPCS = {
-	{ "king", 0, -37.4, math.pi, 1 }, { "guard", -7.5, -37.5, math.pi, 1 }, { "guard", 7.5, -37.5, math.pi, 1 },
+	-- LOBBYFLOW: the King on a dais beside the portal (his throne stands behind it), a guard on each side of the way in
+	{ "king", -20, -22, math.pi - 0.35, 1.2 }, { "guard", -10.5, -14.5, math.pi, 0.2 }, { "guard", 10.5, -14.5, math.pi, 0.2 },
 	{ "engineer", -51, -14, -math.pi / 2, 0 }, { "scout", -51, 16, -math.pi / 2, 0 },
 	{ "captain", 51, -14, math.pi / 2, 0 }, { "bannerman", 51, 16, math.pi / 2, 0 },
 	{ "peasant", -42, 41, 0, 0 }, { "spearman", -11, 41, 0, 0 }, { "spearman", 11, 41, 0, 0 },
@@ -49,6 +54,7 @@ function M.build(LOBBY, opt)
 	-- hd-quality4: the box a camera may be in (half sizes over the walk of 45 x 33; up to 27 studs over the floor, under the tower roofs)
 	L:SetAttribute("Centre", LOBBY)
 	L:SetAttribute("Yard", Vector3.new(46, 27, 34))
+	L:SetAttribute("Portal", LOBBY + Vector3.new(0, 0, M.PORTAL_Z))
 	-- SOFTSTREAM: the yard is no longer one atomic model (3 400 parts reaching a player in one frame: a one-second stutter at the
 	-- start); its chunks and the game's block pieces of its fort are atomic each, so a player receives it in many small parts
 	local cur = L
@@ -317,14 +323,17 @@ function M.build(LOBBY, opt)
 		-- the edge of the walk (a hero cannot step past it)
 		g(0, -33.8, 92.4, 0.08, 0.8, DARK) g(0, 33.8, 92.4, 0.08, 0.8, DARK)
 		g(-45.8, 0, 0.8, 0.08, 68.4, DARK) g(45.8, 0, 0.8, 0.08, 68.4, DARK)
-		-- the portal's square: rings of stone, slab on slab
-		g(0, 0, 30, 0.1, 30, DARK) g(0, 0, 26, 0.13, 26, STONE) g(0, 0, 20, 0.16, 20, STONE2) g(0, 0, 16, 0.19, 16, rgb(92, 76, 128))
-		-- the blue carpet from the gate to the square and from the square to the throne
-		for _, c in ipairs({ { 30.5, 31 }, { -24.5, 19 } }) do
-			g(0, c[1], 9, 0.1, c[2], BLUE)
-			g(-5, c[1], 1, 0.12, c[2], GOLD)
-			g(5, c[1], 1, 0.12, c[2], GOLD)
-		end
+		-- the portal's square, before the throne: rings of stone, slab on slab
+		local PZ = M.PORTAL_Z
+		g(0, PZ, 30, 0.1, 30, DARK) g(0, PZ, 26, 0.13, 26, STONE) g(0, PZ, 20, 0.16, 20, STONE2) g(0, PZ, 16, 0.19, 16, rgb(92, 76, 128))
+		-- the blue carpet from the gate, over the arrival plaza and down the avenue, to the portal's square
+		local c0, c1 = PZ + 15, 46
+		g(0, (c0 + c1) / 2, 9, 0.1, c1 - c0, BLUE)
+		g(-5, (c0 + c1) / 2, 1, 0.12, c1 - c0, GOLD)
+		g(5, (c0 + c1) / 2, 1, 0.12, c1 - c0, GOLD)
+		-- the arrival plaza by the gate: a wide square of lighter flags where heroes come in (NaranxiaBastion's slots)
+		g(0, 25, 70, 0.08, 18, rgb(170, 160, 146), 0, { k = 79 })
+		g(0, 15.6, 70, 0.1, 0.8, DARK) g(-35.4, 25, 0.8, 0.1, 18, DARK) g(35.4, 25, 0.8, 0.1, 18, DARK)
 	end
 	local function walls()
 		if VR then return end -- GAMESTYLE: the game's own walls stand there (chunks Fort..., below)
@@ -350,6 +359,9 @@ function M.build(LOBBY, opt)
 		end
 	end
 	local function portal()
+		-- LOBBYFLOW: built where it stands now, before the throne (every block of it is laid M.PORTAL_Z further north)
+		local keepO = ORIGIN
+		ORIGIN = ORIGIN * CFrame.new(0, 0, M.PORTAL_Z)
 		g(0, 0, 19, 0.3, 7, DARK, 0.15)
 		for _, s in ipairs({ -1, 1 }) do
 			g(s * 7.5, 0, 4.4, 2, 4.4, DARK, 0.3)
@@ -397,6 +409,7 @@ function M.build(LOBBY, opt)
 		cap.MaxTextSize = 52
 		cap.Parent = t2
 		portalL = t2
+		ORIGIN = keepO
 	end
 	-- the four stands: where each is, its name on a sign (the client reads it), its colour, and the box a click finds
 	local STANDS = {
@@ -526,6 +539,8 @@ function M.build(LOBBY, opt)
 		end
 	end)
 	chunk("Throne", function()
+		-- the King's dais beside the portal: two slabs of the game's polished stone, a blue cloth on it
+		g(-20, -22, 7, 0.6, 7, STONE2, 0, { k = 85 }) g(-20, -22, 5, 0.6, 5, STONE, 0.6, { k = 85 }) g(-20, -22, 3.4, 0.05, 3.4, BLUE, 1.2)
 		g(0, -40, 36, 1, 12, STONE) g(0, -41.5, 28, 1, 9, STONE2, 1)
 		g(0, -39.5, 9, 0.1, 13, BLUE, 1) g(0, -41.5, 9, 0.1, 9, BLUE, 2)
 		g(0, -43, 5, 2.4, 4.4, GOLD, 2) g(0, -42.6, 4, 0.5, 3.4, RED, 4.4)

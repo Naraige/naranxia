@@ -443,7 +443,7 @@ while true do
 		-- the portal is the way in: while it is out of his view the arrow points to it
 		local m = hero()
 		local L0 = workspace:FindFirstChild("NaranxiaLobby")
-		local c0 = L0 and L0:GetAttribute("Centre")
+		local c0 = L0 and (L0:GetAttribute("Portal") or L0:GetAttribute("Centre")) -- LOBBYFLOW: the portal, before the throne
 		local away = false
 		if m and c0 and cam and (ses == "idle" or ses == "run") then
 			local v, on = cam:WorldToViewportPoint(c0 + Vector3.new(0, 8, 0))

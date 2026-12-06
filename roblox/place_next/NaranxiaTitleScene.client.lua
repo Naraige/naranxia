@@ -70,6 +70,7 @@ local PATTERNS = {
 	function(sg, c) rect(sg, 8, 0, 12, 40, c) rect(sg, 0, 14, 20, 20, c) end, -- cross
 }
 local CLOTH = {} -- the banners on the wall sway a little: { part, base cframe, phase }
+local CHAND -- the chandelier: its parts, their places from the hook, the hook
 local function banner(x, y, z, w, h, pat)
 	-- the crossbar of dark wood, the cloth hanging under it (x, y: the middle of the bar, z: the wall's face)
 	box(x - w / 2 - 0.15, y, z, x + w / 2 + 0.15, y + 0.15, z + 0.15, DWOOD, K_PLANK)
@@ -146,12 +147,41 @@ local function buildHall()
 	end
 	-- torches: on the north wall between the pillars, and on the side walls
 	for _, x in ipairs({ -3.2, 3.2 }) do torch(x, 4.2, -7.75, 1) end
-	for _, z in ipairs({ -5.5, -0.5, 4.5 }) do
+	-- (on the faces of the side pillars, clear of the banners between them)
+	for _, z in ipairs({ -3, 2, 7 }) do
 		for _, sd in ipairs({ -1, 1 }) do
-			local p = part(Vector3.new(0.6, 0.15, 0.15) * T, CFrame.new(W(sd * 8.7, 4, z)) * CFrame.Angles(0, 0, -sd * 0.35), DWOOD)
+			local p = part(Vector3.new(0.6, 0.15, 0.15) * T, CFrame.new(W(sd * 7.75, 4, z)) * CFrame.Angles(0, 0, -sd * 0.35), DWOOD)
 			p:SetAttribute("K", K_PLANK)
-			flame(sd * 8.45, 4.3, z, 0.14, 18, 0.7)
+			flame(sd * 7.5, 4.3, z, 0.14, 18, 0.7)
 		end
+	end
+	-- a chandelier of iron over the carpet, four candles on its ring, hung on a chain from the middle beam; it swings a little
+	do
+		local cx, cz = 0, 2
+		local parts, rel = {}, {}
+		local pivot = CFrame.new(W(cx, 8, cz))
+		local function add(p) parts[#parts + 1] = p rel[#rel + 1] = pivot:ToObjectSpace(p.CFrame) end
+		add(part(Vector3.new(0.08, 1.6, 0.08) * T, CFrame.new(W(cx, 7.2, cz)), rgb(60, 60, 66)))
+		for _, o in ipairs({ { 0, 0.9 }, { 0, -0.9 }, { 0.9, 0 }, { -0.9, 0 } }) do
+			local w = o[1] ~= 0 and Vector3.new(1.9, 0.12, 0.12) or Vector3.new(0.12, 0.12, 1.9)
+			add(part(w * T, CFrame.new(W(cx + o[1] * 0.5, 6.35, cz + o[2] * 0.5)), rgb(60, 60, 66)))
+			add(part(Vector3.new(0.12, 0.3, 0.12) * T, CFrame.new(W(cx + o[1], 6.55, cz + o[2])), WHITE))
+			local f = flame(cx + o[1], 6.78, cz + o[2], 0.08, 14, 0.55)
+			add(f)
+		end
+		CHAND = { parts = parts, rel = rel, pivot = pivot }
+	end
+	-- dust in the braziers' light, drifting up slowly before the throne
+	do
+		local d = part(Vector3.new(9 * T, 4 * T, 5 * T), CFrame.new(W(0, 2.5, -3.5)), WHITE, nil, 1)
+		local pe = Instance.new("ParticleEmitter")
+		pe.Color = ColorSequence.new(rgb(255, 214, 150)); pe.LightEmission = 0.8; pe.LightInfluence = 0
+		pe.Size = NumberSequence.new(0.12); pe.Rate = 9; pe.Lifetime = NumberRange.new(5, 8)
+		pe.Speed = NumberRange.new(0.3, 0.8); pe.SpreadAngle = Vector2.new(40, 40); pe.EmissionDirection = Enum.NormalId.Top
+		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.35), NumberSequenceKeypoint.new(1, 1) })
+		pe.Shape = Enum.ParticleEmitterShape.Box; pe.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		pe.Parent = d
+		pe:Emit(30)
 	end
 	-- two braziers of stone on the lower step, either side of the carpet
 	for _, sd in ipairs({ -1, 1 }) do
@@ -256,6 +286,24 @@ end
 
 -- ===== each frame: the camera breathes before the throne, the men move by the game's animation, the torches flicker =====
 local TT = 0
+-- SHOTS: three slow views, the King always left of the menu; a short fade to black between them
+local SHOTS = {
+	{ d = 24, f = function(k, TT) return { 3.2 + math.sin(TT * 0.13) * 0.9, 2.5 + math.sin(TT * 0.17) * 0.15, 7.2 + math.sin(TT * 0.09) * 0.8 }, { 2.3 + math.sin(TT * 0.11) * 0.3, 2.35, -5 } end },
+	{ d = 14, f = function(k) return { 2.9 - k * 0.5, 2.6 - k * 0.15, 1.8 - k * 1.4 }, { 1.45 - k * 0.2, 2.75, -6.1 } end },
+	{ d = 14, f = function(k) return { 5.2 - k * 0.8, 1.15 + k * 0.2, -0.2 - k * 0.6 }, { 1.1, 3.1 - k * 0.2, -6.1 } end },
+}
+local fadeG = Instance.new("ScreenGui")
+fadeG.Name = "TitleFade"; fadeG.IgnoreGuiInset = true; fadeG.DisplayOrder = -4; fadeG.ResetOnSpawn = false
+local fade = Instance.new("Frame"); fade.Size = UDim2.fromScale(1, 1); fade.BackgroundColor3 = Color3.new(0, 0, 0); fade.BorderSizePixel = 0; fade.BackgroundTransparency = 1; fade.Parent = fadeG
+fadeG.Parent = lp:WaitForChild("PlayerGui")
+local si, st = 1, 0
+-- the King raises his sword now and then, as if he sent his heroes out (2.4 s every 15 s)
+local function gesture(TT)
+	local c = (TT - 6) % 15
+	if TT < 6 or c > 2.4 then return 0 end
+	local k = c / 2.4
+	return math.sin(k * math.pi) ^ 0.7
+end
 local TIN = { dt = 0, clock = 0, ty = "", z = false, wl = false, atk = 0, hurt = 0, ttl = true, mine = false, calm = false, boss = false }
 local AP, AC = {}, {}
 local function frame(dt)
@@ -264,10 +312,14 @@ local function frame(dt)
 	-- the King left of the middle (the menu is on the right), a slow drift and a slow lean in and out
 	cam.CameraType = Enum.CameraType.Scriptable
 	cam.FieldOfView = 46
-	local px = 3.2 + math.sin(TT * 0.13) * 0.9
-	local pz = 7.2 + math.sin(TT * 0.09) * 0.8
-	local py = 2.5 + math.sin(TT * 0.17) * 0.15
-	cam.CFrame = CFrame.lookAt(W(px, py, pz), W(2.3 + math.sin(TT * 0.11) * 0.3, 2.35, -5))
+	st += dt
+	local S = SHOTS[si]
+	if st >= S.d then st -= S.d si = si % #SHOTS + 1 S = SHOTS[si] end
+	local p, l = S.f(st / S.d, TT)
+	cam.CFrame = CFrame.lookAt(W(p[1], p[2], p[3]), W(l[1], l[2], l[3]))
+	-- black for a moment at each cut (0.6 s out, 0.6 s in); not at the very start
+	local edge = math.min(st, S.d - st)
+	fade.BackgroundTransparency = (TT < S.d and si == 1 and st < 1) and 1 or math.clamp(edge / 0.6, 0, 1)
 	hallLight()
 	table.clear(AP) table.clear(AC)
 	TIN.clock = TT
@@ -279,7 +331,9 @@ local function frame(dt)
 		if a.seat then
 			-- seated as a Minecraft player sits: legs straight out before him, hands on the throne's arms, his head looking about slowly
 			st.lL, st.lR = -1.5, -1.5
-			st.ax, st.az = -0.28 + math.sin(TT * 0.7) * 0.02, -0.18
+			local gk = gesture(TT)
+			st.ax, st.az = -0.28 + math.sin(TT * 0.7) * 0.02 - gk * 1.55, -0.18 + gk * 0.12
+			st.wx = (st.wx or 0) * (1 - gk) - gk * 0.3
 			st.lx, st.lz = -0.28, 0.18
 			st.by, st.bx = 0, -0.04
 			st.hy = math.sin(TT * 0.23) * 0.35
@@ -297,6 +351,11 @@ local function frame(dt)
 		AP[#AP + 1] = c[1]
 		AC[#AC + 1] = c[2] * CFrame.Angles(math.sin(TT * 0.9 + c[3]) * 0.03, 0, 0) * CFrame.new(0, -c[1].Size.Y / 2, 0)
 	end
+	-- the chandelier swings on its chain
+	if CHAND then
+		local sw = CFrame.Angles(math.sin(TT * 0.8) * 0.025, 0, math.sin(TT * 0.61) * 0.03)
+		for i, p in ipairs(CHAND.parts) do AP[#AP + 1] = p AC[#AC + 1] = CHAND.pivot * sw * CHAND.rel[i] end
+	end
 	if #AP > 0 then workspace:BulkMoveTo(AP, AC, Enum.BulkMoveMode.FireCFrameChanged) end
 	-- the flames flicker
 	for _, f in ipairs(FLAMES) do
@@ -310,6 +369,7 @@ local function closeScene()
 	if lp:GetAttribute("Title") then return end
 	RunS:UnbindFromRenderStep("NaranxiaTitleScene")
 	root:Destroy()
+	fadeG:Destroy()
 	cc:Destroy()
 	glow:Destroy()
 	vigG:Destroy()

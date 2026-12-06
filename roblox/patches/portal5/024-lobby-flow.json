@@ -1,0 +1,92 @@
+[
+ {
+  "script": "NaranxiaLobby",
+  "old": "local M = { parts = 0 }\n",
+  "new": "local M = { parts = 0 }\n-- LOBBYFLOW (the King: \"ameliore le lobby, fais le plus logique; beaucoup de joueurs seront dans le lobby\"): the yard reads from\n-- the gate to the King. Heroes arrive on the plaza by the south gate, pass the four stalls on the avenue, and leave through the\n-- portal in the north, before the King on his throne. Nobody crosses the portal on the way to a stall any more.\nM.PORTAL_Z = -19 -- the portal's centre (lobby space); NaranxiaBastion reads it, the clients read the model's attribute Portal\n"
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\tL:SetAttribute(\"Yard\", Vector3.new(46, 27, 34))\n",
+  "new": "\tL:SetAttribute(\"Yard\", Vector3.new(46, 27, 34))\n\tL:SetAttribute(\"Portal\", LOBBY + Vector3.new(0, 0, M.PORTAL_Z))\n"
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\t\t-- the portal's square: rings of stone, slab on slab\n\t\tg(0, 0, 30, 0.1, 30, DARK) g(0, 0, 26, 0.13, 26, STONE) g(0, 0, 20, 0.16, 20, STONE2) g(0, 0, 16, 0.19, 16, rgb(92, 76, 128))\n\t\t-- the blue carpet from the gate to the square and from the square to the throne\n\t\tfor _, c in ipairs({ { 30.5, 31 }, { -24.5, 19 } }) do\n\t\t\tg(0, c[1], 9, 0.1, c[2], BLUE)\n\t\t\tg(-5, c[1], 1, 0.12, c[2], GOLD)\n\t\t\tg(5, c[1], 1, 0.12, c[2], GOLD)\n\t\tend\n",
+  "new": "\t\t-- the portal's square, before the throne: rings of stone, slab on slab\n\t\tlocal PZ = M.PORTAL_Z\n\t\tg(0, PZ, 30, 0.1, 30, DARK) g(0, PZ, 26, 0.13, 26, STONE) g(0, PZ, 20, 0.16, 20, STONE2) g(0, PZ, 16, 0.19, 16, rgb(92, 76, 128))\n\t\t-- the blue carpet from the gate, over the arrival plaza and down the avenue, to the portal's square\n\t\tlocal c0, c1 = PZ + 15, 46\n\t\tg(0, (c0 + c1) / 2, 9, 0.1, c1 - c0, BLUE)\n\t\tg(-5, (c0 + c1) / 2, 1, 0.12, c1 - c0, GOLD)\n\t\tg(5, (c0 + c1) / 2, 1, 0.12, c1 - c0, GOLD)\n\t\t-- the arrival plaza by the gate: a wide square of lighter flags where heroes come in (NaranxiaBastion's slots)\n\t\tg(0, 25, 70, 0.08, 18, rgb(170, 160, 146), 0, { k = 79 })\n\t\tg(0, 15.6, 70, 0.1, 0.8, DARK) g(-35.4, 25, 0.8, 0.1, 18, DARK) g(35.4, 25, 0.8, 0.1, 18, DARK)\n"
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\tlocal function portal()\n\t\tg(0, 0, 19, 0.3, 7, DARK, 0.15)\n",
+  "new": "\tlocal function portal()\n\t\t-- LOBBYFLOW: built where it stands now, before the throne (every block of it is laid M.PORTAL_Z further north)\n\t\tlocal keepO = ORIGIN\n\t\tORIGIN = ORIGIN * CFrame.new(0, 0, M.PORTAL_Z)\n\t\tg(0, 0, 19, 0.3, 7, DARK, 0.15)\n"
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\t\tcap.Parent = t2\n\t\tportalL = t2\n\tend\n",
+  "new": "\t\tcap.Parent = t2\n\t\tportalL = t2\n\t\tORIGIN = keepO\n\tend\n"
+ },
+ {
+  "script": "NaranxiaBastion",
+  "old": "local PORTAL_R = 4.5 -- a hero this close to the portal's centre goes through\n",
+  "new": "local PORTAL_R = 4.5 -- a hero this close to the portal's centre goes through\nlocal PORTAL_Z = -19 -- LOBBYFLOW: the portal stands before the throne, north of the yard's centre (NaranxiaLobby.PORTAL_Z)\n"
+ },
+ {
+  "script": "NaranxiaBastion",
+  "old": "-- where the n-th hero stands when he comes to the lobby: rows before the portal, on the gate side\nlocal slotN = 0\nlocal function slotPos()\n\tslotN = (slotN + 1) % 132\n\t-- from the middle outwards: the first heroes stand right before the portal, the way in\n\tlocal i = slotN % 22\n\treturn ((i % 2 == 0) and 1 or -1) * (i // 2 + 0.5) * 4, 14 + (slotN // 22) * 3.5\nend\n",
+  "new": "-- where the n-th hero stands when he comes to the lobby: LOBBYFLOW, the arrival plaza by the south gate, 16 abreast and six rows\n-- deep (96 places, then round again), the first ones in the middle; they face north, the avenue and the portal\nlocal slotN = 0\nlocal function slotPos()\n\tslotN = (slotN + 1) % 96\n\tlocal i = slotN % 16\n\treturn ((i % 2 == 0) and 1 or -1) * (i // 2 + 0.5) * 4, 18 + (slotN // 16) * 3\nend\n"
+ },
+ {
+  "script": "NaranxiaBastion",
+  "old": "\t\tif not h.inGame and (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z) ^ 2 < PORTAL_R * PORTAL_R then\n",
+  "new": "\t\tif not h.inGame and (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z - PORTAL_Z) ^ 2 < PORTAL_R * PORTAL_R then\n"
+ },
+ {
+  "script": "NaranxiaBastion",
+  "old": "\t\t\t\tif (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z) ^ 2 < PORTAL_R * PORTAL_R then\n",
+  "new": "\t\t\t\tif (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z - PORTAL_Z) ^ 2 < PORTAL_R * PORTAL_R then\n"
+ },
+ {
+  "script": "NaranxiaBastion",
+  "old": "\tblk(-6, 9, 0, 3, 18, 3, DARK) blk(6, 9, 0, 3, 18, 3, DARK) blk(0, 19.5, 0, 15, 3, 3, DARK) blk(0, 0.4, 0, 15, 0.8, 5, DARK)\n\tlocal pane = blk(0, 9.4, 0, 9, 17.2, 0.6, PURPLE, Enum.Material.Neon)",
+  "new": "\tblk(-6, 9, PORTAL_Z, 3, 18, 3, DARK) blk(6, 9, PORTAL_Z, 3, 18, 3, DARK) blk(0, 19.5, PORTAL_Z, 15, 3, 3, DARK) blk(0, 0.4, PORTAL_Z, 15, 0.8, 5, DARK)\n\tlocal pane = blk(0, 9.4, PORTAL_Z, 9, 17.2, 0.6, PURPLE, Enum.Material.Neon)"
+ },
+ {
+  "script": "NaranxiaBastion",
+  "old": "\tlocal top = blk(0, 22, 0, 1, 1, 1, DARK)\n",
+  "new": "\tlocal top = blk(0, 22, PORTAL_Z, 1, 1, 1, DARK)\n"
+ },
+ {
+  "script": "NaranxiaKing",
+  "old": "\t\tlocal L0 = workspace:FindFirstChild(\"NaranxiaLobby\")\n\t\tlocal c0 = L0 and L0:GetAttribute(\"Centre\")\n\t\tif c0 then\n\t\t\tLOBT = nil",
+  "new": "\t\tlocal L0 = workspace:FindFirstChild(\"NaranxiaLobby\")\n\t\tlocal c0 = L0 and (L0:GetAttribute(\"Portal\") or L0:GetAttribute(\"Centre\")) -- LOBBYFLOW: the portal, before the throne\n\t\tif c0 then\n\t\t\tLOBT = nil"
+ },
+ {
+  "script": "NaranxiaKids",
+  "old": "\t\tlocal L0 = workspace:FindFirstChild(\"NaranxiaLobby\")\n\t\tlocal c0 = L0 and L0:GetAttribute(\"Centre\")\n\t\tlocal away = false",
+  "new": "\t\tlocal L0 = workspace:FindFirstChild(\"NaranxiaLobby\")\n\t\tlocal c0 = L0 and (L0:GetAttribute(\"Portal\") or L0:GetAttribute(\"Centre\")) -- LOBBYFLOW: the portal, before the throne\n\t\tlocal away = false"
+ },
+ {
+  "script": "NaranxiaBlockTex",
+  "old": "\tfor i = 1, math.min(#list, inLobby and 1400 or MAXP) do",
+  "new": "\tfor i = 1, math.min(#list, inLobby and 900 or MAXP) do -- CROWD: a lobby full of heroes keeps fewer textured blocks"
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\t{ \"king\", 0, -37.4, math.pi, 1 }, { \"guard\", -7.5, -37.5, math.pi, 1 }, { \"guard\", 7.5, -37.5, math.pi, 1 },",
+  "new": "\t-- LOBBYFLOW: the King on a dais beside the portal (his throne stands behind it), a guard on each side of the way in\n\t{ \"king\", -13, -24, math.pi, 1.2 }, { \"guard\", -10.5, -14.5, math.pi, 0.2 }, { \"guard\", 10.5, -14.5, math.pi, 0.2 },"
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\tchunk(\"Throne\", function()\n\t\tg(0, -40, 36, 1, 12, STONE) g(0, -41.5, 28, 1, 9, STONE2, 1)",
+  "new": "\tchunk(\"Throne\", function()\n\t\t-- the King's dais beside the portal: two slabs of the game's polished stone, a blue cloth on it\n\t\tg(-13, -24, 7, 0.6, 7, STONE2, 0, { k = 85 }) g(-13, -24, 5, 0.6, 5, STONE, 0.6, { k = 85 }) g(-13, -24, 3.4, 0.05, 3.4, BLUE, 1.2)\n\t\tg(0, -40, 36, 1, 12, STONE) g(0, -41.5, 28, 1, 9, STONE2, 1)"
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "{ \"king\", -13, -24, math.pi, 1.2 }",
+  "new": "{ \"king\", -20, -22, math.pi - 0.35, 1.2 }"
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "g(-13, -24, 7, 0.6, 7, STONE2, 0, { k = 85 }) g(-13, -24, 5, 0.6, 5, STONE, 0.6, { k = 85 }) g(-13, -24, 3.4, 0.05, 3.4, BLUE, 1.2)",
+  "new": "g(-20, -22, 7, 0.6, 7, STONE2, 0, { k = 85 }) g(-20, -22, 5, 0.6, 5, STONE, 0.6, { k = 85 }) g(-20, -22, 3.4, 0.05, 3.4, BLUE, 1.2)"
+ }
+]
