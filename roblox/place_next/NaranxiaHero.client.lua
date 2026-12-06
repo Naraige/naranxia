@@ -21,7 +21,7 @@ local function label(pos, size, ts, col)
 	return l
 end
 -- the line over the button (lobby) or over the life bar (results)
-local info = label(UDim2.new(0.5, -360, 1, -278), UDim2.new(0, 720, 0, 26), 20, GOLD) -- KIDS: over the class card (NaranxiaKids)
+local info = label(UDim2.new(0.5, -360, 1, -160), UDim2.new(0, 720, 0, 26), 20, GOLD) -- KIDS: over the class card (NaranxiaKids)
 -- the wait of a fallen hero, middle of the screen
 local mid = label(UDim2.new(0.5, -360, 0.5, -100), UDim2.new(0, 720, 0, 64), 52, Color3.fromRGB(255, 150, 130))
 local play = Instance.new("TextButton")
@@ -39,6 +39,28 @@ do
 	pcall(function() require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaUI", 10)).skinPlate(play, "ok") end)
 end
 play.MouseButton1Click:Connect(function() Cmd:FireServer("hplay") end)
+-- The King: no Play button in the lobby, the portal is the way in. The button is never shown; a floating sign over the portal
+-- ("PLAY" and an arrow that bobs), seen from anywhere in the yard and through its props, says where to go.
+play.Visible = false
+local portalSign
+task.spawn(function()
+	local L = workspace:WaitForChild("NaranxiaLobby", 120)
+	if not L then return end
+	local c = L:GetAttribute("Centre") or Vector3.new(2400, 300, 0)
+	local a = Instance.new("Part")
+	a.Name = "PortalSignAnchor"; a.Anchored = true; a.CanCollide = false; a.CanQuery = false; a.CanTouch = false; a.Transparency = 1; a.Size = Vector3.new(1, 1, 1)
+	a.CFrame = CFrame.new(c + Vector3.new(0, 24, 0)); a.Parent = workspace
+	local b = Instance.new("BillboardGui")
+	b.Name = "PortalSign"; b.Adornee = a; b.AlwaysOnTop = true; b.Size = UDim2.fromOffset(260, 120); b.MaxDistance = 400; b.ResetOnSpawn = false; b.Enabled = false
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1; t.Size = UDim2.new(1, 0, 0, 64); t.Font = Enum.Font.Arcade; t.TextSize = 54; t.Text = "PLAY"
+	t.TextColor3 = Color3.fromRGB(120, 235, 110); t.TextStrokeColor3 = Color3.fromRGB(10, 30, 12); t.TextStrokeTransparency = 0; t.Parent = b
+	local ar = Instance.new("TextLabel")
+	ar.Name = "Arrow"; ar.BackgroundTransparency = 1; ar.Size = UDim2.new(1, 0, 0, 44); ar.Position = UDim2.fromOffset(0, 66); ar.Font = Enum.Font.Arcade; ar.TextSize = 44; ar.Text = "V"
+	ar.TextColor3 = GOLD; ar.TextStrokeColor3 = Color3.fromRGB(30, 22, 6); ar.TextStrokeTransparency = 0; ar.Parent = b
+	b.Parent = lp:WaitForChild("PlayerGui")
+	portalSign = b
+end)
 -- life bar, bottom centre
 local lifeBg = Instance.new("Frame")
 lifeBg.Position, lifeBg.Size = UDim2.new(0.5, -160, 1, -52), UDim2.new(0, 320, 0, 26)
@@ -102,11 +124,11 @@ while true do
 			elseif inGame then it = "Back to the lobby in " .. math.max(0, math.ceil((State:GetAttribute("LobbyAt") or 0) - now)) .. " s"
 			else it = "The castle has fallen! A new battle starts soon" end
 		elseif not inGame then
-			if ses == "idle" then it = "" -- KIDS: the PLAY button says it
+			if ses == "idle" then it = "Walk into the portal to play!"
 			elseif ses == "run" then
 				local w = State:GetAttribute("Wave") or 0
-				if State:GetAttribute("Phase") == "rest" then it = "Wave " .. (w + 1) .. " in " .. (State:GetAttribute("Timer") or 0) .. " s: join now!"
-				else it = "Wave " .. w .. " is on: join now!" end
+				if State:GetAttribute("Phase") == "rest" then it = "Wave " .. (w + 1) .. " in " .. (State:GetAttribute("Timer") or 0) .. " s: walk into the portal!"
+				else it = "Wave " .. w .. " is on: walk into the portal!" end
 			else it = "A new world is rising..." end
 		end
 		local rs = lp:GetAttribute("Respawn") or 0
@@ -118,8 +140,12 @@ while true do
 		end
 		set(info, "Text", it)
 		set(mid, "Text", mt)
-		set(play, "Visible", not inGame and (ses == "idle" or ses == "run") and (lp:GetAttribute("HeroId") or 0) ~= 0 and not lp:GetAttribute("HeroMenu")) -- hd-lobby2: not under an altar's panel
-		set(playS, "Scale", (play.Visible and math.floor(os.clock() * 1.6) % 2 == 0) and 1.05 or 1)
+		-- the portal's sign: in the lobby while the portal is open, not under an altar's panel; its arrow bobs
+		if portalSign then
+			local on = not inGame and (ses == "idle" or ses == "run") and (lp:GetAttribute("HeroId") or 0) ~= 0 and not lp:GetAttribute("HeroMenu")
+			set(portalSign, "Enabled", on)
+			if on then portalSign.Arrow.Position = UDim2.fromOffset(0, 66 + ((math.floor(os.clock() * 2.4) % 2 == 0) and 0 or 8)) end
+		end
 		local m = inGame and hero() or nil
 		set(lifeBg, "Visible", m ~= nil)
 		if m then

@@ -91,7 +91,7 @@ hintL.TextScaled = true
 new("UITextSizeConstraint", { MaxTextSize = 22, MinTextSize = 10 }, hintL)
 new("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingBottom = UDim.new(0, 12) }, hintL)
 local hintLobby = false -- the hint on screen was shown in the lobby (else in the battle)
-local HINTS = { w = "Walk: W A S D", a = "Altars: walk up, press E", c = "Protect the castle!", h = "Hold click to hit!", p = "Press 1: your ability!" }
+local HINTS = { w = "Walk: W A S D", a = "Altars: walk up, press E", g = "Walk into the portal!", c = "Protect the castle!", h = "Hold click to hit!", p = "Press 1: your ability!" }
 local hintT, hintGap = 0, 0
 local SEEN = {} -- this session (the saved ones are NaranxiaPrefs' "kh")
 local NP
@@ -127,7 +127,7 @@ local function sayHint(k, y)
 end
 
 -- ===== the lobby: the class as a big card over the Play button, an arrow each side =====
-local card = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -150), Size = UDim2.new(0, 340, 0, 90), BackgroundColor3 = DARK, BackgroundTransparency = 0.15,
+local card = new("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -34), Size = UDim2.new(0, 340, 0, 90), BackgroundColor3 = DARK, BackgroundTransparency = 0.15,
 	BorderSizePixel = 0, Visible = false }, gui)
 local cardS = new("UIScale", {}, card)
 new("UICorner", { CornerRadius = UDim.new(0, 4) }, card)
@@ -439,7 +439,7 @@ while true do
 	set(card, "Visible", lobby)
 	if lobby then
 		drawCard()
-		if not SEEN.w then sayHint("w", true) else sayHint("a", true) end
+		if not SEEN.w then sayHint("w", true) elseif not SEEN.g then sayHint("g", true) else sayHint("a", true) end
 	end
 	-- a hint belongs to the place it was shown in: gone when he leaves it (a lobby hint over the battle's arrow, a battle hint over PLAY)
 	if hint.Visible and ((not fight and not lobby) or (hintLobby and not lobby) or (not hintLobby and not fight)) then hint.Visible = false end

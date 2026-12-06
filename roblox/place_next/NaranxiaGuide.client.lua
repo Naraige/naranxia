@@ -10,7 +10,7 @@ local SANS = Enum.Font.GothamMedium
 -- [title, duration, captions {t, text}, scene types]
 local CH = {
 	{ "Your hero", 15, { { 0, "You play one hero. Walk with W A S D" }, { 4, "Hold the left click to strike the zombies" }, { 9, "A quick right click parries a blow" } }, { "knight" } },
-	{ "The lobby", 15, { { 0, "The lobby is safe: nobody fights here" }, { 4, "Four altars stand along the walls: walk up to one and press E" }, { 9, "PLAY or the portal takes you to the battle" } }, { "knight", "archer", "spearman" } },
+	{ "The lobby", 15, { { 0, "The lobby is safe: nobody fights here" }, { 4, "Four altars stand along the walls: walk up to one and press E" }, { 9, "The portal in the middle takes you to the battle" } }, { "knight", "archer", "spearman" } },
 	{ "The Armoury", 15, { { 0, "Choose your class at the Armoury" }, { 4, "Knight, Archer and Spearman are open from the start" }, { 9, "The others open with your account level, two with a game pass" } }, { "knight", "archer", "spearman" } },
 	{ "The battle", 16, { { 0, "Everyone defends the same castle" }, { 4, "The bar at the top is the castle's health: keep it green" }, { 10, "When no zombie is in sight, the gold arrow shows the way" } }, { "castle", "knight" } },
 	{ "Waves", 15, { { 0, "The zombies come in waves, each one stronger than the last" }, { 5, "Between two waves the clock counts down: catch your breath" }, { 10, "Every tenth wave brings a boss" } }, { "zombie", "zombie", "wall" } },
