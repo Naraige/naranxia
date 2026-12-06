@@ -2186,7 +2186,7 @@ local function startGame()
 		local t, job = e:match("^(%w+):?(%w*)$")
 		if t == "peasant" then
 			np += 1
-			local p = spawnUnit("peasant", CX - 7.2 + np * 3.6, fz + 8, "player"); p.job = job
+			local p = spawnUnit("peasant", CX - 7.2 + np * 3.6, HEROMODE and (CZ - castle.half - 10) or (fz + 8), "player"); p.job = job -- NOMEN: behind the castle, out of the one way of the dead
 		elseif U[t] and not HEROMODE then
 			ns += 1
 			spawnUnit(t, CX - 12 + ns * 4, fz + 14, "player")
