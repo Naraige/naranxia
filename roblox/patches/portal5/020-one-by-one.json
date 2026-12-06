@@ -1,0 +1,7 @@
+[
+ {
+  "script": "NaranxiaServer",
+  "old": "\t\t\tif FIRST[t] then\n\t\t\t\tlocal left, me, bad = #d.meshes, coroutine.running(), nil\n\t\t\t\tfor i, m in ipairs(d.meshes) do\n\t\t\t\t\ttask.spawn(function()\n\t\t\t\t\t\tlocal okM, r = pcall(buildMesh, m.g)\n\t\t\t\t\t\tif okM then built[i] = r else bad = bad or r end\n\t\t\t\t\t\tleft -= 1\n\t\t\t\t\t\tif left == 0 and coroutine.status(me) == \"suspended\" then task.spawn(me) end\n\t\t\t\t\tend)\n\t\t\t\tend\n\t\t\t\tif left > 0 then coroutine.yield() end\n\t\t\t\tif bad then error(bad) end\n\t\t\telse\n\t\t\t\tfor i, m in ipairs(d.meshes) do built[i] = buildMesh(m.g) task.wait() end\n\t\t\tend\n",
+  "new": "\t\t\t-- ONEBYONE: one piece a frame, the title's men too (made all at once, their thirty pieces held the server, and a Studio\n\t\t\t-- test with it, for four to six seconds at the start)\n\t\t\tfor i, m in ipairs(d.meshes) do built[i] = buildMesh(m.g) task.wait() end\n"
+ }
+]

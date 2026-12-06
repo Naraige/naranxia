@@ -49,7 +49,8 @@ function M.build(LOBBY, opt)
 	-- hd-quality4: the box a camera may be in (half sizes over the walk of 45 x 33; up to 27 studs over the floor, under the tower roofs)
 	L:SetAttribute("Centre", LOBBY)
 	L:SetAttribute("Yard", Vector3.new(46, 27, 34))
-	pcall(function() L.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
+	-- SOFTSTREAM: the yard is no longer one atomic model (3 400 parts reaching a player in one frame: a one-second stutter at the
+	-- start); its chunks and the game's block pieces of its fort are atomic each, so a player receives it in many small parts
 	local cur = L
 	local count = 0
 	local seed = 20261205
@@ -121,6 +122,7 @@ function M.build(LOBBY, opt)
 			end
 		end
 		m:PivotTo(ORIGIN * CFrame.new(x, y0 or 0, z) * CFrame.Angles(0, (rot or 0) * math.pi / 2, 0))
+		pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)
 		m.Parent = cur
 		count = count + n
 		return m
@@ -769,6 +771,7 @@ function M.build(LOBBY, opt)
 			local c = CHUNKS[i]
 			local m = Instance.new("Model")
 			m.Name = c[1]
+			if string.sub(c[1], 1, 4) ~= "Fort" then pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end) end
 			cur = m
 			local ok, e = pcall(c[2])
 			cur = L

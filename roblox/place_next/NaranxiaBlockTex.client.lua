@@ -174,6 +174,28 @@ local params = OverlapParams.new()
 params.FilterType = Enum.RaycastFilterType.Include
 params.MaxParts = 2500
 local R, MAXP, BUDGET = 120, 800, 120
+-- SOFTDRESS: the blocks to dress wait in a queue and are dressed on the frames, 2 ms of work a frame at most (a pass used to dress
+-- 120 blocks at once: about 600 textures, a 300 ms stutter every half second while the lobby or the island came in)
+local Q, QH, QT, QLS, WANTED = {}, 1, 0, {}, {}
+local function enqueue(p, ls)
+	if QLS[p] then return end
+	QLS[p] = ls
+	QT += 1
+	Q[QT] = p
+end
+game:GetService("RunService").Heartbeat:Connect(function()
+	if QH > QT then return end
+	local t0 = os.clock()
+	while QH <= QT and os.clock() - t0 < 0.002 do
+		local p = Q[QH]
+		Q[QH] = nil
+		QH += 1
+		local ls = QLS[p]
+		QLS[p] = nil
+		if ls and p.Parent and WANTED[p] and not on[p] then dress(p, ls) end
+	end
+	if QH > QT then QH, QT = 1, 0 end
+end)
 local season = -1
 -- STILLSKIP: the ring is recomputed only when the aim point moved a stud, a part came or went under a root, a building progressed,
 -- the last pass ran out of budget, or every 2 s anyway (the season recolours parts a few thousand at a time)
@@ -208,13 +230,17 @@ local function refreshTitle()
 			end
 		end
 	end
-	local made = 0
+	local want = {}
 	for _, p in ipairs(TSP) do
-		if p.Parent and not on[p] and made < BUDGET then
-			local ls = layers(KC[p], false)
-			if ls then dress(p, ls) made += 1 end
+		if p.Parent then
+			want[p] = true
+			if not on[p] then
+				local ls = layers(KC[p], false)
+				if ls then enqueue(p, ls) end
+			end
 		end
 	end
+	WANTED = want
 end
 local function refresh()
 	if lp:GetAttribute("Title") then refreshTitle() return end
@@ -283,14 +309,14 @@ local function refresh()
 	end
 	table.sort(list, function(a, b) return a[3] < b[3] end)
 	local want = {}
-	local made = 0
+	WANTED = want
 	for i = 1, math.min(#list, inLobby and 1400 or MAXP) do
 		local p, ls = list[i][1], list[i][2]
 		want[p] = true
 		local r = on[p]
 		-- the season recolours parts (NaranxiaWorldFX): a part whose colour moved is tinted again
 		if r and r[2] ~= p.Color then strip(p) r = nil end
-		if not r then if made < BUDGET then dress(p, ls) made += 1 else dirty = true end end
+		if not r then enqueue(p, ls) end
 	end
 	for p in pairs(on) do if not want[p] or not p.Parent then strip(p) end end
 end

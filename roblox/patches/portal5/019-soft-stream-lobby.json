@@ -1,0 +1,22 @@
+[
+ {
+  "script": "NaranxiaLobby",
+  "old": "\tpcall(function() L.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)\n",
+  "new": "\t-- SOFTSTREAM: the yard is no longer one atomic model (3 400 parts reaching a player in one frame: a one-second stutter at the\n\t-- start); its chunks and the game's block pieces of its fort are atomic each, so a player receives it in many small parts\n"
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\t\t\tlocal m = Instance.new(\"Model\")\n\t\t\tm.Name = c[1]\n\t\t\tcur = m\n",
+  "new": "\t\t\tlocal m = Instance.new(\"Model\")\n\t\t\tm.Name = c[1]\n\t\t\tif string.sub(c[1], 1, 4) ~= \"Fort\" then pcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end) end\n\t\t\tcur = m\n"
+ },
+ {
+  "script": "NaranxiaLobby",
+  "old": "\t\tm:PivotTo(ORIGIN * CFrame.new(x, y0 or 0, z) * CFrame.Angles(0, (rot or 0) * math.pi / 2, 0))\n\t\tm.Parent = cur\n",
+  "new": "\t\tm:PivotTo(ORIGIN * CFrame.new(x, y0 or 0, z) * CFrame.Angles(0, (rot or 0) * math.pi / 2, 0))\n\t\tpcall(function() m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end)\n\t\tm.Parent = cur\n"
+ },
+ {
+  "script": "NaranxiaLobbyUI",
+  "old": "\tif n >= 4 then LOBBYM = L end\n",
+  "new": "\tif n >= 4 and #HITS >= 4 then LOBBYM = L end -- the yard streams in a part at a time: looked through again until all are there\n"
+ }
+]

@@ -1,0 +1,22 @@
+[
+ {
+  "script": "NaranxiaBlockTex",
+  "old": "local R, MAXP, BUDGET = 120, 800, 120\n",
+  "new": "local R, MAXP, BUDGET = 120, 800, 120\n-- SOFTDRESS: the blocks to dress wait in a queue and are dressed on the frames, 2 ms of work a frame at most (a pass used to dress\n-- 120 blocks at once: about 600 textures, a 300 ms stutter every half second while the lobby or the island came in)\nlocal Q, QH, QT, QLS, WANTED = {}, 1, 0, {}, {}\nlocal function enqueue(p, ls)\n\tif QLS[p] then return end\n\tQLS[p] = ls\n\tQT += 1\n\tQ[QT] = p\nend\ngame:GetService(\"RunService\").Heartbeat:Connect(function()\n\tif QH > QT then return end\n\tlocal t0 = os.clock()\n\twhile QH <= QT and os.clock() - t0 < 0.002 do\n\t\tlocal p = Q[QH]\n\t\tQ[QH] = nil\n\t\tQH += 1\n\t\tlocal ls = QLS[p]\n\t\tQLS[p] = nil\n\t\tif ls and p.Parent and WANTED[p] and not on[p] then dress(p, ls) end\n\tend\n\tif QH > QT then QH, QT = 1, 0 end\nend)\n"
+ },
+ {
+  "script": "NaranxiaBlockTex",
+  "old": "\tlocal made = 0\n\tfor _, p in ipairs(TSP) do\n\t\tif p.Parent and not on[p] and made < BUDGET then\n\t\t\tlocal ls = layers(KC[p], false)\n\t\t\tif ls then dress(p, ls) made += 1 end\n\t\tend\n\tend\n",
+  "new": "\tlocal want = {}\n\tfor _, p in ipairs(TSP) do\n\t\tif p.Parent then\n\t\t\twant[p] = true\n\t\t\tif not on[p] then\n\t\t\t\tlocal ls = layers(KC[p], false)\n\t\t\t\tif ls then enqueue(p, ls) end\n\t\t\tend\n\t\tend\n\tend\n\tWANTED = want\n"
+ },
+ {
+  "script": "NaranxiaBlockTex",
+  "old": "\tlocal want = {}\n\tlocal made = 0\n\tfor i = 1, math.min(#list, inLobby and 1400 or MAXP) do",
+  "new": "\tlocal want = {}\n\tWANTED = want\n\tfor i = 1, math.min(#list, inLobby and 1400 or MAXP) do"
+ },
+ {
+  "script": "NaranxiaBlockTex",
+  "old": "\t\tif not r then if made < BUDGET then dress(p, ls) made += 1 else dirty = true end end\n",
+  "new": "\t\tif not r then enqueue(p, ls) end\n"
+ }
+]

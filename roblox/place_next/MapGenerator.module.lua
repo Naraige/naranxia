@@ -371,7 +371,7 @@ local function buildWorld(cfg)
 		local count = 0
 		local function tick()
 			count += 1
-			if count % 30000 == 0 then
+			if count % 2048 == 0 then -- SOFTGEN: pace() keeps its 10 ms a frame (30000 steps ran past it)
 				pace()
 			end
 		end
@@ -403,6 +403,7 @@ local function buildWorld(cfg)
 			end
 		end
 		for q = 1, W * W do
+			if q % 8192 == 0 then pace() end -- SOFTGEN
 			if WATER[q] and not reach[q] then
 				WATER[q] = false
 				RH[q] = LAND
@@ -422,6 +423,7 @@ local function buildWorld(cfg)
 		local dist = table.create(W * W, -1)
 		local qd, hd2 = {}, 1
 		for q = 1, W * W do
+			if q % 8192 == 0 then pace() end -- SOFTGEN
 			if not WATER[q] then
 				dist[q] = 0
 				qd[#qd + 1] = q
@@ -484,6 +486,7 @@ local function buildWorld(cfg)
 			end
 		end
 		for q = 1, W * W do
+			if q % 8192 == 0 then pace() end -- SOFTGEN
 			if WATER[q] and not keep[q] then
 				WATER[q] = false
 				RH[q] = LAND
@@ -492,6 +495,7 @@ local function buildWorld(cfg)
 		local lab2 = table.create(W * W, 0)
 		local best, bestSize, nl2 = 0, 0, 0
 		for q0 = 1, W * W do
+			if q0 % 8192 == 0 then pace() end -- SOFTGEN
 			if not WATER[q0] and lab2[q0] == 0 then
 				nl2 += 1
 				lab2[q0] = nl2
@@ -519,6 +523,7 @@ local function buildWorld(cfg)
 			end
 		end
 		for q = 1, W * W do
+			if q % 8192 == 0 then pace() end -- SOFTGEN
 			if not WATER[q] and lab2[q] ~= best then
 				WATER[q] = true
 			end
@@ -527,6 +532,7 @@ local function buildWorld(cfg)
 
 	local N5, N7 = table.create(W * W, false), table.create(W * W, false)
 	for q = 1, W * W do
+		if q % 8192 == 0 then pace() end -- SOFTGEN
 		N5[q] = WATER[q]
 		N7[q] = WATER[q] or CAST[q]
 	end
@@ -582,6 +588,7 @@ local function buildWorld(cfg)
 		end
 	end
 	for q = 1, W * W do
+		if q % 8192 == 0 then pace() end -- SOFTGEN
 		if SMH[q] == 0 then
 			SMH[q] = BED
 		end
@@ -666,6 +673,7 @@ local function buildWorld(cfg)
 		return r
 	end
 	for q = 1, W * W do
+		if q % 8192 == 0 then pace() end -- SOFTGEN
 		if not WATER[q] and SFL[q] % 4 == 0 and SMH[q] < ROCKH then
 			local id0 = lab[q]
 			if id0 ~= 0 and not big(id0) then
@@ -677,6 +685,7 @@ local function buildWorld(cfg)
 		end
 	end
 	for q = 1, W * W do
+		if q % 8192 == 0 then pace() end -- SOFTGEN
 		if not WATER[q] and HT[q] < LAND then
 			HT[q] = LAND
 		end

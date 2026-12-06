@@ -1049,7 +1049,7 @@ local function findStands()
 			HITS[#HITS + 1] = g
 		end
 	end
-	if n >= 4 then LOBBYM = L end
+	if n >= 4 and #HITS >= 4 then LOBBYM = L end -- the yard streams in a part at a time: looked through again until all are there
 	pcall(scanSpin, L)
 end
 -- a click or a tap on an altar (its unseen box) opens it like E does

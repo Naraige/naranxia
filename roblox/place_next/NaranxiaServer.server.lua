@@ -109,21 +109,9 @@ task.spawn(function()
 			f:SetAttribute("sc", d.sc) f:SetAttribute("hip", d.hip)
 			-- MESHPAR: the meshes of a title type are built at the same time (each waits on the asset service), then laid in order
 			local built = table.create(#d.meshes)
-			if FIRST[t] then
-				local left, me, bad = #d.meshes, coroutine.running(), nil
-				for i, m in ipairs(d.meshes) do
-					task.spawn(function()
-						local okM, r = pcall(buildMesh, m.g)
-						if okM then built[i] = r else bad = bad or r end
-						left -= 1
-						if left == 0 and coroutine.status(me) == "suspended" then task.spawn(me) end
-					end)
-				end
-				if left > 0 then coroutine.yield() end
-				if bad then error(bad) end
-			else
-				for i, m in ipairs(d.meshes) do built[i] = buildMesh(m.g) task.wait() end
-			end
+			-- ONEBYONE: one piece a frame, the title's men too (made all at once, their thirty pieces held the server, and a Studio
+			-- test with it, for four to six seconds at the start)
+			for i, m in ipairs(d.meshes) do built[i] = buildMesh(m.g) task.wait() end
 			for i, m in ipairs(d.meshes) do
 				local mp = built[i]
 				mp.Name = m.name
@@ -3436,7 +3424,9 @@ local function focusPart(plr)
 	p = Instance.new("Part")
 	p.Name = "Focus_" .. plr.UserId
 	p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.Transparency = 1; p.Size = Vector3.new(1, 1, 1)
-	p.Position = State:GetAttribute("CastlePos") or Vector3.new(0, 50, 0)
+	-- LOBBYFOCUS: a hero starts at the title, then the lobby (far from the island): the world streams around the lobby until his
+	-- body is put somewhere (NaranxiaBastion moves this part onto him); the island streaming in at the start was a one-second stutter
+	p.Position = (HEROMODE and Vector3.new(2400, 300, 0)) or State:GetAttribute("CastlePos") or Vector3.new(0, 50, 0)
 	p.Parent = workspace
 	FOCUS[plr] = p
 	plr.ReplicationFocus = p

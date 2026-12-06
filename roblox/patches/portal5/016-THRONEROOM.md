@@ -9,3 +9,12 @@ et un bannerman a cote; respecte le style de build du jeu".
 - NaranxiaBlockTex dresses the hall while the title is open; NaranxiaIntro's scene steps renamed.
 - 017: men at 1.5x (two blocks tall), darker hall, softer torches, bannerman beside the throne.
 Measured: frames over 300 ms 4 (was ~11), worst 683 ms (was 3-5 s), loading card closed at 33 s.
+
+# 018 to 022: loading stutters (measured, Studio Play)
+- 018 SOFTDRESS: block textures dressed from a queue, 2 ms a frame (was 120 blocks = ~600 Textures at once, 300 ms every 0.4 s).
+- 019 SOFTSTREAM: the lobby is no longer one atomic model; its chunks and fort pieces are atomic each.
+- 020 ONEBYONE: the title men's meshes made one a frame (all at once: a 4 to 6 s freeze at the start).
+- 021 LOBBYFOCUS: a hero's streaming focus starts at the lobby, not the island (6 000 island blocks + castle arrived at once).
+- 022 SOFTGEN: the island generator paces its full-grid loops and its flood fills (300-450 ms steps).
+Left: AssetService DataModel content calls (unit pieces 119, props 65) still block 4 to 5 s at random, about one boot in two in
+Studio. Only meshes baked into the place (no runtime call) would remove it.

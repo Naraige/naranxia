@@ -1,0 +1,7 @@
+[
+ {
+  "script": "NaranxiaServer",
+  "old": "\tp.Position = State:GetAttribute(\"CastlePos\") or Vector3.new(0, 50, 0)\n",
+  "new": "\t-- LOBBYFOCUS: a hero starts at the title, then the lobby (far from the island): the world streams around the lobby until his\n\t-- body is put somewhere (NaranxiaBastion moves this part onto him); the island streaming in at the start was a one-second stutter\n\tp.Position = (HEROMODE and Vector3.new(2400, 300, 0)) or State:GetAttribute(\"CastlePos\") or Vector3.new(0, 50, 0)\n"
+ }
+]
