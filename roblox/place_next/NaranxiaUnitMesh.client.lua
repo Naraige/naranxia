@@ -163,8 +163,100 @@ local function grain()
 	end
 	return GRAIN or nil
 end
-local PIXGRAIN = false -- the grain over every face: off, Roblox smooths an 8 x 8 picture into a smudge; flat pixel colours, as the class's own
-local FACES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top }
+local PIXGRAIN = false -- (the old grey grain: off)
+-- OUTFITTEX (the King: "il faut que cela matche les textures de la tenue originelle"): a worn piece is made of its class's own cloth and
+-- metal: each colour of the item is replaced by the nearest colour of the class's outfit (the server writes on every mesh of the model
+-- the colours its faces wear, "rrggbb:n,..."), and its faces get the pixel pattern of that outfit: the outfit's shades of that colour
+-- scattered one game pixel a cell, as many as its faces wear each (a picture 8 game pixels a side, each pixel 8 x 8 texels, so Roblox's
+-- smoothing only softens the edges of a pixel, not the pixel)
+local OUTPAL = {} -- a template's colours: { { c = Color3, n = faces } }
+local function outfit(T)
+	if OUTPAL[T] then return OUTPAL[T] end
+	local byHex, list = {}, {}
+	for _, me in ipairs(T.meshes) do
+		local a = me.mp:GetAttribute("pal")
+		if type(a) == "string" and not me.hidden then
+			for hx, n in string.gmatch(a, "(%x+):(%d+)") do
+				local e = byHex[hx]
+				if not e then
+					local ok, c = pcall(Color3.fromHex, hx)
+					if ok then e = { c = c, n = 0 } byHex[hx] = e list[#list + 1] = e end
+				end
+				if e then e.n += tonumber(n) end
+			end
+		end
+	end
+	OUTPAL[T] = list
+	return list
+end
+local function cdist(a, b)
+	local dr, dg, db = a.R - b.R, a.G - b.G, a.B - b.B
+	local d = math.sqrt(dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11) + math.abs((a.R + a.G + a.B) - (b.R + b.G + b.B)) * 0.05
+	-- a colour keeps its kind: a red crest is not the red of a face, a blue plume not a grey plate (hue and strength must agree)
+	local ha, sa = a:ToHSV()
+	local hb, sb = b:ToHSV()
+	local dh = math.abs(ha - hb)
+	dh = math.min(dh, 1 - dh)
+	return d + dh * math.min(sa, sb) * 1.6 + math.abs(sa - sb) * 0.6
+end
+local TEXC = {} -- one picture per family of shades
+-- the outfit's colour for a wanted one, and its family of shades (the outfit's colours near it, the most worn first)
+local function fabric(want, list, near)
+	local best, bd = nil, math.huge
+	for _, e in ipairs(list) do
+		local d = cdist(want, e.c)
+		if d < bd then bd, best = d, e end
+	end
+	if not best or bd > (near or 0.33) then return want, nil end -- nothing of the kind in his outfit: the item's own
+	local fam = {}
+	for _, e in ipairs(list) do
+		if cdist(best.c, e.c) < 0.11 then fam[#fam + 1] = e end
+	end
+	table.sort(fam, function(a, b) return a.n > b.n end)
+	while #fam > 4 do table.remove(fam) end
+	return best.c, fam
+end
+local function famTex(fam, base)
+	local key = base:ToHex()
+	for _, e in ipairs(fam or {}) do key ..= e.c:ToHex() end
+	if TEXC[key] ~= nil then return TEXC[key] or nil end
+	TEXC[key] = false
+	local shades, tot = {}, 0
+	if fam and #fam >= 2 then
+		for _, e in ipairs(fam) do shades[#shades + 1] = { c = e.c, n = e.n } tot += e.n end
+	else
+		-- one colour only: the game's own pixel shading of it (the base most, a lighter and a darker pixel here and there)
+		shades = { { c = base, n = 6 }, { c = base:Lerp(Color3.new(1, 1, 1), 0.1), n = 2 }, { c = base:Lerp(Color3.new(0, 0, 0), 0.14), n = 2 } }
+		tot = 10
+	end
+	local ok, img = pcall(function() return AS:CreateEditableImage({ Size = Vector2.new(64, 64) }) end)
+	if not (ok and img) then return nil end
+	local b = buffer.create(64 * 64 * 4)
+	local seed = #key * 7919
+	for i = 1, #key do seed = (seed * 31 + string.byte(key, i)) % 2147483647 end
+	for py = 0, 7 do
+		for px = 0, 7 do
+			seed = (seed * 1103515245 + 12345) % 2147483648
+			local pick = (seed // 65536) % tot
+			local c = shades[1].c
+			for _, sh in ipairs(shades) do
+				if pick < sh.n then c = sh.c break end
+				pick -= sh.n
+			end
+			local r, g, bl = math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)
+			for ty = 0, 7 do
+				for tx = 0, 7 do
+					local o = (((py * 8 + ty) * 64) + px * 8 + tx) * 4
+					buffer.writeu8(b, o, r) buffer.writeu8(b, o + 1, g) buffer.writeu8(b, o + 2, bl) buffer.writeu8(b, o + 3, 255)
+				end
+			end
+		end
+	end
+	local done = pcall(function() img:WritePixelsBuffer(Vector2.zero, Vector2.new(64, 64), b) TEXC[key] = Content.fromObject(img) end)
+	if not done then return nil end
+	return TEXC[key] or nil
+end
+local FACES = { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right, Enum.NormalId.Top, Enum.NormalId.Bottom }
 local function dress(r)
 	if r.acc then for _, a in ipairs(r.acc) do a.p:Destroy() end end
 	r.acc = nil
@@ -180,6 +272,11 @@ local function dress(r)
 	if not head or not torso then return end
 	local pal = palette(cols)
 	local tex = PIXGRAIN and grain() or nil
+	local OUT = outfit(r.T)
+	-- how near an outfit colour must be: the kingdom's colours and the metals take the outfit's own; a colour the item names itself (bone
+	-- horns, a red crest, a skull's black eyes) stays itself unless the outfit wears almost the same
+	local near = 0.33
+	local ROLE = { primary = true, secondary = true, dark = true, iron = true, gold = true, leather = true, wood = true }
 	-- one model pixel in studs (the game's 1 px = 5.5/12 voxel, 1 voxel = 0.05 tile, S studs a tile), and where the head's and the
 	-- torso's own centres are from the centres of their meshes (a mesh holds the class's helm or armour too, so its box is not the body
 	-- part's: the head's joint is the neck, its bottom; the torso's is at the feet, its bottom 12 px up at the hip; the mesh centre is c from it)
@@ -199,9 +296,23 @@ local function dress(r)
 		local p = Instance.new("Part")
 		p.Name = "HeroLook"; p.Anchored = true; p.CanCollide = false; p.CanQuery = false; p.CanTouch = false; p.CastShadow = false
 		p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
+		local ftex
+		if not neon then
+			local c, fam = fabric(col, OUT, near)
+			col = c
+			ftex = famTex(fam, c)
+		end
 		p.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic; p.Color = col; p.Size = size
 		p.CFrame = r.cf * off
-		if tex and not neon then
+		if ftex then
+			for _, f in ipairs(FACES) do
+				local t = Instance.new("Texture")
+				t.Face = f
+				pcall(function() t.ColorMapContent = ftex end)
+				t.StudsPerTileU, t.StudsPerTileV = px * 8, px * 8
+				t.Parent = p
+			end
+		elseif tex and not neon then
 			for _, f in ipairs(FACES) do
 				local t = Instance.new("Texture")
 				t.Face = f
@@ -226,6 +337,7 @@ local function dress(r)
 	local function cube(cd)
 		local sz, at = cd.size or { 1, 1, 1 }, cd.at or { 0, 0, 0 }
 		local col, neon = colOf(cd.col, pal), cd.mat == "neon"
+		near = (cd.col == nil or ROLE[cd.col]) and 0.33 or 0.12
 		if cd.part == "head" then
 			local px = hpx
 			if sz[1] >= 8.5 and sz[2] >= 7.5 and sz[3] >= 8.5 then
@@ -268,6 +380,7 @@ local function dress(r)
 			for _, cd in ipairs(it.look.cubes) do pcall(cube, cd) end
 		end
 	end
+	near = 0.33
 	-- the rank: a plume over the helm (the hero's colour, then gold for a champion) and, for a champion, gold shoulders on his own armour
 	if tier >= 2 then
 		local ph = (tier >= 3) and 6 or 4

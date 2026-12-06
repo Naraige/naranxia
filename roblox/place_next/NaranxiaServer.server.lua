@@ -31,6 +31,20 @@ task.spawn(function()
 		end
 		return out, o
 	end
+	-- OUTFITPAL: the colours of a piece and how many of its faces wear each ("rrggbb:n,..."), read by NaranxiaUnitMesh so a hero's helm
+	-- and cape are drawn in the pixel colours of his class's own outfit
+	local function palAttr(mp, g)
+		if not (g and g.pal and g.k) then return end
+		local k, nk = unb64(g.k)
+		local cnt = {}
+		for f = 0, nk - 1 do local ci = buffer.readu8(k, f) cnt[ci] = (cnt[ci] or 0) + 1 end
+		local out = {}
+		for i, hx in ipairs(g.pal) do
+			local n = cnt[i - 1]
+			if n then out[#out + 1] = string.gsub(hx, "#", "") .. ":" .. n end
+		end
+		mp:SetAttribute("pal", table.concat(out, ","))
+	end
 	local function buildMesh(g)
 		local em = AS:CreateEditableMesh()
 		local q = unb64(g.q)
@@ -73,6 +87,7 @@ task.spawn(function()
 		end
 		mp.Anchored = true; mp.CanCollide = false; mp.CanQuery = false; mp.CanTouch = false
 		mp.Material = Enum.Material.SmoothPlastic
+		palAttr(mp, g)
 		return mp
 	end
 	-- SAMEPIECE: a piece met before (19 of the 138 are the same mesh in two types) is copied, not made again: every mesh made
@@ -120,7 +135,13 @@ task.spawn(function()
 		end
 		if ok then
 			for _, t in ipairs(ORDER) do
-				BU[t]:Clone().Parent = root
+				local f = BU[t]:Clone()
+				local d = data[t]
+				for _, mp in ipairs(f:GetChildren()) do
+					local m = d and d.meshes[mp:GetAttribute("i") or 0]
+					if m and mp:GetAttribute("pal") == nil then palAttr(mp, m.g) end
+				end
+				f.Parent = root
 				workspace:SetAttribute("UM_" .. t, os.clock())
 				task.wait()
 			end
