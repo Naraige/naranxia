@@ -183,11 +183,99 @@ local function buildHall()
 		pe.Parent = d
 		pe:Emit(30)
 	end
-	-- two braziers of stone on the lower step, either side of the carpet
+	-- two braziers on the lower step, either side of the carpet: a stone foot, a column, an iron bowl with its lip, glowing coals
+	local IRON, DIRON, EMBER = rgb(70, 74, 86), rgb(46, 48, 56), rgb(255, 120, 40)
 	for _, sd in ipairs({ -1, 1 }) do
-		box(sd * 4 - 0.4, 0.5, -3.4, sd * 4 + 0.4, 1.5, -2.6, DARK, K_BRICK, true)
-		box(sd * 4 - 0.5, 1.5, -3.5, sd * 4 + 0.5, 1.75, -2.5, rgb(70, 74, 86), K_METAL)
-		flame(sd * 4, 1.9, -3, 0.25, 26, 1.3)
+		local x = sd * 4
+		box(x - 0.45, 0.5, -3.45, x + 0.45, 0.7, -2.55, DARK, K_BRICK, true)
+		box(x - 0.3, 0.7, -3.3, x + 0.3, 1.4, -2.7, STONE2, K_BRICK, true)
+		box(x - 0.4, 1.4, -3.4, x + 0.4, 1.5, -2.6, DIRON, K_METAL)
+		box(x - 0.55, 1.5, -3.55, x + 0.55, 1.72, -2.45, IRON, K_METAL, true)
+		box(x - 0.6, 1.72, -3.6, x + 0.6, 1.8, -2.4, DIRON, K_METAL)
+		for _, o in ipairs({ { -0.2, -0.15 }, { 0.15, 0.2 }, { 0.2, -0.2 }, { -0.15, 0.18 } }) do
+			part(Vector3.new(0.18, 0.1, 0.18) * T, CFrame.new(W(x + o[1], 1.82, -3 + o[2])) * CFrame.Angles(0, o[1] * 3, 0), EMBER, Enum.Material.Neon)
+		end
+		flame(x, 1.95, -3, 0.25, 26, 1.3)
+	end
+
+	-- ===== HALLPLUS (the King: "ameliore au maximum tous les modeles"): the details of a king's hall, all of the game's blocks =====
+	-- the throne: a red velvet back with gold studs, gold finials on its corners, the arms ending in gold knobs, a footstool
+	box(-0.6, 2.1, -6.86, 0.6, 3.8, -6.8, RED, K_WOOL)
+	for _, y in ipairs({ 2.4, 3.0, 3.6 }) do
+		for _, x in ipairs({ -0.45, 0.45 }) do part(Vector3.new(0.1, 0.1, 0.06) * T, CFrame.new(W(x, y, -6.78)), GOLD, Enum.Material.Metal) end
+	end
+	for _, x in ipairs({ -1, 1 }) do
+		box(x - 0.18, 4.25, -7.25, x + 0.18, 4.6, -6.9, GOLD, K_METAL)
+		box(x - 0.1, 4.6, -7.15, x + 0.1, 4.8, -7.0, GOLD, K_METAL)
+		box(x - 0.16, 2.25, -5.66, x + 0.16, 2.45, -5.4, GOLD, K_METAL)
+		part(Vector3.new(0.12, 0.12, 0.12) * T, CFrame.new(W(x, 2.52, -5.53)), rgb(200, 40, 50), Enum.Material.Neon) -- a ruby on each knob
+	end
+	part(Vector3.new(0.14, 0.14, 0.08) * T, CFrame.new(W(0, 4.5, -6.88)), rgb(70, 140, 255), Enum.Material.Neon) -- a sapphire in the crest
+	box(-0.5, 1.0625, -5.3, 0.5, 1.3, -4.8, GOLD, K_METAL, true)
+	box(-0.45, 1.3, -5.25, 0.45, 1.42, -4.85, RED, K_WOOL)
+	-- two tall iron candelabra beside the throne, their candles lighting the King's face
+	for _, sd in ipairs({ -1, 1 }) do
+		local x, z = sd * 1.55, -6.55
+		box(x - 0.25, 1, z - 0.25, x + 0.25, 1.1, z + 0.25, DIRON, K_METAL)
+		box(x - 0.06, 1.1, z - 0.06, x + 0.06, 3, z + 0.06, IRON, K_METAL)
+		box(x - 0.35, 3, z - 0.06, x + 0.35, 3.08, z + 0.06, IRON, K_METAL)
+		for _, o in ipairs({ -0.3, 0, 0.3 }) do
+			local h = (o == 0) and 3.45 or 3.3
+			box(x + o - 0.05, 3.08, z - 0.05, x + o + 0.05, h, z + 0.05, WHITE, K_WOOL)
+			flame(x + o, h + 0.1, z, 0.06, (o == 0) and 12 or 8, (o == 0) and 0.8 or 0.4)
+		end
+	end
+	-- the cloth behind the throne wears the kingdom's pattern (frames and a chevron, pattern only), with a gold fringe
+	do
+		local c = part(Vector3.new(5 * T, 5.5 * T, 0.05), CFrame.new(W(0, 4.75, -7.84)), DBLUE, nil, 1)
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = Enum.NormalId.Back; sg.LightInfluence = 1; sg.ClipsDescendants = true
+		local function r2(x0, y0, x1, y1, col)
+			local fr = Instance.new("Frame")
+			fr.BorderSizePixel = 0; fr.BackgroundColor3 = col
+			fr.Position = UDim2.new(x0 / 20, 0, y0 / 22, 0); fr.Size = UDim2.new((x1 - x0) / 20, 0, (y1 - y0) / 22, 0)
+			fr.Parent = sg
+		end
+		r2(1, 1, 19, 1.4, GOLD) r2(1, 20.6, 19, 21, GOLD) r2(1, 1, 1.4, 21, GOLD) r2(18.6, 1, 19, 21, GOLD)
+		for i = 0, 7 do r2(2 + i, 12 + i * 0.9, 3 + i, 13.2 + i * 0.9, GOLD) r2(17 - i, 12 + i * 0.9, 18 - i, 13.2 + i * 0.9, GOLD) end
+		for i = 0, 4 do r2(5 + i, 4 + i * 0.9, 6 + i, 5 + i * 0.9, BLUE) r2(14 - i, 4 + i * 0.9, 15 - i, 5 + i * 0.9, BLUE) end
+		sg.Parent = c
+		for i = 0, 19 do box(-2.5 + i * 0.25 + 0.04, 1.85, -7.84, -2.5 + i * 0.25 + 0.17, 2, -7.8, GOLD, K_METAL) end
+	end
+	-- the log pillars stand on stone feet and carry stone heads, a gold band round each
+	local function pillarDress(x0, z0, x1, z1)
+		box(x0 - 0.12, 0, z0 - 0.12, x1 + 0.12, 0.35, z1 + 0.12, POLC, K_POLISH, true)
+		box(x0 - 0.06, 0.35, z0 - 0.06, x1 + 0.06, 0.45, z1 + 0.06, STONE2, K_BRICK)
+		box(x0 - 0.12, 6.65, z0 - 0.12, x1 + 0.12, 7, z1 + 0.12, POLC, K_POLISH, true)
+		box(x0 - 0.03, 3.2, z0 - 0.03, x1 + 0.03, 3.35, z1 + 0.03, GOLD, K_METAL)
+	end
+	for _, x in ipairs({ -8.5, -4.5, 4.5, 8.5 }) do pillarDress(x - 0.5, -8, x + 0.5, -7) end
+	for _, z in ipairs({ -3, 2, 7 }) do pillarDress(-9, z - 0.5, -8, z + 0.5) pillarDress(8, z - 0.5, 9, z + 0.5) end
+	-- a band of dark bricks at the foot of the side walls, and a stone cornice under the beams
+	box(-9, 0, -8, -8.75, 0.5, 10, DARK, K_BRICK) box(8.75, 0, -8, 9, 0.5, 10, DARK, K_BRICK)
+	box(-9, 6.75, -8, -8.85, 7, 10, POLC, K_POLISH) box(8.85, 6.75, -8, 9, 7, 10, POLC, K_POLISH) box(-9, 6.75, -7.85, 9, 7, -7.75, POLC, K_POLISH)
+	-- on the side walls under the banners: a shield of planks with an iron rim on two crossed swords (the Minecraft shield's build)
+	for _, z in ipairs({ -0.5, 4.5 }) do
+		for _, sd in ipairs({ -1, 1 }) do
+			local x = sd * 8.85
+			for _, a2 in ipairs({ 0.7, -0.7 }) do
+				local sw = part(Vector3.new(0.06 * T, 1.9 * T, 0.1 * T), CFrame.new(W(x - sd * 0.04, 2.4, z)) * CFrame.Angles(a2, 0, 0), rgb(196, 200, 210), Enum.Material.Metal)
+				sw.CastShadow = true
+				part(Vector3.new(0.08 * T, 0.08 * T, 0.5 * T), CFrame.new(W(x - sd * 0.05, 2.4, z)) * CFrame.Angles(a2, 0, 0) * CFrame.new(0, -0.62 * T, 0), GOLD, Enum.Material.Metal)
+			end
+			box(x - sd * 0.06 - 0.03, 1.85, z - 0.42, x - sd * 0.06 + 0.03, 3, z + 0.42, DIRON, K_METAL)
+			box(x - sd * 0.1 - 0.03, 1.92, z - 0.36, x - sd * 0.1 + 0.03, 2.93, z + 0.36, WOOD, K_PLANK)
+			box(x - sd * 0.13 - 0.02, 2.05, z - 0.08, x - sd * 0.13 + 0.02, 2.8, z + 0.08, GOLD, K_METAL)
+			box(x - sd * 0.13 - 0.02, 2.38, z - 0.3, x - sd * 0.13 + 0.02, 2.47, z + 0.3, GOLD, K_METAL)
+		end
+	end
+	-- two benches of dark wood along each side wall, for the court
+	for _, sd in ipairs({ -1, 1 }) do
+		local x = sd * 7.4
+		box(x - 0.45, 0, -0.9, x + 0.45, 0.42, 0.9, DWOOD, K_PLANK, true)
+		box(x - 0.5, 0.42, -1, x + 0.5, 0.55, 1, WOOD, K_PLANK, true)
+		box(x - 0.45, 0, 4.1, x + 0.45, 0.42, 5.9, DWOOD, K_PLANK, true)
+		box(x - 0.5, 0.42, 4, x + 0.5, 0.55, 6, WOOD, K_PLANK, true)
 	end
 end
 task.spawn(function()

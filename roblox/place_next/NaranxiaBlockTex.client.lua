@@ -302,7 +302,9 @@ local function refresh()
 				local dp = p.Position - center
 				local ls = layers(KC[p], false) -- no winter in the yard
 				if ls and p.Transparency < 0.3 and dp.X * dp.X + dp.Y * dp.Y + dp.Z * dp.Z < R2 + p.Size.Magnitude ^ 2 then
-					list[#list + 1] = { p, ls, dp.Magnitude - p.Size.Magnitude / 2 }
+					-- LOBBYTEX: a big block is seen from afar (the walls' and towers' faces), a small one only from close by: the size
+					-- counts more than the distance, so the yard's great faces never stay bare grey while flowers far away wear pixels
+					list[#list + 1] = { p, ls, dp.Magnitude - p.Size.Magnitude * 1.6 }
 				end
 			end
 		end
@@ -310,7 +312,7 @@ local function refresh()
 	table.sort(list, function(a, b) return a[3] < b[3] end)
 	local want = {}
 	WANTED = want
-	for i = 1, math.min(#list, inLobby and 900 or MAXP) do -- CROWD: a lobby full of heroes keeps fewer textured blocks
+	for i = 1, math.min(#list, inLobby and 1200 or MAXP) do -- CROWD: a lobby full of heroes keeps a bounded number of textured blocks
 		local p, ls = list[i][1], list[i][2]
 		want[p] = true
 		local r = on[p]
