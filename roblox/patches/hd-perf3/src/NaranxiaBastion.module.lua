@@ -200,8 +200,13 @@ local function makeUnit(h, x, z)
 	h.plr:SetAttribute("Respawn", 0)
 	return u
 end
+-- hd-perf3: a unit's life, blow and walking flag go through NaranxiaServer's helpers (NaranxiaNet packs them for the clients);
+-- without them the attributes are written as before
+local function uhp(u) if A.hp then A.hp(u) else u.m:SetAttribute("HP", math.floor(u.hp)) end end
 local function setW(u, on)
-	if u.aW ~= on then u.aW = on; u.m:SetAttribute("W", on) end
+	if u.aW ~= on then
+		if A.walk then A.walk(u, on) else u.aW = on; u.m:SetAttribute("W", on) end
+	end
 end
 local function focus(h, u)
 	h.fx, h.fz = u.x, u.z
@@ -234,7 +239,7 @@ local function toLobby(h)
 	A.units()[u.id] = nil
 	u.x, u.z, u.y, u.face = x, z, LOBBY.Y, 0
 	u.hp = u.max
-	u.m:SetAttribute("HP", math.floor(u.hp))
+	uhp(u)
 	u.drive, u.strikeReq, u.faceReq, u.target, u.pryT = nil, nil, nil, nil, nil
 	A.place(u)
 	setW(u, false)
@@ -340,7 +345,7 @@ local function enter(h)
 	end
 	u.x, u.z, u.y, u.face = x, z, y, 0 -- facing the castle, as the camera first looks
 	u.hp = u.max
-	u.m:SetAttribute("HP", math.floor(u.hp))
+	uhp(u)
 	u.drive, u.strikeReq, u.faceReq = nil, nil, nil
 	A.units()[u.id] = u
 	A.place(u)
@@ -438,7 +443,7 @@ function M.strike(u)
 	u.cmb = (now - (u.cmbT or -9) < d.cdt + 1.2) and (((u.cmb or 0) % 3) + 1) or 1
 	local ch = u.cmb == 3
 	u.cmbT, u.cd, u.ftT = now, d.cdt, now
-	u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+	if A.atk then A.atk(u) else u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1) end
 	local fx, fz = -math.sin(u.face), -math.cos(u.face)
 	local U = A.units()
 	if d.ranged then
@@ -494,7 +499,7 @@ function M.revive(h, frac)
 	h.resp = nil
 	local u = makeUnit(h, x, z)
 	u.hp = math.max(1, u.max * frac)
-	u.m:SetAttribute("HP", math.floor(u.hp))
+	uhp(u)
 	focus(h, u)
 	KIT.rise(h)
 	return true
@@ -781,7 +786,7 @@ local function slow()
 				-- his life comes back when he has not fought for six seconds (written once a second)
 				if slowN % 2 == 0 and u.hp < u.max and now - (u.ftT or 0) > HERO_REST and A.units()[u.id] then
 					u.hp = math.min(u.max, u.hp + u.max * HERO_REGEN)
-					u.m:SetAttribute("HP", math.floor(u.hp))
+					uhp(u)
 				end
 				-- the world streams round his hero (the server moves the player's focus, the client sends none)
 				if math.abs(u.x - h.fx) + math.abs(u.z - h.fz) > 24 then focus(h, u) end
@@ -794,7 +799,7 @@ local function slow()
 		end
 	end
 	-- the horde grows with the heroes in the battle: more bodies up to x3, then more life (the bodies are capped at zcap)
-	local n = math.max(1, M.count)
+	local n = math.max(1, M.count + (M.bots or 0)) -- (M.bots: Studio's fake heroes, NaranxiaNet "dbgbots")
 	M.zk = math.min(3, 1 + 0.25 * (n - 1))
 	M.zh = math.min(12, 1 + 0.08 * math.max(0, n - 3))
 	if State:GetAttribute("Heroes") ~= M.count then State:SetAttribute("Heroes", M.count) end

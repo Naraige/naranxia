@@ -1,0 +1,45 @@
+{
+ "script": "NaranxiaUnitMesh",
+ "edits": [
+  {
+   "old": "local Units = workspace:WaitForChild(\"Game\"):WaitForChild(\"Units\")\n",
+   "new": "local Units = workspace:WaitForChild(\"Game\"):WaitForChild(\"Units\")\n-- hd-perf3: the units' packets (ReplicatedStorage.NaranxiaUnitNet) move the boxes this script reads; ensure() at the top of the frame,\n-- so they are read after they moved. Missing or broken: the boxes are the server's, as before.\nlocal UNET\ndo\n\tlocal mod = game:GetService(\"ReplicatedStorage\"):WaitForChild(\"NaranxiaUnitNet\", 5)\n\tif mod then\n\t\tlocal ok, v = pcall(require, mod)\n\t\tif ok and type(v) == \"table\" then UNET = v end\n\tend\nend\n-- hd-perf3 LOD: SHADOW: the drawn bodies cast shadows until there are more than UnitShadowMax of them (workspace attribute, 300);\n-- NEARR: the radius inside which a body is posed every frame, drawn in when more than UnitPoseBudget (150) are posed in a frame\nlocal SHADOW, nRigs, shT, NEARR = true, 0, 0, 170\n"
+  },
+  {
+   "old": "\t\tp.Transparency = me.hidden and 1 or 0\n\t\tp.Parent = look",
+   "new": "\t\tp.Transparency = me.hidden and 1 or 0\n\t\tif not SHADOW then p.CastShadow = false end\n\t\tp.Parent = look"
+  },
+  {
+   "old": "\trigs[m] = r\n\tm.AncestryChanged:Connect(function()",
+   "new": "\trigs[m] = r\n\tnRigs += 1\n\tm.AncestryChanged:Connect(function()"
+  },
+  {
+   "old": "\t\trigs[m] = nil\n\t\tif r.hp <= 0 and not r.hidden then corpse(r) else look:Destroy() end",
+   "new": "\t\trigs[m] = nil\n\t\tnRigs -= 1\n\t\tif r.hp <= 0 and not r.hidden then corpse(r) else look:Destroy() end"
+  },
+  {
+   "old": "\tframeN += 1\n\tlocal clock = os.clock()",
+   "new": "\tframeN += 1\n\tif UNET then UNET.ensure() end\n\tlocal clock = os.clock()"
+  },
+  {
+   "old": "\tlocal clock = os.clock()\n\tlocal camPos = workspace.CurrentCamera.CFrame.Position",
+   "new": "\tlocal clock = os.clock()\n\tlocal posed, posedNear = 0, 0\n\t-- the shadows of a great crowd go (and come back when it thins), looked at every two seconds\n\tshT -= dt0\n\tif shT <= 0 then\n\t\tshT = 2\n\t\tlocal mx = tonumber(workspace:GetAttribute(\"UnitShadowMax\")) or 300\n\t\tlocal want = SHADOW\n\t\tif nRigs > mx then want = false elseif nRigs < mx * 0.75 then want = true end\n\t\tif want ~= SHADOW then\n\t\t\tSHADOW = want\n\t\t\tfor _, r in pairs(rigs) do for _, p in pairs(r.pm) do p.CastShadow = want end end\n\t\tend\n\tend\n\tlocal camPos = workspace.CurrentCamera.CFrame.Position"
+  },
+  {
+   "old": "\t\tlocal mid = d > 170 or (d > 40 and rel:Dot(camLook) < offC * d)",
+   "new": "\t\tlocal mid = d > NEARR or (d > 40 and rel:Dot(camLook) < offC * d)"
+  },
+  {
+   "old": "\t\tif mid then dt *= every end\n\t\tlocal jump = (piv.Position - r.cf.Position).Magnitude",
+   "new": "\t\tif mid then dt *= every end\n\t\tposed += 1\n\t\tif not mid then posedNear += 1 end\n\t\tlocal jump = (piv.Position - r.cf.Position).Magnitude"
+  },
+  {
+   "old": "\t\tif jump > 24 then r.cf = piv else r.cf = r.cf:Lerp(piv, 1 - math.exp(-dt * 10)) end",
+   "new": "\t\t-- (a box eased from the packets is already smooth: the body follows it closer)\n\t\tif jump > 24 then r.cf = piv else r.cf = r.cf:Lerp(piv, 1 - math.exp(-dt * ((UNET and UNET.isLive(m)) and 22 or 10))) end"
+  },
+  {
+   "old": "\tif #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end\nend)",
+   "new": "\tif #parts > 0 then workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMode.FireCFrameChanged) end\n\t-- the radius of the bodies posed every frame follows the load\n\tlocal budget = tonumber(workspace:GetAttribute(\"UnitPoseBudget\")) or 150\n\tif posedNear > budget then NEARR = math.max(48, NEARR * 0.96) elseif posedNear < budget * 0.7 and NEARR < 170 then NEARR = math.min(170, NEARR * 1.03) end\n\tif UNET then UNET.posedF, UNET.partsF, UNET.rigs = posed, #parts, nRigs end\nend)"
+  }
+ ]
+}

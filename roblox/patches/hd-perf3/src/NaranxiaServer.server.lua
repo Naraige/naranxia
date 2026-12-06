@@ -996,7 +996,7 @@ local function newId() nextId += 1; return nextId end
 -- msg(key, ...): the game's English text, {0} {1} filled by the client before NaranxiaLang translates it
 -- sound cue for clients (NaranxiaSound plays the game's snd(name) at pos; no pos = heard everywhere)
 SFXT = {} -- the client plays one sound of a name per 50 ms at most (game snd() gap): no need to send more
-function sfx(n, p) local c = os.clock() if c - (SFXT[n] or -1) < 0.05 then return end SFXT[n] = c Fx:FireAllClients("sfx", n, p) end
+function sfx(n, p) local c = os.clock() if c - (SFXT[n] or -1) < 0.05 then return end SFXT[n] = c if typeof(p) == "Vector3" and NET and NET.near(p.X, p.Z, 600, "sfx", n, p) then return end Fx:FireAllClients("sfx", n, p) end
 BQS = { "chop", "stone", "build" } -- building quarters: frame of wood, stone, roof (game: simulation.js)
 KSFX = { cry = { "horn", "kingcry" }, charge = { "kingcharge" }, heal = { "horn" }, iron = { "horn" }, arms = { "horn" }, rmp = { "build" } }
 local function msg(t, ...) Fx:FireAllClients("msg", t, ...) end
@@ -1138,7 +1138,7 @@ local function damageStruct(s, dmg)
 	-- ALERT: the last attacked spot, at most once a second (game ALERTS, the Tab key)
 	if os.clock() - (ALERTT or 0) > 1 then ALERTT = os.clock() State:SetAttribute("Alert", Vector3.new(s.x, s.y, s.z)) end
 	s.hp -= dmg
-	s.m:SetAttribute("HP", math.max(0, math.floor(s.hp)))
+	SHP(s)
 	if s.hp <= 0 then
 		structs[s.id] = nil
 		s.m:Destroy()
@@ -1168,6 +1168,41 @@ local function unitHpMul(t, team)
 	return 1
 end
 local NXR = game:GetService("ReplicatedStorage"):WaitForChild("Naranxia")
+-- NETSNAP (hd-perf3): the units' moves, life, blows and walking flag reach the clients in NaranxiaNet's packets (ServerScriptService
+-- .NaranxiaNet, set below as NET); each helper falls back to the old attribute when the module is missing, off (workspace NetSnap =
+-- false) or has failed. Globals: the main chunk has no room for locals.
+function UHP(u) if not (NET and NET.hp(u)) then u.m:SetAttribute("HP", math.max(0, math.floor(u.hp))) end end
+function UATK(u, s)
+	u.ak = (u.ak or 0) + 1
+	if s ~= nil then u.as = s end
+	if NET and NET.touch(u) then return end
+	if s ~= nil then u.m:SetAttribute("AtkS", s) end
+	u.ak = math.max(u.ak, (u.m:GetAttribute("Atk") or 0) + 1)
+	u.m:SetAttribute("Atk", u.ak)
+end
+function UWALK(u, mv)
+	u.aW = mv
+	if NET and NET.touch(u) then return end
+	u.m:SetAttribute("W", mv)
+end
+-- a building's life is written twice a second at most (the dead strike a wall many times a second)
+function SHP(s) if not (NET and NET.shp(s)) then s.m:SetAttribute("HP", math.max(0, math.floor(s.hp))) end end
+-- a ring or a sound at a spot goes to the players near it only
+function RING(p, k) if not (NET and NET.near(p.X, p.Z, 600, "ring", p, k)) then Fx:FireAllClients("ring", p, k) end end
+-- ONEROOT: the parts of a dragon or an animal are welded to its root part: a move is one CFrame on the wire, not one a part, and a
+-- client can move the whole body by its root (workspace ModelWeld = false: every part anchored, as before)
+function WELDM(m)
+	local root = m.PrimaryPart
+	if not root or workspace:GetAttribute("ModelWeld") == false then return false end
+	for _, p in ipairs(m:GetDescendants()) do
+		if p:IsA("BasePart") and p ~= root then
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = root; w.Part1 = p; w.Parent = p
+			p.Anchored = false; p.Massless = true
+		end
+	end
+	return true
+end
 local function spawnUnit(t, x, z, team, hpMul)
 	local d = U[t]
 	local m = Mo.unit(t, d)
@@ -1192,6 +1227,7 @@ local function spawnUnit(t, x, z, team, hpMul)
 	m:SetAttribute("Id", id); m:SetAttribute("Kind", "Unit"); m:SetAttribute("Type", t); m:SetAttribute("Team", team)
 	m:SetAttribute("HP", math.floor(hp)); m:SetAttribute("MaxHP", math.floor(hp))
 	m:PivotTo(CFrame.new(x, u.y, z))
+	if NET then NET.new(u) end -- NETSNAP: its slot in the packets, written on the model before it replicates
 	m.Parent = FU
 	units[id] = u
 	if team ~= "zombie" and PLIST then PLIST[#PLIST + 1] = u end
@@ -1228,7 +1264,7 @@ local function damageUnit(u, dmg)
 	if u.team == "player" then dmg *= (done.plate and 0.78 or 1) * (done.mail and 0.85 or 1) * ((u.cryT and u.cryT > os.clock() and u.cryW) or 1) end
 	if HDMG then dmg = HDMG(u, dmg) end -- HERO (NaranxiaHeroKit.take): marks, wards, shields, a hero's armour and guard
 	u.hp -= dmg
-	u.m:SetAttribute("HP", math.max(0, math.floor(u.hp)))
+	UHP(u)
 	if u.hp <= 0 then kill(u) end
 end
 local function pop()
@@ -1513,6 +1549,7 @@ function flushMoves()
 	end
 end
 local function place(u)
+	if NET and NET.moved(u) then return end -- NETSNAP: the move goes in a packet; the box follows now and then (NaranxiaNet)
 	local cf = CFrame.new(u.x, u.y, u.z) * CFrame.Angles(0, u.face, 0)
 	local m = u.m
 	local pp = m.PrimaryPart
@@ -1569,10 +1606,10 @@ function strike(u, e)
 	if u.team == "player" and e.team == "zombie" and not units[e.id] then
 		local r0: number = rankOf(u)
 		u.xp = (u.xp or 0) + 1
-		if rankOf(u) > r0 then u.hp = math.min(u.max, u.hp + u.d.hp * 0.3); u.m:SetAttribute("HP", math.floor(u.hp)) end
+		if rankOf(u) > r0 then u.hp = math.min(u.max, u.hp + u.d.hp * 0.3); UHP(u) end
 	end
 end
-local function arrow(a, b) Fx:FireAllClients("arrow", a, b) end
+local function arrow(a, b, k) if NET and NET.arrow(a, b, k) then return end Fx:FireAllClients("arrow", a, b, k) end
 -- SPATIAL: units bucketed in 16-stud cells once per tick; "nearest within range" reads only the cells around a unit,
 -- not the whole list. Ties keep the old answer: the unit earlier in the list wins, exactly as in the plain loop.
 do
@@ -1770,7 +1807,7 @@ local function updateSoldier(u, dt, Z)
 				if bd > reach then moveToward(u, b.x, b.z, dt, reach * 0.9)
 				else
 					u.face = math.atan2(-(b.x - u.x), -(b.z - u.z))
-					if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1); strike(u, b) end
+					if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); UATK(u); strike(u, b) end
 				end
 				return
 			end
@@ -1819,7 +1856,7 @@ local function updateSoldier(u, dt, Z)
 		if b then
 			u.face = math.atan2(-(b.x - u.x), -(b.z - u.z))
 			if u.cd <= 0 and math.sqrt((b.x - u.x) ^ 2 + (b.z - u.z) ^ 2) <= d.rng + d.r + b.d.r then
-				u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+				u.cd = d.cdt * (u.atkSpd or 1); UATK(u)
 				if d.ranged then arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(b.x, b.y + 2, b.z)) end
 				strike(u, b)
 			end
@@ -1835,7 +1872,7 @@ local function updateSoldier(u, dt, Z)
 			u.order = nil
 			u.face = math.atan2(-(tg.x - u.x), -(tg.z - u.z))
 			if u.cd <= 0 then
-				u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+				u.cd = d.cdt * (u.atkSpd or 1); UATK(u)
 				if d.ranged then arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(tg.x, tg.y + 2, tg.z)) end
 				strike(u, tg)
 			end
@@ -1865,7 +1902,7 @@ local function updateSoldier(u, dt, Z)
 	else
 		u.face = math.atan2(-(tg.x - u.x), -(tg.z - u.z))
 		if u.cd <= 0 then
-			u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+			u.cd = d.cdt * (u.atkSpd or 1); UATK(u)
 			if d.ranged then arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(tg.x, tg.y + 2, tg.z)) end
 			strike(u, tg)
 		end
@@ -1890,7 +1927,7 @@ local function updateZombie(u, dt, P)
 		local reach = d.rng + d.r + tg.d.r
 		if dist > reach then moveToward(u, tg.x, tg.z, dt, reach * 0.9)
 		else
-			if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute("AtkS", false); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+			if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); UATK(u, false)
 				local dm = hitDmg(u, tg, false)
 				if u.t == "husk" then local c = os.clock() tg.bud = math.min(24, (tg.bud or 24) + 24 * (c - (tg.budT or c))); tg.budT = c; dm = math.min(dm, tg.bud); tg.bud -= dm end
 				if tg.pryT and tg.pryT > os.clock() then u.cd += 0.8; sfx("sword", Vector3.new(tg.x, tg.y, tg.z)) end -- parried: the dead one reels
@@ -1906,7 +1943,7 @@ local function updateZombie(u, dt, P)
 			end
 			moveToward(u, tx, tz, dt, 0.2)
 		else
-			if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1) * ((DLY == 3 and B[tg.t] and B[tg.t].fort) and 2 or 1); u.m:SetAttribute("AtkS", true); u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1); local dm = hitDmg(u, tg, true)
+			if u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1) * ((DLY == 3 and B[tg.t] and B[tg.t].fort) and 2 or 1); UATK(u, true); local dm = hitDmg(u, tg, true)
 				if u.t == "husk" then local c = os.clock() tg.bud = math.min(32, (tg.bud or 32) + 32 * (c - (tg.budT or c))); tg.budT = c; dm = math.min(dm, tg.bud); tg.bud -= dm end
 				damageStruct(tg, dm) end
 		end
@@ -2290,7 +2327,7 @@ function restoreKingdom(D)
 	end
 	for _, e in ipairs(D.un or {}) do
 		if U[e[1]] then
-			local u = spawnUnit(e[1], e[2], e[3], "player"); u.hp = math.min(u.max, e[4]); u.m:SetAttribute("HP", math.floor(u.hp))
+			local u = spawnUnit(e[1], e[2], e[3], "player"); u.hp = math.min(u.max, e[4]); UHP(u)
 			-- a peasant goes back to his work (a farmer to a free farm; builders are called again by the sites), a soldier keeps his rank
 			if u.t == "peasant" and type(e[5]) == "string" then
 				if e[5] == "f" and FARMFREE then local fm = FARMFREE(u) if fm then WKSET(u, fm) end
@@ -2690,7 +2727,7 @@ function DRRACE(d, dt)
 	local g = RACE.rings[rc[1] + 1]
 	if g and (d.x - g.X) ^ 2 + (d.z - g.Z) ^ 2 < 16 * 16 and math.abs(d.y - g.Y) < 16 then
 		rc[1] += 1
-		Fx:FireAllClients("ring", g, "charge"); sfx("coin", g)
+		RING(g, "charge"); sfx("coin", g)
 		if rc[1] >= 5 then
 			d.rc = nil
 			ASET(d.m, "Ring", 0)
@@ -2705,6 +2742,7 @@ end
 local function newDragon(plr, cls)
 	local d = { plr = plr, x = castle.x, z = castle.z + castle.half + 20, y = castle.y + 80, face = 0, hp = DRAGON.hp, max = DRAGON.hp, ball = 0, roar = 0, dive = 0, hurtT = 0, downT = 0, ai = plr == nil, aim = nil, breath = false }
 	d.m = dragonModel(plr and Color3.fromRGB(176, 40, 36) or Color3.fromRGB(60, 120, 70))
+	d.weld = WELDM(d.m)
 	d.fireK, d.radK, d.ballN, d.roarN, d.mendK, d.k = 1, 1, 1, 1, 1, 0
 	d.m:SetAttribute("Kind", "Dragon"); d.m:SetAttribute("Rider", plr and plr.Name or "")
 	-- HEROES3: a class dragon is its player's hero: its model lives among the units' with an Id, so every hero HUD finds it (HeroId)
@@ -2759,8 +2797,8 @@ function dragonSkill(plr, k)
 			if k == "ball" and d.ball <= c and d.aim and d.ballN > 0 then
 				d.ball = c + DRAGON.ballCool
 				local a = d.aim
-				Fx:FireAllClients("ring", a, "charge")
-				Fx:FireAllClients("arrow", Vector3.new(d.x, d.y, d.z), a, "bomb")
+				RING(a, "charge")
+				arrow(Vector3.new(d.x, d.y, d.z), a, "bomb")
 				sfx("dragonball", Vector3.new(d.x, d.y, d.z)); task.delay(0.7, sfx, "boom", a)
 				local br, bd = 16 * (1 + 0.25 * (d.ballN - 1)), 120 * (1 + 0.35 * (d.ballN - 1)) * (d.fireW or 1)
 				task.delay(0.7, function()
@@ -2772,7 +2810,7 @@ function dragonSkill(plr, k)
 				return true
 			elseif k == "roar" and d.roar <= c and d.roarN > 0 then
 				d.roar = c + DRAGON.roarCool
-				Fx:FireAllClients("ring", Vector3.new(d.x, d.y, d.z), "cry"); sfx("dragonroar", Vector3.new(d.x, d.y, d.z))
+				RING(Vector3.new(d.x, d.y, d.z), "cry"); sfx("dragonroar", Vector3.new(d.x, d.y, d.z))
 				for _, z in pairs(units) do if z.team == "zombie" and (z.x - d.x) ^ 2 + (z.z - d.z) ^ 2 < DRAGON.roarRad ^ 2 then z.rslT = c + 5 + d.roarN end end
 				return true
 			elseif k == "dive" and d.dive <= c then
@@ -2780,7 +2818,7 @@ function dragonSkill(plr, k)
 				local g = groundY(d.x, d.z) or castle.y
 				d.y = g + 6
 				d.lowT = c + 2
-				Fx:FireAllClients("ring", Vector3.new(d.x, g, d.z), "stomp"); sfx("boom", Vector3.new(d.x, g, d.z))
+				RING(Vector3.new(d.x, g, d.z), "stomp"); sfx("boom", Vector3.new(d.x, g, d.z))
 				-- the game's dive: 260, 3 % more a wave, sixty bodies at most
 				local n, dd = 0, DRAGON.diveDmg * (1 + 0.03 * wave) * (d.fireW or 1)
 				for _, z in ipairs(table.clone(GRIDBOX(ZG, d.x, d.z, DRAGON.diveR))) do
@@ -2811,6 +2849,7 @@ function dragonTick()
 			if d.downT <= 0 then
 				d.hp = d.max; d.x, d.z, d.y = castle.x, castle.z + castle.half + 20, castle.y + 80
 				d.m:PivotTo(CFrame.new(d.x, d.y, d.z) * CFrame.Angles(0, d.face, 0))
+				d.px, d.ax = nil, nil -- NETSNAP: placed by hand: the next packet and box start from here
 				d.m.Parent = d.cls and FU or (workspace:FindFirstChild("Game") or workspace)
 				if d.cls and BASTION and BASTION.drose then pcall(BASTION.drose, d) end -- HEROES3: his hero stands again (HeroId, Respawn)
 			end
@@ -2865,10 +2904,14 @@ function dragonTick()
 			d.breath, d.rc = false, nil
 			if not hd then msg("The dragon falls - it will fly again in " .. DRAGON.down .. " s") end
 		else
-			d.m:PivotTo(CFrame.new(d.x, d.y, d.z) * CFrame.Angles(0, d.face, 0))
+			-- NETSNAP: written only when it moved; a welded dragon goes in the packets (the aim only while it breathes: nobody reads it else)
+			if d.px ~= d.x or d.pz ~= d.z or d.py ~= d.y or d.pf ~= d.face then
+				d.px, d.py, d.pz, d.pf = d.x, d.y, d.z, d.face
+				if not (d.weld and NET and NET.moved(d, "d")) then d.m:PivotTo(CFrame.new(d.x, d.y, d.z) * CFrame.Angles(0, d.face, 0)) end
+			end
 			ASET(d.m, "HP", math.floor(d.hp)); ASET(d.m, "MaxHP", d.max)
 			ASET(d.m, "Breath", d.breath and d.aim ~= nil)
-			if d.aim then ASET(d.m, "Aim", d.aim) end
+			if d.aim and d.breath then ASET(d.m, "Aim", d.aim) end
 			ASET(d.m, "CdBall", d.ball); ASET(d.m, "CdRoar", d.roar); ASET(d.m, "CdDive", d.dive)
 			if d.cls then ASET(d.m, "Landed", d.y - g < 8); DRRACE(d, dt) end
 		end
@@ -2918,6 +2961,7 @@ local function addWild(k, x, z, y)
 	if not wildFolder or not wildFolder.Parent then wildFolder = Instance.new("Folder"); wildFolder.Name = "Wildlife"; wildFolder.Parent = workspace:FindFirstChild("Game") or workspace end
 	local w = { k = k, x = x, z = z, y = y or groundY(x, z) or castle.y, hp = ({ deer = 30, wolf = 40, crow = 12, hunt = 80 })[k], tx = x, tz = z, think = 0, face = 0 }
 	w.m = wildModel(k)
+	w.weld = WELDM(w.m)
 	w.m:SetAttribute("Kind", "Wild"); w.m:SetAttribute("Type", k)
 	w.m.Parent = wildFolder
 	WLD[#WLD + 1] = w
@@ -3051,7 +3095,11 @@ function wildTick()
 					if not blocked then w.x, w.z, w.y = nx, nz, ny; w.face = math.atan2(-dx, -dz) end
 				end
 			end
-			w.m:PivotTo(CFrame.new(w.x, w.y, w.z) * CFrame.Angles(0, w.face, 0))
+			-- NETSNAP: written only when it moved (it was sixty writes a second for each part of each animal)
+			if w.px ~= w.x or w.pz ~= w.z or w.py ~= w.y or w.pf ~= w.face then
+				w.px, w.py, w.pz, w.pf = w.x, w.y, w.z, w.face
+				if not (w.weld and NET and NET.moved(w, "w")) then w.m:PivotTo(CFrame.new(w.x, w.y, w.z) * CFrame.Angles(0, w.face, 0)) end
+			end
 		end
 	end
 end
@@ -3326,7 +3374,7 @@ local function bossTick(dt)
 		if not any then for _, st in pairs(structs) do if math.abs(st.x - u.x) < st.half + R and math.abs(st.z - u.z) < st.half + R then any = true break end end end
 		if any then
 			u.bt = 6.5
-			Fx:FireAllClients("ring", Vector3.new(u.x, u.y, u.z), "stomp"); sfx("boom", Vector3.new(u.x, u.y, u.z))
+			RING(Vector3.new(u.x, u.y, u.z), "stomp"); sfx("boom", Vector3.new(u.x, u.y, u.z))
 			for _, st in pairs(structs) do
 				local dd = math.max(0, math.max(math.abs(st.x - u.x), math.abs(st.z - u.z)) - st.half)
 				if dd < R and st.built >= 1 then pcall(damageStruct, st, (70 + wave * 5) * (1 - dd / R * 0.6) * ((st.t == "castle") and 0.5 or 1)) end
@@ -3345,14 +3393,14 @@ local function bossTick(dt)
 		if n == 0 then u.bs = 5
 		elseif n == 1 or n == 3 then
 			u.bs = (n == 1) and 16 or 12
-			Fx:FireAllClients("ring", Vector3.new(u.x, u.y, u.z), n == 1 and "bell" or "hive")
+			RING(Vector3.new(u.x, u.y, u.z), n == 1 and "bell" or "hive")
 			for _ = 1, (n == 1) and 6 or 4 do
 				local z = spawnUnit((n == 1) and "husk" or "runner", u.x + (math.random() - 0.5) * 18, u.z + (math.random() - 0.5) * 18, "zombie", 1 + 0.05 * wave)
 				z.lane = u.lane
 			end
 		elseif n == 2 then
 			u.bs = 9
-			Fx:FireAllClients("ring", Vector3.new(u.x, u.y, u.z), "frost"); sfx("frost", Vector3.new(u.x, u.y, u.z))
+			RING(Vector3.new(u.x, u.y, u.z), "frost"); sfx("frost", Vector3.new(u.x, u.y, u.z))
 			local c = os.clock()
 			for _, e in pairs(units) do if e.team == "player" and (e.x - u.x) ^ 2 + (e.z - u.z) ^ 2 < 24 * 24 then e.chillT = c + 4 end end
 		end
@@ -3423,7 +3471,7 @@ local function oilCatTick(dt)
 			for _, z in pairs(units) do if z.team == "zombie" then local d2 = (z.x - castle.x) ^ 2 + (z.z - castle.z) ^ 2 if d2 < bd then best, bd = z, d2 end end end
 			if best then
 				castle.ccd = ((castle.tier or 1) >= 1 and 0.8 or 1.05) / (done.fletch and 1.25 or 1)
-				Fx:FireAllClients("arrow", Vector3.new(castle.x + (math.random() - 0.5) * castle.half, castle.y + 40, castle.z + (math.random() - 0.5) * castle.half), Vector3.new(best.x, best.y + 2, best.z))
+				arrow(Vector3.new(castle.x + (math.random() - 0.5) * castle.half, castle.y + 40, castle.z + (math.random() - 0.5) * castle.half), Vector3.new(best.x, best.y + 2, best.z))
 				best.lastBy = "tower"
 				damageUnit(best, (((castle.tier or 1) >= 1) and 16 or 11) * (done.fletch and 1.4 or 1))
 			else castle.ccd = 0.35 end
@@ -3456,7 +3504,7 @@ local function oilCatTick(dt)
 					if tg then
 						st.wcd = 4.5
 						local tx, tz = tg.x, tg.z
-						Fx:FireAllClients("arrow", Vector3.new(st.x, st.y + 10, st.z), Vector3.new(tx, tg.y + 1, tz), "cat")
+						arrow(Vector3.new(st.x, st.y + 10, st.z), Vector3.new(tx, tg.y + 1, tz), "cat")
 						task.delay(1.1, function()
 							sfx("boom", Vector3.new(tx, tg.y, tz))
 							for _, z in pairs(units) do if z.team == "zombie" and (z.x - tx) ^ 2 + (z.z - tz) ^ 2 < 36 then damageUnit(z, 38) end end
@@ -3601,7 +3649,7 @@ function kingXp(a)
 	if kLevel() > l0 then
 		msg("King level " .. kLevel() .. "!") kingSay("I grow stronger!")
 		-- a new level gives the King back a quarter of his life (game kingXp)
-		for _, u in pairs(units) do if u.t == "king" and u.team == "player" then u.hp = math.min(u.max, u.hp + u.max * 0.25); u.m:SetAttribute("HP", math.floor(u.hp)) end end
+		for _, u in pairs(units) do if u.t == "king" and u.team == "player" then u.hp = math.min(u.max, u.hp + u.max * 0.25); UHP(u) end end
 	end
 	kSync()
 end
@@ -3668,7 +3716,7 @@ function useSkill(plr, k)
 			end
 		end
 	elseif k == "heal" then
-		for _, u in ipairs(near) do u.hp = math.min(u.max, u.hp + u.max / 3); u.m:SetAttribute("HP", math.floor(u.hp)) end
+		for _, u in ipairs(near) do u.hp = math.min(u.max, u.hp + u.max / 3); UHP(u) end
 	elseif k == "iron" then
 		for _, u in ipairs(near) do u.ironT = c + 10 end
 	elseif k == "arms" then
@@ -3682,7 +3730,7 @@ function useSkill(plr, k)
 				u.d = setmetatable({}, { __index = kd })
 				local f = u.hp / u.max
 				u.max = math.round(kd.hp * 0.6); u.hp = math.max(1, u.max * f)
-				u.m:SetAttribute("MaxHP", u.max); u.m:SetAttribute("HP", math.floor(u.hp))
+				u.m:SetAttribute("MaxHP", u.max); UHP(u)
 			end
 		end
 		if n == 0 then if plr then Fx:FireClient(plr, "msg", "No idle peasant near the King") end return end
@@ -3704,7 +3752,7 @@ function useSkill(plr, k)
 		end
 	end
 	State:SetAttribute("KCD_" .. k, now + sk.cd - ((k == "cry" and KT_HAS(3)) and 11 or 0) - ((k == "charge" and KT_HAS(6)) and 7 or 0))
-	Fx:FireAllClients("ring", Vector3.new(K.x, K.y, K.z), k)
+	RING(Vector3.new(K.x, K.y, K.z), k)
 	for _, n in ipairs(KSFX[k] or {}) do sfx(n, Vector3.new(K.x, K.y, K.z)) end
 	msg(sk.name)
 end
@@ -3737,8 +3785,17 @@ function skillTick()
 	for _, u in pairs(units) do u.aura = 1; u.cb = 0; if u.team == "player" and AUR[u.t] then src[#src + 1] = u end end
 	for _, a in ipairs(src) do
 		local R, bf = a.auR or AUR[a.t][1], a.auP or AUR[a.t][2] -- HERO: a hero's aura has his own radius and power (aura_radius, aura_power)
-		for _, u in pairs(units) do
-			if u.team == "player" and (u.x - a.x) ^ 2 + (u.z - a.z) ^ 2 < R * R then u.aura = math.max(u.aura, bf); u.cb = (a.t == "captain") and 2 or math.max(u.cb, 1) end
+		-- AURAGRID (hd-perf3): the men's grid of this tick (PG, 16-stud cells), not every unit for every source (60 sources x 750 units)
+		local gc = PG.cells
+		for gi = math.floor((a.x - R) / 16), math.floor((a.x + R) / 16) do
+			for gj = math.floor((a.z - R) / 16), math.floor((a.z + R) / 16) do
+				local gb = gc[gi * 65536 + gj]
+				if gb then
+					for _, u in ipairs(gb) do
+						if u.team == "player" and units[u.id] and (u.x - a.x) ^ 2 + (u.z - a.z) ^ 2 < R * R then u.aura = math.max(u.aura, bf); u.cb = (a.t == "captain") and 2 or math.max(u.cb, 1) end
+					end
+				end
+			end
 		end
 	end
 	for _, K in pairs(units) do
@@ -3748,7 +3805,7 @@ function skillTick()
 			-- the Foreman (talent 9) is in kingRound (updatePeasant), as the game's king-round.js
 			-- the King mends at home (simulation.js): within 14 tiles of the castle's middle, 1.5 % a second (Hearth 3 %), not while struck
 			if castle and (K.x - castle.x) ^ 2 + (K.z - castle.z) ^ 2 < 56 * 56 and K.hp < K.max and os.clock() - (K.ftT or -9) > 0.25 then
-				K.hp = math.min(K.max, K.hp + K.max * 0.015 * 0.25 * (KT_HAS(11) and 2 or 1)); K.m:SetAttribute("HP", math.floor(K.hp))
+				K.hp = math.min(K.max, K.hp + K.max * 0.015 * 0.25 * (KT_HAS(11) and 2 or 1)); UHP(K)
 			end
 		end
 	end
@@ -3768,7 +3825,7 @@ function skillTick()
 			-- back to a peasant's life, keeping the share of life left
 			local f = u.hp / u.max
 			u.max = U.peasant.hp; u.hp = math.max(1, u.max * f)
-			u.m:SetAttribute("MaxHP", u.max); u.m:SetAttribute("HP", math.floor(u.hp))
+			u.m:SetAttribute("MaxHP", u.max); UHP(u)
 		end
 	end
 	for i = #tempWalls, 1, -1 do
@@ -3820,7 +3877,7 @@ function armyOrder(k)
 		if (State:GetAttribute("KBC") or 0) > now then return end
 		KBAN = { x = K.x, z = K.z, t = os.clock() + 30 }
 		State:SetAttribute("KBT", now + 30) State:SetAttribute("KBC", now + 75)
-		Fx:FireAllClients("ring", Vector3.new(K.x, K.y or CY, K.z), "banner")
+		RING(Vector3.new(K.x, K.y or CY, K.z), "banner")
 		return
 	end
 	if k == "recall" then
@@ -4077,6 +4134,8 @@ CMDH = function(plr, op, a, b, c, d)
 			else BASTION.cmd(plr, "hskill", (a == "ball" and "dball") or (a == "roar" and "droar") or "ddive") end
 			return
 		end
+		-- hd-perf3 (Studio only): "dbgbots", n: n fake heroes who walk and strike round the castle, to measure load with one player
+		if op == "dbgbots" then if RunService:IsStudio() and NET then NET.bots(a) end return end
 		if op ~= "prefs" and op ~= "ev" and not (RunService:IsStudio() and (op == "test" or string.sub(op, 1, 3) == "dbg")) then return end
 	end
 	if op == "focus" then
@@ -4258,7 +4317,7 @@ CMDH = function(plr, op, a, b, c, d)
 		elseif a == "wave" then timer = 0
 		elseif a == "skip" then wave += 1; timer = 0
 		elseif a == "build" then for _, st in pairs(structs) do st.built = 1; Mo.setBuilt(st.m, 1); st.m:SetAttribute("Built", 1) end
-		elseif a == "heal" then for _, u in pairs(units) do if u.team == "player" then u.hp = u.max; u.m:SetAttribute("HP", math.floor(u.hp)) end end
+		elseif a == "heal" then for _, u in pairs(units) do if u.team == "player" then u.hp = u.max; UHP(u) end end
 		elseif a == "clear" then for _, u in pairs(units) do if u.team == "zombie" then kill(u) end end
 		elseif a == "research" then for k in pairs(CFG.RESEARCH) do done[k] = true end
 		elseif a == "kxp" then if kingXp then kingXp(100) end
@@ -4801,7 +4860,7 @@ local function tick(dt)
 				if s.cd <= 0 then
 					s.cd = 2
 					for _, u in ipairs(P) do
-						if (u.x - s.x) ^ 2 + (u.z - s.z) ^ 2 < (s.half + 24) ^ 2 and u.hp < u.max then u.hp = math.min(u.max, u.hp + 10); u.m:SetAttribute("HP", math.floor(u.hp)) end
+						if (u.x - s.x) ^ 2 + (u.z - s.z) ^ 2 < (s.half + 24) ^ 2 and u.hp < u.max then u.hp = math.min(u.max, u.hp + 10); UHP(u) end
 					end
 				end
 			end
@@ -4841,7 +4900,7 @@ local function tick(dt)
 					u.cmbT = now
 					u.cd = u.d.cdt
 					u.ftT = now
-					u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+					UATK(u)
 					local fx, fz = -math.sin(u.face), -math.cos(u.face)
 					local px, pz = u.x + fx * 5.2, u.z + fz * 5.2
 					local R: number = 6.8 * (ch and 1.4 or 1)
@@ -4867,7 +4926,7 @@ local function tick(dt)
 			if u.x ~= ox or u.z ~= oz or u.face ~= of then place(u) end
 			-- what the unit meshes animate from (unit-animation.js u.walk, u.job, u.work, u.carry), sent only when it changes
 			local mv = u.x ~= ox or u.z ~= oz
-			if mv ~= u.aW then u.aW = mv; u.m:SetAttribute("W", mv) end
+			if mv ~= u.aW then UWALK(u, mv) end
 			if u.t == "peasant" then
 				if u.job ~= u.aJ then u.aJ = u.job; u.m:SetAttribute("Job", u.job or "") end
 				local wk = u.wk == true
@@ -4902,13 +4961,14 @@ local function tick(dt)
 			if not guard then updateZombie(u, dt, P) end
 			if units[u.id] and (u.x ~= ox or u.z ~= oz or u.face ~= of) then place(u) end
 			-- walking flag for the unit meshes (u.walk), sent only when it changes
-			if units[u.id] then local mv = u.x ~= ox or u.z ~= oz if mv ~= u.aW then u.aW = mv; u.m:SetAttribute("W", mv) end end
+			if units[u.id] then local mv = u.x ~= ox or u.z ~= oz if mv ~= u.aW then UWALK(u, mv) end end
 		end
 	end
 	PROFT("Z", tZ)
 	-- PLIST: the kingdom's men in the units' order, for the animals between two ticks
 	if PLIST then table.clear(PLIST) for _, u in pairs(units) do if u.team ~= "zombie" then PLIST[#PLIST + 1] = u end end end
 	flushMoves()
+	if NET then NET.tick(true) end -- NETSNAP: this tick's packets
 	syncAcc += dt
 	if syncAcc >= 0.25 then
 		syncAcc = 0
@@ -4938,6 +4998,24 @@ local function tick(dt)
 	end
 end
 
+-- NETSNAP (hd-perf3): the module that packs the units for the clients. Missing or broken: NET stays nil and everything above
+-- takes the old path.
+do
+	local ok, e = pcall(function()
+		local mod = require(SSS:WaitForChild("NaranxiaNet", 5))
+		mod.init({
+			Fx = Fx, State = State, U = U,
+			units = function() return units end,
+			castle = function() return (castle and structs[castle.id] == castle) and castle or nil end,
+			phase = function() return phase end, started = function() return started end,
+			place0 = place, flush0 = flushMoves, spawnUnit = spawnUnit,
+			znear = function(x, z, r) return GRIDNEAR(ZG, x, z, r, nil, true) end,
+			bastion = function() return BASTION end,
+		})
+		NET = mod
+	end)
+	if not ok then NET = nil; warn("NaranxiaNet: " .. tostring(e)) end
+end
 startGame()
 task.spawn(function() local ok, e = pcall(buildFlow) if not ok then warn("flow: " .. tostring(e)) end end)
 if SAVED then local ok, e = pcall(restoreKingdom, SAVED) if not ok then warn("Naranxia restore: " .. tostring(e)) end end
@@ -5038,7 +5116,7 @@ do
 	g.ChildAdded:Connect(watchF)
 end
 
-game:GetService("RunService").Heartbeat:Connect(function() if flushMoves then flushMoves() end end)
+game:GetService("RunService").Heartbeat:Connect(function() if flushMoves then flushMoves() end if NET then NET.tick(false) end end)
 
 -- GARRISON (game formations.js garrison, simulation.js u.gar): archers (cannons too) stand on a wall (1), a gate (2), a tower (4) or a
 -- keep (12) and shoot from its top, farther (their reach x GRNG, x1.2 for archers, x0.85 in the rain); a fallen post drops them, hurt
@@ -5105,7 +5183,7 @@ function GARTICK(u, dt)
 		if b then
 			u.cd = d.cdt * (u.atkSpd or 1)
 			u.face = math.atan2(-(b.x - u.x), -(b.z - u.z))
-			u.m:SetAttribute("Atk", (u.m:GetAttribute("Atk") or 0) + 1)
+			UATK(u)
 			arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(b.x, b.y + 2, b.z))
 			strike(u, b)
 		else u.cd = 0.3 end
@@ -5242,7 +5320,9 @@ if HEROMODE then
 			return false
 		end,
 		-- the rider's dragon as a body for the lobby, his skills, and his old progress applied with the class level (d.lv)
-		dragonBody = function() return dragonModel(Color3.fromRGB(176, 40, 36)) end,
+		dragonBody = function() local m = dragonModel(Color3.fromRGB(176, 40, 36)) WELDM(m) return m end,
+		-- hd-perf3: the helpers of NaranxiaNet for the modules (life, blow, walking flag, rings near a spot)
+		hp = UHP, atk = UATK, walk = UWALK, ring = RING,
 		dragonSkill = dragonSkill,
 		dragonApply = function(d)
 			local p = drProg(d.plr)

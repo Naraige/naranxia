@@ -1,0 +1,57 @@
+{
+ "script": "NaranxiaHeroKit",
+ "edits": [
+  {
+   "old": "local function ring(x, y, z, kind) A.fxAll(\"ring\", Vector3.new(x, y, z), kind) end",
+   "new": "-- hd-perf3: rings go to the players near them, arrows ride the units' packets, life and blows go through NaranxiaServer's helpers\nlocal function ring(x, y, z, kind) if A.ring then A.ring(Vector3.new(x, y, z), kind) else A.fxAll(\"ring\", Vector3.new(x, y, z), kind) end end\nlocal function arw(a, b, k) if A.arrow then A.arrow(a, b, k) else A.fxAll(\"arrow\", a, b, k) end end\nlocal function uhp(u) if A.hp then A.hp(u) else sset(u.m, \"HP\", math.floor(u.hp)) end end\nlocal function uatk(u) if A.atk then A.atk(u) else u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1) end end"
+  },
+  {
+   "old": "\t\tu.hp = math.min(u.max, u.hp + math.min(dmg, before) * st.lifesteal / 100)\n\t\tsset(u.m, \"HP\", math.floor(u.hp))\n\tend",
+   "new": "\t\tu.hp = math.min(u.max, u.hp + math.min(dmg, before) * st.lifesteal / 100)\n\t\tuhp(u)\n\tend"
+  },
+  {
+   "old": "\tu.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)",
+   "new": "\tuatk(u)"
+  },
+  {
+   "old": "\t\tA.fxAll(\"arrow\", Vector3.new(u.x, u.y + 3, u.z), Vector3.new(best.x, best.y + 2, best.z), st.weapon.type)",
+   "new": "\t\tarw(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(best.x, best.y + 2, best.z), st.weapon.type)"
+  },
+  {
+   "old": "\tu.hp = u.hp + a\n\tsset(u.m, \"HP\", math.floor(u.hp))\n\tif h then healed(h, a) end",
+   "new": "\tu.hp = u.hp + a\n\tuhp(u)\n\tif h then healed(h, a) end"
+  },
+  {
+   "old": "\t\t\t\t\tA.fxAll(\"arrow\", Vector3.new(q.x, q.y + 7, q.z), Vector3.new(z.x, z.y + 2, z.z), \"bolt\")",
+   "new": "\t\t\t\t\tarw(Vector3.new(q.x, q.y + 7, q.z), Vector3.new(z.x, z.y + 2, z.z), \"bolt\")"
+  },
+  {
+   "old": "\tif h.u then h.u.m:SetAttribute(\"Atk\", (h.u.m:GetAttribute(\"Atk\") or 0) + 1) end",
+   "new": "\tif h.u then uatk(h.u) end"
+  },
+  {
+   "old": "\tif h.u and h.u.d.ranged then A.fxAll(\"arrow\", Vector3.new(b.x, b.y + 3, b.z), Vector3.new(z.x, z.y + 2, z.z), h.st.weapon.type) end",
+   "new": "\tif h.u and h.u.d.ranged then arw(Vector3.new(b.x, b.y + 3, b.z), Vector3.new(z.x, z.y + 2, z.z), h.st.weapon.type) end"
+  },
+  {
+   "old": "\t\tA.fxAll(\"arrow\", Vector3.new(b.x, b.y + 30, b.z), Vector3.new(x + math.cos(an) * r * 0.6, y + 1, z + math.sin(an) * r * 0.6), \"arrow\")",
+   "new": "\t\tarw(Vector3.new(b.x, b.y + 30, b.z), Vector3.new(x + math.cos(an) * r * 0.6, y + 1, z + math.sin(an) * r * 0.6), \"arrow\")"
+  },
+  {
+   "old": "\tA.fxAll(\"arrow\", Vector3.new(b.x, b.y + 3, b.z), Vector3.new(b.x + fx * L, b.y + 3, b.z + fz * L), \"pierce\")",
+   "new": "\tarw(Vector3.new(b.x, b.y + 3, b.z), Vector3.new(b.x + fx * L, b.y + 3, b.z + fz * L), \"pierce\")"
+  },
+  {
+   "old": "\tA.fxAll(\"arrow\", Vector3.new(b.x, b.y + 4, b.z), Vector3.new(x, y + 1, z), \"bomb\")",
+   "new": "\tarw(Vector3.new(b.x, b.y + 4, b.z), Vector3.new(x, y + 1, z), \"bomb\")"
+  },
+  {
+   "old": "\t\tA.fxAll(\"arrow\", fromV, toV, \"storm\")",
+   "new": "\t\tarw(fromV, toV, \"storm\")"
+  },
+  {
+   "old": "\t\t\t\t\tsset(u.m, \"HP\", math.floor(u.hp))",
+   "new": "\t\t\t\t\tuhp(u)"
+  }
+ ]
+}

@@ -36,6 +36,29 @@ end
 -- ===== who carries a light: heroes (a torch), bannermen, captains, class dragons =====
 local CARRY = {} -- model -> { light, radius of lit ground in studs }
 local torchB = -1
+-- hd-perf3: only the torches nearest the view burn (workspace attribute TorchMax, 12): two hundred heroes in one yard were two
+-- hundred lights. The lit ground (the veil's mist) still counts every carrier.
+local TL = {}
+local function torches()
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local cp = cam.CFrame.Position
+	local mx = tonumber(workspace:GetAttribute("TorchMax")) or 12
+	local n = 0
+	for _, c in pairs(CARRY) do
+		n += 1
+		TL[n] = c
+		local pp = c[1].Parent
+		c[3] = pp and (pp.Position - cp).Magnitude or 1e9
+	end
+	for i = n + 1, #TL do TL[i] = nil end
+	if n > mx then table.sort(TL, function(a, b) return a[3] < b[3] end) end
+	for i = 1, n do
+		local on = i <= mx
+		local L = TL[i][1]
+		if L.Enabled ~= on then L.Enabled = on end
+	end
+end
 local function carrier(m)
 	if CARRY[m] or not m:IsA("Model") or m.Parent ~= Units then return end
 	local r
@@ -56,7 +79,8 @@ local function carrier(m)
 end
 
 -- ===== life bars over the dead that were just hit =====
-local BARS, FREE, LASTHP = {}, {}, setmetatable({}, { __mode = "k" })
+local BARS, FREE, LASTHP = {}, {}, {} -- (hd-perf3: plain tables emptied when the model goes: a weak key on an Instance can be dropped while it lives)
+Units.ChildRemoved:Connect(function(m) LASTHP[m] = nil end)
 local nbars = 0
 local function showBar(m, hp)
 	local mx = m:GetAttribute("MaxHP") or 0
@@ -109,7 +133,8 @@ Units.ChildAdded:Connect(unitAdded)
 
 -- ===== the lit ground, as the server counts it (NaranxiaServer nightTick), from what is streamed in =====
 local LIT, LITN = {}, 0
-local HALF = setmetatable({}, { __mode = "k" })
+local HALF = {}
+FS.ChildRemoved:Connect(function(s) HALF[s] = nil end)
 local function litAt(x, z)
 	for i = 1, LITN, 3 do
 		local dx, dz = x - LIT[i], z - LIT[i + 1]
@@ -343,6 +368,7 @@ RunS.Heartbeat:Connect(function(dt)
 		end
 		local ok, e = pcall(relight, 1.8 * vk)
 		if not ok then warn("NaranxiaHeroFX lights: " .. tostring(e)) end
+		if tb > 0 then pcall(torches) end
 		ok, e = pcall(mist, vk)
 		if not ok then warn("NaranxiaHeroFX mist: " .. tostring(e)) end
 		if on and State:GetAttribute("Weather") == 1 and os.clock() > nextBolt then

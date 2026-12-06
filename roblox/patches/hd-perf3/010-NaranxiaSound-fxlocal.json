@@ -1,0 +1,9 @@
+{
+ "script": "NaranxiaSound",
+ "edits": [
+  {
+   "old": "end\nFx.OnClientEvent:Connect(function(kind, a, b, c)",
+   "new": "end\n-- hd-perf3: the arrows that ride the units' packets are told by NaranxiaUnitNet through the BindableEvent \"FxLocal\"\ntask.spawn(function()\n\tlocal fl = Fx.Parent:WaitForChild(\"FxLocal\", 60)\n\tif fl then fl.Event:Connect(function(kind, a, b, c) if kind == \"arrow\" and typeof(a) == \"Vector3\" then snd(c == \"cat\" and \"trebl\" or \"arrow\", a) end end) end\nend)\nFx.OnClientEvent:Connect(function(kind, a, b, c)"
+  }
+ ]
+}

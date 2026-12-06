@@ -1,0 +1,201 @@
+{
+ "script": "NaranxiaServer",
+ "edits": [
+  {
+   "old": "function sfx(n, p) local c = os.clock() if c - (SFXT[n] or -1) < 0.05 then return end SFXT[n] = c Fx:FireAllClients(\"sfx\", n, p) end",
+   "new": "function sfx(n, p) local c = os.clock() if c - (SFXT[n] or -1) < 0.05 then return end SFXT[n] = c if typeof(p) == \"Vector3\" and NET and NET.near(p.X, p.Z, 600, \"sfx\", n, p) then return end Fx:FireAllClients(\"sfx\", n, p) end"
+  },
+  {
+   "old": "\ts.m:SetAttribute(\"HP\", math.max(0, math.floor(s.hp)))",
+   "new": "\tSHP(s)"
+  },
+  {
+   "old": "local NXR = game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Naranxia\")\nlocal function spawnUnit(t, x, z, team, hpMul)",
+   "new": "local NXR = game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Naranxia\")\n-- NETSNAP (hd-perf3): the units' moves, life, blows and walking flag reach the clients in NaranxiaNet's packets (ServerScriptService\n-- .NaranxiaNet, set below as NET); each helper falls back to the old attribute when the module is missing, off (workspace NetSnap =\n-- false) or has failed. Globals: the main chunk has no room for locals.\nfunction UHP(u) if not (NET and NET.hp(u)) then u.m:SetAttribute(\"HP\", math.max(0, math.floor(u.hp))) end end\nfunction UATK(u, s)\n\tu.ak = (u.ak or 0) + 1\n\tif s ~= nil then u.as = s end\n\tif NET and NET.touch(u) then return end\n\tif s ~= nil then u.m:SetAttribute(\"AtkS\", s) end\n\tu.ak = math.max(u.ak, (u.m:GetAttribute(\"Atk\") or 0) + 1)\n\tu.m:SetAttribute(\"Atk\", u.ak)\nend\nfunction UWALK(u, mv)\n\tu.aW = mv\n\tif NET and NET.touch(u) then return end\n\tu.m:SetAttribute(\"W\", mv)\nend\n-- a building's life is written twice a second at most (the dead strike a wall many times a second)\nfunction SHP(s) if not (NET and NET.shp(s)) then s.m:SetAttribute(\"HP\", math.max(0, math.floor(s.hp))) end end\n-- a ring or a sound at a spot goes to the players near it only\nfunction RING(p, k) if not (NET and NET.near(p.X, p.Z, 600, \"ring\", p, k)) then Fx:FireAllClients(\"ring\", p, k) end end\n-- ONEROOT: the parts of a dragon or an animal are welded to its root part: a move is one CFrame on the wire, not one a part, and a\n-- client can move the whole body by its root (workspace ModelWeld = false: every part anchored, as before)\nfunction WELDM(m)\n\tlocal root = m.PrimaryPart\n\tif not root or workspace:GetAttribute(\"ModelWeld\") == false then return false end\n\tfor _, p in ipairs(m:GetDescendants()) do\n\t\tif p:IsA(\"BasePart\") and p ~= root then\n\t\t\tlocal w = Instance.new(\"WeldConstraint\")\n\t\t\tw.Part0 = root; w.Part1 = p; w.Parent = p\n\t\t\tp.Anchored = false; p.Massless = true\n\t\tend\n\tend\n\treturn true\nend\nlocal function spawnUnit(t, x, z, team, hpMul)"
+  },
+  {
+   "old": "\tm:PivotTo(CFrame.new(x, u.y, z))\n\tm.Parent = FU",
+   "new": "\tm:PivotTo(CFrame.new(x, u.y, z))\n\tif NET then NET.new(u) end -- NETSNAP: its slot in the packets, written on the model before it replicates\n\tm.Parent = FU"
+  },
+  {
+   "old": "\tu.m:SetAttribute(\"HP\", math.max(0, math.floor(u.hp)))",
+   "new": "\tUHP(u)"
+  },
+  {
+   "old": "local function place(u)\n\tlocal cf = CFrame.new(u.x, u.y, u.z) * CFrame.Angles(0, u.face, 0)",
+   "new": "local function place(u)\n\tif NET and NET.moved(u) then return end -- NETSNAP: the move goes in a packet; the box follows now and then (NaranxiaNet)\n\tlocal cf = CFrame.new(u.x, u.y, u.z) * CFrame.Angles(0, u.face, 0)"
+  },
+  {
+   "old": "\t\tif rankOf(u) > r0 then u.hp = math.min(u.max, u.hp + u.d.hp * 0.3); u.m:SetAttribute(\"HP\", math.floor(u.hp)) end",
+   "new": "\t\tif rankOf(u) > r0 then u.hp = math.min(u.max, u.hp + u.d.hp * 0.3); UHP(u) end"
+  },
+  {
+   "old": "local function arrow(a, b) Fx:FireAllClients(\"arrow\", a, b) end",
+   "new": "local function arrow(a, b, k) if NET and NET.arrow(a, b, k) then return end Fx:FireAllClients(\"arrow\", a, b, k) end"
+  },
+  {
+   "old": "\t\t\t\t\tif u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1); strike(u, b) end",
+   "new": "\t\t\t\t\tif u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); UATK(u); strike(u, b) end"
+  },
+  {
+   "old": "\t\t\tif u.cd <= 0 and math.sqrt((b.x - u.x) ^ 2 + (b.z - u.z) ^ 2) <= d.rng + d.r + b.d.r then\n\t\t\t\tu.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)\n\t\t\t\tif d.ranged then arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(b.x, b.y + 2, b.z)) end",
+   "new": "\t\t\tif u.cd <= 0 and math.sqrt((b.x - u.x) ^ 2 + (b.z - u.z) ^ 2) <= d.rng + d.r + b.d.r then\n\t\t\t\tu.cd = d.cdt * (u.atkSpd or 1); UATK(u)\n\t\t\t\tif d.ranged then arrow(Vector3.new(u.x, u.y + 3, u.z), Vector3.new(b.x, b.y + 2, b.z)) end"
+  },
+  {
+   "old": "\t\t\t\tu.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)",
+   "new": "\t\t\t\tu.cd = d.cdt * (u.atkSpd or 1); UATK(u)"
+  },
+  {
+   "old": "\t\t\tu.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)",
+   "new": "\t\t\tu.cd = d.cdt * (u.atkSpd or 1); UATK(u)"
+  },
+  {
+   "old": "\t\t\tif u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); u.m:SetAttribute(\"AtkS\", false); u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)",
+   "new": "\t\t\tif u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1); UATK(u, false)"
+  },
+  {
+   "old": "\t\t\tif u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1) * ((DLY == 3 and B[tg.t] and B[tg.t].fort) and 2 or 1); u.m:SetAttribute(\"AtkS\", true); u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1); local dm = hitDmg(u, tg, true)",
+   "new": "\t\t\tif u.cd <= 0 then u.cd = d.cdt * (u.atkSpd or 1) * ((DLY == 3 and B[tg.t] and B[tg.t].fort) and 2 or 1); UATK(u, true); local dm = hitDmg(u, tg, true)"
+  },
+  {
+   "old": "\t\t\tlocal u = spawnUnit(e[1], e[2], e[3], \"player\"); u.hp = math.min(u.max, e[4]); u.m:SetAttribute(\"HP\", math.floor(u.hp))",
+   "new": "\t\t\tlocal u = spawnUnit(e[1], e[2], e[3], \"player\"); u.hp = math.min(u.max, e[4]); UHP(u)"
+  },
+  {
+   "old": "\t\tFx:FireAllClients(\"ring\", g, \"charge\"); sfx(\"coin\", g)",
+   "new": "\t\tRING(g, \"charge\"); sfx(\"coin\", g)"
+  },
+  {
+   "old": "\td.m = dragonModel(plr and Color3.fromRGB(176, 40, 36) or Color3.fromRGB(60, 120, 70))\n\td.fireK, d.radK, d.ballN, d.roarN, d.mendK, d.k = 1, 1, 1, 1, 1, 0",
+   "new": "\td.m = dragonModel(plr and Color3.fromRGB(176, 40, 36) or Color3.fromRGB(60, 120, 70))\n\td.weld = WELDM(d.m)\n\td.fireK, d.radK, d.ballN, d.roarN, d.mendK, d.k = 1, 1, 1, 1, 1, 0"
+  },
+  {
+   "old": "\t\t\t\tFx:FireAllClients(\"ring\", a, \"charge\")\n\t\t\t\tFx:FireAllClients(\"arrow\", Vector3.new(d.x, d.y, d.z), a, \"bomb\")",
+   "new": "\t\t\t\tRING(a, \"charge\")\n\t\t\t\tarrow(Vector3.new(d.x, d.y, d.z), a, \"bomb\")"
+  },
+  {
+   "old": "\t\t\t\tFx:FireAllClients(\"ring\", Vector3.new(d.x, d.y, d.z), \"cry\"); sfx(\"dragonroar\", Vector3.new(d.x, d.y, d.z))",
+   "new": "\t\t\t\tRING(Vector3.new(d.x, d.y, d.z), \"cry\"); sfx(\"dragonroar\", Vector3.new(d.x, d.y, d.z))"
+  },
+  {
+   "old": "\t\t\t\tFx:FireAllClients(\"ring\", Vector3.new(d.x, g, d.z), \"stomp\"); sfx(\"boom\", Vector3.new(d.x, g, d.z))",
+   "new": "\t\t\t\tRING(Vector3.new(d.x, g, d.z), \"stomp\"); sfx(\"boom\", Vector3.new(d.x, g, d.z))"
+  },
+  {
+   "old": "\t\t\t\td.m:PivotTo(CFrame.new(d.x, d.y, d.z) * CFrame.Angles(0, d.face, 0))\n\t\t\t\td.m.Parent = d.cls and FU or (workspace:FindFirstChild(\"Game\") or workspace)",
+   "new": "\t\t\t\td.m:PivotTo(CFrame.new(d.x, d.y, d.z) * CFrame.Angles(0, d.face, 0))\n\t\t\t\td.px, d.ax = nil, nil -- NETSNAP: placed by hand: the next packet and box start from here\n\t\t\t\td.m.Parent = d.cls and FU or (workspace:FindFirstChild(\"Game\") or workspace)"
+  },
+  {
+   "old": "\t\telse\n\t\t\td.m:PivotTo(CFrame.new(d.x, d.y, d.z) * CFrame.Angles(0, d.face, 0))\n\t\t\tASET(d.m, \"HP\", math.floor(d.hp)); ASET(d.m, \"MaxHP\", d.max)",
+   "new": "\t\telse\n\t\t\t-- NETSNAP: written only when it moved; a welded dragon goes in the packets (the aim only while it breathes: nobody reads it else)\n\t\t\tif d.px ~= d.x or d.pz ~= d.z or d.py ~= d.y or d.pf ~= d.face then\n\t\t\t\td.px, d.py, d.pz, d.pf = d.x, d.y, d.z, d.face\n\t\t\t\tif not (d.weld and NET and NET.moved(d, \"d\")) then d.m:PivotTo(CFrame.new(d.x, d.y, d.z) * CFrame.Angles(0, d.face, 0)) end\n\t\t\tend\n\t\t\tASET(d.m, \"HP\", math.floor(d.hp)); ASET(d.m, \"MaxHP\", d.max)"
+  },
+  {
+   "old": "\t\t\tif d.aim then ASET(d.m, \"Aim\", d.aim) end",
+   "new": "\t\t\tif d.aim and d.breath then ASET(d.m, \"Aim\", d.aim) end"
+  },
+  {
+   "old": "\tw.m = wildModel(k)\n\tw.m:SetAttribute(\"Kind\", \"Wild\"); w.m:SetAttribute(\"Type\", k)",
+   "new": "\tw.m = wildModel(k)\n\tw.weld = WELDM(w.m)\n\tw.m:SetAttribute(\"Kind\", \"Wild\"); w.m:SetAttribute(\"Type\", k)"
+  },
+  {
+   "old": "\t\t\tw.m:PivotTo(CFrame.new(w.x, w.y, w.z) * CFrame.Angles(0, w.face, 0))",
+   "new": "\t\t\t-- NETSNAP: written only when it moved (it was sixty writes a second for each part of each animal)\n\t\t\tif w.px ~= w.x or w.pz ~= w.z or w.py ~= w.y or w.pf ~= w.face then\n\t\t\t\tw.px, w.py, w.pz, w.pf = w.x, w.y, w.z, w.face\n\t\t\t\tif not (w.weld and NET and NET.moved(w, \"w\")) then w.m:PivotTo(CFrame.new(w.x, w.y, w.z) * CFrame.Angles(0, w.face, 0)) end\n\t\t\tend"
+  },
+  {
+   "old": "\t\t\tFx:FireAllClients(\"ring\", Vector3.new(u.x, u.y, u.z), \"stomp\"); sfx(\"boom\", Vector3.new(u.x, u.y, u.z))",
+   "new": "\t\t\tRING(Vector3.new(u.x, u.y, u.z), \"stomp\"); sfx(\"boom\", Vector3.new(u.x, u.y, u.z))"
+  },
+  {
+   "old": "\t\t\tFx:FireAllClients(\"ring\", Vector3.new(u.x, u.y, u.z), n == 1 and \"bell\" or \"hive\")",
+   "new": "\t\t\tRING(Vector3.new(u.x, u.y, u.z), n == 1 and \"bell\" or \"hive\")"
+  },
+  {
+   "old": "\t\t\tFx:FireAllClients(\"ring\", Vector3.new(u.x, u.y, u.z), \"frost\"); sfx(\"frost\", Vector3.new(u.x, u.y, u.z))",
+   "new": "\t\t\tRING(Vector3.new(u.x, u.y, u.z), \"frost\"); sfx(\"frost\", Vector3.new(u.x, u.y, u.z))"
+  },
+  {
+   "old": "\t\t\t\tFx:FireAllClients(\"arrow\", Vector3.new(castle.x + (math.random() - 0.5) * castle.half, castle.y + 40, castle.z + (math.random() - 0.5) * castle.half), Vector3.new(best.x, best.y + 2, best.z))",
+   "new": "\t\t\t\tarrow(Vector3.new(castle.x + (math.random() - 0.5) * castle.half, castle.y + 40, castle.z + (math.random() - 0.5) * castle.half), Vector3.new(best.x, best.y + 2, best.z))"
+  },
+  {
+   "old": "\t\t\t\t\t\tFx:FireAllClients(\"arrow\", Vector3.new(st.x, st.y + 10, st.z), Vector3.new(tx, tg.y + 1, tz), \"cat\")",
+   "new": "\t\t\t\t\t\tarrow(Vector3.new(st.x, st.y + 10, st.z), Vector3.new(tx, tg.y + 1, tz), \"cat\")"
+  },
+  {
+   "old": "\t\tfor _, u in pairs(units) do if u.t == \"king\" and u.team == \"player\" then u.hp = math.min(u.max, u.hp + u.max * 0.25); u.m:SetAttribute(\"HP\", math.floor(u.hp)) end end",
+   "new": "\t\tfor _, u in pairs(units) do if u.t == \"king\" and u.team == \"player\" then u.hp = math.min(u.max, u.hp + u.max * 0.25); UHP(u) end end"
+  },
+  {
+   "old": "\t\tfor _, u in ipairs(near) do u.hp = math.min(u.max, u.hp + u.max / 3); u.m:SetAttribute(\"HP\", math.floor(u.hp)) end",
+   "new": "\t\tfor _, u in ipairs(near) do u.hp = math.min(u.max, u.hp + u.max / 3); UHP(u) end"
+  },
+  {
+   "old": "\t\t\t\tu.m:SetAttribute(\"MaxHP\", u.max); u.m:SetAttribute(\"HP\", math.floor(u.hp))",
+   "new": "\t\t\t\tu.m:SetAttribute(\"MaxHP\", u.max); UHP(u)"
+  },
+  {
+   "old": "\tFx:FireAllClients(\"ring\", Vector3.new(K.x, K.y, K.z), k)",
+   "new": "\tRING(Vector3.new(K.x, K.y, K.z), k)"
+  },
+  {
+   "old": "\t\tfor _, u in pairs(units) do\n\t\t\tif u.team == \"player\" and (u.x - a.x) ^ 2 + (u.z - a.z) ^ 2 < R * R then u.aura = math.max(u.aura, bf); u.cb = (a.t == \"captain\") and 2 or math.max(u.cb, 1) end",
+   "new": "\t\t-- AURAGRID (hd-perf3): the men's grid of this tick (PG, 16-stud cells), not every unit for every source (60 sources x 750 units)\n\t\tlocal gc = PG.cells\n\t\tfor gi = math.floor((a.x - R) / 16), math.floor((a.x + R) / 16) do\n\t\t\tfor gj = math.floor((a.z - R) / 16), math.floor((a.z + R) / 16) do\n\t\t\t\tlocal gb = gc[gi * 65536 + gj]\n\t\t\t\tif gb then\n\t\t\t\t\tfor _, u in ipairs(gb) do\n\t\t\t\t\t\tif u.team == \"player\" and units[u.id] and (u.x - a.x) ^ 2 + (u.z - a.z) ^ 2 < R * R then u.aura = math.max(u.aura, bf); u.cb = (a.t == \"captain\") and 2 or math.max(u.cb, 1) end\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\tend"
+  },
+  {
+   "old": "\t\t\t\tK.hp = math.min(K.max, K.hp + K.max * 0.015 * 0.25 * (KT_HAS(11) and 2 or 1)); K.m:SetAttribute(\"HP\", math.floor(K.hp))",
+   "new": "\t\t\t\tK.hp = math.min(K.max, K.hp + K.max * 0.015 * 0.25 * (KT_HAS(11) and 2 or 1)); UHP(K)"
+  },
+  {
+   "old": "\t\t\tu.m:SetAttribute(\"MaxHP\", u.max); u.m:SetAttribute(\"HP\", math.floor(u.hp))",
+   "new": "\t\t\tu.m:SetAttribute(\"MaxHP\", u.max); UHP(u)"
+  },
+  {
+   "old": "\t\tFx:FireAllClients(\"ring\", Vector3.new(K.x, K.y or CY, K.z), \"banner\")",
+   "new": "\t\tRING(Vector3.new(K.x, K.y or CY, K.z), \"banner\")"
+  },
+  {
+   "old": "\t\tend\n\t\tif op ~= \"prefs\" and op ~= \"ev\" and not (RunService:IsStudio() and (op == \"test\" or string.sub(op, 1, 3) == \"dbg\")) then return end",
+   "new": "\t\tend\n\t\t-- hd-perf3 (Studio only): \"dbgbots\", n: n fake heroes who walk and strike round the castle, to measure load with one player\n\t\tif op == \"dbgbots\" then if RunService:IsStudio() and NET then NET.bots(a) end return end\n\t\tif op ~= \"prefs\" and op ~= \"ev\" and not (RunService:IsStudio() and (op == \"test\" or string.sub(op, 1, 3) == \"dbg\")) then return end"
+  },
+  {
+   "old": "\t\telseif a == \"heal\" then for _, u in pairs(units) do if u.team == \"player\" then u.hp = u.max; u.m:SetAttribute(\"HP\", math.floor(u.hp)) end end",
+   "new": "\t\telseif a == \"heal\" then for _, u in pairs(units) do if u.team == \"player\" then u.hp = u.max; UHP(u) end end"
+  },
+  {
+   "old": "\t\t\t\t\t\tif (u.x - s.x) ^ 2 + (u.z - s.z) ^ 2 < (s.half + 24) ^ 2 and u.hp < u.max then u.hp = math.min(u.max, u.hp + 10); u.m:SetAttribute(\"HP\", math.floor(u.hp)) end",
+   "new": "\t\t\t\t\t\tif (u.x - s.x) ^ 2 + (u.z - s.z) ^ 2 < (s.half + 24) ^ 2 and u.hp < u.max then u.hp = math.min(u.max, u.hp + 10); UHP(u) end"
+  },
+  {
+   "old": "\t\t\t\t\tu.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)",
+   "new": "\t\t\t\t\tUATK(u)"
+  },
+  {
+   "old": "\t\t\tif mv ~= u.aW then u.aW = mv; u.m:SetAttribute(\"W\", mv) end",
+   "new": "\t\t\tif mv ~= u.aW then UWALK(u, mv) end"
+  },
+  {
+   "old": "\t\t\tif units[u.id] then local mv = u.x ~= ox or u.z ~= oz if mv ~= u.aW then u.aW = mv; u.m:SetAttribute(\"W\", mv) end end",
+   "new": "\t\t\tif units[u.id] then local mv = u.x ~= ox or u.z ~= oz if mv ~= u.aW then UWALK(u, mv) end end"
+  },
+  {
+   "old": "\tflushMoves()\n\tsyncAcc += dt",
+   "new": "\tflushMoves()\n\tif NET then NET.tick(true) end -- NETSNAP: this tick's packets\n\tsyncAcc += dt"
+  },
+  {
+   "old": "\nstartGame()",
+   "new": "\n-- NETSNAP (hd-perf3): the module that packs the units for the clients. Missing or broken: NET stays nil and everything above\n-- takes the old path.\ndo\n\tlocal ok, e = pcall(function()\n\t\tlocal mod = require(SSS:WaitForChild(\"NaranxiaNet\", 5))\n\t\tmod.init({\n\t\t\tFx = Fx, State = State, U = U,\n\t\t\tunits = function() return units end,\n\t\t\tcastle = function() return (castle and structs[castle.id] == castle) and castle or nil end,\n\t\t\tphase = function() return phase end, started = function() return started end,\n\t\t\tplace0 = place, flush0 = flushMoves, spawnUnit = spawnUnit,\n\t\t\tznear = function(x, z, r) return GRIDNEAR(ZG, x, z, r, nil, true) end,\n\t\t\tbastion = function() return BASTION end,\n\t\t})\n\t\tNET = mod\n\tend)\n\tif not ok then NET = nil; warn(\"NaranxiaNet: \" .. tostring(e)) end\nend\nstartGame()"
+  },
+  {
+   "old": "game:GetService(\"RunService\").Heartbeat:Connect(function() if flushMoves then flushMoves() end end)",
+   "new": "game:GetService(\"RunService\").Heartbeat:Connect(function() if flushMoves then flushMoves() end if NET then NET.tick(false) end end)"
+  },
+  {
+   "old": "\t\t\tu.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)",
+   "new": "\t\t\tUATK(u)"
+  },
+  {
+   "old": "\t\tdragonBody = function() return dragonModel(Color3.fromRGB(176, 40, 36)) end,",
+   "new": "\t\tdragonBody = function() local m = dragonModel(Color3.fromRGB(176, 40, 36)) WELDM(m) return m end,\n\t\t-- hd-perf3: the helpers of NaranxiaNet for the modules (life, blow, walking flag, rings near a spot)\n\t\thp = UHP, atk = UATK, walk = UWALK, ring = RING,"
+  }
+ ]
+}

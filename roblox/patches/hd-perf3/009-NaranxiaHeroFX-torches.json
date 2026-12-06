@@ -1,0 +1,21 @@
+{
+ "script": "NaranxiaHeroFX",
+ "edits": [
+  {
+   "old": "local torchB = -1\nlocal function carrier(m)",
+   "new": "local torchB = -1\n-- hd-perf3: only the torches nearest the view burn (workspace attribute TorchMax, 12): two hundred heroes in one yard were two\n-- hundred lights. The lit ground (the veil's mist) still counts every carrier.\nlocal TL = {}\nlocal function torches()\n\tlocal cam = workspace.CurrentCamera\n\tif not cam then return end\n\tlocal cp = cam.CFrame.Position\n\tlocal mx = tonumber(workspace:GetAttribute(\"TorchMax\")) or 12\n\tlocal n = 0\n\tfor _, c in pairs(CARRY) do\n\t\tn += 1\n\t\tTL[n] = c\n\t\tlocal pp = c[1].Parent\n\t\tc[3] = pp and (pp.Position - cp).Magnitude or 1e9\n\tend\n\tfor i = n + 1, #TL do TL[i] = nil end\n\tif n > mx then table.sort(TL, function(a, b) return a[3] < b[3] end) end\n\tfor i = 1, n do\n\t\tlocal on = i <= mx\n\t\tlocal L = TL[i][1]\n\t\tif L.Enabled ~= on then L.Enabled = on end\n\tend\nend\nlocal function carrier(m)"
+  },
+  {
+   "old": "local BARS, FREE, LASTHP = {}, {}, setmetatable({}, { __mode = \"k\" })",
+   "new": "local BARS, FREE, LASTHP = {}, {}, {} -- (hd-perf3: plain tables emptied when the model goes: a weak key on an Instance can be dropped while it lives)\nUnits.ChildRemoved:Connect(function(m) LASTHP[m] = nil end)"
+  },
+  {
+   "old": "local HALF = setmetatable({}, { __mode = \"k\" })",
+   "new": "local HALF = {}\nFS.ChildRemoved:Connect(function(s) HALF[s] = nil end)"
+  },
+  {
+   "old": "\t\tif not ok then warn(\"NaranxiaHeroFX lights: \" .. tostring(e)) end\n\t\tok, e = pcall(mist, vk)",
+   "new": "\t\tif not ok then warn(\"NaranxiaHeroFX lights: \" .. tostring(e)) end\n\t\tif tb > 0 then pcall(torches) end\n\t\tok, e = pcall(mist, vk)"
+  }
+ ]
+}

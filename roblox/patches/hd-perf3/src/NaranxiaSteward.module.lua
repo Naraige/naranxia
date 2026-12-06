@@ -20,7 +20,7 @@ local A, B, KIT, P, HL, State
 -- ===== numbers to tune =====
 local SOLD = { knight = true, archer = true, spearman = true, bannerman = true, scout = true }
 local ENGAGE = 320 -- studs from the castle: the dead nearer than this draw the line out
-local LINE_MAX = 120 -- the line stands at most this far beyond the castle's wall
+local LINE_MAX = 44 -- the line stands at most this far beyond the castle's wall: the fight is at the castle, where the heroes arrive
 local CHARGE = 26 -- a melee soldier runs at the dead this close to him
 local ESCORT_R, ESCORT_N, ESCORT_H = 90, 3, 16 -- a hero takes the soldiers within 90 studs, three at most; the first 16 heroes are looked at
 local SHELTER_ON, SHELTER_OFF = 0.3, 0.5 -- night level at which the villagers go in (the game's 0.3) and come out (0.12 in the game: the rests are short here)

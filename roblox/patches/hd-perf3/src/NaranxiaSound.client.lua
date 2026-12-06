@@ -288,6 +288,11 @@ local BAN2 = { { "BLOOD MOON", "bloodmoon" }, { "WOLF PACK", "wolves" }, { "ECLI
 local function match(list, s)
 	for _, e in ipairs(list) do if s:find(e[1]) then return e[2] end end
 end
+-- hd-perf3: the arrows that ride the units' packets are told by NaranxiaUnitNet through the BindableEvent "FxLocal"
+task.spawn(function()
+	local fl = Fx.Parent:WaitForChild("FxLocal", 60)
+	if fl then fl.Event:Connect(function(kind, a, b, c) if kind == "arrow" and typeof(a) == "Vector3" then snd(c == "cat" and "trebl" or "arrow", a) end end) end
+end)
 Fx.OnClientEvent:Connect(function(kind, a, b, c)
 	if kind == "sfx" and type(a) == "string" then snd(a, typeof(b) == "Vector3" and b or nil)
 	elseif kind == "arrow" and typeof(a) == "Vector3" then snd(c == "cat" and "trebl" or "arrow", a)

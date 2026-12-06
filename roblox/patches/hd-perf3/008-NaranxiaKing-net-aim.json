@@ -1,0 +1,25 @@
+{
+ "script": "NaranxiaKing",
+ "edits": [
+  {
+   "old": "\tKM = nil\n\tlocal c = os.clock()",
+   "new": "\tKM = nil\n\t-- hd-perf3: the units' shared list knows him by his Id (no scan)\n\tif KNET then\n\t\tlocal m = KNET.model(id)\n\t\tif m and m.Parent == G.Units then KM, KID = m, id return m end\n\tend\n\tlocal c = os.clock()"
+  },
+  {
+   "old": "\tif not active() then return end\n\t-- right drag turns and tilts the view (mouse position read every frame: works whatever the mouse is over)",
+   "new": "\tif not active() then return end\n\t-- hd-perf3: the units' boxes are moved from the packets (NaranxiaUnitNet) before the camera reads the hero's\n\tif KNET == nil then\n\t\tlocal mod = game.ReplicatedStorage:FindFirstChild(\"NaranxiaUnitNet\")\n\t\tlocal ok, v = pcall(require, mod)\n\t\tKNET = (mod and ok and type(v) == \"table\") and v or false\n\tend\n\tif KNET then KNET.ensure() end\n\t-- right drag turns and tilts the view (mouse position read every frame: works whatever the mouse is over)"
+  },
+  {
+   "old": "\t\t\tfor _, z in ipairs(G.Units:GetChildren()) do\n\t\t\t\tif z:GetAttribute(\"Team\") == \"zombie\" then\n\t\t\t\t\tlocal q = z:GetPivot().Position\n\t\t\t\t\tlocal dx, dz = q.X - tp.X, q.Z - tp.Z",
+   "new": "\t\t\tlocal F, FN = nil, 0\n\t\t\tif KNET then F, FN = KNET.foes() end\n\t\t\tif F then\n\t\t\t\t-- hd-perf3: the shared list of the dead (no GetChildren, no attribute read for every unit, seven times a second)\n\t\t\t\tfor i = 1, FN do\n\t\t\t\t\tlocal e = F[i]\n\t\t\t\t\tlocal qx, qy, qz = KNET.pos(e)\n\t\t\t\t\tlocal dx, dz = qx - tp.X, qz - tp.Z"
+  },
+  {
+   "old": "\t\t\t\t\tif d2 < bd and math.abs(q.Y - tp.Y) < 24 and (AIMM or d2 < 49 or dx * fx + dz * fz > 0.2 * math.sqrt(d2)) then",
+   "new": "\t\t\t\t\tif d2 < bd and math.abs(qy - tp.Y) < 24 and (AIMM or d2 < 49 or dx * fx + dz * fz > 0.2 * math.sqrt(d2)) then"
+  },
+  {
+   "old": "\t\t\t\t\t\tAIMZ, AIMYAW = z, math.atan2(-dx, -dz)",
+   "new": "\t\t\t\t\t\tAIMZ, AIMYAW = e.m, math.atan2(-dx, -dz)\n\t\t\t\t\tend\n\t\t\t\tend\n\t\t\telse\n\t\t\t\tfor _, z in ipairs(G.Units:GetChildren()) do\n\t\t\t\t\tif z:GetAttribute(\"Team\") == \"zombie\" then\n\t\t\t\t\t\tlocal q = z:GetPivot().Position\n\t\t\t\t\t\tlocal dx, dz = q.X - tp.X, q.Z - tp.Z\n\t\t\t\t\t\tlocal d2 = dx * dx + dz * dz\n\t\t\t\t\t\tif d2 < bd and math.abs(q.Y - tp.Y) < 24 and (AIMM or d2 < 49 or dx * fx + dz * fz > 0.2 * math.sqrt(d2)) then\n\t\t\t\t\t\t\tbd = d2\n\t\t\t\t\t\t\tAIMZ, AIMYAW = z, math.atan2(-dx, -dz)\n\t\t\t\t\t\tend"
+  }
+ ]
+}

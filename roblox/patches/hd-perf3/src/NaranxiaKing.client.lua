@@ -22,6 +22,11 @@ local function king()
 	if id == 0 then KM = nil return nil end
 	if KM and KID == id and KM.Parent == G.Units then return KM end
 	KM = nil
+	-- hd-perf3: the units' shared list knows him by his Id (no scan)
+	if KNET then
+		local m = KNET.model(id)
+		if m and m.Parent == G.Units then KM, KID = m, id return m end
+	end
 	local c = os.clock()
 	if c - KSCAN < 0.2 then return nil end
 	KSCAN = c
@@ -73,6 +78,13 @@ local function tell()
 end
 RunS.RenderStepped:Connect(function(dt)
 	if not active() then return end
+	-- hd-perf3: the units' boxes are moved from the packets (NaranxiaUnitNet) before the camera reads the hero's
+	if KNET == nil then
+		local mod = game.ReplicatedStorage:FindFirstChild("NaranxiaUnitNet")
+		local ok, v = pcall(require, mod)
+		KNET = (mod and ok and type(v) == "table") and v or false
+	end
+	if KNET then KNET.ensure() end
 	-- right drag turns and tilts the view (mouse position read every frame: works whatever the mouse is over)
 	if UIS:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
 		local m = UIS:GetMouseLocation()
@@ -133,14 +145,30 @@ RunS.RenderStepped:Connect(function(dt)
 			end
 			local fx, fz = -math.sin(yaw), -math.cos(yaw)
 			local bd = (AIMR or 16) ^ 2
-			for _, z in ipairs(G.Units:GetChildren()) do
-				if z:GetAttribute("Team") == "zombie" then
-					local q = z:GetPivot().Position
-					local dx, dz = q.X - tp.X, q.Z - tp.Z
+			local F, FN = nil, 0
+			if KNET then F, FN = KNET.foes() end
+			if F then
+				-- hd-perf3: the shared list of the dead (no GetChildren, no attribute read for every unit, seven times a second)
+				for i = 1, FN do
+					local e = F[i]
+					local qx, qy, qz = KNET.pos(e)
+					local dx, dz = qx - tp.X, qz - tp.Z
 					local d2 = dx * dx + dz * dz
-					if d2 < bd and math.abs(q.Y - tp.Y) < 24 and (AIMM or d2 < 49 or dx * fx + dz * fz > 0.2 * math.sqrt(d2)) then
+					if d2 < bd and math.abs(qy - tp.Y) < 24 and (AIMM or d2 < 49 or dx * fx + dz * fz > 0.2 * math.sqrt(d2)) then
 						bd = d2
-						AIMZ, AIMYAW = z, math.atan2(-dx, -dz)
+						AIMZ, AIMYAW = e.m, math.atan2(-dx, -dz)
+					end
+				end
+			else
+				for _, z in ipairs(G.Units:GetChildren()) do
+					if z:GetAttribute("Team") == "zombie" then
+						local q = z:GetPivot().Position
+						local dx, dz = q.X - tp.X, q.Z - tp.Z
+						local d2 = dx * dx + dz * dz
+						if d2 < bd and math.abs(q.Y - tp.Y) < 24 and (AIMM or d2 < 49 or dx * fx + dz * fz > 0.2 * math.sqrt(d2)) then
+							bd = d2
+							AIMZ, AIMYAW = z, math.atan2(-dx, -dz)
+						end
 					end
 				end
 			end

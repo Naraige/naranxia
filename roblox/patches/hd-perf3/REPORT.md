@@ -1,0 +1,2 @@
+# hd-perf3
+NaranxiaNet + NaranxiaUnitNet: unit moves, life, blows and arrows as packed snapshots on one UnreliableRemoteEvent (bands by distance, kbps budget, fallbacks to the old path), dragons and animals welded to one root, aura loop on the grid, torches capped, Lighting written on change, pose budget, Studio perf overlay (F7) and dbgbots. Mock-run only; not applied to place_next until hd-quality4 lands. Switches: NetSnap, NetKbps, NetNear/Mid/Far, NetAnchor, ModelWeld, UnitShadowMax, UnitPoseBudget, TorchMax, LightEveryFrame, PerfOn.

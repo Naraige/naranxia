@@ -1,0 +1,37 @@
+{
+ "script": "NaranxiaBastion",
+ "edits": [
+  {
+   "old": "end\nlocal function setW(u, on)",
+   "new": "end\n-- hd-perf3: a unit's life, blow and walking flag go through NaranxiaServer's helpers (NaranxiaNet packs them for the clients);\n-- without them the attributes are written as before\nlocal function uhp(u) if A.hp then A.hp(u) else u.m:SetAttribute(\"HP\", math.floor(u.hp)) end end\nlocal function setW(u, on)"
+  },
+  {
+   "old": "\tif u.aW ~= on then u.aW = on; u.m:SetAttribute(\"W\", on) end",
+   "new": "\tif u.aW ~= on then\n\t\tif A.walk then A.walk(u, on) else u.aW = on; u.m:SetAttribute(\"W\", on) end\n\tend"
+  },
+  {
+   "old": "\tu.hp = u.max\n\tu.m:SetAttribute(\"HP\", math.floor(u.hp))\n\tu.drive, u.strikeReq, u.faceReq, u.target, u.pryT = nil, nil, nil, nil, nil",
+   "new": "\tu.hp = u.max\n\tuhp(u)\n\tu.drive, u.strikeReq, u.faceReq, u.target, u.pryT = nil, nil, nil, nil, nil"
+  },
+  {
+   "old": "\tu.hp = u.max\n\tu.m:SetAttribute(\"HP\", math.floor(u.hp))\n\tu.drive, u.strikeReq, u.faceReq = nil, nil, nil",
+   "new": "\tu.hp = u.max\n\tuhp(u)\n\tu.drive, u.strikeReq, u.faceReq = nil, nil, nil"
+  },
+  {
+   "old": "\tu.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1)",
+   "new": "\tif A.atk then A.atk(u) else u.m:SetAttribute(\"Atk\", (u.m:GetAttribute(\"Atk\") or 0) + 1) end"
+  },
+  {
+   "old": "\tu.hp = math.max(1, u.max * frac)\n\tu.m:SetAttribute(\"HP\", math.floor(u.hp))\n\tfocus(h, u)",
+   "new": "\tu.hp = math.max(1, u.max * frac)\n\tuhp(u)\n\tfocus(h, u)"
+  },
+  {
+   "old": "\t\t\t\t\tu.m:SetAttribute(\"HP\", math.floor(u.hp))",
+   "new": "\t\t\t\t\tuhp(u)"
+  },
+  {
+   "old": "\tlocal n = math.max(1, M.count)",
+   "new": "\tlocal n = math.max(1, M.count + (M.bots or 0)) -- (M.bots: Studio's fake heroes, NaranxiaNet \"dbgbots\")"
+  }
+ ]
+}
