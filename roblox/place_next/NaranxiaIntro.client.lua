@@ -218,7 +218,7 @@ do
 	local shine = new("Frame", { Position = UDim2.fromOffset(-80, 0), Size = UDim2.new(0, 60, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.45, BorderSizePixel = 0 }, barF)
 	local pct = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 30), Size = UDim2.fromOffset(420, 26), BackgroundTransparency = 1, Text = "0 %", FontFace = PIXF, TextSize = 22, TextColor3 = GOLD }, gui)
 	new("UIStroke", { Color = Color3.fromRGB(40, 24, 4), Thickness = 2 }, pct)
-	local stepL = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 64), Size = UDim2.fromOffset(760, 18), BackgroundTransparency = 1, Text = "Assets  [0 / 0]", FontFace = INTERF, TextSize = 16, TextColor3 = TXT }, gui)
+	local stepL = new("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, by + 64), Size = UDim2.fromOffset(760, 18), BackgroundTransparency = 1, Text = "", FontFace = INTERF, TextSize = 16, TextColor3 = TXT }, gui)
 	pres.FontFace = INTERF; pres.TextSize = 17; pres.TextColor3 = TXT
 	-- ASSETCOUNT (the King: "don't say step by step but all the assets [0/1159633]"): every picture, sound and mesh the place holds
 	-- is really asked for (ContentProvider:PreloadAsync, thirty at a time) and counted under the bar; what arrives later (the
@@ -248,6 +248,14 @@ do
 		end
 	end)
 	local gatherT = 0
+	-- FIXEDTOTAL (the King: "le total evolue tout seul, il faut qu'il soit deja calcule avant de lancer le jeu"): the total is one
+	-- number, known before the count starts and never changed: the real total of this player's last launch (kept in his
+	-- settings), or, the very first time, the count made once when the server's world is there. What is counted is the share of
+	-- all the assets really loaded, written on that total; it only goes up and ends on the total.
+	local NT = tonumber(NPI.get("assetN"))
+	if NT and NT < 50 then NT = nil end
+	local dDone = 0
+	local aLast, growT = 0, os.clock() -- when the list of assets last grew: the count is not called done while it still grows
 	local smooth = 0
 	local shown, target, stepEnd, stepT = 0, 0, 0.15, os.clock()
 	local con = RunS.RenderStepped:Connect(function(dt)
@@ -283,12 +291,19 @@ do
 		if qs ~= qLast then qLast = qs; qT = os.clock() end
 		local menu = lp:GetAttribute("Title") ~= nil and lp.PlayerGui:FindFirstChild("NaranxiaTitle") ~= nil
 		if loaded and os.clock() > gatherT then gatherT = os.clock() + 1; gather() end
-		stepL.Text = "Assets  [" .. aDone .. " / " .. #AST .. "]"
+		if #AST ~= aLast then aLast = #AST; growT = os.clock() end
+		if not NT and ready and #AST > 0 then NT = #AST end
+		if NT then
+			dDone = math.max(dDone, math.min(NT, math.floor(NT * aDone / math.max(#AST, NT))))
+			stepL.Text = "Assets  [" .. dDone .. " / " .. NT .. "]"
+		else
+			stepL.Text = "" -- the very first launch: no number is shown before the total is known
+		end
 		if not loaded then step(1, 0, 0.15, "Loading the place")
 		elseif not ready then step(2, 0.15, 0.35, "The server builds the world")
 		elseif not scene then step(3 + n / 10, 0.35 + 0.1 * n, 0.45 + 0.1 * n, "Title scene: " .. (SCENE[n + 1] or ""))
-		elseif aDone < #AST or (qZero < 5 and os.clock() - qT < 5) then
-			local k = #AST > 0 and aDone / #AST or 1
+		elseif aDone < #AST or os.clock() - growT < 3 or (qZero < 5 and os.clock() - qT < 5) then
+			local k = aDone / math.max(#AST, NT or 1, 1)
 			step(4, 0.75 + 0.2 * k, 0.95, "Pictures, sounds and models")
 		elseif not menu then step(5, 0.95, 0.98, "The menu")
 		else
@@ -301,6 +316,8 @@ do
 	-- the last points, walked like the others
 	target, stepEnd = 1, 1
 	pres.Text = "Ready"
+	if NT then stepL.Text = "Assets  [" .. NT .. " / " .. NT .. "]" end
+	pcall(function() NPI.set("assetN", #AST) end)
 	local t1 = os.clock()
 	while shown < 0.999 and os.clock() - t1 < 2 do task.wait() end
 	con:Disconnect()

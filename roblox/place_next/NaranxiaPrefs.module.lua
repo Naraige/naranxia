@@ -15,6 +15,7 @@ P.DEF = {
 	hba = false, rmd = true, utp = true, dst = true, osm = true, hrg = true, msgk = 1, fps = false, clk = false, rm = false,
 	vM = 0.55, vS = 0.55, mbg = false, hvs = true, gfx = 1, ui = 1, glow = true, cb = false,
 	keys = {}, seenIntro = false,
+	assetN = 3296, -- the loading card: how many assets his last launch loaded (the total it shows from its first frame); 3296 is the count measured on 6 December 2026, for a first launch
 	kh = "", -- KIDS: the first-time hints already shown (one letter each, NaranxiaKids)
 }
 local V = {}
