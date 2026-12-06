@@ -900,7 +900,8 @@ local function slow()
 	end
 	-- the horde grows with the heroes in the battle: more bodies up to x3, then more life (the bodies are capped at zcap)
 	local n = math.max(1, M.count + (M.bots or 0)) -- (M.bots: Studio's fake heroes, NaranxiaNet "dbgbots")
-	M.zk = math.min(3, 1 + 0.25 * (n - 1))
+	-- NOMEN: the kingdom has no soldiers any more, so the horde starts at half of what it was for one hero (two: three quarters, three: as before)
+	M.zk = math.min(3, 0.5 + 0.25 * (n - 1))
 	M.zh = math.min(12, 1 + 0.08 * math.max(0, n - 3))
 	if State:GetAttribute("Heroes") ~= M.count then State:SetAttribute("Heroes", M.count) end
 	-- the session: the castle fell -> results -> everyone to the lobby and a new world
