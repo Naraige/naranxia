@@ -1958,7 +1958,7 @@ local function laneSpawn(a)
 	-- three minutes for a wave any more. Measured from the castle, wherever the steward founded it.
 	local CX, CZ = CX, CZ
 	if HEROMODE and castle then CX, CZ = castle.x, castle.z end
-	for dd = 40, (HEROMODE and 176 or 1800), 8 do
+	for dd = 40, (HEROMODE and 264 or 1800), 8 do -- ONEWAY: farther (the King), a little under a minute's walk for the dead
 		local x, z = CX + dx * dd, CZ + dz * dd
 		if FLOWREADY then
 			local i, j = fcell(x, z)
@@ -1969,6 +1969,27 @@ local function laneSpawn(a)
 	return CX + dx * (last - 20), CZ + dz * (last - 20)
 end
 local function addLane()
+	-- ONEWAY (the King: "les zombies viennent que d'un meme passage, face au chateau, plus loin"): in the heroes' game there is one
+	-- portal, straight before the castle's gate (the side the heroes come out on); a little to one side only when no land is there
+	if HEROMODE and castle then
+		local bx, bz, ba, bd
+		for _, off in ipairs({ 0, 0.1, -0.1, 0.2, -0.2, 0.32, -0.32, 0.45, -0.45, 0.6, -0.6, 0.8, -0.8 }) do
+			local a = math.pi / 2 + off
+			local x, z = laneSpawn(a)
+			if x then
+				local d = math.sqrt((x - castle.x) ^ 2 + (z - castle.z) ^ 2)
+				if not bd or d > bd + 40 then bx, bz, ba, bd = x, z, a, d end
+				if bd >= 170 then break end
+			end
+		end
+		if bx then
+			local m = Mo.portal()
+			m:PivotTo(CFrame.new(bx, groundY(bx, bz), bz) * CFrame.Angles(0, -ba + math.pi / 2, 0))
+			m.Parent = FP
+			lanes[#lanes + 1] = { a = ba, x = bx, z = bz, m = m }
+			return true
+		end
+	end
 	for _ = 1, 30 do
 		local a = math.random() * math.pi * 2
 		local far = true
@@ -1994,6 +2015,7 @@ local function startWave()
 	WAVEK0, WAVET0 = kills, os.clock()
 	-- lanes (game reset.js pickLanes): 1, 2 after wave 2, 3 after wave 6, one more a quarter of the time (3 at most), drawn among the portals
 	local want = math.min(3, 1 + (wave > 2 and 1 or 0) + (wave > 6 and 1 or 0) + ((math.random() < 0.25) and 1 or 0))
+	if HEROMODE then want = 1 end -- ONEWAY
 	while #lanes < want do if not addLane() then break end end
 	local act = table.clone(lanes)
 	for i = #act, 2, -1 do local j = math.random(i); act[i], act[j] = act[j], act[i] end
@@ -2093,7 +2115,7 @@ local function endWave()
 	if ADPON and WAVELOSS >= 8 + wave then ADPW = wave + 1 msg("Heavy losses: the next wave will be lighter") end
 	local hasKing = (BASTION and BASTION.kingH ~= nil) or false -- HERO: a King-class hero wears the crown (even while he waits to rise): no heir
 	for _, u in pairs(units) do if u.t == "king" then hasKing = true end end
-	if not hasKing and castle and structs[castle.id] then
+	if not hasKing and not HEROMODE and castle and structs[castle.id] then -- NOMEN: no heir either
 		spawnUnit("king", castle.x, castle.z + castle.half + 6, "player")
 		-- game royalSpawn: the guards still standing serve the heir; only the missing ones of his two come
 		local ng = 0
@@ -2150,9 +2172,13 @@ local function startGame()
 	castle = addStruct("castle", CX, CZ, CY, true, 0)
 	local fz = CZ + castle.half + 6
 	-- the King and his guards stand before the castle gate, facing it (game: the opening view)
-	spawnUnit("king", CX, fz - 1, "player")
-	spawnUnit("guard", CX - 6, fz, "player")
-	spawnUnit("guard", CX + 6, fz, "player")
+	-- NOMEN (the King: "retirer les units de base au chateau archer/soldat/roi"): in the heroes' game the castle is the heroes' to
+	-- hold; only the peasants who build the village come with it
+	if not HEROMODE then
+		spawnUnit("king", CX, fz - 1, "player")
+		spawnUnit("guard", CX - 6, fz, "player")
+		spawnUnit("guard", CX + 6, fz, "player")
+	end
 	-- game reset.js: three peasants (gold, wood, stone), two knights and three archers (#108)
 	local SU = (CFG.RULES and CFG.RULES.START_UNITS) or { "peasant:g", "peasant:w", "peasant:s", "knight", "knight", "archer", "archer", "archer" }
 	local np, ns = 0, 0
@@ -2161,7 +2187,7 @@ local function startGame()
 		if t == "peasant" then
 			np += 1
 			local p = spawnUnit("peasant", CX - 7.2 + np * 3.6, fz + 8, "player"); p.job = job
-		elseif U[t] then
+		elseif U[t] and not HEROMODE then
 			ns += 1
 			spawnUnit(t, CX - 12 + ns * 4, fz + 14, "player")
 		end

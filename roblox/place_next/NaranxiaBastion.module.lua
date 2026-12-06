@@ -268,7 +268,8 @@ local function leaveBattle(h)
 		M.kingH = nil
 		-- the crown goes back to the kingdom's own King (while a battle runs he comes out of the castle, as an heir does)
 		local c = A.castle()
-		if c and M.session == "run" and A.phase() ~= "over" and not A.npcKing() then A.spawnUnit("king", c.x, c.z + c.half + 6, "player") end
+		-- NOMEN: the kingdom has no King of its own any more (the King: no base units at the castle); nothing comes back
+		if false and c and M.session == "run" and A.phase() ~= "over" and not A.npcKing() then A.spawnUnit("king", c.x, c.z + c.half + 6, "player") end
 	end
 	if h.dr then h.dr = nil; A.dragonDrop(h.plr) end
 end
@@ -839,7 +840,8 @@ local function steward()
 	-- soldiers within the population: one more a wave, knights, archers and spearmen in turn
 	local ns = 0
 	for _, t in ipairs({ "knight", "archer", "spearman" }) do ns += countOf(t) end
-	if ns < math.min(40, 5 + 2 * w) and pop + 1 < popMax then
+	-- NOMEN: the steward trains no soldier any more: the heroes hold the castle (towers and traps still help them)
+	if false and ns < math.min(40, 5 + 2 * w) and pop + 1 < popMax then
 		local t = ({ "knight", "archer", "spearman" })[ns % 3 + 1]
 		if trainAt(t) or trainAt("knight") or trainAt("archer") then return end
 	end

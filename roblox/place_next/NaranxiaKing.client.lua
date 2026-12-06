@@ -241,7 +241,15 @@ RunS.RenderStepped:Connect(function(dt)
 	if jumped or own then SM = tp else SM = SM:Lerp(tp, 1 - math.exp(-dt * 10)) end
 	-- he arrives in the lobby: the view turns to the portal in its middle, the way in (the King: no Play button, the portal)
 	-- The lobby streams out while he fights far from it: back from a battle it is not there yet at the jump, so the turn waits for it.
-	if jumped then LOBT = os.clock() end
+	if jumped then
+		LOBT = os.clock()
+		-- ONEWAY: out of the portal he stands before the castle's gate: the view turns away from the castle, to the one way the dead come by
+		local cp = NX:FindFirstChild("State") and NX.State:GetAttribute("CastlePos")
+		if cp and (tp.X - cp.X) ^ 2 + (tp.Z - cp.Z) ^ 2 < 160 * 160 then
+			local ax, az = tp.X - cp.X, tp.Z - cp.Z
+			if ax * ax + az * az > 16 then yaw = math.atan2(-ax, -az); pitch = 0.3 end
+		end
+	end
 	if LOBT then
 		local L0 = workspace:FindFirstChild("NaranxiaLobby")
 		local c0 = L0 and L0:GetAttribute("Centre")
