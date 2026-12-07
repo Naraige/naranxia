@@ -195,6 +195,7 @@ local function rig(m)
 		r.carry = (m:GetAttribute("Carry") or "") ~= ""
 		r.seat = m:GetAttribute("Seat") == true
 		r.hero = m:GetAttribute("Hero") ~= nil
+		r.run = m:GetAttribute("Run") == true
 	end
 	read()
 	m.AttributeChanged:Connect(function(a)
@@ -455,6 +456,7 @@ RunS.RenderStepped:Connect(function(dt0)
 	barT -= dt0
 	if barT <= 0 then barT = 2; barracks() end
 	local calm = lp:GetAttribute("ReduceMotion") == true
+	local lobbyNow = lp:GetAttribute("InGame") ~= true
 	local peace = (State:GetAttribute("Zombies") or 0) == 0
 	-- the Kings walking this frame, for the salute
 	table.clear(KINGS)
@@ -494,10 +496,13 @@ RunS.RenderStepped:Connect(function(dt0)
 		IN.job, IN.work, IN.carry, IN.mine, IN.boss, IN.calm = r.job, r.work, r.carry, r.mine, r.boss, calm
 		r.emoteT = math.max(0, (r.emoteT or 0) - dt)
 		IN.cheer = cheerT > 0 or r.emoteT > 0
-		IN.hero = r.hero
+		-- ATEASE in the battle; STOWED in the lobby (weapon and shield on the back; the banner stays in hand); QUICKMARCH
+		IN.hero = r.hero and not lobbyNow
+		IN.stow = r.hero and lobbyNow and r.ty ~= "bannerman"
+		IN.run = r.run
 		-- SMOOTHSTRIDE: his own hero's steps follow how fast he goes (he gathers speed and slows on this machine, NaranxiaKing)
 		local hs = r.wl and lp:GetAttribute("HeroSpd")
-		IN.sp = (hs and hs > 0 and m:GetAttribute("Id") == lp:GetAttribute("HeroId")) and math.clamp(v / hs, 0.55, 1.3) or 1
+		IN.sp = (hs and hs > 0 and m:GetAttribute("Id") == lp:GetAttribute("HeroId")) and math.clamp(v / hs, 0.55, 1.2) or 1
 		local kb, dr = false, false
 		if r.mine and not r.wl and r.atkT <= 0 then
 			for _, kp in ipairs(KINGS) do if math.abs(kp.X - bp.X) < 12 and math.abs(kp.Z - bp.Z) < 12 then kb = true break end end

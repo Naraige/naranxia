@@ -29,6 +29,7 @@ local strike = false
 -- are searched five times a second at most
 local KM, KID, KSCAN = nil, 0, 0
 local SM -- the eased spot the camera looks at (the drawn bodies follow the server's ten moves a second with the same easing)
+local RUNS, RUNT = false, 0 -- QUICKMARCH: the hurry last told to the server, and when it may be told again
 local HV = { blk = 0, free = 0, fT = 0, mvT = 0, listT = 0, nb = 0, dn = lp:GetAttribute("HeroDash") or 0 } -- HMOVE: where his hero stands on this machine
 -- the server put him somewhere: he starts again from there. True when this machine walks him.
 local function ownAt()
@@ -249,6 +250,9 @@ RunS.RenderStepped:Connect(function(dt)
 		if kd("rotR") then yaw -= 1.6 * dt end
 	end
 	if v.Magnitude > 0 then v = v.Unit end
+	-- QUICKMARCH (the King: "ajoute une marche rapide"): Shift held while he walks, he hurries (the server raises HeroSpd)
+	local run = v.Magnitude > 0 and not UIS:GetFocusedTextBox() and (UIS:IsKeyDown(Enum.KeyCode.LeftShift) or UIS:IsKeyDown(Enum.KeyCode.RightShift))
+	if run ~= RUNS and os.clock() > RUNT then RUNS, RUNT = run, os.clock() + 0.15; Cmd:FireServer("hrun", run) end
 	-- HMOVE: his hero walks here, this frame (ownStep); the camera is on him. (Old walk: the camera follows the server's unit with
 	-- the easing of its drawn body.) A jump (the portal, a respawn) is taken at once.
 	local own = ownAt()

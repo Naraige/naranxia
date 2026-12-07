@@ -284,8 +284,8 @@ local function squadClean(h)
 	end
 end
 local function squadDrop(h)
+	if not h.sq or not A then return end -- (a hero leaving before the kit is started has no squad)
 	local U = A.units()
-	if not h.sq then return end
 	for i = #h.sq, 1, -1 do
 		local s = h.sq[i]
 		if U[s.id] then U[s.id] = nil; s.m:Destroy() end

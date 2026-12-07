@@ -218,7 +218,11 @@ end
 -- itself puts him somewhere (a new body, the portal, the lobby, a spot it refused) it says so: HeroAt (the spot), HeroAtF (his facing)
 -- and HeroAtN (a count: the client starts again from HeroAt when it changes). HeroSpd is how fast he may walk now (studs a second).
 local function heroSpd(h, u)
-	local sp = u.d.spd * ((A.spdMul and A.spdMul(u)) or 1)
+	-- QUICKMARCH (the King: "ajoute une marche rapide"): Shift held, he hurries: 1.6 times his pace in the lobby, 1.3 in the battle,
+	-- where a blow stops it for 1.5 s
+	local run = h.run and (not h.inGame or os.clock() > (h.runB or 0))
+	local sp = u.d.spd * ((A.spdMul and A.spdMul(u)) or 1) * (run and (h.inGame and 1.3 or 1.6) or 1)
+	if u.m and u.m:GetAttribute("Run") ~= (run or nil) then u.m:SetAttribute("Run", run or nil) end
 	local r = math.floor(sp * 10 + 0.5) / 10
 	if h.spA ~= r then h.spA = r; h.plr:SetAttribute("HeroSpd", r) end
 	return sp
@@ -518,6 +522,7 @@ function M.cmd(plr, op, a, b, c, d)
 		if d == true and h.inGame then
 			u.strikeReq = true
 			if fin(c, 1000) then u.faceReq = c end
+			h.runB = now + 1.5
 		end
 		if not h.inGame and (u.x - LOBBY.X) ^ 2 + (u.z - LOBBY.Z - PORTAL_Z) ^ 2 < PORTAL_R * PORTAL_R then
 			if M.session == "idle" or M.session == "run" then enter(h)
@@ -535,6 +540,9 @@ function M.cmd(plr, op, a, b, c, d)
 		-- every other key is an ability of his class (NaranxiaClasses.ABILITIES); b = the way he looks, if the client sends it
 		if a ~= "parry" then KIT.skill(h, a, b) end
 		if h.u then heroSpd(h, h.u) end -- a dash, a haste: his machine walks him at the new speed at once
+	elseif op == "hrun" then
+		-- QUICKMARCH: Shift down or up on his machine
+		if h then h.run = a == true; if h.u then heroSpd(h, h.u) end end
 	elseif op == "hemote" then
 		-- CHEER (100 players' wishes: "an emote in the lobby"): his hero cheers; every machine sees it (attribute Emote counts up), one in 2 s
 		local u = h and h.u

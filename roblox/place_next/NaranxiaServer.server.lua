@@ -4991,7 +4991,7 @@ if HEROMODE then
 	State:SetAttribute("QuestsOn", false)
 	BASTION = require(SSS:WaitForChild("NaranxiaBastion"))
 	-- the profile's ops NaranxiaBastion takes besides the hero's own (CMDH)
-	HOPS = { class = true, node = true, respec = true, equip = true, buy = true, passclaim = true, hxp = true, daily = true, intro = true, hemote = true }
+	HOPS = { class = true, node = true, respec = true, equip = true, buy = true, passclaim = true, hxp = true, daily = true, intro = true, hemote = true, hrun = true }
 	BASTION.init(BAPI)
 	-- the kit's three hooks: damageUnit, hitDmg, kill
 	HDMG, HHIT, HDEAD = BASTION.take, BASTION.hit, BASTION.zdead

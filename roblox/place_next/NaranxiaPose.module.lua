@@ -23,6 +23,8 @@ local KIND = { torso = 1, head = 2, arm = 3, armL = 4, legL = 5, legR = 6, shiel
 -- the King's planted sword at rest: rotation (PI/2, PI/2, 0, "YXZ") mirrored, 0.7 of the hand sword, 0.17 before him, point 0.04 in the ground
 local RSWR = CFrame.fromEulerAnglesYXZ(-PI / 2, -PI / 2, 0)
 local RSW_K, RSW_SINK, RSW_Z = 0.7, 0.04, 0.17
+-- STOWED: a weapon slung on the back, across it
+local STOWR = CFrame.Angles(0, 0, -0.6) * CFrame.Angles(-PI / 2, 0, 0) -- (a weapon lies along -z in the hand: hilt up, point down)
 
 local function easeO(t) return 1 - (1 - t) * (1 - t) end
 local function v3(t) if typeof(t) == "Vector3" then return t end return Vector3.new(t[1], t[2], t[3]) end
@@ -53,7 +55,9 @@ function M.rig(meshes, S, parts, hip, uid, king)
 		shx = 0.33, shy = -0.14, shz = 0, cape = 0, cape2 = 0, plx = 0, plz = 0, peny = 0, penz = 0, tipy = 0,
 		banx = 0, banz = 0, b2x = 0, b2y = 0, b3x = 0, b3y = 0, lunge = 0, rc = 0, hop = 0, tool = nil, rest = false, fx = false,
 	}
-	local R = { L = L, S = S, hip = hip or 0.275, st = st, C = table.create(#L), shd = idx.shield ~= nil }
+	local R = { L = L, S = S, hip = hip or 0.275, st = st, C = table.create(#L), shd = idx.shield ~= nil, ti = idx.torso }
+	-- STOWED: the shield's thickness, so a weapon carried on the back sits over it
+	if idx.shield and parts.shield then R.shT = parts.shield.Size.Z end
 	-- the King leans on a sword of its own at rest (#101, v105): a copy of the hand sword, smaller, planted before him
 	if king and idx.weapon and parts.weapon then
 		local me = meshes[idx.weapon]
@@ -83,12 +87,14 @@ function M.solve(R, s)
 	local wk = st.wk
 	wl = wl or wk > 0.05
 	-- the walk cycle runs at a pace of its own per kind of man; our men's steps follow their ground speed a little (s.sp, 1 = their pace)
+	-- QUICKMARCH (the King: "ajoute une marche rapide"): a hero who hurries (Shift) takes quicker, longer strides, leaning in
+	local run = s.run and wl
 	if wl then
-		st.ap += dt * (z and (fast and 14 or heavy and 4.6 or 6.4) or (armored and 7.6 or 9.5)) * (s.ttl and 1 or 1.25) * (0.94 + (uid % 7) * 0.02) * (s.sp or 1)
+		st.ap += dt * (z and (fast and 14 or heavy and 4.6 or 6.4) or (armored and 7.6 or 9.5)) * (s.ttl and 1 or 1.25) * (0.94 + (uid % 7) * 0.02) * (s.sp or 1) * (run and 1.4 or 1)
 	end
 	local ap = st.ap
 	local k = min(1, dt * 16)
-	local sw = wl and sin(ap) * (z and (fast and 0.95 or 0.55) or (armored and 0.65 or 0.85)) * wk or 0
+	local sw = wl and sin(ap) * (z and (fast and 0.95 or 0.55) or (armored and 0.65 or 0.85)) * wk * (run and 1.3 or 1) or 0
 	local ab = wl and abs(sin(ap)) * wk or 0
 	local atk = s.atk > 0 and 1 - s.atk / M.ATKT or -1
 	local work = ty == "peasant" and not z and not wl and not s.carry and s.work
@@ -99,7 +105,7 @@ function M.solve(R, s)
 		ar = sw * 0.85
 		al = -sw * 0.85
 		sway = sin(ap) * (z and 0.1 or 0.045) * wk
-		lean = z and 0.2 or fast and 0.26 or heavy and 0.12 or 0.06
+		lean = (z and 0.2 or fast and 0.26 or heavy and 0.12 or 0.06) + (run and 0.12 or 0)
 		twist = sin(ap) * 0.1 * wk
 		headX = z and 0.3 or 0.02
 		headZ = z and (sin(ap * 0.5) * 0.2 + 0.18) or 0
@@ -253,6 +259,15 @@ function M.solve(R, s)
 		elseif ty ~= "guard" and ty ~= "spearman" and ty ~= "bannerman" then ar, st.easeW, lean = -0.12 + b, 1.45, 0 end
 		headY = sin(T * 0.37) * 0.14
 	end
+	-- STOWED (the King: "dans le lobby armes rangees et bouclier dans le dos s'il y en a"): the weapon and the shield on his back
+	-- (M.place), both arms free, swinging with the stride or hanging still
+	st.stow = s.stow == true and atk < 0
+	if st.stow then
+		ar = wl and sw * 0.85 or sin(T * 1.3) * 0.05
+		al = wl and -sw * 0.85 or -sin(T * 1.3) * 0.05
+		arz, alz, wy = 0, 0, 0
+		st.easeW, st.kwr = nil, nil
+	end
 	-- the shield comes up with the blow
 	local sr = 0
 	if R.shd and atk >= 0 and not z then
@@ -305,7 +320,7 @@ function M.solve(R, s)
 	-- apply, eased as in the game (legs and body 16/s, arms 22/s, the King at rest 7/s)
 	st.lL += (sw - st.lL) * k
 	st.lR += (-sw - st.lR) * k
-	st.by = wl and ab * 0.03 * (heavy and 1.8 or 1) or sin(T * 2.1) * 0.006
+	st.by = wl and ab * 0.03 * (heavy and 1.8 or 1) * (run and 1.8 or 1) or sin(T * 2.1) * 0.006
 	st.bx += (lean - st.bx) * k
 	st.bty += (twist - st.bty) * k
 	st.bz += (sway - st.bz) * k
@@ -315,7 +330,7 @@ function M.solve(R, s)
 	local ka = min(1, dt * (((ty == "king" or st.rest or ease) and atk < 0) and 7 or 22))
 	st.ax += (ar - st.ax) * ka
 	st.lx += (al - st.lx) * ka
-	if R.shd then
+	if R.shd and not st.stow then
 		st.sr += (sr - st.sr) * min(1, dt * 14)
 		st.lz += (0.2 * st.sr - st.lz) * ka
 		M.shd(st, st.sr)
@@ -421,6 +436,16 @@ function M.place(R, root, parts, cfs)
 		else
 			cf = par * e.base
 			if e.rot then cf = cf * e.rot end
+		end
+		-- STOWED: the shield flat on his back, the weapon slung across it
+		if st.stow and (kd == 7 or kd == 8) and e.p and R.ti and C[R.ti] then
+			local te = L[R.ti]
+			local tc = C[R.ti] * te.off
+			local tz = te.p and te.p.Size.Z / 2 or 0.5
+			local D
+			if kd == 7 then D = tc * CFN(0, 0, tz + e.p.Size.Z / 2 + 0.03) * ANG(0, PI, 0)
+			else D = tc * CFN(0, 0.35, tz + (R.shT or 0) + math.min(e.p.Size.X, e.p.Size.Y) / 2 + 0.08) * STOWR end
+			cf = D * e.off:Inverse()
 		end
 		C[i] = cf
 		local p = e.p
