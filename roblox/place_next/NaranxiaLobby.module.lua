@@ -710,6 +710,19 @@ function M.build(LOBBY, opt)
 		-- the evening light reaches in
 		local p = blk(X(104), 30, 0, 1, 1, 1, WARM, { a = 1, name = "EveningLight" })
 		light(p, rgb(255, 188, 118), 60, 0.55)
+		-- ROOMLAMP (the 8/10 pass: the rooms' middles were dark, the torches lit only the walls): an iron chandelier over each room,
+		-- as the great hall's, its warm pool on the carpet
+		for _, z in ipairs({ -22.5, 22.5 }) do
+			local x = X(105)
+			blk(x, 25.2, z, 0.3, 7.6, 0.3, IRON, { shadow = false })
+			blk(x, 21.2, z, 5, 0.4, 5, IRON, { shadow = false }) blk(x, 21.2, z, 3.8, 0.6, 3.8, rgb(40, 34, 30), { shadow = false })
+			for _, o in ipairs({ { -2.2, 0 }, { 2.2, 0 }, { 0, -2.2 }, { 0, 2.2 } }) do
+				blk(x + o[1], 21.9, z + o[2], 0.4, 1, 0.4, WHITE, { shadow = false })
+				blk(x + o[1], 22.6, z + o[2], 0.3, 0.4, 0.3, FLAME, NEON)
+			end
+			local lp = blk(x, 20.6, z, 1, 1, 1, WARM, { a = 1, name = "Chandelier" })
+			light(lp, rgb(255, 196, 130), 34, 1.1)
+		end
 	end
 	chunk("RoomsWest", function()
 		shell(-1)
@@ -750,12 +763,14 @@ function M.build(LOBBY, opt)
 			end
 		end
 		-- the Wardrobe: a carpet, a long mirror, rails of cloth
-		g(-105, 22.5, 37, 0.06, 34, RED, 0, { k = 69 })
+		g(-105, 22.5, 37, 0.06, 34, rgb(92, 26, 32), 0, { k = 69 }) -- (MIRRORFIT: a deep wine red, the bright red glared under the torches)
 		border(-105, 22.5, 37, 34, 0.6, 0.1) -- POLISH: the carpet's gold border
 		-- POLISH: the long mirror's frame against the far wall (it floated 0.15 off it), the glass in the frame, not through it; a
 		-- second mirror on the divider between its two torches, facing the capes
-		blk(-123.8, 7, 22.5, 0.4, 10, 12, GOLD, { k = 74 }) blk(-123.55, 7, 22.5, 0.1, 9, 11, rgb(190, 226, 240), { mat = Enum.Material.Glass })
-		blk(-103, 6, 4.2, 5, 9, 0.4, GOLD, { k = 74 }) blk(-103, 6, 4.45, 4, 8, 0.1, rgb(190, 226, 240), { mat = Enum.Material.Glass })
+		-- MIRRORFIT (the 8/10 pass: the glass read as a sheet of parchment): a pale silvered glass that gives back a little of the room
+		local function mirror(p) p.Material = Enum.Material.SmoothPlastic; p.Color = rgb(150, 170, 190); p.Reflectance = 0.25; return p end
+		blk(-123.8, 7, 22.5, 0.4, 10, 12, GOLD, { k = 74 }) mirror(blk(-123.55, 7, 22.5, 0.1, 9, 11, rgb(190, 226, 240), { mat = Enum.Material.Glass }))
+		blk(-103, 6, 4.2, 5, 9, 0.4, GOLD, { k = 74 }) mirror(blk(-103, 6, 4.45, 4, 8, 0.1, rgb(190, 226, 240), { mat = Enum.Material.Glass }))
 		for _, s in ipairs(M.ROOMS.wardrobe) do
 			plinth(s[1], s[2], 3.4)
 			tag(s[1], 10, s[2], s[4], s[5], GOLD)
@@ -767,7 +782,18 @@ function M.build(LOBBY, opt)
 		board(1, 22.5, "PASS", rgb(70, 100, 190))
 		-- the Skill wheel: a disc of stone, the rings of a class's wheel (the Knight's first path) as standing stones with their names
 		local cx, cz = 105, -22.5
-		g(cx, cz, 34, 0.1, 33, DARK) g(cx, cz, 30, 0.14, 30, rgb(74, 110, 96))
+		g(cx, cz, 34, 0.1, 33, DARK, 0, { k = 85 }) g(cx, cz, 30, 0.14, 30, rgb(58, 92, 78), 0, { k = 69 })
+		-- WHEELFLOOR (the 8/10 pass: the green floor was a flat sheet): a gold border round the moss carpet, and the wheel's paths
+		-- inlaid in it, a dashed bronze circle between each ring of stones, as the rings of the game's skill wheel
+		border(cx, cz, 30, 30, 0.5, 0.18)
+		for k = 1, 4 do
+			local r = 1.4 + k * 3.2
+			local n = math.floor(r * math.pi * 2 / 1.5)
+			for i = 0, n - 1 do
+				local a = i / n * math.pi * 2
+				raw(CFrame.new(cx + math.cos(a) * r, 0.17, cz + math.sin(a) * r) * CFrame.Angles(0, -a, 0), 0.3, 0.04, 0.9, rgb(132, 100, 54), { shadow = false })
+			end
+		end
 		local c = CLS and CLS.CLASSES and CLS.CLASSES.knight
 		local spec = c and c.specs and c.specOrder and c.specs[c.specOrder[1]]
 		local RC = { rgb(111, 207, 120), rgb(111, 164, 244), rgb(238, 122, 82), rgb(250, 210, 90) }
@@ -799,8 +825,16 @@ function M.build(LOBBY, opt)
 			end
 		end
 		-- the Pass: thirty plinths round the room, each tier's number and its two rewards on its face (free in white, premium in gold)
-		g(105, 22.5, 37, 0.06, 34, rgb(60, 70, 110), 0, { k = 69 })
+		g(105, 22.5, 37, 0.06, 34, rgb(44, 58, 112), 0, { k = 69 })
 		border(105, 22.5, 37, 34, 0.6, 0.1) -- POLISH: the carpet's gold border
+		-- PASSFLOOR (the 8/10 pass: the carpet was a bare sheet): a second, thin border inside the first, and a lattice of small
+		-- gold lozenges over the blue, as the kingdom's woven carpets
+		border(105, 22.5, 33, 30, 0.25, 0.09)
+		for ix = -3, 3 do
+			for iz = -3, 3 do
+				raw(CFrame.new(105 + ix * 4.4, 0.08, 22.5 + iz * 4) * CFrame.Angles(0, math.pi / 4, 0), 0.7, 0.04, 0.7, rgb(150, 116, 58), { shadow = false })
+			end
+		end
 		local function rewardText(r)
 			if not r then return "" end
 			if r.kind == "coins" then return tostring(r.amount) .. " coins" end

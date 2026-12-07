@@ -527,7 +527,9 @@ RunS.RenderStepped:Connect(function(dt0)
 		IN.emote = r.emoteT > 0 and r.emK or nil
 		IN.emoteP = r.emoteT > 0 and 1 - r.emoteT / r.emD or 0
 		-- ATEASE in the battle; STOWED in the lobby (weapon and shield on the back; the banner stays in hand); QUICKMARCH
-		IN.hero = r.hero and not lobbyNow
+		-- ROOMEASE (the 8/10 pass: the rooms' mannequins held their swords up and out, a crowd of blades over the capes): the men
+		-- the lobby stands about (attribute Lobby) hold their weapon at ease, as a hero does in the battle
+		IN.hero = (r.hero and not lobbyNow) or (lobbyNow and not r.hero and m:GetAttribute("Lobby") == true)
 		IN.stow = r.hero and lobbyNow and r.ty ~= "bannerman"
 		IN.run = r.run
 		-- SMOOTHSTRIDE / ANIMPOLISH STRIDE: every man's steps follow how fast he goes over the ground (studs a second), his turning
