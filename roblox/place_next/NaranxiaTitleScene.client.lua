@@ -225,8 +225,9 @@ local SHOTS = {
 	{ d = 14, f = function(k) return { 0.6 - k * 0.2, 2.2 + k * 0.2, 3.0 - k * 1.6 }, { 1.5, 3.0, -4.9 } end },
 	-- YOURHERO: low behind the kneeling hero, up the carpet to the King (his back, his cape and his helm against the throne)
 	{ d = 12, f = function(k) return { 2.1 - k * 0.5, 0.75 + k * 0.1, 1.9 - k * 0.6 }, { 0.9 - k * 0.1, 2.1 + k * 0.25, -4.9 } end },
-	-- HEROSEEN: his own portrait, from before him and to his right, low: his face and helm, the steps and the King's guards behind
-	{ d = 10, f = function(k) return { 3.1 - k * 0.3, 1.05 + k * 0.08, -2.5 + k * 0.25 }, { 0.6 + k * 0.1, 1.0 + k * 0.05, 0.2 } end },
+	-- HEROSEEN: his own portrait, in profile from his left, low; NOBACKVIEW (the King: "pas de vue de derriere dans la cinematique,
+	-- pour eviter de voir le noir du fond"): no view looks back to the doors, this one looks across to the lit wall and the throne
+	{ d = 10, f = function(k) return { -1.8 + k * 0.3, 1.25 + k * 0.06, 1.15 - k * 0.35 }, { 1.05, 1.0 + k * 0.05, -0.75 } end },
 	-- the King's portrait, from the top of the steps, inside the guards' line
 	{ d = 12, f = function(k) return { 1.7 - k * 0.3, 3.15 - k * 0.1, -2.2 - k * 0.4 }, { 0.4, 3.0, -4.9 } end },
 }
