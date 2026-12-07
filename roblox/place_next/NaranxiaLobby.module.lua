@@ -656,7 +656,7 @@ function M.build(LOBBY, opt)
 			return blk(fx + da * math.abs(nz) - nx * dep, cy + dy, fz + da * math.abs(nx) - nz * dep, (nz ~= 0) and sa or th, sy, (nx ~= 0) and sa or th, col, o)
 		end
 		pane(0, 0, w + 1, h + 1, IRONDK, 0.2, 0.4)
-		local gl = pane(0, 0, w, h, rgb(70, 110, 190), 0.5, 0.2, { neon = true, a = 0.35 })
+		local gl = pane(0, 0, w, h, rgb(38, 60, 112), 0.5, 0.2, { neon = true, a = 0.35 }) -- LOBBYTONE: a deep night blue
 		pane(0, 0, 0.3, h, IRONDK, 0.7, 0.2) pane(0, 0, w, 0.3, IRONDK, 0.7, 0.2)
 		if sill then pane(0, -(h + 1) / 2, w + 1.6, 0.6, STONE, 0.5, 1) end
 		if lit then

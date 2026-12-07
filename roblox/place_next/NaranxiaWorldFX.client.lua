@@ -75,6 +75,23 @@ local function addDust(sl)
 	DUST[sl] = e
 	DUSTON = nil -- the next frame sets its rate
 end
+-- LOBBYTONE (the 8/10 pass): the lobby's 79 torch, candle and chandelier lights overlapped into a washed orange; each is tamed once
+-- (its first brightness kept in the zb attribute): the wall torches to 60 %, the wide chandelier glows to 35 %, all a paler flame, and
+-- the high EveningLight fills (they flooded the ceiling's planks) put out. The moon's cold window lights stay as built.
+local TONED
+local function tone1(d)
+	if (d:IsA("PointLight") or d:IsA("SpotLight")) and d:GetAttribute("zb") == nil then
+		d:SetAttribute("zb", d.Brightness)
+		if d.Parent and d.Parent.Name == "EveningLight" then d.Enabled = false
+		else d.Brightness = d.Brightness * (d.Range >= 40 and 0.35 or 0.6); d.Color = Color3.fromHex("ffb070") end
+	end
+end
+local function lobbyTone(lb)
+	if TONED == lb then return end
+	TONED = lb
+	for _, d in ipairs(lb:GetDescendants()) do tone1(d) end
+	lb.DescendantAdded:Connect(function(d) task.defer(tone1, d) end)
+end
 local function dustScan(lb)
 	if DUSTM == lb then return end
 	DUSTM = lb
@@ -239,8 +256,8 @@ RunS.RenderStepped:Connect(function(dt)
 		-- shade keeps its stone detail; the ambient is a cool violet grey (the moon's bounce) so the torch pools read warm against it,
 		-- and the moon itself (ColorShift_Top) is blue where it reaches through an opening. Bloom only on the brightest neon (the
 		-- flames, the window glass), small and soft so nothing blows out. A light haze of warm-grey air gives the long hall depth.
-		grade.TintColor = Color3.fromRGB(255, 245, 234); grade.Saturation = 0.05; grade.Contrast = 0.08; grade.Brightness = 0.012
-		LP.ClockTime = 0.5; LP.Brightness = 0.35; LP.ExposureCompensation = 0.12
+		grade.TintColor = Color3.fromRGB(255, 245, 234); grade.Saturation = -0.08; grade.Contrast = 0.08; grade.Brightness = 0.012
+		LP.ClockTime = 0.5; LP.Brightness = 0.25; LP.ExposureCompensation = -0.35 -- LOBBYTONE
 		LP.ColorShift_Top = Color3.fromRGB(70, 86, 128)
 		LP.EnvironmentDiffuseScale = 0; LP.EnvironmentSpecularScale = 0
 		LP.OutdoorAmbient = Color3.fromRGB(46, 50, 68); LP.Ambient = Color3.fromRGB(54, 50, 62)
@@ -250,7 +267,7 @@ RunS.RenderStepped:Connect(function(dt)
 		lcommit()
 		HALLED = true
 		local lb = workspace:FindFirstChild("NaranxiaLobby")
-		if lb then dustScan(lb) end
+		if lb then lobbyTone(lb) dustScan(lb) end
 		dustRate(richFX())
 		return
 	end
