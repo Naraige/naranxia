@@ -246,7 +246,7 @@ end
 local TIN = { dt = 0, clock = 0, ty = "", z = false, wl = false, atk = 0, hurt = 0, ttl = true, mine = false, calm = false, boss = false }
 local AP, AC = {}, {}
 -- KNEELBENT (the King: "pas d'armes devant le roi, et a genoux devant lui plie les jambes pour que cela corresponde mieux"): the
--- kneeling hero lays no weapon before the King (his weapon and tools hidden), and each leg is drawn in two halves, a thigh and a shin
+-- kneeling hero lays no weapon before the King (his weapon, shield and tools hidden), and each leg is drawn in two halves, a thigh and a shin
 -- bent at the knee: the left foot flat before him (thigh level, shin upright), the right knee on the carpet (thigh upright, shin flat
 -- behind him); his hip is half a leg over the carpet
 local function kneelLegs(a, rc, n0)
@@ -256,7 +256,7 @@ local function kneelLegs(a, rc, n0)
 	for i = n0 + 1, #AP do
 		local p = AP[i]
 		local nm = p.Name
-		if nm == "weapon" or string.sub(nm, 1, 5) == "tool_" then
+		if nm == "weapon" or nm == "shield" or string.sub(nm, 1, 5) == "tool_" then
 			p.Transparency = 1
 			AC[i] = CFrame.new(0, -500, 0)
 		elseif nm == "legL" or nm == "legR" then
@@ -272,14 +272,15 @@ local function kneelLegs(a, rc, n0)
 			local sh = a.shin[nm]
 			if not sh or not sh.Parent then sh = p:Clone(); sh.Name = nm .. "Shin"; sh.Parent = p.Parent; a.shin[nm] = sh end
 			local th, sc, ly, sy
+			-- (the halves meet face to face and never overlap, so no two faces fight: the shin starts under the thigh's end, or behind it)
 			if nm == "legL" then
-				ly, sy = L0 / 2, hh - w / 2
+				ly, sy = L0 / 2, math.max(hh - w, 0.2)
 				th = CFrame.fromMatrix(top + fwd * (L0 / 4) - up * (w / 2), rt, -fwd)
-				sc = CFrame.fromMatrix(floor + fwd * (L0 / 2 - w / 2) + up * (sy / 2), rt, up)
+				sc = CFrame.fromMatrix(floor + fwd * (L0 / 2 - w / 2) + up * (sy / 2 - 0.01), rt, up)
 			else
 				ly, sy = hh, L0 / 2
 				th = CFrame.fromMatrix(top - up * (hh / 2), rt, up)
-				sc = CFrame.fromMatrix(floor + up * (w / 2) - fwd * (L0 / 4 - w / 2), rt, fwd)
+				sc = CFrame.fromMatrix(floor + up * (w / 2 + 0.01) - fwd * (w / 2 + L0 / 4 + 0.01), rt, fwd)
 			end
 			if p.Size.Y ~= ly then p.Size = Vector3.new(X, ly, w) end
 			if sh.Size.Y ~= sy then sh.Size = Vector3.new(X, sy, w) end
