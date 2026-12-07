@@ -23,10 +23,28 @@ local KIND = { torso = 1, head = 2, arm = 3, armL = 4, legL = 5, legR = 6, shiel
 -- the King's planted sword at rest: rotation (PI/2, PI/2, 0, "YXZ") mirrored, 0.7 of the hand sword, 0.17 before him, point 0.04 in the ground
 local RSWR = CFrame.fromEulerAnglesYXZ(-PI / 2, -PI / 2, 0)
 local RSW_K, RSW_SINK, RSW_Z = 0.7, 0.04, 0.17
--- STOWED: a weapon slung on the back, across it
-local STOWR = CFrame.Angles(0, 0, -0.6) * CFrame.Angles(-PI / 2, 0, 0) -- (a weapon lies along -z in the hand: hilt up, point down)
+-- STOWED / BACKPLATE (the King: "le bouclier dans le dos mais juste le devant, pas le bracelet; l'epee est mal positionnee"): what a
+-- hero carries on his back hangs from his shoulders over the back, the cape and what he wears there, leaning out a little at the bottom
+-- (STOW_TILT, so his striding legs pass under it); the shield is its plate alone ("shieldBack", built by the server without the
+-- bracket), 0.8 of its size, its top under the helm's rim; the weapon lies flat over it, across the back, the hilt over the right
+-- shoulder and the point at the left hip, made smaller to fit (a copy of the hand weapon; polearms longer, head up). Game units (1 = a tile)
+local STOW_TILT, SHB_K, STOW_GAP = 0.1, 0.8, 0.004
 
 local function easeO(t) return 1 - (1 - t) * (1 - t) end
+-- PRECISE: a weapon copy keeps its full detail far off (the automatic level of detail of a small mesh smears its pixel colours)
+local function precise(p) pcall(function() p.RenderFidelity = Enum.RenderFidelity.Precise end) end
+-- RSWFIX / STOWED: a copy of a piece made from its template (not from the drawn piece), hidden until shown, no shadow of its own (a thin
+-- blade standing in the lights of the throne room shaded itself in stripes)
+local function copyOf(tpl, size, name, parent)
+	local p = tpl:Clone()
+	p.Name = name
+	p.Size = size
+	p.Transparency = 1
+	p.CastShadow = false
+	precise(p)
+	p.Parent = parent
+	return p
+end
 local function v3(t) if typeof(t) == "Vector3" then return t end return Vector3.new(t[1], t[2], t[3]) end
 -- JS signed shift (x >> n) of an unsigned 32-bit value, for the per-zombie arm picks
 local function sshr(x, n) local r = rshift(x, n) if x >= 2147483648 then r -= 2 ^ (32 - n) end return r end
@@ -40,7 +58,7 @@ function M.rig(meshes, S, parts, hip, uid, king)
 		L[i] = {
 			name = me.name, kind = KIND[me.name] or ((me.name:sub(1, 5) == "tool_") and 17 or 0), p = parts[me.name],
 			pos = pos, base = CFN(pos.X * S, pos.Y * S, -pos.Z * S), off = CFN(c.X * S, c.Y * S, -c.Z * S),
-			rot = rot and ANG(-rot.X, -rot.Y, rot.Z), tr = me.hidden and 1 or 0, par = 0,
+			rot = rot and ANG(-rot.X, -rot.Y, rot.Z), tr = me.hidden and 1 or 0, tr0 = me.hidden and 1 or 0, par = 0, mp = me.mp,
 		}
 		idx[me.name] = i
 	end
@@ -55,17 +73,19 @@ function M.rig(meshes, S, parts, hip, uid, king)
 		shx = 0.33, shy = -0.14, shz = 0, cape = 0, cape2 = 0, plx = 0, plz = 0, peny = 0, penz = 0, tipy = 0,
 		banx = 0, banz = 0, b2x = 0, b2y = 0, b3x = 0, b3y = 0, lunge = 0, rc = 0, hop = 0, tool = nil, rest = false, fx = false,
 	}
-	local R = { L = L, S = S, hip = hip or 0.275, st = st, C = table.create(#L), shd = idx.shield ~= nil, ti = idx.torso }
-	-- STOWED: the shield's thickness, so a weapon carried on the back sits over it
-	if idx.shield and parts.shield then R.shT = parts.shield.Size.Z end
+	local R = { L = L, S = S, hip = hip or 0.275, st = st, C = table.create(#L), shd = idx.shield ~= nil, ti = idx.torso, hd = idx.head }
+	-- BACKPLATE: the shield's plate alone, shown on the back instead of the shield (hidden otherwise)
+	R.sbi = parts.shieldBack and idx.shieldBack or nil
+	if R.sbi then parts.shieldBack.Size = parts.shieldBack.Size * SHB_K end
+	R.gear = R.shd or idx.weapon ~= nil
 	-- the King leans on a sword of its own at rest (#101, v105): a copy of the hand sword, smaller, planted before him
+	-- RSWFIX (the King: "texture de l'epee du roi semble bugger"): the copy is made from the template, with no shadow of its own, at full
+	-- detail (copyOf, precise) and named apart from the hand weapon
 	if king and idx.weapon and parts.weapon then
 		local me = meshes[idx.weapon]
 		local c, sz = v3(me.c), me.mp.Size
-		local p = parts.weapon:Clone()
-		p.Size = parts.weapon.Size * RSW_K
-		p.Transparency = 1
-		p.Parent = parts.weapon.Parent
+		precise(parts.weapon)
+		local p = copyOf(me.mp, sz * S * RSW_K, "rsw", parts.weapon.Parent)
 		R.rsw = { p = p, off = CFN(c.X * S * RSW_K, c.Y * S * RSW_K, -c.Z * S * RSW_K), y = (c.Z + sz.Z / 2) * RSW_K - RSW_SINK, tr = 1 }
 	end
 	return R
@@ -364,6 +384,8 @@ function M.solve(R, s)
 	st.b2y = sin(T * 1.7 - 0.6) * 0.06
 	st.b3x = 0.1 + sin(T * 2.4 - 2.2) * 0.1 + (wl and 0.09 or 0)
 	st.b3y = sin(T * 1.7 - 1.3) * 0.1
+	-- STOWED: the cape lies under what he carries on his back, leaning out with it (it does not swing through it)
+	if st.stow and R.gear then st.cape, st.cape2 = STOW_TILT, 0 end
 end
 
 -- shdPose (heraldry.js): the shield stays upright against the arm, turned out and pushed forward by s
@@ -404,6 +426,80 @@ function M.capPose(R)
 	st.ax, st.az, st.lx, st.lz, st.bx = 0.95, -0.78, 0.95, 0.78, 0.08
 end
 
+-- STOWED: where what he carries on his back hangs, in the frame of his torso's joint (studs; +z is his back, +x his right). Returns
+-- { cf = the frame at the nape, over the back, leaning out by STOW_TILT; z = its depth; t = the plate's thickness }. Over the back, the
+-- arms' shoulder plates, the cape and what HeroLook hangs on the back (R.backZ, set by NaranxiaUnitMesh, from the torso's centre); made
+-- again only when that depth changes (a cape tried on)
+function M.gear(R)
+	local L, S = R.L, R.S
+	local te = L[R.ti]
+	local to = te.off.Position
+	local z = to.Z + (te.p and te.p.Size.Z / 2 or 0.064 * S)
+	for _, e in ipairs(L) do
+		if e.p and (e.kind == 3 or e.kind == 4 or (e.kind == 9 and e.par == R.ti)) then
+			z = math.max(z, e.base.Position.Z + e.off.Position.Z + e.p.Size.Z / 2)
+		end
+	end
+	if R.backZ then z = math.max(z, to.Z + R.backZ) end
+	z += STOW_GAP * S
+	local g = R.gr
+	if g and g.z == z then return g end
+	-- the nape: the head's joint (the torso's top without a head)
+	local hdE = R.hd and L[R.hd]
+	local y = hdE and hdE.base.Position.Y or (to.Y + (te.p and te.p.Size.Y / 2 or 0.28 * S))
+	local sb = R.sbi and L[R.sbi].p
+	local shE
+	for _, e in ipairs(L) do if e.kind == 7 then shE = e end end
+	g = { z = z, y = y, cf = CFN(0, y, z) * ANG(-STOW_TILT, 0, 0), t = (sb and sb.Size.Z) or (shE and shE.p and shE.p.Size.Z) or 0 }
+	R.gr = g
+	if R.bw then R.bw.g = nil end
+	return g
+end
+
+-- STOWED: the weapon's copy on the back (made the first time he carries it there) and where it lies, in the torso joint's frame. The
+-- hand weapon lies along -z (hilt, or the butt of a polearm, at +z; its thin side along x): here its flat side lies against the back
+-- (x out of the back), from the top end T over his right shoulder down to the bottom end B by his left hip, over the plate, the top
+-- end held out from the back of the head, sized to fit between the two ends
+-- (swords about half, the bow two thirds, polearms longer and head up, past the shoulder and down to the thigh)
+function M.backWeapon(R, e, g)
+	local bw = R.bw
+	if bw and bw.g == g then return bw end
+	local L, S = R.L, R.S
+	local te = L[R.ti]
+	local len = e.p.Size.Z / S
+	local pole = len > 1.0
+	local bow = L[e.par] and L[e.par].kind == 4 -- (the archer holds his bow in the left hand)
+	local W = math.min(te.p and te.p.Size.X / 2 or 0.1 * S, 0.1 * S)
+	local hip = -te.pos.Y * S - g.y -- the hip under the nape (negative)
+	local tx, ty, bx, by
+	if pole then tx, ty, bx, by = W, 0.25 * S, -0.8 * W, hip - 0.12 * S
+	elseif bow then tx, ty, bx, by = 1.2 * W, 0.15 * S, -0.8 * W, hip - 0.08 * S
+	else tx, ty, bx, by = 1.4 * W, 0.07 * S, -0.8 * W, hip + 0.02 * S end
+	local k = math.min(1, math.sqrt((tx - bx) ^ 2 + (ty - by) ^ 2) / (len * S))
+	if not bw then
+		bw = { p = copyOf(e.mp or e.p, e.p.Size * k, e.name .. "Back", e.p.Parent), tr = 1 }
+		R.bw = bw
+	end
+	local th = bw.p.Size.X
+	-- over the plate's face (it leans out going down), in the nape's frame turned back upright: depth at height y over the back
+	local tn = math.tan(STOW_TILT)
+	local function dz(yy) return g.z + (g.t + STOW_GAP * S) / math.cos(STOW_TILT) - yy * tn + th / 2 end
+	local T3 = Vector3.new(tx, g.y + ty, dz(ty))
+	local B3 = Vector3.new(bx, g.y + by, dz(by))
+	-- clear of the back of the head (and its helm or hood) at the top end
+	local hdE = R.hd and L[R.hd]
+	if hdE and hdE.p then
+		local hz = hdE.base.Position.Z + hdE.off.Position.Z + hdE.p.Size.Z / 2 + STOW_GAP * S + th / 2
+		if T3.Z < hz then T3 = Vector3.new(T3.X, T3.Y, hz) end
+	end
+	local u = (T3 - B3).Unit
+	local Z = pole and -u or u
+	local X = (Vector3.zAxis - u * u.Z).Unit
+	bw.cf = CFrame.fromMatrix((T3 + B3) / 2, X, Z:Cross(X), Z)
+	bw.g = g
+	return bw
+end
+
 -- the CFrame of every part for this frame, appended to parts/cfs for one BulkMoveTo; root = the unit's pivot (feet, facing -z)
 function M.place(R, root, parts, cfs)
 	local st, L, S, C = R.st, R.L, R.S, R.C
@@ -411,6 +507,7 @@ function M.place(R, root, parts, cfs)
 	if st.lunge ~= 0 or st.rc ~= 0 or st.hop ~= 0 then root = root * CFN(0, st.hop * 4, -(st.lunge - st.rc * 0.05) * 4) end
 	local body = root * CFN(0, (R.hip + st.by) * S, 0) * ANG(-st.bx, -st.bty, st.bz)
 	local n = #parts
+	local G -- STOWED: the frame of what he carries on his back (M.gear), made once in the frame when needed
 	for i = 1, #L do
 		local e = L[i]
 		local kd, pi = e.kind, e.par
@@ -437,27 +534,36 @@ function M.place(R, root, parts, cfs)
 			cf = par * e.base
 			if e.rot then cf = cf * e.rot end
 		end
-		-- STOWED: the shield flat on his back, the weapon slung across it
-		if st.stow and (kd == 7 or kd == 8) and e.p and R.ti and C[R.ti] then
-			local te = L[R.ti]
-			local tc = C[R.ti] * te.off
-			local tz = te.p and te.p.Size.Z / 2 or 0.5
-			local D
-			if kd == 7 then D = tc * CFN(0, 0, tz + e.p.Size.Z / 2 + 0.03) * ANG(0, PI, 0)
-			else D = tc * CFN(0, 0.35, tz + (R.shT or 0) + math.min(e.p.Size.X, e.p.Size.Y) / 2 + 0.08) * STOWR end
-			cf = D * e.off:Inverse()
+		-- STOWED: the shield's plate flat on his back (the shield itself hidden), the weapon across it (its copy, drawn below)
+		local stow = st.stow and R.ti and C[R.ti] and e.p and true or false
+		if stow and (i == R.sbi or (kd == 7 and not R.sbi)) then
+			G = G or M.gear(R)
+			-- (without a plate, in a place made before BACKPLATE, the whole shield turned round: its bracket against the back)
+			local sz = e.p.Size
+			cf = C[R.ti] * G.cf * CFN(0, -0.02 * S - sz.Y / 2, sz.Z / 2) * ANG(0, PI, 0) * e.off:Inverse()
 		end
 		C[i] = cf
 		local p = e.p
 		if p then
-			-- tools show for the job in hand; the King's hand sword hides while he leans on the planted one
-			local tr = e.tr
+			-- tools show for the job in hand; the King's hand sword hides while he leans on the planted one; on the back the
+			-- weapon's copy and the plate show, the hand weapon and the shield (when there is a plate) hide
+			local tr = e.tr0
 			if kd == 17 then tr = (st.tool == e.name) and 0 or 1
-			elseif kd == 8 and R.rsw then tr = st.rest and 1 or 0 end
+			elseif kd == 8 then tr = (stow or (R.rsw and st.rest)) and 1 or tr
+			elseif kd == 7 then tr = (stow and R.sbi) and 1 or tr
+			elseif i == R.sbi then tr = stow and 0 or 1 end
 			if tr ~= e.tr then e.tr = tr; p.Transparency = tr end
 			if tr == 0 then n += 1; parts[n] = p; cfs[n] = cf * e.off end
+			if kd == 8 and stow then
+				G = G or M.gear(R)
+				local bw = M.backWeapon(R, e, G)
+				if bw.tr ~= 0 then bw.tr = 0; bw.p.Transparency = 0 end
+				n += 1; parts[n] = bw.p; cfs[n] = C[R.ti] * bw.cf
+			end
 		end
 	end
+	local bw = R.bw
+	if bw and bw.tr == 0 and not st.stow then bw.tr = 1; bw.p.Transparency = 1 end
 	local rw = R.rsw
 	if rw then
 		local tr = st.rest and 0 or 1

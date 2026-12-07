@@ -14,9 +14,9 @@ local M = { parts = 0 }
 -- portal in the north, before the King on his throne. Nobody crosses the portal on the way to a stall any more.
 M.PORTAL_Z = -19 -- the portal's centre (lobby space); NaranxiaBastion reads it, the clients read the model's attribute Portal
 local rgb = Color3.fromRGB
-local STONE, STONE2, DARK, JOINT = rgb(146, 136, 122), rgb(126, 116, 102), rgb(84, 78, 72), rgb(104, 96, 86)
+local STONE, STONE2, DARK, JOINT = rgb(146, 136, 122), rgb(126, 116, 102), rgb(96, 90, 84), rgb(104, 96, 86) -- POLISH: DARK as the throne hall's
 local WOOD, DWOOD, HAY = rgb(150, 110, 70), rgb(104, 72, 44), rgb(226, 192, 96)
-local BLUE, DBLUE, GOLD, RED = rgb(56, 92, 190), rgb(38, 62, 140), rgb(232, 196, 90), rgb(190, 70, 60)
+local BLUE, DBLUE, GOLD, RED = rgb(56, 92, 190), rgb(38, 62, 140), rgb(232, 196, 90), rgb(170, 52, 48) -- POLISH: RED as the hall's velvet
 local PURPLE, IRON, SILVER, WHITE = rgb(150, 70, 230), rgb(70, 74, 86), rgb(196, 202, 214), rgb(236, 230, 216)
 local PORTC = rgb(70, 120, 230) -- the portal's royal blue (the King's board: 1B)
 local GRASS, GRASS2, LEAF, LEAF2, PINE = rgb(118, 158, 74), rgb(98, 142, 66), rgb(84, 140, 66), rgb(108, 158, 70), rgb(56, 104, 62)
@@ -97,17 +97,17 @@ if CLS then
 end
 if CAT then
 	-- the Wardrobe (west, south room): the helmets along the south wall, the capes in a row turned away (their backs to the hall)
-	local hx, cz = 120, 9
+	local hx, cz = 120, 8.5 -- POLISH: capes every 4.5 studs from 8.5 to 31: the last no longer stands in the helmets' row (z 36)
 	for _, id in ipairs(CAT.ORDER) do
 		local it = CAT.ITEMS[id]
 		if it.slot == "helmet" and id ~= "helmet.none" and hx >= 90 then
 			M.ROOMFOLK[#M.ROOMFOLK + 1] = { "knight", -hx, 36, 0, 1.2, { Tier = 0, Cos_helmet = id } }
 			table.insert(M.ROOMS.wardrobe, { -hx, 36, 0, it.name, unlockText(it.unlock) })
 			hx -= 5
-		elseif it.slot == "cape" and id ~= "cape.none" and cz <= 34 then
+		elseif it.slot == "cape" and id ~= "cape.none" and cz <= 31 then
 			M.ROOMFOLK[#M.ROOMFOLK + 1] = { "knight", -104, cz, math.pi / 2, 1.2, { Tier = 0, Cos_cape = id } }
 			table.insert(M.ROOMS.wardrobe, { -104, cz, math.pi / 2, it.name, unlockText(it.unlock) })
-			cz += 5
+			cz += 4.5
 		end
 	end
 	-- the Pass (east, south room): the classes it gives stand on their tier's plinth
@@ -140,13 +140,14 @@ end
 -- walk alike; the clients read them from the lobby model's attribute Obstacles)
 do
 	local O = {}
-	O[#O + 1] = { 30.4, -88, 3.1 }  -- the King's chest, right of the hall's steps (the dais itself is past the walk, z -102)
+	O[#O + 1] = { 30.4, -84.5, 3.1 }  -- the King's chest, right of the hall's steps (POLISH: off the court's bench, see DailyChest) (the dais itself is past the walk, z -102)
 	O[#O + 1] = { 32.3, -98.5, 36.9, -89.1 } O[#O + 1] = { -36.9, -98.5, -32.3, -89.1 } -- the court's benches
-	O[#O + 1] = { 32.3, -122, 36.9, -112.6 } O[#O + 1] = { -36.9, -122, -32.3, -112.6 }
+	O[#O + 1] = { 32.3, -75.1, 36.9, -65.7 } O[#O + 1] = { -36.9, -75.1, -32.3, -65.7 } -- POLISH: where the hall's second benches are (tiles 4 to 6)
 	O[#O + 1] = { -34.8, -6.7, -21.2, -5.3 } -- the heroes' board
 	for _, s in ipairs(M.ROOMS.armoury) do O[#O + 1] = { s[1], s[2], 2.4 } end
 	for _, s in ipairs(M.ROOMS.wardrobe) do O[#O + 1] = { s[1], s[2], 2.1 } end
 	for _, s in ipairs(M.ROOMS.pass) do O[#O + 1] = { s[1], s[2], 1.8 } end
+	O[#O + 1] = { 104.4, 17.9, 105.6, 27.1 } O[#O + 1] = { 105, 14.5, 0.9 } O[#O + 1] = { 105, 30.5, 0.9 } -- POLISH: the pass board, its candelabra
 	M.OBST = O
 	local okW, LW = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaLobbyWalk", 5)) end)
 	if okW and type(LW) == "table" then LW.OBST = O end
@@ -185,6 +186,9 @@ function M.build(LOBBY, opt)
 		end
 	end
 	L:SetAttribute("GameModels", VR ~= nil)
+	-- INDOOR (see chunk "Interior"). POLISH: known from the start, so that a server without the game's models builds the same hall
+	-- (its floor under the passages to the rooms; none of the old open-air walls, towers and gate across them)
+	local INDOOR = true
 	-- one block at a CFrame given in the lobby's own space. o: solid, neon, a (transparency), name, shadow, mat, ball
 	local function raw(cf, sx, sy, sz, col, o)
 		local p = Instance.new("Part")
@@ -424,9 +428,10 @@ function M.build(LOBBY, opt)
 	-- ============================================================ the core: floor, walls, portal, stands ============================================================
 	local portalL
 	local function floor()
-		g(0, VR and 5.15 or 0, VR and 148 or 116, 4, VR and 113.7 or 92, STONE, -4, FLAG) -- (HALLSHARED: to z -51.7, where the hall's floor begins)
+		g(0, (VR or INDOOR) and 5.15 or 0, (VR or INDOOR) and 148 or 116, 4, (VR or INDOOR) and 113.7 or 92, STONE, -4, FLAG) -- (HALLSHARED: to z -51.7, where the hall's floor begins)
 		-- paving: flags of eight studs, every second row of them a little darker, joints between them
 		for i = -5, 5, 2 do g(i * 8, 0, 8, 0.04, 92, STONE2, 0, { k = 79 }) end
+		g(-55, 0, 6, 0.04, 92, STONE2, 0, { k = 79 }) g(55, 0, 6, 0.04, 92, STONE2, 0, { k = 79 }) -- POLISH: the rows go on to the side walls (x 58)
 		for i = -7, 6 do g(i * 8 + 4, 0, 0.4, 0.06, 92, JOINT) end
 		for j = -5, 5 do g(0, j * 8, 116, 0.06, 0.4, JOINT) end
 		-- the edge of the walk (a hero cannot step past it)
@@ -441,11 +446,12 @@ function M.build(LOBBY, opt)
 		g(-5, (c0 + c1) / 2, 1, 0.12, c1 - c0, GOLD)
 		g(5, (c0 + c1) / 2, 1, 0.12, c1 - c0, GOLD)
 		-- the arrival plaza by the gate: a wide square of lighter flags where heroes come in (NaranxiaBastion's slots)
-		g(0, 25, 70, 0.08, 18, rgb(170, 160, 146), 0, { k = 79 })
-		g(0, 15.6, 70, 0.1, 0.8, DARK) g(-35.4, 25, 0.8, 0.1, 18, DARK) g(35.4, 25, 0.8, 0.1, 18, DARK)
+		-- POLISH: the plaza stops at the walk's edge line (z 33.4) and its border lies under the carpet (0.09), no top shared with either
+		g(0, 24.7, 70, 0.08, 17.4, rgb(170, 160, 146), 0, { k = 79 })
+		g(0, 15.6, 70, 0.09, 0.8, DARK) g(-35.4, 24.7, 0.8, 0.09, 17.4, DARK) g(35.4, 24.7, 0.8, 0.09, 17.4, DARK)
 	end
 	local function walls()
-		if VR then return end -- GAMESTYLE: the game's own walls stand there (chunks Fort..., below)
+		if VR or INDOOR then return end -- GAMESTYLE: the game's own walls stand there (chunks Fort..., below); INDOOR: the hall's (POLISH)
 		blk(0, 9, -48, 124, 18, 4, STONE2, SOLID)
 		blk(-34.5, 9, 48, 55, 18, 4, STONE2, SOLID) blk(34.5, 9, 48, 55, 18, 4, STONE2, SOLID)
 		blk(0, 15.5, 48, 14, 5, 4, STONE2, SOLID)
@@ -555,9 +561,10 @@ function M.build(LOBBY, opt)
 			-- a market stall as the game builds: a counter of three plank blocks against the wall, four log posts, a roof of wool in the
 			-- stall's colour (half a block thick); the stall keeper (a unit of the game, M.NPCS) stands before the counter
 			for i = -1, 1 do blk(sx * 56, 2, z + i * 4, 4, 4, 4, WOOD) end
-			for _, c in ipairs({ { 46.5, -5.5 }, { 46.5, 5.5 }, { 57.5, -5.5 }, { 57.5, 5.5 } }) do blk(sx * c[1], 5, z + c[2], 1, 10, 1, DWOOD, { k = 61 }) end
-			blk(sx * 52, 11, z, 12, 2, 12, s[5], { k = 69 })
-			blk(sx * 52, 12.5, z, 8, 1, 8, s[5]:Lerp(WHITE, 0.35), { k = 69 })
+			-- POLISH: the posts stand clear of the counter's ends (they ran through the wares, faces in one plane), the roof covers them
+			for _, c in ipairs({ { 46.5, -6.5 }, { 46.5, 6.5 }, { 57.5, -6.5 }, { 57.5, 6.5 } }) do blk(sx * c[1], 5, z + c[2], 1, 10, 1, DWOOD, { k = 61 }) end
+			blk(sx * 52, 11, z, 12, 2, 14, s[5], { k = 69 })
+			blk(sx * 52, 12.5, z, 8, 1, 10, s[5]:Lerp(WHITE, 0.35), { k = 69 })
 			local a, b = z - 4, z + 4
 			if s[4] == "armoury" then
 				blk(sx * 56, 6, a, 4, 4, 4, IRON)                       -- the anvil's block
@@ -566,7 +573,7 @@ function M.build(LOBBY, opt)
 			elseif s[4] == "wheel" then
 				blk(sx * 56, 6, a, 4, 4, 4, STONE, { k = 85 })
 				blk(sx * 56, 6, b, 4, 4, 4, STONE, { k = 85 })
-				local orb = blk(sx * 56, 6.5, z, 3, 3, 3, PURPLE, NEON)  -- the wheel's light
+				local orb = blk(sx * 56, 5.5, z, 3, 3, 3, PURPLE, NEON)  -- the wheel's light (POLISH: resting on the counter, not a stud over it)
 				light(orb, PURPLE, 14, 1.2)
 			elseif s[4] == "wardrobe" then
 				blk(sx * 56, 6, a, 4, 4, 4, RED)                         -- bolts of cloth
@@ -616,12 +623,12 @@ function M.build(LOBBY, opt)
 		w = w or 4
 		g(x, z, w + 0.6, 0.4, w + 0.6, DARK, 0)
 		g(x, z, w, 0.8, w, STONE, 0.4, { k = 85 })
-		g(x, z, w + 0.2, 0.15, w + 0.2, GOLD, 1.05)
+		g(x, z, w + 0.2, 0.15, w + 0.2, GOLD, 0.95) -- POLISH: a band just under the top (its top was the stone's own plane)
 	end
 	-- a board over a room's opening, its name on the hall side
 	local function board(sd, z, text, col)
 		local x = sd * 86
-		blk(x, 15.5, z, 1.2, 1.2, 33, DWOOD, { k = 61 })
+		blk(x, 15.5, (z < 0) and -22 or 22, 1.2, 1.2, 36, DWOOD, { k = 61 }) -- POLISH: the beam spans the opening, wall to divider (it hung free)
 		local b = blk(x - sd * 0.3, 13, z, 0.6, 4, 16, col)
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = (sd < 0) and Enum.NormalId.Right or Enum.NormalId.Left
@@ -641,6 +648,40 @@ function M.build(LOBBY, opt)
 		back.Face = (sd < 0) and Enum.NormalId.Left or Enum.NormalId.Right
 		back.Parent = b
 	end
+	-- POLISH: one window for the hall and the rooms, as the throne hall's: a dark iron frame against the wall's face (fx, fz), night-blue
+	-- glass in it, a cross of iron bars over the glass, a stone sill; nx, nz: the wall's outward normal; lit: the moon's cold light in
+	local IRONDK = rgb(36, 38, 46)
+	local function window(fx, fz, nx, nz, cy, w, h, sill, lit)
+		local function pane(da, dy, sa, sy, col, dep, th, o)
+			return blk(fx + da * math.abs(nz) - nx * dep, cy + dy, fz + da * math.abs(nx) - nz * dep, (nz ~= 0) and sa or th, sy, (nx ~= 0) and sa or th, col, o)
+		end
+		pane(0, 0, w + 1, h + 1, IRONDK, 0.2, 0.4)
+		local gl = pane(0, 0, w, h, rgb(70, 110, 190), 0.5, 0.2, { neon = true, a = 0.35 })
+		pane(0, 0, 0.3, h, IRONDK, 0.7, 0.2) pane(0, 0, w, 0.3, IRONDK, 0.7, 0.2)
+		if sill then pane(0, -(h + 1) / 2, w + 1.6, 0.6, STONE, 0.5, 1) end
+		if lit then
+			local sl = Instance.new("SurfaceLight")
+			sl.Face = (nz > 0 and Enum.NormalId.Front) or (nz < 0 and Enum.NormalId.Back) or (nx > 0 and Enum.NormalId.Left) or Enum.NormalId.Right
+			sl.Color = rgb(150, 180, 255); sl.Brightness = 1.2; sl.Range = 16; sl.Angle = 70; sl.Parent = gl
+		end
+	end
+	-- POLISH: a gold border round a rug (cx, cz: its middle, sx, sz: its size, t: the border's width, top: its height over the floor)
+	local function border(cx, cz, sx, sz, t, top)
+		g(cx, cz - sz / 2 + t / 2, sx, top, t, GOLD) g(cx, cz + sz / 2 - t / 2, sx, top, t, GOLD)
+		g(cx - sx / 2 + t / 2, cz, t, top, sz - 2 * t, GOLD) g(cx + sx / 2 - t / 2, cz, t, top, sz - 2 * t, GOLD)
+	end
+	-- POLISH: a tall iron candelabrum on the floor, as the two beside the throne: a foot, a shaft, an arm (along z, or x when ax), three candles
+	local function candelabrum(x, z, ax)
+		g(x, z, 1.4, 0.3, 1.4, rgb(46, 48, 56), 0, { k = 74 })
+		g(x, z, 0.3, 5.2, 0.3, IRON, 0.3)
+		g(x, z, ax and 2.2 or 0.3, 0.25, ax and 0.3 or 2.2, IRON, 5.5)
+		for _, o in ipairs({ -0.85, 0, 0.85 }) do
+			local cx, cz, h = x + (ax and o or 0), z + (ax and 0 or o), (o == 0) and 0.9 or 0.7
+			g(cx, cz, 0.3, h, 0.3, WHITE, 5.75, { shadow = false })
+			local f = g(cx, cz, 0.22, 0.3, 0.22, FLAME, 5.75 + h, NEON)
+			if o == 0 then light(f, rgb(255, 170, 90), 18, 0.9) end
+		end
+	end
 	local function shell(sd)
 		local X = function(v) return sd * v end
 		-- the floor (flagstones), the walls of stone bricks (far wall, north and south walls, the wall between the two rooms), their caps
@@ -654,14 +695,15 @@ function M.build(LOBBY, opt)
 		blk(X(127), 23.75, 0, 6, 10.5, 90, STONE2) blk(X(100.5), 23.75, -42.5, 53, 10.5, 5, STONE2) blk(X(100.5), 23.75, 42.5, 53, 10.5, 5, STONE2)
 		blk(X(106), 23.75, 0, 40, 10.5, 8, STONE2)
 		blk(X(101.5), 29.5, 0, 57, 1, 91, DWOOD, { k = 60, shadow = false })
-		for i = 0, 6 do blk(X(78 + i * 8), 28.4, 0, 1.4, 1.2, 84, WOOD, { k = 61, shadow = false }) end
-		for _, z in ipairs({ -22.5, 22.5 }) do
-			blk(X(123.8), 22, z, 0.4, 8, 6, DARK)
-			blk(X(123.45), 22, z, 0.2, 7, 5, rgb(110, 150, 230), { neon = true, a = 0.15 })
-			blk(X(123.3), 22, z, 0.2, 1, 5, rgb(250, 210, 120), { neon = true, a = 0.1 })
-		end
-		-- the hall's floor: a runner of the kingdom's blue from the gate to both rooms
+		for i = 0, 5 do blk(X(78 + i * 8), 28.4, 0, 1.4, 1.2, 84, WOOD, { k = 61, shadow = false }) end -- (POLISH: a seventh lay inside the far wall)
+		-- POLISH: the far wall's windows are the hall's (iron frame against the wall, bars, no gold neon strip), standing on the wall's cap
+		for _, z in ipairs({ -22.5, 22.5 }) do window(X(124), z, sd, 0, 23, 5, 7, false, false) end
+		-- the hall's floor: a runner of the kingdom's blue from the gate to both rooms (POLISH: gold edges, as the yard's carpet)
 		g(X(80), 0, 7, 0.1, 78, BLUE) g(X(62), 0, 32, 0.1, 7, BLUE)
+		g(X(83.8), 0, 0.6, 0.12, 78, GOLD) g(X(76.2), -21.55, 0.6, 0.12, 34.9, GOLD) g(X(76.2), 21.55, 0.6, 0.12, 34.9, GOLD)
+		g(X(61.1), -3.8, 30.2, 0.12, 0.6, GOLD) g(X(61.1), 3.8, 30.2, 0.12, 0.6, GOLD)
+		-- POLISH: a banner of the kingdom on the hall's wall, before each room's board
+		for _, z in ipairs({ -22.5, 22.5 }) do banner(X(74.15), 10.9, z, -sd * math.pi / 2, 5, 10, (z < 0) and 10 or 4) end
 		-- torches on the far wall and the room walls
 		for _, z in ipairs({ -30, -14, 14, 30 }) do torch(X(123.6), 8, z, -sd, 0, false) end
 		for _, x in ipairs({ 94, 112 }) do torch(X(x), 8, -39.6, 0, 1, false) torch(X(x), 8, 39.6, 0, -1, false) torch(X(x), 8, -4.4, 0, -1, false) torch(X(x), 8, 4.4, 0, 1, false) end
@@ -675,10 +717,29 @@ function M.build(LOBBY, opt)
 		board(-1, 22.5, "WARDROBE", rgb(170, 120, 50))
 		-- the Armoury's floor of planks, a weapon rack on the divider
 		g(-105, -22.5, 37, 0.06, 34, WOOD, 0, { k = 60 })
-		for i = 0, 3 do
-			blk(-96 + i * 3, 4, -4.4, 0.4, 7, 0.4, (i % 2 == 0) and SILVER or IRON)
+		-- POLISH: the rack stands against the divider (its rails floated 0.3 off it, under a torch) between the two torches, centred
+		-- at x -103: two log posts, two rails, swords, spears and axes in the Blockbench item manner leaning in it
+		for _, x in ipairs({ -108, -98 }) do blk(x, 3.6, -4.35, 0.7, 7.2, 0.7, DWOOD, { k = 61 }) end
+		blk(-103, 2.2, -4.35, 10, 0.5, 0.7, DWOOD) blk(-103, 6.4, -4.35, 10, 0.5, 0.7, DWOOD)
+		for i, x in ipairs({ -106.5, -105, -103.5, -102, -100.5, -99 }) do
+			local kind = i % 3
+			if kind == 1 then -- a sword, point up: grip, guard, blade
+				blk(x, 0.6, -4.75, 0.3, 1.2, 0.3, DWOOD) blk(x, 1.35, -4.75, 1.3, 0.3, 0.3, GOLD) blk(x, 3.7, -4.75, 0.45, 4.4, 0.2, SILVER)
+			elseif kind == 2 then -- a spear: shaft and head
+				blk(x, 3.6, -4.75, 0.3, 7.2, 0.3, DWOOD) blk(x, 7.8, -4.75, 0.5, 1.2, 0.2, SILVER)
+			else -- an axe: haft and head
+				blk(x, 2.6, -4.75, 0.3, 5.2, 0.3, DWOOD) blk(x + ((x < -103) and 0.45 or -0.45), 4.6, -4.75, 1.2, 1.1, 0.2, IRON) -- (heads turned away from the posts)
+			end
 		end
-		blk(-91.5, 2, -4.6, 12, 0.5, 0.6, DWOOD) blk(-91.5, 6.5, -4.6, 12, 0.5, 0.6, DWOOD)
+		-- POLISH: a trophy on the north wall over the classes' row: a shield built like the Minecraft shield (planks in an iron rim, a gold
+		-- boss) on two crossed swords, as on the throne hall's walls
+		for _, a in ipairs({ 0.7, -0.7 }) do
+			raw(CFrame.new(-103, 13.6, -39.88) * CFrame.Angles(0, 0, a), 0.35, 7, 0.2, SILVER)
+			raw(CFrame.new(-103, 13.6, -39.88) * CFrame.Angles(0, 0, a) * CFrame.new(0, -2.8, 0), 1.4, 0.3, 0.25, GOLD)
+		end
+		blk(-103, 13.6, -39.6, 3.2, 4.6, 0.3, rgb(46, 48, 56), { k = 74 })
+		blk(-103, 13.6, -39.35, 2.6, 4, 0.2, WOOD, { k = 60 })
+		blk(-103, 13.6, -39.2, 0.5, 4, 0.1, GOLD) blk(-103, 13.9, -39.2, 2.6, 0.5, 0.1, GOLD)
 		for _, s in ipairs(M.ROOMS.armoury) do
 			plinth(s[1], s[2])
 			tag(s[1], 10, s[2], s[4], s[5], GOLD)
@@ -690,7 +751,11 @@ function M.build(LOBBY, opt)
 		end
 		-- the Wardrobe: a carpet, a long mirror, rails of cloth
 		g(-105, 22.5, 37, 0.06, 34, RED, 0, { k = 69 })
-		blk(-123.6, 7, 22.5, 0.5, 10, 12, GOLD) blk(-123.3, 7, 22.5, 0.2, 9, 11, rgb(190, 226, 240), { mat = Enum.Material.Glass })
+		border(-105, 22.5, 37, 34, 0.6, 0.1) -- POLISH: the carpet's gold border
+		-- POLISH: the long mirror's frame against the far wall (it floated 0.15 off it), the glass in the frame, not through it; a
+		-- second mirror on the divider between its two torches, facing the capes
+		blk(-123.8, 7, 22.5, 0.4, 10, 12, GOLD, { k = 74 }) blk(-123.55, 7, 22.5, 0.1, 9, 11, rgb(190, 226, 240), { mat = Enum.Material.Glass })
+		blk(-103, 6, 4.2, 5, 9, 0.4, GOLD, { k = 74 }) blk(-103, 6, 4.45, 4, 8, 0.1, rgb(190, 226, 240), { mat = Enum.Material.Glass })
 		for _, s in ipairs(M.ROOMS.wardrobe) do
 			plinth(s[1], s[2], 3.4)
 			tag(s[1], 10, s[2], s[4], s[5], GOLD)
@@ -706,7 +771,10 @@ function M.build(LOBBY, opt)
 		local c = CLS and CLS.CLASSES and CLS.CLASSES.knight
 		local spec = c and c.specs and c.specOrder and c.specs[c.specOrder[1]]
 		local RC = { rgb(111, 207, 120), rgb(111, 164, 244), rgb(238, 122, 82), rgb(250, 210, 90) }
-		local core = g(cx, cz, 3, 2.4, 3, STONE, 0.14, { k = 85 })
+		-- POLISH: the crystal's altar, a step of polished stone under a block with a gold band (the crystal floats over it, as before)
+		g(cx, cz, 6, 0.6, 6, STONE2, 0.14, { k = 85 })
+		g(cx, cz, 3.6, 2.2, 3.6, STONE, 0.74, { k = 85 })
+		g(cx, cz, 3.8, 0.2, 3.8, GOLD, 2.5)
 		local cr = blk(cx, 4.4, cz, 2, 2, 2, rgb(140, 255, 214), { neon = true, a = 0.15 })
 		light(cr, rgb(130, 255, 200), 26, 1.4)
 		tag(cx, 9, cz, "SKILL WHEEL", c and (c.name .. ": " .. (spec and spec.name or "")) or "", GOLD)
@@ -732,6 +800,7 @@ function M.build(LOBBY, opt)
 		end
 		-- the Pass: thirty plinths round the room, each tier's number and its two rewards on its face (free in white, premium in gold)
 		g(105, 22.5, 37, 0.06, 34, rgb(60, 70, 110), 0, { k = 69 })
+		border(105, 22.5, 37, 34, 0.6, 0.1) -- POLISH: the carpet's gold border
 		local function rewardText(r)
 			if not r then return "" end
 			if r.kind == "coins" then return tostring(r.amount) .. " coins" end
@@ -743,7 +812,7 @@ function M.build(LOBBY, opt)
 			local x, z, f, n, fr, pr = s[1], s[2], s[3], s[4], s[5], s[6]
 			local b = gy(x, z, 2.8, 3.2, 2.8, STONE, 0, f, { k = 85 })
 			b:SetAttribute("PassTier", n) -- ROOMUSE: the tier is claimed at its plinth (NaranxiaWelcome)
-			g(x, z, 3, 0.2, 3, GOLD, 3.2)
+			g(x, z, 2.9, 0.2, 2.9, GOLD, 3.2) -- (POLISH: 2.9, the far wall's step: neighbouring caps no longer overlap)
 			local sg = Instance.new("SurfaceGui")
 			sg.Face = Enum.NormalId.Front
 			sg.LightInfluence = 1
@@ -772,9 +841,39 @@ function M.build(LOBBY, opt)
 				local it = CAT and CAT.ITEMS[top.id]
 				local col = GOLD
 				if it and it.look and it.look.color then pcall(function() col = Color3.fromHex(it.look.color) end) end
-				g(x, z, 1.8, 1.2, 1.4, WOOD, 3.4, { k = 76 }) g(x, z, 0.8, 0.8, 0.8, col, 4.6, NEON)
+				g(x, z, 1.8, 1.2, 1.4, WOOD, 3.4, { k = 76 }) g(x, z, 0.9, 0.5, 0.9, col, 4.6) -- POLISH: the item's colour as a block, not neon
 			end
 		end
+		-- POLISH: the pass board in the middle of the room, under its name: a board of planks on two log posts under a little roof, its two
+		-- faces painted with the season's track in pixels (three rows of ten tiers, each a free square over a premium one; patterns only),
+		-- an iron candelabrum on either side
+		for _, dz in ipairs({ -4.3, 4.3 }) do g(105, 22.5 + dz, 0.6, 8.2, 0.6, DWOOD, 0, { k = 61 }) end
+		local pb = blk(105, 5.3, 22.5, 0.4, 5.4, 8.6, WOOD, { k = 60 })
+		g(105, 22.5, 1.8, 0.5, 9.8, DWOOD, 8.2, { k = 60 }) g(105, 22.5, 1.2, 0.4, 8.2, BLUE, 8.7)
+		for _, face in ipairs({ Enum.NormalId.Left, Enum.NormalId.Right }) do
+			local sg = Instance.new("SurfaceGui")
+			sg.Face = face
+			sg.LightInfluence = 1
+			local function px(x0, y0, w0, h0, col)
+				local fr = Instance.new("Frame")
+				fr.BorderSizePixel = 0
+				fr.BackgroundColor3 = col
+				fr.Position = UDim2.fromScale(x0 / 43, y0 / 27)
+				fr.Size = UDim2.fromScale(w0 / 43, h0 / 27)
+				fr.Parent = sg
+			end
+			px(0, 0, 43, 27, rgb(36, 28, 22))
+			px(1, 1, 41, 0.6, GOLD) px(1, 25.4, 41, 0.6, GOLD)
+			for row = 0, 2 do
+				local y = 2.5 + row * 7.8
+				px(2, y + 2.6, 39, 0.6, rgb(70, 60, 50)) -- the track the tiers sit on
+				for i = 0, 9 do
+					px(2.5 + i * 4, y, 2.8, 2.4, WHITE) px(2.5 + i * 4, y + 3.6, 2.8, 2.4, GOLD)
+				end
+			end
+			sg.Parent = pb
+		end
+		candelabrum(105, 14.5, false) candelabrum(105, 30.5, false)
 		tag(105, 12, 22.5, "THE PASS", "30 tiers, free and premium", GOLD)
 	end)
 	-- GAMESTYLE: the game's fortifications round the yard, their inner faces where the plain walls' were (x = 58, z = 46): pieces of
@@ -783,7 +882,6 @@ function M.build(LOBBY, opt)
 	-- INDOOR: the yard is the castle's great hall: its inner walls (30 studs, faces where the fort's were: x = 58, z = 46), a ceiling of
 	-- planks on beams (it casts no shadow: the day's light still fills the hall, the sky is never seen), stained windows high up,
 	-- chandeliers; a passage to the rooms at each side, the great doors shut in the south, the throne room's door in the north
-	local INDOOR = true
 	chunk("Interior", function()
 		local H = 30
 		-- the inner walls, their pilasters every 16 studs, a dark foot and a moulding under the windows
@@ -795,51 +893,44 @@ function M.build(LOBBY, opt)
 			-- the passage to the rooms: its walls, floor and ceiling (to the hall behind, x 74)
 			blk(sd * 67, H / 2, -8.5, 14, H, 1, STONE2, SOLID) blk(sd * 67, H / 2, 8.5, 14, H, 1, STONE2, SOLID)
 			blk(sd * 67, H + 0.5, 0, 16, 1, 18, DWOOD, { k = 60, shadow = false })
-			g(sd * 67, 0, 16, 0.1, 7, BLUE)
-			for _, z in ipairs({ -7.6, 7.6 }) do torch(sd * 67, 8, z, 0, (z < 0) and -1 or 1, false) end
+			-- (POLISH: its blue runner is the rooms' own, laid by shell(): a second one lay in the same place)
+			-- POLISH: torch(x, y, z, dx, dz): d points into the room (its iron bracket goes the other way, to the wall); here and on the hall's
+			-- walls d pointed at the wall, so every bracket hung in the air before its torch
+			for _, z in ipairs({ -7.6, 7.6 }) do torch(sd * 67, 8, z, 0, (z < 0) and 1 or -1, false) end
 			-- the hall's wall on the yard's side, open at the passage
 			blk(sd * 73.5, 14.5, -26.5, 1, 29, 37, STONE2, SOLID) blk(sd * 73.5, 14.5, 26.5, 1, 29, 37, STONE2, SOLID) blk(sd * 73.5, 23.5, 0, 1, 11, 16, STONE2)
 		end
-		for _, x in ipairs({ -56, -40, -24, -8, 8, 24, 40, 56 }) do
-			if math.abs(x) > 8 then blk(x, H / 2, -45.6, 3, H, 1, DARK) end
-			blk(x, H / 2, 45.6, 3, H, 1, DARK)
-		end
+		-- POLISH: one grid for the whole hall. Pilasters every 16 studs (none at x -8 / 8 on either end wall: the doors stand there), the
+		-- ceiling's long beams resting on them (they met the walls in the middle of the windows), the cross beams on the side walls'
+		-- pilasters and the passages' lintels, the chandeliers hung where two beams cross
+		for _, x in ipairs({ -56, -40, -24, 24, 40, 56 }) do blk(x, H / 2, -45.6, 3, H, 1, DARK) blk(x, H / 2, 45.6, 3, H, 1, DARK) end
 		for _, z in ipairs({ -40, -24, 24, 40 }) do blk(-57.6, H / 2, z, 1, H, 3, DARK) blk(57.6, H / 2, z, 1, H, 3, DARK) end
-		blk(-33, 1.2, -45.8, 50, 2.4, 0.6, DARK) blk(33, 1.2, -45.8, 50, 2.4, 0.6, DARK) blk(0, 1.2, 45.8, 116, 2.4, 0.6, DARK)
-		blk(-57.8, 1.2, -27.5, 0.6, 2.4, 37, DARK) blk(-57.8, 1.2, 27.5, 0.6, 2.4, 37, DARK) blk(57.8, 1.2, -27.5, 0.6, 2.4, 37, DARK) blk(57.8, 1.2, 27.5, 0.6, 2.4, 37, DARK)
-		blk(0, 18.6, 45.7, 116, 0.8, 0.8, STONE) blk(-33, 18.6, -45.7, 50, 0.8, 0.8, STONE) blk(33, 18.6, -45.7, 50, 0.8, 0.8, STONE)
-		-- stained windows high up, between the pilasters: the kingdom's blue and gold in leaded panes (lit from behind, never a view out)
-		local GLASS1, GLASS2 = rgb(110, 150, 230), rgb(250, 210, 120)
-		local function window(x, z, nx, nz)
-			-- HALLSHARED: the title hall's windows: a dark iron frame, night-blue glass, a cross of iron bars, the moon's cold light in
-			local w = 7
-			local function pane(dx, dy, sx, sy, col, d, o)
-				return blk(x + dx * math.abs(nz) - nx * d, 23 + dy, z + dx * math.abs(nx) - nz * d, (nz ~= 0) and sx or 0.2, sy, (nx ~= 0) and sx or 0.2, col, o)
-			end
-			pane(0, 0, w + 1, 11, rgb(36, 38, 46), -0.4)
-			local gl = pane(0, 0, w, 10, rgb(70, 110, 190), -0.15, { neon = true, a = 0.35 })
-			pane(0, 0, 0.3, 10, rgb(36, 38, 46), 0.05) pane(0, 0.5, w, 0.3, rgb(36, 38, 46), 0.05)
-			pane(0, -5.6, w + 1.6, 0.6, STONE, -0.1)
-			local sl = Instance.new("SurfaceLight")
-			sl.Face = (nz > 0 and Enum.NormalId.Front) or (nz < 0 and Enum.NormalId.Back) or (nx > 0 and Enum.NormalId.Left) or Enum.NormalId.Right
-			sl.Color = rgb(150, 180, 255); sl.Brightness = 1.2; sl.Range = 16; sl.Angle = 70; sl.Parent = gl
-		end
-		for _, x in ipairs({ -48, -32, -16, 16, 32, 48 }) do window(x, 45.2, 0, 1) end
-		for _, x in ipairs({ -48, -32, -16, 16, 32, 48 }) do window(x, -45.2, 0, -1) end
-		for _, z in ipairs({ -32, 32 }) do window(-57.2, z, -1, 0) window(57.2, z, 1, 0) end
-		-- the great doors of the castle, shut: heroes are already inside
-		blk(0, 9, 45.4, 15, 18, 1, DWOOD, { k = 60 }) blk(0, 9, 45, 0.4, 18, 0.4, IRON)
-		for _, y in ipairs({ 3, 9, 15 }) do blk(0, y, 44.8, 15, 0.6, 0.3, IRON) end
+		-- the dark foot (POLISH: on the side walls it now reaches the passages' edges, z 8; in the north it stops at the door's posts)
+		blk(-33.9, 1.2, -45.8, 48.2, 2.4, 0.6, DARK) blk(33.9, 1.2, -45.8, 48.2, 2.4, 0.6, DARK) blk(0, 1.2, 45.8, 116, 2.4, 0.6, DARK)
+		for _, sd in ipairs({ -1, 1 }) do blk(sd * 57.8, 1.2, -27, 0.6, 2.4, 38, DARK) blk(sd * 57.8, 1.2, 27, 0.6, 2.4, 38, DARK) end
+		-- POLISH: the moulding runs under the windows' sills (at 18.6 it crossed every window), on all four walls, stopping at the doors
+		-- and the passages; the banners hang from it
+		blk(-33.9, 17, -45.6, 48.2, 0.8, 0.8, STONE) blk(33.9, 17, -45.6, 48.2, 0.8, 0.8, STONE)
+		blk(-33.55, 17, 45.6, 48.9, 0.8, 0.8, STONE) blk(33.55, 17, 45.6, 48.9, 0.8, 0.8, STONE)
+		for _, sd in ipairs({ -1, 1 }) do blk(sd * 57.6, 17, -27, 0.8, 0.8, 38, STONE) blk(sd * 57.6, 17, 27, 0.8, 0.8, 38, STONE) end
+		-- windows high up, between the pilasters (HALLSHARED: the title hall's; POLISH: their frames against the wall, 0.3 off it before)
+		for _, x in ipairs({ -48, -32, -16, 16, 32, 48 }) do window(x, 46, 0, 1, 23, 7, 10, true, true) window(x, -46, 0, -1, 23, 7, 10, true, true) end
+		for _, z in ipairs({ -32, 32 }) do window(-58, z, -1, 0, 23, 7, 10, true, true) window(58, z, 1, 0, 23, 7, 10, true, true) end
+		-- the great doors of the castle, shut: heroes are already inside (POLISH: leaves, posts and lintel against the wall, 0.1 off it)
+		blk(0, 9, 45.5, 15, 18, 1, DWOOD, { k = 60 }) blk(0, 9, 45, 0.4, 18, 0.4, IRON)
+		for _, y in ipairs({ 3, 9, 15 }) do blk(0, y, 44.9, 15, 0.6, 0.3, IRON) end
 		blk(-2, 9, 44.7, 0.6, 0.6, 0.6, GOLD) blk(2, 9, 44.7, 0.6, 0.6, 0.6, GOLD)
-		blk(0, 19, 45.2, 17, 2, 1.2, STONE) blk(-8.3, 9.5, 45.2, 1.6, 19, 1.4, STONE) blk(8.3, 9.5, 45.2, 1.6, 19, 1.4, STONE)
+		blk(0, 19, 45.3, 17, 2, 1.4, STONE) blk(-8.3, 9.5, 45.25, 1.6, 19, 1.5, STONE) blk(8.3, 9.5, 45.25, 1.6, 19, 1.5, STONE)
+		-- POLISH: the kingdom's banner over each door, between the windows
+		banner(0, 24.6, 45.8, 0, 6, 9, 10)
 		-- the ceiling: planks on beams; iron chandeliers with candles hang from it
 		blk(0, H + 0.75, 0, 120, 1.5, 96, DWOOD, { k = 60, shadow = false })
-		for _, x in ipairs({ -48, -32, -16, 0, 16, 32, 48 }) do blk(x, H - 0.8, 0, 1.6, 1.6, 92, WOOD, { k = 61, shadow = false }) end
-		for _, z in ipairs({ -32, -16, 0, 16, 32 }) do blk(0, H - 2.2, z, 116, 1.2, 1.2, WOOD, { k = 61, shadow = false }) end
-		for _, c in ipairs({ { -24, -16 }, { 24, -16 }, { -24, 20 }, { 24, 20 }, { 0, 2 } }) do
+		for _, x in ipairs({ -56, -40, -24, -8, 8, 24, 40, 56 }) do blk(x, H - 0.8, 0, 1.6, 1.6, 92, WOOD, { k = 61, shadow = false }) end
+		for _, z in ipairs({ -40, -24, 0, 24, 40 }) do blk(0, H - 2.2, z, 116, 1.2, 1.2, WOOD, { k = 61, shadow = false }) end
+		for _, c in ipairs({ { -24, -24 }, { 24, -24 }, { -24, 24 }, { 24, 24 }, { 0, 0 } }) do
 			local x, z = c[1], c[2]
-			blk(x, H - 4, z, 0.3, 6, 0.3, IRON, { shadow = false })
-			blk(x, H - 7, z, 6, 0.4, 6, IRON, { shadow = false }) blk(x, H - 7, z, 4.6, 0.45, 4.6, rgb(40, 34, 30), { shadow = false })
+			blk(x, H - 3.5, z, 0.3, 7, 0.3, IRON, { shadow = false }) -- (POLISH: the chain reaches the ceiling; it stopped a stud short)
+			blk(x, H - 7, z, 6, 0.4, 6, IRON, { shadow = false }) blk(x, H - 7, z, 4.6, 0.6, 4.6, rgb(40, 34, 30), { shadow = false })
 			for _, o in ipairs({ { -2.7, 0 }, { 2.7, 0 }, { 0, -2.7 }, { 0, 2.7 } }) do
 				blk(x + o[1], H - 6.3, z + o[2], 0.4, 1, 0.4, WHITE, { shadow = false })
 				blk(x + o[1], H - 5.6, z + o[2], 0.3, 0.4, 0.3, FLAME, NEON)
@@ -862,9 +953,12 @@ function M.build(LOBBY, opt)
 		-- the yard's north wall goes up to the hall's ceiling over its open side, the night outside never seen
 		blk(0, 36.75, -47, 96, 13.5, 2, STONE2)
 		-- the door: posts and a lintel of polished stone, the kingdom's colours over it
-		blk(-9, 9, -47.2, 2, 18, 2.4, STONE, { k = 85 }) blk(9, 9, -47.2, 2, 18, 2.4, STONE, { k = 85 }) blk(0, 19, -47.2, 20, 2, 2.4, STONE, { k = 85 })
-		blk(0, 19, -45.9, 6, 1.4, 0.3, GOLD) blk(0, 19, -48.5, 6, 1.4, 0.3, GOLD)
-		brazier(-13, -42) brazier(13, -42)
+		-- POLISH: the posts frame the opening (their inner faces 0.2 inside it, not in the plane of the wall's ends), the lintel's underside
+		-- under the wall's (they shared a plane), both 0.4 proud of the wall on each side; the kingdom's banner over the door
+		blk(-8.8, 8.8, -47, 2, 17.6, 2.8, STONE, { k = 85 }) blk(8.8, 8.8, -47, 2, 17.6, 2.8, STONE, { k = 85 }) blk(0, 18.6, -47, 19.6, 2, 2.8, STONE, { k = 85 })
+		blk(0, 18.6, -45.45, 6, 1.4, 0.3, GOLD) blk(0, 18.6, -48.55, 6, 1.4, 0.3, GOLD)
+		banner(0, 24.6, -45.8, math.pi, 6, 9, 10)
+		brazier(-11.5, -42) brazier(11.5, -42) -- (POLISH: a little closer to the door, their flames clear of the banners at x -16 / 16)
 	end)
 	if VR and not INDOOR then
 		chunk("FortNorth", function() for _, x in ipairs({ -56, -40, -24, -8, 8, 24, 40, 56 }) do piece("wall:1", x, -54, 0) end end)
@@ -878,7 +972,7 @@ function M.build(LOBBY, opt)
 		chunk("FortTowersSouth", function() piece("tower1:1", -66, 54, 1) piece("tower1:1", 66, 54, 2) end)
 		if VR.has("keep:1") then chunk("FortKeep", function() piece("keep:1", 0, -80, 2) end) end
 	end
-	if not VR then chunk("Towers", function()
+	if not VR and not INDOOR then chunk("Towers", function()
 		for _, c in ipairs({ { -60, -48 }, { 60, -48 }, { -60, 48 }, { 60, 48 } }) do
 			local x, z = c[1], c[2]
 			local ix, iz = x < 0 and 1 or -1, z < 0 and 1 or -1
@@ -897,7 +991,7 @@ function M.build(LOBBY, opt)
 			cloth(f, Enum.NormalId.Back, 2, GOLD, WHITE)
 		end
 	end) end
-	if not VR then chunk("Gate", function()
+	if not VR and not INDOOR then chunk("Gate", function()
 		g(-8, 45.3, 2, 13, 1.4, DARK) g(8, 45.3, 2, 13, 1.4, DARK)
 		blk(0, 13.7, 45.3, 18, 1.4, 1.4, DARK)
 		g(-3.5, 46.6, 6.9, 13, 0.8, DWOOD) g(3.5, 46.6, 6.9, 13, 0.8, DWOOD)
@@ -912,19 +1006,20 @@ function M.build(LOBBY, opt)
 		blk(0, 16, 45.7, 1.4, 3.4, 0.3, GOLD)
 	end) end
 	chunk("Banners", function()
-		-- north wall (they face south), either side of the throne and further out
-		banner(-11, 11.5, -45.8, math.pi, 5, 10, 4) banner(11, 11.5, -45.8, math.pi, 5, 10, 4)
-		banner(-35, 11.5, -45.8, math.pi, 5, 10, 1) banner(35, 11.5, -45.8, math.pi, 5, 10, 3)
-		-- south wall (they face north)
-		banner(-24, 11.5, 45.8, 0, 5, 10, 5) banner(24, 11.5, 45.8, 0, 5, 10, 6)
-		-- west wall (they face east) and east wall (they face west)
-		banner(-57.8, 11.5, -32, -math.pi / 2, 5, 10, 7) banner(-57.8, 11.5, 33, -math.pi / 2, 5, 10, 9) -- (the gate to the rooms stands at z 0)
-		banner(57.8, 11.5, -32, math.pi / 2, 5, 10, 9) banner(57.8, 11.5, 33, math.pi / 2, 5, 10, 2)
+		-- POLISH: every banner of the hall under a window, hung from the moulding (one each side of the hall's middle, the same pattern
+		-- on both: before, the north pair hung over the door's posts and the south pair sank into the pilasters at x -24 / 24)
+		-- north wall (they face south) and south wall (they face north)
+		for _, x in ipairs({ -16, 16 }) do banner(x, 11.05, -45.8, math.pi, 5, 10, 4) banner(x, 11.05, 45.8, 0, 5, 10, 5) end
+		for _, x in ipairs({ -32, 32 }) do banner(x, 11.05, -45.8, math.pi, 5, 10, 1) banner(x, 11.05, 45.8, 0, 5, 10, 3) end
+		-- west wall (they face east) and east wall (they face west); the gates to the rooms stand at z 0
+		for _, z in ipairs({ -32, 32 }) do banner(-57.8, 11.05, z, -math.pi / 2, 5, 10, 7) banner(57.8, 11.05, z, math.pi / 2, 5, 10, 7) end
 	end)
 	chunk("Torches", function()
-		torch(-24, 8, -45, 0, -1, true) torch(24, 8, -45, 0, -1, true) torch(-47, 8, -45, 0, -1, false) torch(47, 8, -45, 0, -1, false)
-		torch(-13, 8, 45, 0, 1, true) torch(13, 8, 45, 0, 1, true) torch(-40, 8, 45, 0, 1, false) torch(40, 8, 45, 0, 1, false)
-		torch(-57, 8, -25, -1, 0, false) torch(-57, 8, 26.5, -1, 0, false) torch(57, 8, -25, 1, 0, false) torch(57, 8, 26.5, 1, 0, false)
+		-- POLISH: each torch on a pilaster's face, its bracket against it (the brackets pointed away from the walls: d points into the hall),
+		-- the same four on the north and south walls, two on each side wall (on the far pilasters, z -40 / 40: clear of the stalls' roofs)
+		for _, x in ipairs({ -24, 24 }) do torch(x, 8, -44.1, 0, 1, true) torch(x, 8, 44.1, 0, -1, true) end
+		for _, x in ipairs({ -40, 40 }) do torch(x, 8, -44.1, 0, 1, false) torch(x, 8, 44.1, 0, -1, false) end
+		for _, z in ipairs({ -40, 40 }) do torch(-56.1, 8, z, 1, 0, false) torch(56.1, 8, z, -1, 0, false) end
 		brazier(-19, 37.5) brazier(19, 37.5)
 		-- the warm light of the evening sun over the yard
 		for _, c in ipairs({ { -28, -18 }, { 26, 14 }, { -22, 26 } }) do
@@ -989,7 +1084,8 @@ function M.build(LOBBY, opt)
 	-- DAILY (100 players' wishes: "no reason to come back"): the King's chest beside the portal, across from his dais; opened once a
 	-- day (NaranxiaWelcome on each machine, op "daily" on the server); the part named DailyChest is where it is
 	chunk("DailyChest", function()
-		local X, Z = 30.4, -88 -- HALLSHARED: in the throne room, right of the hall's steps, its latch to the doors
+		local X, Z = 30.4, -84.5 -- HALLSHARED: in the throne room, right of the hall's steps, its latch to the doors (POLISH: at z -88 its
+		-- foot ran into the court's bench, x 32.3 to 36.9, z -98.5 to -89.1)
 		g(X, Z, 7, 0.6, 7, STONE2, 0, { k = 85 }) g(X, Z, 5, 0.6, 5, STONE, 0.6, { k = 85 })
 		g(X, Z, 3.6, 2, 2.6, WOOD, 1.2, { k = 60 })                         -- the chest's body of planks
 		g(X, Z, 3.7, 0.9, 2.7, DWOOD, 3.2, { k = 60 })                      -- its lid
@@ -1003,7 +1099,7 @@ function M.build(LOBBY, opt)
 	-- the two rooms behind it (the gate's front is at 48 studs from the middle, its arch opens 16 studs up)
 	chunk("GatePlaques", function()
 		for _, sd in ipairs({ -1, 1 }) do
-			local x = sd * 57.7 -- INDOOR: on the inner wall's lintel over the passage
+			local x = sd * 57.75 -- INDOOR: on the inner wall's lintel over the passage (POLISH: against it, 0.05 off before)
 			blk(x, 21.6, 0, 0.5, 4.4, 17, DWOOD, { k = 61 })
 			local b = blk(x - sd * 0.3, 21.6, 0, 0.2, 3.6, 16.2, rgb(36, 28, 22))
 			blk(x - sd * 0.32, 19.6, 0, 0.25, 0.3, 17, GOLD) blk(x - sd * 0.32, 23.6, 0, 0.25, 0.3, 17, GOLD)
@@ -1025,7 +1121,7 @@ function M.build(LOBBY, opt)
 	-- in the yard's west half, its face to the arrivals; NaranxiaWelcome writes on it (the part HeroBoard, face Back = +Z)
 	chunk("HeroBoard", function()
 		local x, z = -28, -6
-		for _, sx in ipairs({ -6.2, 6.2 }) do g(x + sx, z, 0.8, 9, 0.8, DWOOD, 0, { k = 61 }) end
+		for _, sx in ipairs({ -6.2, 6.2 }) do g(x + sx, z, 0.8, 9.3, 0.8, DWOOD, 0, { k = 61 }) end -- (POLISH: up to the roof, 0.3 short)
 		blk(x, 5.6, z, 12.4, 7.4, 0.5, WOOD, { k = 60 })
 		local b = blk(x, 5.6, z + 0.3, 11.6, 6.6, 0.1, rgb(36, 28, 22), { name = "HeroBoard" })
 		b:SetAttribute("HeroBoard", true)
@@ -1147,8 +1243,10 @@ function M.build(LOBBY, opt)
 	end)
 	chunk("SouthYard", function()
 		-- the fountain
-		g(40, 40, 9, 1.4, 9, STONE2) g(40, 40, 7.4, 0.2, 7.4, WATER, 1.3) g(40, 40, 1.8, 3.6, 1.8, STONE, 1.4) g(40, 40, 4, 0.7, 4, STONE2, 5)
-		local sp = g(40, 40, 1, 1.4, 1, rgb(150, 210, 255), 5.7, { neon = true, a = 0.3 })
+		-- POLISH: the water under the rim (it stood over it), the column from the basin's floor up to the bowl (it floated on the water and
+		-- the bowl 0.3 over it), the jet clear water, not neon
+		g(40, 40, 9, 1.4, 9, STONE2) g(40, 40, 7.4, 0.2, 7.4, WATER, 1.1) g(40, 40, 1.8, 3.9, 1.8, STONE, 1.1) g(40, 40, 4, 0.7, 4, STONE2, 5)
+		local sp = g(40, 40, 1, 1.4, 1, rgb(150, 210, 255), 5.7, { a = 0.45, shadow = false })
 		local e = motes(sp, rgb(170, 220, 255), 14, 0.5, 5, 1)
 		e.Acceleration = Vector3.new(0, -14, 0)
 		-- the market stall under its striped awning, its keeper
@@ -1160,25 +1258,13 @@ function M.build(LOBBY, opt)
 		crate(-39, 37.8, 1.6, 3.1) g(-39, 37.8, 1.2, 0.5, 1.2, rgb(250, 190, 70), 4.5)
 		npc(-42, 41, 0, { legs = DWOOD, shirt = rgb(120, 160, 90), arms = SKIN, hat = HAY })
 		-- barrels, crates, the hay cart, the board of the heroes
-		barrel(-30, 43) barrel(-27.2, 43.6) crate(-29, 40, 3, 0, 0.3) crate(-29.2, 40.2, 2, 3, 0.9)
+		barrel(-30, 43) barrel(-27.2, 43.6) crate(-29, 39.4, 3, 0, 0.3) crate(-29.2, 39.6, 2, 3, 0.9) -- (POLISH: crates off the barrels)
 		g(27, 42, 7, 0.8, 4, WOOD, 1.6) g(27, 40.1, 7, 1.4, 0.3, DWOOD, 2.4) g(27, 43.9, 7, 1.4, 0.3, DWOOD, 2.4) g(27, 42, 6, 1.6, 3.2, HAY, 2.4)
-		g(24.5, 39.7, 2.6, 2.6, 0.5, DWOOD, 0.1) g(24.5, 44.3, 2.6, 2.6, 0.5, DWOOD, 0.1)
-		raw(CFrame.new(32, 1.5, 40.6) * CFrame.Angles(0, 0, math.rad(-14)), 4, 0.3, 0.3, DWOOD) raw(CFrame.new(32, 1.5, 43.4) * CFrame.Angles(0, 0, math.rad(-14)), 4, 0.3, 0.3, DWOOD)
+		-- POLISH: the wheels on the floor under the cart's middle (0.1 over it, at one end), the shafts down to the floor (they ended in the air)
+		g(26.5, 39.7, 2.6, 2.6, 0.5, DWOOD, 0) g(26.5, 44.3, 2.6, 2.6, 0.5, DWOOD, 0)
+		raw(CFrame.new(31.85, 1.1, 40.6) * CFrame.Angles(0, 0, math.rad(-27.5)), 4, 0.3, 0.3, DWOOD) raw(CFrame.new(31.85, 1.1, 43.4) * CFrame.Angles(0, 0, math.rad(-27.5)), 4, 0.3, 0.3, DWOOD)
 		hay(20, 43, 0.2)
-		g(-18.5, 44.6, 0.5, 6, 0.5, DWOOD) g(-13.5, 44.6, 0.5, 6, 0.5, DWOOD)
-		local board = blk(-16, 5, 44.6, 6, 3.6, 0.4, WOOD)
-		blk(-17.3, 5.3, 44.35, 1.6, 2, 0.1, WHITE) blk(-15.2, 4.7, 44.35, 1.8, 1.6, 0.1, rgb(240, 226, 190))
-		local sg = Instance.new("SurfaceGui")
-		sg.Face = Enum.NormalId.Front
-		local tl = Instance.new("TextLabel")
-		tl.Size = UDim2.new(1, 0, 0.3, 0)
-		tl.BackgroundTransparency = 1
-		tl.Font = Enum.Font.Arcade
-		tl.TextScaled = true
-		tl.TextColor3 = rgb(60, 40, 24)
-		tl.Text = "HEROES WANTED"
-		tl.Parent = sg
-		sg.Parent = board
+		-- (POLISH: the little "heroes wanted" board went: the hall's heroes' board says it, and it stood before the banner at x -16)
 		npc(-11, 43, 0, { legs = IRON, shirt = BLUE, tabard = GOLD, helm = SILVER, spear = true, shield = true })
 		npc(11, 43, 0, { legs = IRON, shirt = BLUE, tabard = GOLD, helm = SILVER, spear = true, shield = true })
 	end)

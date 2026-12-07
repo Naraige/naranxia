@@ -119,6 +119,18 @@ local function dress(r)
 	for _, k in ipairs(DRESSA) do at[k] = r.m:GetAttribute(k) end
 	if r.try then for k, v in pairs(r.try) do at[k] = v end end -- TRYON: what he tries on in the Wardrobe (this machine only)
 	r.acc = HL.dress(r, at)
+	-- STOWED: how far what he wears reaches out of his back (from the torso's centre, studs), so what he carries there in the lobby
+	-- (NaranxiaPose M.gear) hangs over it and not through it
+	local bz
+	local torso = r.pm and r.pm.torso
+	for _, a in ipairs(r.acc or {}) do
+		if a.on == torso then
+			local o, sz = a.off, a.p.Size
+			local z = o.Position.Z + math.abs(o.XVector.Z) * sz.X / 2 + math.abs(o.YVector.Z) * sz.Y / 2 + math.abs(o.ZVector.Z) * sz.Z / 2
+			if not bz or z > bz then bz = z end
+		end
+	end
+	if r.R then r.R.backZ = bz end
 end
 
 -- NAMEPLATE (a hundred players' wishes): under a hero's name, his class, his level and his rank's colour (the server's name card,

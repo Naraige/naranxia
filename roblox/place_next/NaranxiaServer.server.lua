@@ -45,7 +45,9 @@ task.spawn(function()
 		end
 		mp:SetAttribute("pal", table.concat(out, ","))
 	end
-	local function buildMesh(g)
+	-- BACKPLATE: back = only the shield's plate (planks, iron rim, rivets: the faces wholly on the game's +z side, the face of the
+	-- shield), without the bracket and its handle on the inner side; fine = drawn at full detail at any distance (weapons, plates)
+	local function buildMesh(g, back, fine)
 		local em = AS:CreateEditableMesh()
 		local q = unb64(g.q)
 		local vid = table.create(g.n)
@@ -53,18 +55,39 @@ task.spawn(function()
 		for i = 0, g.n - 1 do
 			-- the game mirrors its units on x and looks down +z; Roblox looks down -z: reflect z
 			local x, y, z = buffer.readi16(q, i * 6), buffer.readi16(q, i * 6 + 2), buffer.readi16(q, i * 6 + 4)
+			if not back then
+				mn[1], mn[2], mn[3] = math.min(mn[1], x), math.min(mn[2], y), math.min(mn[3], z)
+				mx[1], mx[2], mx[3] = math.max(mx[1], x), math.max(mx[2], y), math.max(mx[3], z)
+				vid[i + 1] = em:AddVertex(Vector3.new(x / 1000, y / 1000, -z / 1000))
+			end
+		end
+		-- BACKPLATE: a plate's vertex is laid when a kept face first uses it (no stray vertex widens the part's box)
+		local function bv(j)
+			local v = vid[j + 1]
+			if v then return v end
+			local x, y, z = buffer.readi16(q, j * 6), buffer.readi16(q, j * 6 + 2), buffer.readi16(q, j * 6 + 4)
 			mn[1], mn[2], mn[3] = math.min(mn[1], x), math.min(mn[2], y), math.min(mn[3], z)
 			mx[1], mx[2], mx[3] = math.max(mx[1], x), math.max(mx[2], y), math.max(mx[3], z)
-			vid[i + 1] = em:AddVertex(Vector3.new(x / 1000, y / 1000, -z / 1000))
+			v = em:AddVertex(Vector3.new(x / 1000, y / 1000, -z / 1000))
+			vid[j + 1] = v
+			return v
 		end
 		-- a flat piece (banner cloth, cape, blade) is seen from both sides: its faces are laid twice, back to back
-		local flat = math.min(mx[1] - mn[1], mx[2] - mn[2], mx[3] - mn[3]) < 40
+		local flat = not back and math.min(mx[1] - mn[1], mx[2] - mn[2], mx[3] - mn[3]) < 40
 		local cols = {}
 		for i, hx in ipairs(g.pal) do cols[i - 1] = em:AddColor(Color3.fromHex(hx), 1) end
 		local t, nt = unb64(g.t)
 		local k = unb64(g.k)
 		for f = 0, nt // 6 - 1 do
-			local va, vb, vc = vid[buffer.readu16(t, f * 6) + 1], vid[buffer.readu16(t, f * 6 + 2) + 1], vid[buffer.readu16(t, f * 6 + 4) + 1]
+			local ia, ib, ic = buffer.readu16(t, f * 6), buffer.readu16(t, f * 6 + 2), buffer.readu16(t, f * 6 + 4)
+			local va, vb, vc
+			if back then
+				-- (the plate is the game's z > 0: rim, planks and rivets from 0.05 to 0.08; the bracket's posts reach from -0.05 into it)
+				if buffer.readi16(q, ia * 6 + 4) <= 0 or buffer.readi16(q, ib * 6 + 4) <= 0 or buffer.readi16(q, ic * 6 + 4) <= 0 then continue end
+				va, vb, vc = bv(ia), bv(ib), bv(ic)
+			else
+				va, vb, vc = vid[ia + 1], vid[ib + 1], vid[ic + 1]
+			end
 			local fid = em:AddFace(va, vc, vb)
 			local ci = cols[buffer.readu8(k, f)]
 			if ci then em:SetFaceColors(fid, { ci, ci, ci }) end
@@ -78,29 +101,60 @@ task.spawn(function()
 			end
 		end
 		local res, content = AS:CreateDataModelContentAsync(Content.fromObject(em))
+		local ok = res == Enum.CreateContentResult.Success
+		local src = ok and content or Content.fromObject(em)
 		local mp
-		if res == Enum.CreateContentResult.Success then
-			mp = AS:CreateMeshPartAsync(content, { CollisionFidelity = Enum.CollisionFidelity.Box })
-			em:Destroy()
-		else
-			mp = AS:CreateMeshPartAsync(Content.fromObject(em), { CollisionFidelity = Enum.CollisionFidelity.Box })
+		-- PRECISE: a weapon or a plate keeps its full detail far off (the automatic level of detail smeared the pixel colours of the
+		-- small planted sword); without that option the part is made as before
+		if fine then
+			local okF, r = pcall(function() return AS:CreateMeshPartAsync(src, { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise }) end)
+			if okF then mp = r end
 		end
+		mp = mp or AS:CreateMeshPartAsync(src, { CollisionFidelity = Enum.CollisionFidelity.Box })
+		if ok then em:Destroy() end
 		mp.Anchored = true; mp.CanCollide = false; mp.CanQuery = false; mp.CanTouch = false
 		mp.Material = Enum.Material.SmoothPlastic
-		palAttr(mp, g)
+		if back then
+			-- BACKPLATE: the centre of the plate from the centre of the whole shield (game units), for its attribute c
+			mp:SetAttribute("cb", Vector3.new((mn[1] + mx[1]) / 2000, (mn[2] + mx[2]) / 2000, (mn[3] + mx[3]) / 2000))
+		else
+			palAttr(mp, g)
+		end
 		return mp
 	end
 	-- SAMEPIECE: a piece met before (19 of the 138 are the same mesh in two types) is copied, not made again: every mesh made
 	-- here is a DataModel content call, and that call now and then froze the server (and a Studio test) for 4 to 5 s
 	local MCACHE = {}
 	local buildMesh0 = buildMesh
-	buildMesh = function(g)
-		local key = g.q .. "|" .. g.t .. "|" .. g.k .. "|" .. table.concat(g.pal, ",")
+	buildMesh = function(g, back, fine)
+		local key = (back and "B|" or "") .. (fine and "F|" or "") .. g.q .. "|" .. g.t .. "|" .. g.k .. "|" .. table.concat(g.pal, ",")
 		local c = MCACHE[key]
 		if c then return c:Clone() end
-		local mp = buildMesh0(g)
+		local mp = buildMesh0(g, back, fine)
 		MCACHE[key] = mp:Clone()
 		return mp
+	end
+	-- BACKPLATE (the King: "le bouclier dans le dos mais juste le devant, pas le bracelet"): a type with a shield gets a second piece,
+	-- "shieldBack", the plate alone (hidden: NaranxiaPose shows it instead of the shield when the hero carries it on his back). Made
+	-- once per shield (cached as any piece); added to a baked folder that lacks it, so an older NaranxiaBaked still serves
+	local function addBack(f, d)
+		if not d or f:FindFirstChild("shieldBack") then return end
+		for _, m in ipairs(d.meshes) do
+			if m.name == "shield" then
+				local okB, mp = pcall(buildMesh, m.g, true, true)
+				if okB and mp then
+					local cb = mp:GetAttribute("cb") or Vector3.zero
+					mp.Name = "shieldBack"
+					mp:SetAttribute("i", #d.meshes + 1)
+					mp:SetAttribute("parent", "torso")
+					mp:SetAttribute("pos", Vector3.zero)
+					mp:SetAttribute("c", Vector3.new(m.g.c[1], m.g.c[2], m.g.c[3]) + cb)
+					mp:SetAttribute("hidden", true)
+					mp.Parent = f
+				else warn("Naranxia back plate " .. f.Name .. ": " .. tostring(mp)) end
+				return
+			end
+		end
 	end
 	-- THRONEROOM: no title bake any more (the King: "retire la cinematique, elle prend trop de ressources"): the title shows the King
 	-- on his throne with his royal guards and a bannerman, built of blocks by each client (NaranxiaTitleScene) from the units' models.
@@ -141,6 +195,7 @@ task.spawn(function()
 					local m = d and d.meshes[mp:GetAttribute("i") or 0]
 					if m and mp:GetAttribute("pal") == nil then palAttr(mp, m.g) end
 				end
+				addBack(f, d)
 				f.Parent = root
 				workspace:SetAttribute("UM_" .. t, os.clock())
 				task.wait()
@@ -171,7 +226,7 @@ task.spawn(function()
 			local built = table.create(#d.meshes)
 			-- ONEBYONE: one piece a frame, the title's men too (made all at once, their thirty pieces held the server, and a Studio
 			-- test with it, for four to six seconds at the start)
-			for i, m in ipairs(d.meshes) do built[i] = buildMesh(m.g) task.wait() end
+			for i, m in ipairs(d.meshes) do built[i] = buildMesh(m.g, false, m.name == "weapon") task.wait() end
 			for i, m in ipairs(d.meshes) do
 				local mp = built[i]
 				mp.Name = m.name
@@ -183,6 +238,7 @@ task.spawn(function()
 				if m.hidden then mp:SetAttribute("hidden", true) end
 				mp.Parent = f
 			end
+			addBack(f, d)
 			f.Parent = root
 			workspace:SetAttribute("UM_" .. t, os.clock())
 		end)

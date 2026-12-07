@@ -4,8 +4,9 @@
 -- Vocabulary of `look` (what the model code reads):
 --   cubes = { { part, size = { x, y, z }, at = { x, y, z }, col, mat } }: extra cubes in model pixels (the Minecraft player model: head 8x8x8,
 --     body 8x12x4, limbs 4x12x4; 1 px = 1/16 block). part = "head" | "body" | "back" | "hand"; at = the cube's centre from the part's centre
---     (x right, y up, z forward). col = "primary" | "secondary" | "dark" (the kingdom's colours, thp / ths / thd of the game) or one of
+--     (x right, y up, z towards the back: a cape's "back" cube stands at z = +2.5, a skull's eyes at z = -4.6). col = "primary" | "secondary" | "dark" (the kingdom's colours, thp / ths / thd of the game) or one of
 --     "iron" | "gold" | "leather" | "wood" | "bone" | "white" | "black" or "#rrggbb". mat = "neon" for a glowing cube.
+--   fur / ermine = true on a cape: its cloth drawn as a pelt / with the King's ermine collar and borders (NaranxiaHeroLook CAPEFIT).
 --   banner: pattern = 0..15, the game's PATS (rendering/banner-art.js), laid in the kingdom's two colours on a cloth of 20 x 40 pixels.
 --   colors: pal = 1..16, the game's PAL (ui/kingdom-theme.js): primary and secondary of everything the hero wears.
 --   weapon: finish = pixel colours laid over the weapon the hero's specialisation carries (blade / head, grip, trim, gem; glow = neon gem).
@@ -68,11 +69,11 @@ item("cape.short", "Short cape", "Half a cape in your colours.", START,
 item("cape.long", "Long cape", "A full cape with a border row.", coins(200),
 	{ cubes = { { part = "back", size = { 10, 16, 1 }, at = { 0, -2, 2.5 }, col = "primary" }, { part = "back", size = { 10, 1, 1.2 }, at = { 0, -9.5, 2.5 }, col = "secondary" } } })
 item("cape.fur", "Fur mantle", "A wolf pelt over the shoulders, for the winter waves.", acc(12),
-	{ cubes = { { part = "back", size = { 10, 14, 1 }, at = { 0, -1, 2.5 }, col = "#6e6258" }, { part = "body", size = { 10, 3, 6 }, at = { 0, 5, 0 }, col = "#8a7c6e" } } })
+	{ fur = true, cubes = { { part = "back", size = { 10, 14, 1 }, at = { 0, -1, 2.5 }, col = "#6e6258" }, { part = "body", size = { 10, 3, 6 }, at = { 0, 5, 0 }, col = "#8a7c6e" } } })
 item("cape.tattered", "Tattered cloak", "What is left of a cloak after twenty waves.", pass(4, "free"),
 	{ cubes = { { part = "back", size = { 10, 10, 1 }, at = { 0, 1, 2.5 }, col = "dark" }, { part = "back", size = { 3, 5, 1 }, at = { -3, -6, 2.5 }, col = "dark" }, { part = "back", size = { 2, 3, 1 }, at = { 3, -5, 2.5 }, col = "dark" } } })
 item("cape.royal", "Royal mantle", "Ermine at the collar, gold along the hem.", pass(12, "premium"),
-	{ cubes = { { part = "back", size = { 12, 17, 1 }, at = { 0, -2.5, 2.5 }, col = "primary" }, { part = "back", size = { 12, 1, 1.2 }, at = { 0, -10.5, 2.5 }, col = "gold" }, { part = "body", size = { 10, 2, 6 }, at = { 0, 5.5, 0 }, col = "white" } } })
+	{ ermine = true, cubes = { { part = "back", size = { 12, 17, 1 }, at = { 0, -2.5, 2.5 }, col = "primary" }, { part = "back", size = { 12, 1, 1.2 }, at = { 0, -10.5, 2.5 }, col = "gold" }, { part = "body", size = { 10, 2, 6 }, at = { 0, 5.5, 0 }, col = "white" } } })
 item("cape.banner", "Banner cape", "Your banner's pattern worn on the back.", pass(27, "premium"),
 	{ pattern = true, cubes = { { part = "back", size = { 10, 16, 1 }, at = { 0, -2, 2.5 }, col = "primary" } } })
 
