@@ -217,7 +217,7 @@ local function rig(m)
 			if hp < r.hp then r.hurtT = Pose.HURT end
 			r.hp = hp
 		elseif a == "Tier" or string.sub(a, 1, 4) == "Cos_" then dress(r) -- HEROLOOK
-		elseif a == "Emote" then r.emoteT = 2.6 -- CHEER: he cheers (the lobby's emote, NaranxiaWelcome C / button)
+		elseif a == "Emote" then r.emNew = true -- CHEER: he plays his emote (the lobby's emote, NaranxiaWelcome C / button); ANIMPOLISH EMOTE
 		else read() end
 	end)
 	look.Parent = VIS
@@ -426,9 +426,10 @@ end)
 
 -- after a beaten wave the men cheer for 3 s (waves.js cheer())
 local cheerT, lastPhase = 0, State:GetAttribute("Phase")
+local cheerN = 0 -- ANIMPOLISH EMOTE: beaten waves counted, so each hero plays his victory emote once at the cheer
 State:GetAttributeChangedSignal("Phase"):Connect(function()
 	local ph = State:GetAttribute("Phase")
-	if lastPhase == "wave" and ph == "rest" then cheerT = 3 end
+	if lastPhase == "wave" and ph == "rest" then cheerT = 3; cheerN += 1 end
 	lastPhase = ph
 end)
 -- barracks of the player for the drills, refreshed every 2 s
@@ -506,15 +507,37 @@ RunS.RenderStepped:Connect(function(dt0)
 		if r.wA ~= nil then r.wl = r.wA else r.wl = v > 0.6 end
 		IN.dt, IN.clock, IN.ty, IN.z, IN.wl, IN.atk, IN.hurt = dt, clock, r.ty, r.z, r.wl, r.atkT, r.hurtT
 		IN.job, IN.work, IN.carry, IN.mine, IN.boss, IN.calm = r.job, r.work, r.carry, r.mine, r.boss, calm
+		-- ANIMPOLISH EMOTE: a hero plays the victory emote he wears (attribute Cos_emote, NaranxiaCatalog emote.*: its pose and length)
+		-- when he asks for it, and once when a wave is beaten; the other men cheer as in the game
+		if r.cheerN == nil then r.cheerN = cheerN end
+		if r.cheerN ~= cheerN then
+			r.cheerN = cheerN
+			if r.hero and cheerT > 0 then r.emNew = true end
+		end
+		if r.emNew then
+			r.emNew = nil
+			local it = CAT and CAT.ITEMS and CAT.ITEMS[m:GetAttribute("Cos_emote") or ""]
+			local lk = it and it.look
+			r.emK = (lk and Pose.EMOTES and Pose.EMOTES[lk.pose]) and lk.pose or "cheer"
+			r.emD = math.max(0.6, tonumber(lk and lk.dur) or 2.2)
+			r.emoteT = r.emD
+		end
 		r.emoteT = math.max(0, (r.emoteT or 0) - dt)
-		IN.cheer = cheerT > 0 or r.emoteT > 0
+		IN.cheer = cheerT > 0 and not r.hero
+		IN.emote = r.emoteT > 0 and r.emK or nil
+		IN.emoteP = r.emoteT > 0 and 1 - r.emoteT / r.emD or 0
 		-- ATEASE in the battle; STOWED in the lobby (weapon and shield on the back; the banner stays in hand); QUICKMARCH
 		IN.hero = r.hero and not lobbyNow
 		IN.stow = r.hero and lobbyNow and r.ty ~= "bannerman"
 		IN.run = r.run
-		-- SMOOTHSTRIDE: his own hero's steps follow how fast he goes (he gathers speed and slows on this machine, NaranxiaKing)
-		local hs = r.wl and lp:GetAttribute("HeroSpd")
-		IN.sp = (hs and hs > 0 and m:GetAttribute("Id") == lp:GetAttribute("HeroId")) and math.clamp(v / hs, 0.55, 1.2) or 1
+		-- SMOOTHSTRIDE / ANIMPOLISH STRIDE: every man's steps follow how fast he goes over the ground (studs a second), his turning
+		-- (yaw, + to his left) leans him into the turn, his height tells a landing; the middle distance skips the idle extras
+		IN.sp = 1
+		IN.gv = v
+		local lv = r.cf.LookVector
+		IN.yaw = math.atan2(-lv.X, -lv.Z)
+		IN.y = bp.Y
+		IN.mid = mid
 		local kb, dr = false, false
 		if r.mine and not r.wl and r.atkT <= 0 then
 			for _, kp in ipairs(KINGS) do if math.abs(kp.X - bp.X) < 12 and math.abs(kp.Z - bp.Z) < 12 then kb = true break end end
@@ -534,6 +557,7 @@ RunS.RenderStepped:Connect(function(dt0)
 			st.hy = math.sin(clock * 0.23) * 0.35
 			st.hx = 0.04 + math.sin(clock * 0.31) * 0.05
 			st.lunge, st.rc, st.hop = 0, 0, 0
+			st.bz, st.bty, st.spin = 0, 0, 0 -- ANIMPOLISH: no weight shift, turn lean or spin on the throne
 			if r.R.rsw then r.R.rsw.p.Transparency = 1 end
 		end
 		-- the stroke of work throws a puff before the man (18 px of the game = 1.8 studs)
@@ -545,6 +569,7 @@ RunS.RenderStepped:Connect(function(dt0)
 		if r.acc then
 			-- HEROLOOK: what the hero wears follows his head and his torso (their place of this frame), upright like the unit
 			local n1, rot = #parts, r.cf.Rotation
+			if r.R.st.spin ~= 0 then rot = rot * CFrame.Angles(0, r.R.st.spin, 0) end -- ANIMPOLISH EMOTE: the cape turns with the spin
 			for _, a in ipairs(r.acc) do
 				local at = a.on.Position
 				for i = n0 + 1, n1 do if parts[i] == a.on then at = cfs[i].Position break end end
@@ -556,9 +581,20 @@ RunS.RenderStepped:Connect(function(dt0)
 	for i = #CORPSES, 1, -1 do
 		local c = CORPSES[i]
 		c.t += dt0
-		local p = math.min(1, c.t / 0.5)
-		local e = p * p * (3 - 2 * p)
-		local base = c.cf * CFrame.Angles(0, 0, c.dir * 1.5708 * e)
+		-- ANIMPOLISH DEATH: the same timing (down by 0.5 s, the poof at 1 s), with weight: the knees buckle a moment (0.1 s, the body
+		-- sinks), then he topples gathering speed (eased in, as a fall) and bounces once on the ground before lying still
+		local t = c.t
+		local ang, sink
+		if t < 0.1 then
+			ang, sink = c.dir * 0.08 * (t / 0.1), -0.25 * (t / 0.1)
+		elseif t < 0.5 then
+			local q = (t - 0.1) / 0.4
+			ang, sink = c.dir * (0.08 + 1.4908 * q * q), -0.25 * (1 - q)
+		else
+			local q = math.min(1, (t - 0.5) / 0.22)
+			ang, sink = c.dir * (1.5708 - 0.14 * math.sin(q * math.pi) * (1 - q * 0.5)), 0
+		end
+		local base = c.cf * CFrame.new(0, sink, 0) * CFrame.Angles(0, 0, ang)
 		for j, pt in ipairs(c.list) do parts[#parts + 1] = pt; cfs[#cfs + 1] = base * c.rel[j] end
 		if c.t > 1.0 then
 			local pos = c.cf.Position + Vector3.new(0, 1.4, 0)

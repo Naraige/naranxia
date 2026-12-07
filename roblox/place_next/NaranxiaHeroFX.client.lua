@@ -336,6 +336,145 @@ flash.Parent = Lighting
 local nextBolt = os.clock() + 12
 local tint = 0
 
+-- ===== FXPOLISH: the hero's own moments, in the game's pixel manner: small cubes of light, never a cloud of particles =====
+--   level up (Fx "LevelUp", to his machine only): a ring of gold and white cubes rises round his hero, a ring of flat squares opens on
+--     the ground, a short warm flash; dash (player attribute HeroDash counts up, every machine sees it): a puff of grey cubes left
+--     behind his feet; emote (unit attribute Emote counts up): a few gold cubes pop over his head.
+-- One pool of 40 cubes for all of it: a burst that finds the pool empty is shortened or dropped. Graphics "Fast" halves the cubes;
+-- Reduce motion keeps them in place (they only fade) and drops the flash. Visual only.
+local okP, PREFS = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaPrefs", 10)) end)
+if not okP then PREFS = nil end
+local function calm() return lp:GetAttribute("ReduceMotion") == true or (PREFS ~= nil and PREFS.get("rm") == true) end
+local function fast() return PREFS ~= nil and PREFS.get("gfx") == 0 end
+local CUBES, CUBEN = {}, 0
+local function cube()
+	local c = table.remove(CUBES)
+	if c then return c end
+	if CUBEN >= 40 then return nil end
+	CUBEN += 1
+	c = Instance.new("Part")
+	c.Name = "PixelFX"; c.Anchored = true; c.CanCollide = false; c.CanQuery = false; c.CanTouch = false; c.CastShadow = false
+	c.Material = Enum.Material.Neon; c.TopSurface = Enum.SurfaceType.Smooth; c.BottomSurface = Enum.SurfaceType.Smooth
+	return c
+end
+local function free(c) c.Parent = nil; CUBES[#CUBES + 1] = c end
+-- one cube from a to b in t seconds, size s0 to s1, fading from tr0 to fully clear; spin: a quarter turn on the way (none when calm)
+local function fly(col, s0, s1, a, b, t, tr0, spin)
+	local c = cube()
+	if not c then return end
+	local still = calm()
+	if still then b = a end
+	c.Color = col; c.Size = Vector3.one * s0; c.Transparency = tr0
+	c.CFrame = CFrame.new(a)
+	c.Parent = local3d
+	local goal = { Transparency = 1, Size = Vector3.one * s1, CFrame = CFrame.new(b) * ((spin and not still) and CFrame.Angles(0, math.pi / 2, math.pi / 4) or CFrame.identity) }
+	local tw = TweenService:Create(c, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
+	tw.Completed:Once(function() free(c) end)
+	tw:Play()
+end
+-- a hero's model: his unit (Owner = his UserId, attribute Hero)
+local function heroOf(plr)
+	if not plr then return nil end
+	for _, m in ipairs(Units:GetChildren()) do
+		if m:GetAttribute("Hero") and m:GetAttribute("Owner") == plr.UserId then return m end
+	end
+	return nil
+end
+local function feet(m)
+	local cf, sz = m:GetBoundingBox()
+	return cf.Position - Vector3.new(0, sz.Y / 2, 0), math.clamp(sz.Y, 4, 12)
+end
+local GOLDC, WHITEC, GREYC = Color3.fromRGB(255, 214, 90), Color3.fromRGB(255, 248, 222), Color3.fromRGB(200, 196, 188)
+local function levelUp()
+	local m = heroOf(lp)
+	if not m then return end
+	local f, h = feet(m)
+	local n = fast() and 6 or 12
+	for i = 1, n do
+		local a = i / n * math.pi * 2
+		local r = 2.2 + (i % 2) * 0.5
+		local p0 = f + Vector3.new(math.cos(a) * r, 0.4, math.sin(a) * r)
+		local p1 = f + Vector3.new(math.cos(a + 0.9) * r * 0.6, h * (0.9 + (i % 3) * 0.15), math.sin(a + 0.9) * r * 0.6)
+		fly((i % 3 == 0) and WHITEC or GOLDC, 0.45, 0.1, p0, p1, 1.0 + (i % 4) * 0.08, 0.05, true)
+	end
+	for i = 1, (fast() and 4 or 8) do
+		local a = i / (fast() and 4 or 8) * math.pi * 2
+		local d = Vector3.new(math.cos(a), 0, math.sin(a))
+		fly(GOLDC, 0.35, 0.2, f + d * 1.2 + Vector3.new(0, 0.15, 0), f + d * 4.2 + Vector3.new(0, 0.15, 0), 0.7, 0.15, false)
+	end
+	if not calm() then
+		-- a short warm flash on him (one light, gone in half a second)
+		local q = anchor(Vector3.one, CFrame.new(f + Vector3.new(0, h * 0.6, 0)))
+		local L = Instance.new("PointLight")
+		L.Color = Color3.fromRGB(255, 210, 120); L.Range = 14; L.Brightness = 2.2; L.Shadows = false; L.Parent = q
+		local tw = TweenService:Create(L, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 })
+		tw.Completed:Once(function() q:Destroy() end)
+		tw:Play()
+	end
+end
+local FxEv = NX:FindFirstChild("Fx")
+if FxEv then
+	local lastLv = 0
+	FxEv.OnClientEvent:Connect(function(kind)
+		if kind ~= "LevelUp" or lp:GetAttribute("Title") or os.clock() - lastLv < 1.5 then return end
+		lastLv = os.clock()
+		pcall(levelUp)
+	end)
+end
+local function dash(plr)
+	local m = heroOf(plr)
+	if not m then return end
+	local cam = workspace.CurrentCamera
+	local f = feet(m)
+	if cam and (f - cam.CFrame.Position).Magnitude > 160 then return end
+	local look = m:GetPivot().LookVector
+	local back = Vector3.new(-look.X, 0, -look.Z)
+	if back.Magnitude < 0.1 then back = Vector3.new(0, 0, 1) end
+	back = back.Unit
+	local side = Vector3.new(-back.Z, 0, back.X)
+	for i = 1, (fast() and 3 or 5) do
+		local o = side * ((i - 3) * 0.45)
+		fly(GREYC, 0.4, 0.05, f + o + Vector3.new(0, 0.3, 0), f + o + back * (1.5 + i * 0.2) + Vector3.new(0, 0.9 + (i % 2) * 0.4, 0), 0.4, 0.3, true)
+	end
+end
+local DASHN = {}
+local function watchPlayer(plr)
+	DASHN[plr] = plr:GetAttribute("HeroDash") or 0
+	plr:GetAttributeChangedSignal("HeroDash"):Connect(function()
+		local n = plr:GetAttribute("HeroDash") or 0
+		local was = DASHN[plr] or n
+		DASHN[plr] = n
+		if n > was and not lp:GetAttribute("Title") then pcall(dash, plr) end
+	end)
+end
+for _, plr in ipairs(Players:GetPlayers()) do watchPlayer(plr) end
+Players.PlayerAdded:Connect(watchPlayer)
+Players.PlayerRemoving:Connect(function(plr) DASHN[plr] = nil end)
+local EMOTEN = {}
+local function emote(m)
+	local cam = workspace.CurrentCamera
+	local f, h = feet(m)
+	if cam and (f - cam.CFrame.Position).Magnitude > 140 then return end
+	local top = f + Vector3.new(0, h + 0.6, 0)
+	for i = 1, (fast() and 3 or 6) do
+		local a = i / 6 * math.pi * 2
+		fly((i % 2 == 0) and WHITEC or GOLDC, 0.3, 0.12, top, top + Vector3.new(math.cos(a) * 1.6, 1.2 + (i % 3) * 0.4, math.sin(a) * 1.6), 0.8, 0.05, true)
+	end
+end
+local function watchEmote(m)
+	if not m:IsA("Model") or EMOTEN[m] ~= nil then return end
+	EMOTEN[m] = m:GetAttribute("Emote") or 0
+	m:GetAttributeChangedSignal("Emote"):Connect(function()
+		local n = m:GetAttribute("Emote") or 0
+		local was = EMOTEN[m] or n
+		EMOTEN[m] = n
+		if n > was and m:GetAttribute("Hero") and not lp:GetAttribute("Title") then pcall(emote, m) end
+	end)
+end
+for _, m in ipairs(Units:GetChildren()) do watchEmote(m) end
+Units.ChildAdded:Connect(watchEmote)
+Units.ChildRemoved:Connect(function(m) EMOTEN[m] = nil end)
+
 local a25, a5, a1, a2 = 0, 0, 0, 0
 RunS.Heartbeat:Connect(function(dt)
 	a25 += dt; a5 += dt; a1 += dt; a2 += dt

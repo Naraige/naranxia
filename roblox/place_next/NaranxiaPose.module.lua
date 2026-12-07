@@ -48,6 +48,22 @@ end
 local function v3(t) if typeof(t) == "Vector3" then return t end return Vector3.new(t[1], t[2], t[3]) end
 -- JS signed shift (x >> n) of an unsigned 32-bit value, for the per-zombie arm picks
 local function sshr(x, n) local r = rshift(x, n) if x >= 2147483648 then r -= 2 ^ (32 - n) end return r end
+-- ANIMPOLISH: a cheap hash of (unit id, n) in [0, 1): the same glance, fidget and swing for a unit on every machine
+local function hsh(a, b)
+	local x = (a * 374761393 + b * 668265263) % 4294967296
+	x = bit32.bxor(x, rshift(x, 13))
+	return (x % 1009) / 1009
+end
+local function smooth(t) if t <= 0 then return 0 elseif t >= 1 then return 1 end return t * t * (3 - 2 * t) end
+local function clamp(x, a, b) if x < a then return a elseif x > b then return b end return x end
+-- the dead's claw arm at blow phase p (unit-animation.js: reach back, rake down, recover)
+local function clawA(p)
+	if p < 0 then p = 0 end
+	local t = p < 0.25 and 1 - (1 - p / 0.25) ^ 2 or (p < 0.55 and 1 - ((p - 0.25) / 0.3) * 1.6 or -0.6 * (1 - (p - 0.55) / 0.45))
+	return -1.45 - 0.55 * math.max(0, t) + math.max(0, -t) * 1.3
+end
+-- ANIMPOLISH EMOTE: the catalogue's victory emotes (NaranxiaCatalog emote.*: pose keys), drawn in M.solve from s.emote / s.emoteP
+M.EMOTES = { cheer = true, salute = true, bow = true, raise = true, kneel = true, spin = true, roar = true, plant = true }
 
 -- one rig: meshes of a unit template (name, parent, pos, rot, c, mp), its scale S in studs, the drawn part of each mesh
 function M.rig(meshes, S, parts, hip, uid, king)
@@ -66,8 +82,11 @@ function M.rig(meshes, S, parts, hip, uid, king)
 	for i, me in ipairs(meshes) do
 		L[i].par = (me.parent == "root" and -2) or (me.parent == "body" and -1) or idx[me.parent] or idx.torso or -1
 	end
+	-- ANIMPOLISH: the idle phase and the first step come from the unit id when there is one (the same on every machine, as u.ph0)
+	local u0 = uid or 0
 	local st = {
-		uid = uid or 0, ph0 = math.random() * 9, ap = math.random() * 6,
+		uid = u0, ph0 = u0 > 0 and ((u0 * 0.6180339887) % 1) * 9 or math.random() * 9, ap = u0 > 0 and ((u0 * 0.7548776662) % 1) * 6 or math.random() * 6,
+		lsL = 0, lsR = 0, spin = 0, nblow = 0, nhit = 0, patk = 0, phurt = 0,
 		lL = 0, lR = 0, by = 0, bx = 0, bty = 0, bz = 0, hx = 0, hy = 0, hz = 0, ax = 0, az = 0, lx = 0, lz = 0,
 		wr = 0, wx = 0, wy = 0, sr = 0, gwr = 0, kwr = nil, kcb = -99, pst = -9, wasW = false, lph = 0,
 		shx = 0.33, shy = -0.14, shz = 0, cape = 0, cape2 = 0, plx = 0, plz = 0, peny = 0, penz = 0, tipy = 0,
@@ -84,6 +103,15 @@ function M.rig(meshes, S, parts, hip, uid, king)
 		if typeof(cb) == "Vector3" then R.sbo = CFN(-cb.X * S * SHB_K, -cb.Y * S * SHB_K, cb.Z * S * SHB_K) end
 	end
 	R.gear = R.shd or idx.weapon ~= nil
+	-- ANIMPOLISH STRIDE: the leg's length (the hip joint's height, studs), for the stride that matches the ground speed
+	local lg = idx.legL and L[idx.legL]
+	R.leg = math.max(0.5, lg and lg.base.Position.Y or (hip or 0.275) * S)
+	-- ANIMPOLISH SWING: the kind of weapon in the hand: a polearm (longer than a tile, as M.backWeapon), a bow (in the left hand), a blade, none
+	local we = idx.weapon and L[idx.weapon]
+	if not we then R.wk = "none"
+	elseif L[we.par] and L[we.par].kind == 4 then R.wk = "bow"
+	elseif we.p and we.p.Size.Z / S > 1.0 then R.wk = "pole"
+	else R.wk = "blade" end
 	-- the King leans on a sword of its own at rest (#101, v105): a copy of the hand sword, smaller, planted before him
 	-- RSWFIX (the King: "texture de l'epee du roi semble bugger"): the copy is made from the template, with no shadow of its own, at full
 	-- detail (copyOf, precise) and named apart from the hand weapon
@@ -107,6 +135,16 @@ function M.solve(R, s)
 	local heavy = ty == "brute" or ty == "bomber"
 	local armored = ARMORED[ty] == true
 	local uid = st.uid
+	-- ANIMPOLISH: a new blow (the caller's blow timer jumped back up) and a new hit are counted: swings alternate, flinches change side
+	if s.atk > st.patk + 0.01 then st.nblow += 1 end
+	st.patk = s.atk
+	if s.hurt > st.phurt + 0.01 then st.nhit += 1 end
+	st.phurt = s.hurt
+	local calm, idleX = s.calm, not s.ttl and not s.calm and not s.mid
+	-- ANIMPOLISH STOP: the moment he stops (raw walk flag down), for the settle of his weight below
+	local wl0 = wl
+	if st.wasWl and not wl0 then st.stopT = clock; st.stopV = min(1, (st.gv or 4) / 8) end
+	st.wasWl = wl0
 	-- SMOOTHSTRIDE: the stride fades in as he sets off and out as he stops (no snap of the limbs), the last step finishing on its own
 	st.wk = st.wk or 0
 	st.wk += ((wl and 1 or 0) - st.wk) * min(1, dt * (wl and 10 or 7))
@@ -115,17 +153,41 @@ function M.solve(R, s)
 	-- the walk cycle runs at a pace of its own per kind of man; our men's steps follow their ground speed a little (s.sp, 1 = their pace)
 	-- QUICKMARCH (the King: "ajoute une marche rapide"): a hero who hurries (Shift) takes quicker, longer strides, leaning in
 	local run = s.run and wl
-	if wl then
-		st.ap += dt * (z and (fast and 14 or heavy and 4.6 or 6.4) or (armored and 7.6 or 9.5)) * (s.ttl and 1 or 1.25) * (0.94 + (uid % 7) * 0.02) * (s.sp or 1) * (run and 1.4 or 1)
+	local amp0 = z and (fast and 0.95 or 0.55) or (armored and 0.65 or 0.85)
+	local rate0 = (z and (fast and 14 or heavy and 4.6 or 6.4) or (armored and 7.6 or 9.5)) * (s.ttl and 1 or 1.25) * (0.94 + (uid % 7) * 0.02)
+	local cad, len = (s.sp or 1) * (run and 1.4 or 1), run and 1.3 or 1
+	-- ANIMPOLISH STRIDE (the King: "les pieds glissent"): with the ground speed (s.gv, studs a second) every man's steps cover the ground
+	-- he goes over: vn is the speed his own stride covers (leg length, swing, pace: 2/pi x leg x sin(swing) x pace); slower, he takes
+	-- shorter and slower steps, faster longer and quicker (cadence f^0.55, length f^0.45, f = speed / vn), as a Minecraft walk
+	if s.gv then
+		st.gv = (st.gv or s.gv) + (s.gv - (st.gv or s.gv)) * min(1, dt * 6)
+		if wl then
+			local f = math.max(0.25, st.gv / (0.6366 * R.leg * math.sin(amp0) * rate0))
+			cad, len = clamp(f ^ 0.55, 0.5, 1.8), clamp(f ^ 0.45, 0.45, 1.3)
+		end
+	end
+	if wl then st.ap += dt * rate0 * cad end
+	-- ANIMPOLISH TURN: how fast he turns (s.yaw, radians, + to his left), eased: he leans into a turn on the march, the head leads, and
+	-- turning on the spot he shuffles his feet round instead of sliding them
+	local tr = 0
+	if s.yaw then
+		local py = st.yaw or s.yaw
+		st.yaw = s.yaw
+		local yr = clamp(((s.yaw - py + PI) % (2 * PI) - PI) / math.max(dt, 1e-3), -12, 12)
+		st.yr = (st.yr or 0) + (yr - (st.yr or 0)) * min(1, dt * 8)
+		tr = st.yr
 	end
 	local ap = st.ap
 	local k = min(1, dt * 16)
-	local sw = wl and sin(ap) * (z and (fast and 0.95 or 0.55) or (armored and 0.65 or 0.85)) * wk * (run and 1.3 or 1) or 0
+	local sw = wl and sin(ap) * amp0 * wk * len or 0
 	local ab = wl and abs(sin(ap)) * wk or 0
 	local atk = s.atk > 0 and 1 - s.atk / M.ATKT or -1
 	local work = ty == "peasant" and not z and not wl and not s.carry and s.work
 	local ar, al, lean, headX, headZ
 	local twist, lunge, headY, sway, wr = 0, 0, 0, 0, 0
+	-- ANIMPOLISH: offsets laid over the legs' swing (left, right: + back) and the hips' height (dip, model units)
+	local lsL, lsR, dip = 0, 0, 0
+	local arz, alz, wy = 0, 0, 0
 	-- walk: arms against the legs, a sway and a twist of the body; the dead stoop and roll the head
 	if wl then
 		ar = sw * 0.85
@@ -143,6 +205,18 @@ function M.solve(R, s)
 		headY = atk < 0 and sin(T * 0.6) * 0.3 or 0
 		headX = z and (0.34 + sin(T * 1.7) * 0.05) or sin(T * 0.9) * 0.03
 		headZ = z and 0.22 or 0
+		-- ANIMPOLISH IDLE: on the island (not the title army) the head looks about in held glances, each to a spot of its own for a few
+		-- seconds (the same on every machine), instead of the steady sweep; the weight shifts slowly from one leg to the other
+		if idleX and atk < 0 then
+			local gp = 2.6 + hsh(uid, 7) * 2.4
+			local gn = math.floor(T / gp)
+			local h = hsh(uid, gn)
+			headY = (h - 0.5) * 0.6 + (h > 0.85 and (hsh(uid, gn + 57) - 0.5) * 0.8 or 0)
+			headX += (hsh(uid, gn + 31) - 0.5) * 0.12
+			local ws = sin(T * (0.8 + hsh(uid, 3) * 0.4))
+			sway = ws * 0.025
+			lsL, lsR = math.max(0, ws) * 0.07, math.max(0, -ws) * 0.07
+		end
 	end
 	-- the dead reach forward, each with arms of its own (one in nine lets the left arm hang, one in eleven the right)
 	if z then
@@ -188,6 +262,7 @@ function M.solve(R, s)
 	-- a blow: the archer draws and looses; the dead claw; swordsmen wind up, strike and follow through
 	if atk >= 0 then
 		local p = atk
+		local odd = st.nblow % 2 == 1
 		if ty == "archer" then
 			local dr = p < 0.55 and easeO(p / 0.55) or 1 - ((p - 0.55) / 0.45) * 0.6
 			ar = -1.35 - 0.1 * dr
@@ -196,24 +271,61 @@ function M.solve(R, s)
 			lean = -0.05 * dr
 			if p > 0.55 and p < 0.7 then lean = -0.12 end
 			headY = -0.35 * dr
+			-- ANIMPOLISH SWING bow: he settles into the draw (a little crouch, feet apart); at the loose the string hand flies back
+			-- past the ear and the bow arm kicks up
+			dip = -0.012 * dr
+			lsL, lsR = -0.12 * dr, 0.12 * dr
+			if p > 0.55 then
+				local r2 = sin(min(1, (p - 0.55) / 0.3) * PI)
+				ar += 0.3 * r2
+				al -= 0.08 * r2
+			end
+		elseif ty == "brute" then
+			-- ANIMPOLISH SWING slam: the brute rears up with both fists over his head, brings them down together bowing deep, a
+			-- step in, and comes back up slowly
+			local wu, sl = p < 0.35, p >= 0.35 and p < 0.5
+			local t = wu and easeO(p / 0.35) or (sl and ((p - 0.35) / 0.15) ^ 2 or 1 - smooth((p - 0.5) / 0.5))
+			if wu then ar, lean, headX, dip = -0.4 - 2.4 * t, 0.5 - 0.6 * t, -0.42 - 0.2 * t, 0.01 * t
+			elseif sl then ar, lean, headX, dip, lunge = -2.8 + 2.3 * t, -0.1 + 0.95 * t, -0.62 + 0.5 * t, 0.01 - 0.05 * t, 0.1 * t
+			else ar, lean, headX, dip, lunge = -0.5, 0.5 + 0.35 * t, -0.36 + 0.24 * t, -0.04 * t, 0.1 * t end
+			al = ar
+			local u = wu and 0 or t
+			lsL, lsR = -0.3 * u, 0.2 * u
 		elseif z then
-			local t = p < 0.25 and easeO(p / 0.25) or (p < 0.55 and 1 - ((p - 0.25) / 0.3) * 1.6 or -0.6 * (1 - (p - 0.55) / 0.45))
-			ar = -1.45 - 0.55 * math.max(0, t) + math.max(0, -t) * 1.3
-			al = ar + 0.1
+			-- ANIMPOLISH SWING claw: the game's claw, one arm leading and the other a beat behind, the arms taking turns blow by blow
+			local a1 = clawA(p)
+			local a2 = clawA(p - 0.1) + 0.1
+			if odd then ar, al = a2, a1 else ar, al = a1, a2 end
 			lean = 0.18 + ((p > 0.25 and p < 0.6) and 0.25 or 0)
 			lunge = (p > 0.25 and p < 0.6) and 0.1 or 0
 			headX = 0.5
+			if p > 0.25 and p < 0.6 then lsL, lsR = -0.25, 0.15 end
 		else
+			-- ANIMPOLISH SWING blade: the wind-up eases out to a beat of stillness at the top, the cut whips in (eased in), holds a moment
+			-- on the stroke (hit stop), then the follow-through settles; the weight drops into the cut, the left foot steps in. Every
+			-- other blow is a backhand: the arm level before him, across the chest to the left, swept out to the right
 			local wu, stk = p < 0.25, p >= 0.25 and p < 0.5
-			local t = wu and easeO(p / 0.25) or (stk and (p - 0.25) / 0.25 or 1 - (p - 0.5) / 0.5)
-			local f = 1 - (p - 0.5) / 0.5
-			ar = wu and -0.2 - 2.3 * t or (stk and -2.5 + 3.0 * t or 0.5 * f)
-			al = wu and -0.5 * t or (stk and -0.5 + 0.7 * t or 0)
-			wr = wu and 0.55 * t or (stk and 0.55 - 1.05 * t or -0.5 * f)
-			twist = wu and 0.35 * t or (stk and 0.35 - 0.8 * t or -0.45 * f)
-			lean = wu and -0.12 * t or (stk and -0.12 + 0.5 * t or 0.38 * f)
+			local t = wu and easeO(p / 0.25) or (stk and ((p - 0.25) / 0.25) ^ 2 or 0)
+			local f = p >= 0.5 and (p < 0.56 and 1 or 1 - smooth((p - 0.56) / 0.44)) or 0
+			if odd and R.wk ~= "none" then
+				ar = wu and -0.3 - 1.1 * t or (stk and -1.4 + 0.2 * t or -1.2 * f)
+				arz = wu and 0.75 * t or (stk and 0.75 - 1.65 * t or -0.9 * f)
+				al = wu and -0.3 * t or (stk and -0.3 + 0.5 * t or 0.2 * f)
+				wr = wu and 0.9 * t or (stk and 0.9 - 1.4 * t or -0.5 * f)
+				twist = wu and 0.45 * t or (stk and 0.45 - 1.0 * t or -0.55 * f)
+				lean = wu and -0.06 * t or (stk and -0.06 + 0.3 * t or 0.24 * f)
+			else
+				ar = wu and -0.2 - 2.3 * t or (stk and -2.5 + 3.0 * t or 0.5 * f)
+				al = wu and -0.5 * t or (stk and -0.5 + 0.7 * t or 0.2 * f)
+				wr = wu and 0.55 * t or (stk and 0.55 - 1.05 * t or -0.5 * f)
+				twist = wu and 0.35 * t or (stk and 0.35 - 0.8 * t or -0.45 * f)
+				lean = wu and -0.12 * t or (stk and -0.12 + 0.5 * t or 0.38 * f)
+			end
 			lunge = stk and 0.14 * t or (p >= 0.5 and 0.14 * f or 0)
-			headX = stk and 0.2 or 0
+			headX = stk and 0.2 or (p >= 0.5 and 0.2 * f or -0.05 * t)
+			local u = wu and 0 or (stk and t or f)
+			dip = wu and 0.006 * t or -0.025 * u
+			lsL, lsR = -0.32 * u, 0.22 * u
 		end
 	end
 	-- the gunner leans on his cannon
@@ -222,6 +334,15 @@ function M.solve(R, s)
 		al = ar
 		lean = wl and 0.28 or 0.1
 		twist, lunge, headX = 0, 0, 0
+		-- ANIMPOLISH SWING cannon: the shot kicks him back a step, the arms jolt, and he leans in again
+		if atk >= 0 then
+			local r2 = atk < 0.12 and atk / 0.12 or 1 - smooth((atk - 0.12) / 0.88)
+			lean -= 0.2 * r2
+			ar += 0.22 * r2
+			al = ar
+			dip = -0.015 * r2
+			lsL, lsR = -0.1 * r2, 0.16 * r2
+		end
 	end
 	-- guards and spearmen: the spear at the slope on the march, upright at rest (a little lift when they halt), thrust in a fight
 	if ty == "guard" or ty == "spearman" then
@@ -249,19 +370,23 @@ function M.solve(R, s)
 			if wu then ar = -0.36 - 0.24 * t; st.gwr = -1.28 + 1.53 * t; lunge = 0; lean = 0
 			elseif th then ar = -0.6 - 0.95 * t; st.gwr = 0.25 + 1.25 * t; lunge = 0.16 * t; lean = 0.14 * t
 			else ar = -0.36 - 1.19 * t; st.gwr = -1.28 + 2.78 * t; lunge = 0.16 * t; lean = 0.14 * t end
-			twist = 0
+			-- ANIMPOLISH SWING pole: the thrust is driven from the hips: the right shoulder turns into it, the weight drops, the left
+			-- foot steps in and the right one braces behind (the feet no longer slide with the lunge)
+			local u = wu and 0 or t
+			twist = wu and 0.12 * t or -0.18 * u
+			dip = -0.02 * u
+			lsL, lsR = -0.34 * u, 0.24 * u
 		end
 	end
 	-- the King at rest (2.2 s after his last blow) leans on his planted sword, both hands on the pommel
 	-- ATEASE (the King: "en fonction du hero l'arme soit at ease"): a hero standing still for 2.2 s holds his weapon at ease, each his
 	-- own way: the swordsmen (knight, captain) lean on their planted sword as the King (the shield arm hangs), the archer lowers his bow,
 	-- the spear and the banner stand upright as they do, the robe's staff upright, the rest with the head of the tool down by the leg
-	if wl or atk >= 0 then st.act = clock end
+	if wl or atk >= 0 or s.emote then st.act = clock end
 	local ease = s.hero and not wl and atk < 0 and clock - (st.act or -99) > 2.2
 	st.easeW = nil
-	local arz, alz, wy = 0, 0, 0
 	if ty == "king" or R.rsw then
-		if atk >= 0 then st.kcb = clock end
+		if atk >= 0 or s.emote then st.kcb = clock end
 		local rest = not wl and atk < 0 and clock - st.kcb > 2.2 and (ty == "king" or ease)
 		if rest then
 			local b = sin(T * 1.1) * 0.015
@@ -330,23 +455,158 @@ function M.solve(R, s)
 			st.lph = ph
 		else st.lph = 0 end
 	end
+	-- ANIMPOLISH FIDGET: now and then (every 8 to 14 s, two times in three, for 1.4 s, the same on every machine) a man at rest does
+	-- something of his kind: the dead twitch, the brute beats his chest, a peasant wipes his brow, a hero with his gear on his back
+	-- stretches, the archer looks over his bow, the spearman shifts his grip, the swordsman turns his blade to look along the edge
+	if idleX and not wl and atk < 0 and not ease and not st.rest and not work and not s.cheer and not s.emote and not s.kingBy and not s.drill and ty ~= "cannon" then
+		local fp0 = 8 + hsh(uid, 11) * 6
+		local fT = T + hsh(uid, 13) * fp0
+		local fn = math.floor(fT / fp0)
+		local fq = (fT - fn * fp0) / 1.4
+		if fq < 1 and hsh(uid, fn + 101) < 0.67 then
+			local e = sin(fq * PI)
+			if ty == "brute" then
+				local b = sin(fq * PI * 8) * 0.35 * e
+				ar, al, lean, headX = -1.25 * e - 0.3 + b, -1.25 * e - 0.3 - b, 0.5 - 0.25 * e, -0.36 - 0.2 * e
+			elseif z then
+				headZ += 0.45 * sin(fq * PI * 6) * e
+				headX += 0.25 * e
+				ar += 0.6 * e
+			elseif st.stow then
+				ar, al, arz, alz = -2.7 * e, -2.7 * e, -0.25 * e, 0.25 * e
+				lean, headX = -0.08 * e, -0.2 * e
+			elseif ty == "peasant" or R.wk == "none" then
+				al, alz, headX = al + (-2.3 - al) * e, -0.55 * e, 0.12 * e
+			elseif R.wk == "bow" then
+				al, headY, headX = al - 0.3 * e, -0.4 * e, 0.1 * e
+			elseif R.wk == "pole" then
+				ar = ar - 0.18 * e
+				st.easeW = (st.gwr or -1.43) + 0.14 * sin(fq * PI * 2)
+			else
+				ar = ar - 0.55 * e
+				st.easeW = 0.18 + 0.9 * e
+				headX, headY = 0.2 * e, -0.15 * e
+			end
+		end
+	end
 	-- hurt: a short recoil opposite to the facing (visual only)
 	local hp_ = s.hurt > 0 and min(1, s.hurt / M.HURT) or 0
 	st.rc = (hp_ > 0 and not s.calm and not s.ttl) and sin((1 - hp_) * PI * 0.9 + 0.2) * ((heavy or s.boss) and 0.4 or 1) or 0
+	-- ANIMPOLISH HIT: the blow lands: the body rocks back, the head snaps back, the arms fly out a little, the body turned to one side or
+	-- the other hit by hit, the feet staggering
+	if st.rc > 0 then
+		local r2 = st.rc
+		lean -= 0.24 * r2
+		headX -= 0.3 * r2
+		twist += (st.nhit % 2 == 0 and 0.16 or -0.16) * r2
+		if atk < 0 then ar += 0.25 * r2; al += 0.2 * r2 end
+		dip -= 0.015 * r2
+		lsL += 0.12 * r2
+		lsR -= 0.06 * r2
+	end
 	-- after a beaten wave the men at rest raise their arm and hop; they salute their King as he walks by; by a barracks in peace they drill
 	st.hop = 0
 	if s.mine and not wl and atk < 0 and ty ~= "cannon" and ty ~= "king" and ty ~= "peasant" and not s.calm then
 		if s.cheer then
 			ar = -2.9 + sin(T * 9) * 0.15
 			st.hop = math.max(0, sin(T * 7)) * 0.22
+			-- ANIMPOLISH: the head thrown back, the knees giving as he lands
+			headX = -0.2
+			dip = -0.02 * math.max(0, -sin(T * 7))
 		elseif s.kingBy then ar = -2.45
 		elseif s.drill then ar = -1.3 + sin(T * 5 + uid) * 1.1 end
 	end
+	-- ANIMPOLISH EMOTE: a hero's victory emote (NaranxiaCatalog emote.*: s.emote = its pose, s.emoteP = 0..1 of its length): cheer both
+	-- arms up hopping, salute the hand at the brow, bow from the hips, raise the weapon high on three beats, kneel on one knee, spin on
+	-- the heel with the arms out, roar the head back, plant the weapon point down; it eases in and out. Reduce motion: no hop, no spin
+	st.spin = 0
+	local em = s.emote
+	if em and atk < 0 then
+		local p = clamp(s.emoteP or 0, 0, 1)
+		local e = smooth(min(1, p / 0.15, (1 - p) / 0.2))
+		st.easeW, st.kwr, st.rest = nil, nil, false
+		if em == "salute" then
+			ar, arz, al, alz, headX, headY, lean = -2.25, 0.8, 0, 0, -0.08, 0, -0.04
+			lsL, lsR = 0, 0
+		elseif em == "bow" then
+			lean, headX, ar, arz, al = 0.75 * e, 0.3 * e, -0.6, 0.7, 0.15
+		elseif em == "raise" then
+			ar, arz, al, headX = -3.0 + 0.3 * abs(sin(p * 3 * PI)), -0.1, -0.2, -0.3
+			st.easeW = 1.45
+			if not calm then st.hop = abs(sin(p * 3 * PI)) * 0.06 * e end
+		elseif em == "kneel" then
+			dip, lean, headX, ar, al = -0.1 * e, 0.14 * e, 0.35 * e, -0.35, -0.25
+			lsL, lsR = -1.3 * e, 0.45 * e
+		elseif em == "spin" then
+			if not calm then st.spin = 2 * PI * smooth(p) end
+			ar, arz, al, alz, headX = -0.3, -1.2, -0.3, 1.2, -0.1
+		elseif em == "roar" then
+			headX, lean, ar, arz, al, alz = -0.55, -0.2 * e, -0.6, -0.7, -0.6, 0.7
+			if not calm then sway += sin(T * 31) * 0.03 * e end
+		elseif em == "plant" then
+			ar, lean, headX, al = -0.55, 0.12 * e, 0.1, -0.1
+			st.easeW = 1.45
+			dip = -0.03 * sin(min(1, p / 0.25) * PI)
+		else
+			ar, al, arz, alz, headX = -2.85 + sin(T * 9) * 0.12, -2.85 + sin(T * 9 + 1.6) * 0.12, -0.3, 0.3, -0.25
+			if not calm then
+				st.hop = math.max(0, sin(p * PI * 4)) * 0.2 * e
+				dip = -0.02 * math.max(0, -sin(p * PI * 4))
+			end
+		end
+	end
+	-- ANIMPOLISH STOP: as he stops his weight carries on a moment: the body nods forward, the knees give, then he stands still
+	if st.stopT and not wl0 and atk < 0 and idleX then
+		local q = (clock - st.stopT) / 0.45
+		if q < 1 then
+			local e = sin(q * PI) * (1 - q) * (st.stopV or 0.5)
+			lean += 0.12 * e
+			dip -= 0.018 * e
+			headX -= 0.06 * e
+		end
+	end
+	-- ANIMPOLISH TURN: on the march he leans into the turn (more the faster he goes); the head leads; turning on the spot his feet step round
+	if tr ~= 0 and not calm and not s.ttl then
+		if wl then sway += clamp(tr * (st.gv or 4) * 0.004, -0.14, 0.14) * wk end
+		headY -= clamp(tr * 0.07, -0.3, 0.3)
+		if not wl0 and wk < 0.3 and idleX then
+			local a = clamp((abs(tr) - 1.2) / 2, 0, 1)
+			if a > 0 then
+				st.tph = (st.tph or 0) + dt * abs(tr) * 2.4
+				local sh = sin(st.tph) * 0.3 * a
+				lsL += sh
+				lsR -= sh
+				dip += abs(sin(st.tph)) * 0.008 * a
+			end
+		end
+	end
+	-- ANIMPOLISH LAND: after a fall (s.y, the feet's height in studs) he lands: the knees give, the body bends, the arms go out
+	if s.y then
+		local vy = st.py and (s.y - st.py) / math.max(dt, 1e-3) or 0
+		st.py = s.y
+		if vy > -80 and vy < 80 then
+			if vy < -6 then st.fall = math.max(st.fall or 0, -vy)
+			elseif vy > -2 and (st.fall or 0) > 0 then
+				if st.fall > 14 then st.landT, st.landK = clock, min(1, st.fall / 30) end
+				st.fall = 0
+			end
+		end
+		if st.landT and not calm and not s.ttl then
+			local q = (clock - st.landT) / 0.35
+			if q < 1 then
+				local e = sin(q * PI) * st.landK
+				dip -= 0.05 * e
+				lean += 0.15 * e
+				arz -= 0.3 * e
+				alz += 0.3 * e
+			end
+		end
+	end
 	st.lunge = lunge
 	-- apply, eased as in the game (legs and body 16/s, arms 22/s, the King at rest 7/s)
-	st.lL += (sw - st.lL) * k
-	st.lR += (-sw - st.lR) * k
-	st.by = wl and ab * 0.03 * (heavy and 1.8 or 1) * (run and 1.8 or 1) or sin(T * 2.1) * 0.006
+	st.lL += (sw + lsL - st.lL) * k
+	st.lR += (-sw + lsR - st.lR) * k
+	st.by = (wl and ab * 0.03 * (heavy and 1.8 or 1) * (run and 1.8 or 1) or sin(T * 2.1) * 0.006) + dip
 	st.bx += (lean - st.bx) * k
 	st.bty += (twist - st.bty) * k
 	st.bz += (sway - st.bz) * k
@@ -358,15 +618,19 @@ function M.solve(R, s)
 	st.lx += (al - st.lx) * ka
 	if R.shd and not st.stow then
 		st.sr += (sr - st.sr) * min(1, dt * 14)
-		st.lz += (0.2 * st.sr - st.lz) * ka
+		st.lz += (0.2 * st.sr + ((ty == "king" or R.rsw) and 0 or alz) - st.lz) * ka
 		M.shd(st, st.sr)
 	end
 	if ty == "king" or R.rsw then
-		local kz = min(1, dt * 7)
+		local kz = min(1, dt * ((atk >= 0 or s.emote) and 22 or 7))
 		st.az += (arz - st.az) * kz
 		st.lz += (alz - st.lz) * kz
 		st.wy += (wy - st.wy) * kz
-	elseif st.az ~= 0 then st.az *= 0.8 end
+	else
+		-- ANIMPOLISH: the arms' sideways angle (backhand, emotes, fidgets, landing) for every man, eased as the arms
+		st.az += (arz - st.az) * ka
+		if not (R.shd and not st.stow) then st.lz += (alz - st.lz) * ka end
+	end
 	-- the blade: drawn back by the archer, the spear angle of guards, the King's grip, armoured men a little up
 	if st.easeW then wr = st.easeW
 	elseif ty == "archer" and atk >= 0 then wr = 0
@@ -511,6 +775,8 @@ function M.place(R, root, parts, cfs)
 	local st, L, S, C = R.st, R.L, R.S, R.C
 	-- lunge into a blow, recoil from a hit, the cheering hop (tiles: 4 studs)
 	if st.lunge ~= 0 or st.rc ~= 0 or st.hop ~= 0 then root = root * CFN(0, st.hop * 4, -(st.lunge - st.rc * 0.05) * 4) end
+	-- ANIMPOLISH EMOTE: the spin turns him on his heel
+	if st.spin ~= 0 then root = root * ANG(0, st.spin, 0) end
 	local body = root * CFN(0, (R.hip + st.by) * S, 0) * ANG(-st.bx, -st.bty, st.bz)
 	local n = #parts
 	local G -- STOWED: the frame of what he carries on his back (M.gear), made once in the frame when needed

@@ -27,46 +27,133 @@ local function profile()
 end
 local function inLobby() return lp:GetAttribute("Title") ~= true and lp:GetAttribute("InGame") ~= true end
 
+-- ===== UIPOLISH: one look for every piece of this HUD (the kit's fonts and golds, NaranxiaUI), one scale for small screens =====
+local K = require(RS:WaitForChild("NaranxiaUI"))
+local TS = game:GetService("TweenService")
+local GOLD, GOLDD, INK, TXT = K.KC.gold, K.KC.goldD, Color3.fromRGB(12, 16, 26), K.KC.txt
+local okI, ICN = pcall(function() return require(RS:WaitForChild("NaranxiaIcons", 10)) end)
+if not (okI and type(ICN) == "table") then ICN = nil end
+local function pad() return string.sub(UIS:GetLastInputType().Name, 1, 7) == "Gamepad" end
+-- the action key: E on a keyboard, X on a gamepad (both are read by the handlers below)
+local function actKey(kc) return kc == Enum.KeyCode.E or kc == Enum.KeyCode.ButtonX end
+local function mk(cls, props, parent)
+	local o = Instance.new(cls)
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+-- a label that never spills out of its box: scaled text up to its size, down to 60 % of it
+local function fitText(t, size)
+	t.TextScaled = true
+	mk("UITextSizeConstraint", { MaxTextSize = size, MinTextSize = math.max(8, math.floor(size * 0.6)) }, t)
+	return t
+end
+-- the panel frame of the menus: dark night glass, a gold rim and a fainter inner rim (the double gold border), a soft shadow
+local function skin(f, corner)
+	f.BackgroundColor3 = INK; f.BorderSizePixel = 0
+	mk("UICorner", { CornerRadius = UDim.new(0, corner or 6) }, f)
+	mk("UIStroke", { Color = GOLD, Thickness = 2, Transparency = 0.05, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, f)
+	local inner = mk("Frame", { Name = "Inner", Position = UDim2.fromOffset(3, 3), Size = UDim2.new(1, -6, 1, -6), BackgroundTransparency = 1, ZIndex = 0 }, f)
+	mk("UICorner", { CornerRadius = UDim.new(0, math.max(2, (corner or 6) - 3)) }, inner)
+	mk("UIStroke", { Color = GOLDD, Thickness = 1, Transparency = 0.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, inner)
+	return f
+end
+-- the scale of this HUD: 1 at 1280 x 720, smaller on a phone (never under 0.62, so the words stay readable)
+local SCALES = {}
+local function hudScale()
+	local cam = workspace.CurrentCamera
+	local vs = cam and cam.ViewportSize or Vector2.new(1280, 720)
+	return math.clamp(math.min(vs.Y / 720, vs.X / 1060), 0.62, 1.15)
+end
+local function fitAll() local s = hudScale() for _, u in ipairs(SCALES) do u.Scale = s end end
+local function scaled(f) local u = mk("UIScale", { Scale = hudScale() }, f) SCALES[#SCALES + 1] = u return u end
+do
+	local conn
+	local function watch()
+		if conn then conn:Disconnect() end
+		local cam = workspace.CurrentCamera
+		if cam then conn = cam:GetPropertyChangedSignal("ViewportSize"):Connect(fitAll) end
+		fitAll()
+	end
+	workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watch)
+	watch()
+end
+
 -- ===== the welcome card =====
 local gui = Instance.new("ScreenGui")
 gui.Name = "NaranxiaWelcome"; gui.ResetOnSpawn = false; gui.DisplayOrder = 4; gui.IgnoreGuiInset = false
-local card = Instance.new("Frame")
-card.AnchorPoint = Vector2.new(0, 0); card.Position = UDim2.new(0, 12, 0, 12); -- VIEW5000: top left, off the throne
- card.Size = UDim2.fromOffset(250, 128)
-card.BackgroundColor3 = Color3.fromRGB(16, 22, 36); card.BackgroundTransparency = 0.12; card.Visible = false; card.Parent = gui
-local c1 = Instance.new("UICorner"); c1.CornerRadius = UDim.new(0, 8); c1.Parent = card
-local s1 = Instance.new("UIStroke"); s1.Color = Color3.fromRGB(232, 196, 90); s1.Thickness = 2; s1.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s1.Parent = card
-local sc = Instance.new("UIScale"); sc.Parent = card
-local function label(y, h, text, size, col, font)
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency = 1; t.Position = UDim2.fromOffset(12, y); t.Size = UDim2.new(1, -24, 0, h)
-	t.Font = font or Enum.Font.GothamBold; t.TextSize = size; t.TextColor3 = col; t.TextXAlignment = Enum.TextXAlignment.Left
-	t.TextWrapped = true; t.Text = text; t.Parent = card
-	return t
+-- UIPOLISH: a CanvasGroup, so the card fades and slides in as one piece
+local CARDX = 12
+local card = mk("CanvasGroup", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(CARDX, 12), -- VIEW5000: top left, off the throne
+	Size = UDim2.fromOffset(260, 138), BackgroundTransparency = 0.08, Visible = false }, gui)
+skin(card, 8)
+scaled(card)
+local function label(y, h, text, size, col, font, x)
+	local t = mk("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(x or 14, y), Size = UDim2.new(1, -(x or 14) - 14, 0, h), FontFace = font or K.BODYS,
+		TextColor3 = col, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center, Text = text }, card)
+	return fitText(t, size)
 end
-label(8, 20, "Welcome, hero!", 17, Color3.fromRGB(255, 220, 120), Enum.Font.Arcade)
+label(10, 18, "Welcome, hero!", 13, GOLD, K.PIX)
+local progL = label(10, 18, "0 / 3", 13, K.KC.sec, K.BODYB)
+progL.TextXAlignment = Enum.TextXAlignment.Right
+mk("Frame", { Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 0, 1), BackgroundColor3 = GOLDD, BackgroundTransparency = 0.55, BorderSizePixel = 0 }, card)
 local STEPS = {
 	{ bit = 1, text = TOUCH and "Tap an altar's sign" or "Open an altar (walk up, E)" },
 	{ bit = 2, text = "Try on a cape in the Wardrobe" },
 	{ bit = 4, text = "Walk into the portal" },
 }
-for i, st in ipairs(STEPS) do st.l = label(32 + (i - 1) * 22, 20, "", 14, Color3.new(1, 1, 1)) end
-label(100, 20, "Reward: 100 coins", 13, Color3.fromRGB(255, 210, 90))
+for i, st in ipairs(STEPS) do
+	local y = 42 + (i - 1) * 22
+	-- a tick box: empty gold rim to do, filled green when done
+	st.box = mk("Frame", { Position = UDim2.fromOffset(14, y + 4), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = Color3.fromRGB(60, 150, 80), BackgroundTransparency = 1, BorderSizePixel = 0 }, card)
+	mk("UICorner", { CornerRadius = UDim.new(0, 3) }, st.box)
+	st.rim = mk("UIStroke", { Color = GOLDD, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, st.box)
+	st.l = label(y, 20, "", 14, TXT, K.BODYS, 34)
+end
+local rewardL = label(110, 18, "Reward: 100 coins", 13, Color3.fromRGB(255, 210, 90), K.BODYB, ICN and 34 or 14)
+if ICN then ICN.label(card, "coin", UDim2.fromOffset(14, 110), UDim2.fromOffset(16, 16)) end
 gui.Parent = lp:WaitForChild("PlayerGui")
 
 local function band(a, b) return bit32.band(tonumber(a) or 0, b) ~= 0 end
-local function drawCard()
+local cardOn, doneT = false, 0
+local function cardShow(on)
+	if on == cardOn then return end
+	cardOn = on
+	if lp:GetAttribute("P_rm") == true then card.Visible = on card.GroupTransparency = 0 return end -- (Reduce motion: no slide)
+	if on then
+		card.Visible = true
+		card.GroupTransparency = 1
+		card.Position = UDim2.fromOffset(CARDX - 18, 12)
+		TS:Create(card, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { GroupTransparency = 0, Position = UDim2.fromOffset(CARDX, 12) }):Play()
+	else
+		local tw = TS:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { GroupTransparency = 1, Position = UDim2.fromOffset(CARDX - 18, 12) })
+		tw.Completed:Connect(function() if not cardOn then card.Visible = false end end)
+		tw:Play()
+	end
+end
+local drawCard
+drawCard = function()
 	local p = profile()
 	local done = tonumber(p.intro) or 15
-	card.Visible = inLobby() and p.intro ~= nil and done < 15
-	if not card.Visible then return end
-	local vs = workspace.CurrentCamera.ViewportSize
-	sc.Scale = math.clamp(vs.Y / 760, 0.7, 1)
+	-- UIPOLISH: the step just finished stays on screen for 3 s as "Quest complete" before the card leaves
+	if cardOn and p.intro ~= nil and done >= 15 and doneT == 0 then
+		doneT = os.clock() + 3
+		task.delay(3.05, drawCard)
+	end
+	local finishing = os.clock() < doneT
+	cardShow(inLobby() and p.intro ~= nil and (done < 15 or finishing))
+	if not cardOn then return end
+	local n = 0
 	for _, st in ipairs(STEPS) do
 		local ok = band(done, st.bit)
-		st.l.Text = (ok and "[x]  " or "[ ]  ") .. st.text
-		st.l.TextColor3 = ok and Color3.fromRGB(140, 220, 140) or Color3.new(1, 1, 1)
+		if ok then n += 1 end
+		st.l.Text = st.text
+		st.l.TextColor3 = ok and Color3.fromRGB(140, 220, 140) or TXT
+		st.box.BackgroundTransparency = ok and 0 or 1
+		st.rim.Color = ok and Color3.fromRGB(140, 220, 140) or GOLDD
 	end
+	progL.Text = n .. " / 3"
+	rewardL.Text = finishing and "Quest complete: +100 coins" or "Reward: 100 coins"
 end
 -- the portal step: his hero went into the battle
 lp:GetAttributeChangedSignal("InGame"):Connect(function()
@@ -80,15 +167,46 @@ lp:GetAttributeChangedSignal("Profile"):Connect(drawCard)
 lp:GetAttributeChangedSignal("Title"):Connect(drawCard)
 drawCard()
 
+-- ===== UIPOLISH: the action prompts (chest, room, dummies) share one stack at the bottom centre: two at once sit one over the other
+-- instead of on the same spot. Each is a plate in the action's colour with a key chip (E, X on a gamepad; none on a touch screen) =====
+local stack = mk("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -178), Size = UDim2.fromOffset(340, 140), BackgroundTransparency = 1 }, gui)
+mk("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom,
+	HorizontalAlignment = Enum.HorizontalAlignment.Center }, stack)
+scaled(stack)
+local function prompt(order)
+	local b = mk("TextButton", { Size = UDim2.fromOffset(330, 42), Text = "", AutoButtonColor = true, Visible = false, LayoutOrder = order, BorderSizePixel = 0,
+		BackgroundColor3 = Color3.fromRGB(70, 70, 80) }, stack)
+	mk("UICorner", { CornerRadius = UDim.new(0, 7) }, b)
+	mk("UIStroke", { Color = GOLD, Thickness = 2, Transparency = 0.15, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	mk("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)) }, b) -- a lit top, like the glass buttons
+	local chip = mk("TextLabel", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 7, 0.5, 0), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = Color3.fromRGB(18, 22, 34),
+		Text = "E", FontFace = K.PIX, TextSize = 14, TextColor3 = Color3.fromRGB(242, 228, 196), BorderSizePixel = 0 }, b)
+	mk("UICorner", { CornerRadius = UDim.new(0, 5) }, chip)
+	mk("UIStroke", { Color = GOLDD, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, chip)
+	local t = mk("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -52, 1, 0), FontFace = K.BODYB, TextColor3 = Color3.new(1, 1, 1),
+		TextStrokeColor3 = Color3.new(0, 0, 0), TextStrokeTransparency = 0.55, TextXAlignment = Enum.TextXAlignment.Center }, b)
+	fitText(t, 17)
+	b.MouseButton1Down:Connect(function() K.snd("click") end)
+	local api = { b = b }
+	-- text, colour, and whether a key does it (no chip for a line that only tells)
+	function api.set(text, col, keyed)
+		local chipOn = keyed and not TOUCH
+		chip.Visible = chipOn
+		chip.Text = pad() and "X" or "E"
+		t.Position = UDim2.fromOffset(chipOn and 42 or 10, 0)
+		t.Size = UDim2.new(1, chipOn and -52 or -20, 1, 0)
+		t.Text = text
+		b.BackgroundColor3 = col
+		b.AutoButtonColor = keyed == true
+		b.Visible = true
+	end
+	return api
+end
+
 -- ===== the daily chest =====
 local chest, spark
-local act = Instance.new("TextButton")
-act.AnchorPoint = Vector2.new(0.5, 1); act.Position = UDim2.new(0.5, 0, 1, -178); act.Size = UDim2.fromOffset(300, 40)
-act.Font = Enum.Font.GothamBold; act.TextScaled = true; act.TextColor3 = Color3.new(1, 1, 1); act.Visible = false; act.AutoButtonColor = true
-local c2 = Instance.new("UICorner"); c2.CornerRadius = UDim.new(0, 8); c2.Parent = act
-local s2 = Instance.new("UIStroke"); s2.Thickness = 2; s2.Color = Color3.fromRGB(24, 22, 30); s2.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; s2.Parent = act
-local p2 = Instance.new("UIPadding"); p2.PaddingLeft = UDim.new(0, 10); p2.PaddingRight = UDim.new(0, 10); p2.PaddingTop = UDim.new(0, 7); p2.PaddingBottom = UDim.new(0, 7); p2.Parent = act
-act.Parent = gui
+local actP = prompt(1)
+local act = actP.b
 local canOpen, near, sentT, findT = false, false, 0, 0
 local function openChest()
 	if not (near and canOpen) or os.clock() < sentT then return end
@@ -97,7 +215,7 @@ local function openChest()
 end
 act.Activated:Connect(openChest)
 UIS.InputBegan:Connect(function(io, gpe)
-	if gpe or io.KeyCode ~= Enum.KeyCode.E then return end
+	if gpe or not actKey(io.KeyCode) or UIS:GetFocusedTextBox() then return end
 	openChest()
 end)
 local function heroPos()
@@ -137,14 +255,11 @@ task.spawn(function()
 		near = hp ~= nil and Vector2.new(hp.X - chest.Position.X, hp.Z - chest.Position.Z).Magnitude < 7
 		act.Visible = near
 		if near then
-			local key = TOUCH and "" or "[E] "
 			if canOpen then
 				local s = (tonumber(p.daily.d) == tonumber(p.day) - 1) and math.min(7, (tonumber(p.daily.s) or 0) + 1) or 1
-				act.Text = key .. "Open the King's chest  (+" .. (25 + 25 * s) .. " coins)"
-				act.BackgroundColor3 = Color3.fromRGB(196, 150, 40)
+				actP.set("Open the King's chest  (+" .. (25 + 25 * s) .. " coins)", Color3.fromRGB(196, 150, 40), true)
 			else
-				act.Text = "The chest opens again tomorrow"
-				act.BackgroundColor3 = Color3.fromRGB(70, 70, 80)
+				actP.set("The chest opens again tomorrow", Color3.fromRGB(70, 70, 80), false)
 			end
 		end
 	end
@@ -163,13 +278,15 @@ do
 		local function tl(y, h, size, col, font, align)
 			local t = Instance.new("TextLabel")
 			t.BackgroundTransparency = 1; t.Position = UDim2.new(0, 16, 0, y); t.Size = UDim2.new(1, -32, 0, h)
-			t.Font = font or Enum.Font.GothamBold; t.TextSize = size; t.TextColor3 = col; t.TextXAlignment = align or Enum.TextXAlignment.Left
+			t.FontFace = font or K.BODYS; t.TextSize = size; t.TextColor3 = col; t.TextXAlignment = align or Enum.TextXAlignment.Left -- UIPOLISH: the kit's fonts
 			t.TextTruncate = Enum.TextTruncate.AtEnd; t.Text = ""; t.Parent = sg
 			return t
 		end
-		local title = tl(10, 34, 30, Color3.fromRGB(255, 214, 110), Enum.Font.Arcade, Enum.TextXAlignment.Center)
+		local title = tl(10, 34, 30, Color3.fromRGB(255, 214, 110), K.PIX, Enum.TextXAlignment.Center)
 		title.Text = "HEROES OF THIS SERVER"
+		fitText(title, 30) -- UIPOLISH: the pixel font is wide: the title shrinks rather than runs off the board
 		statusL = tl(48, 26, 20, Color3.fromRGB(200, 210, 230), nil, Enum.TextXAlignment.Center)
+		fitText(statusL, 20)
 		rows = {}
 		for i = 1, 8 do rows[i] = tl(84 + (i - 1) * 21, 20, 18, Color3.new(1, 1, 1)) end
 		sg.Parent = part
@@ -222,19 +339,19 @@ end
 do
 	local sg = Instance.new("ScreenGui")
 	sg.Name = "NaranxiaTitleStrip"; sg.ResetOnSpawn = false; sg.IgnoreGuiInset = true; sg.DisplayOrder = 51
-	local f = Instance.new("Frame")
-	f.BackgroundColor3 = Color3.fromRGB(16, 22, 36); f.BackgroundTransparency = 0.15; f.Visible = false; f.Parent = sg
-	local cr = Instance.new("UICorner"); cr.CornerRadius = UDim.new(0, 8); cr.Parent = f
-	local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(232, 196, 90); st.Thickness = 2; st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; st.Parent = f
+	-- UIPOLISH: the frame of the menus (night glass, double gold rim), the kit's fonts, words that shrink instead of spilling
+	local f = mk("Frame", { BackgroundTransparency = 0.1, Visible = false }, sg)
+	skin(f, 6)
 	local a = Instance.new("TextLabel")
 	-- VIEW5000: the coin of the game's HUD before his coins
-	local okI, ICN = pcall(function() return require(RS:WaitForChild("NaranxiaIcons", 10)) end)
-	if okI and ICN then ICN.label(f, "coin", UDim2.fromOffset(8, 3), UDim2.fromOffset(20, 20)) end
-	a.BackgroundTransparency = 1; a.Position = UDim2.new(0, 32, 0, 4); a.Size = UDim2.new(1, -44, 0.5, -2); a.Font = Enum.Font.GothamBold
-	a.TextScaled = true; a.TextXAlignment = Enum.TextXAlignment.Left; a.TextColor3 = Color3.new(1, 1, 1); a.Parent = f
+	if ICN then ICN.label(f, "coin", UDim2.fromOffset(10, 5), UDim2.fromOffset(18, 18)) end
+	a.BackgroundTransparency = 1; a.Position = UDim2.new(0, 34, 0, 5); a.Size = UDim2.new(1, -46, 0.5, -4); a.FontFace = K.BODYB
+	a.TextXAlignment = Enum.TextXAlignment.Left; a.TextColor3 = TXT; a.Parent = f
+	fitText(a, 17)
 	local b = Instance.new("TextLabel")
-	b.BackgroundTransparency = 1; b.Position = UDim2.new(0, 12, 0.5, 0); b.Size = UDim2.new(1, -24, 0.5, -4); b.Font = Enum.Font.GothamBold
-	b.TextScaled = true; b.TextXAlignment = Enum.TextXAlignment.Left; b.TextColor3 = Color3.fromRGB(255, 210, 90); b.Parent = f
+	b.BackgroundTransparency = 1; b.Position = UDim2.new(0, 12, 0.5, 1); b.Size = UDim2.new(1, -24, 0.5, -6); b.FontFace = K.BODYS
+	b.TextXAlignment = Enum.TextXAlignment.Left; b.TextColor3 = Color3.fromRGB(255, 210, 90); b.Parent = f
+	fitText(b, 15)
 	sg.Parent = lp:WaitForChild("PlayerGui")
 	local play
 	task.spawn(function()
@@ -249,7 +366,13 @@ do
 				end
 			end
 			local p = profile()
-			local show = title and play ~= nil and play.Visible and play.AbsoluteSize.X > 40 and p.coins ~= nil
+			-- UIPOLISH (bug): the strip (DisplayOrder 51) was drawn over the title's sub screens and Settings: it steps aside for them
+			-- (the title's attribute Overlay), and while the menu fades out
+			local tg = play and play:FindFirstAncestorOfClass("ScreenGui")
+			local tr = tg and tg:FindFirstChild("UIRoot")
+			local setg = lp.PlayerGui:FindFirstChild("NaranxiaSettings")
+			local covered = (tg and tg:GetAttribute("Overlay") == true) or (setg and setg.Enabled) or (tr and tr:IsA("CanvasGroup") and tr.GroupTransparency > 0.05)
+			local show = title and play ~= nil and play.Visible and play.AbsoluteSize.X > 40 and p.coins ~= nil and not covered
 			f.Visible = show
 			if show then
 				-- the button itself may be the label inside it: the strip sits over the largest of the two
@@ -268,6 +391,7 @@ do
 					due[#due + 1] = "Welcome quest " .. n .. " / 3"
 				end
 				b.Text = (#due > 0) and table.concat(due, "   |   ") or "Walk into the portal to defend the castle"
+				b.TextColor3 = (#due > 0) and Color3.fromRGB(255, 210, 90) or K.KC.sec
 			end
 		end
 	end)
@@ -278,10 +402,12 @@ end
 do
 	local cheerB = Instance.new("TextButton")
 	cheerB.AnchorPoint = Vector2.new(1, 1); cheerB.Position = UDim2.new(1, -18, 1, -190); cheerB.Size = UDim2.fromOffset(64, 64)
-	cheerB.BackgroundColor3 = Color3.fromRGB(16, 22, 36); cheerB.BackgroundTransparency = 0.1; cheerB.Font = Enum.Font.GothamBold
-	cheerB.TextSize = 14; cheerB.TextColor3 = Color3.fromRGB(255, 220, 120); cheerB.Text = "Cheer!"; cheerB.Visible = false; cheerB.Parent = gui
+	cheerB.BackgroundColor3 = INK; cheerB.BackgroundTransparency = 0.08; cheerB.FontFace = K.BODYB; cheerB.AutoButtonColor = true
+	cheerB.TextSize = 14; cheerB.TextColor3 = GOLD; cheerB.Text = "Cheer!"; cheerB.Visible = false; cheerB.Parent = gui
 	local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(1, 0); cc.Parent = cheerB
-	local cs = Instance.new("UIStroke"); cs.Color = Color3.fromRGB(232, 196, 90); cs.Thickness = 2; cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; cs.Parent = cheerB
+	local cs = Instance.new("UIStroke"); cs.Color = GOLD; cs.Thickness = 2; cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; cs.Parent = cheerB
+	scaled(cheerB) -- UIPOLISH: the kit's colours and font, smaller on a phone
+	cheerB.MouseButton1Down:Connect(function() K.snd("click") end)
 	local lastC = 0
 	local function cheer()
 		if not inLobby() or os.clock() < lastC then return end
@@ -360,13 +486,8 @@ do
 	pcall(function() CAT2 = require(RS:WaitForChild("NaranxiaCatalog", 10)) end)
 	local STUDIO = game:GetService("RunService"):IsStudio()
 	local LOBBY = Vector3.new(2400, 300, 0)
-	local rb = Instance.new("TextButton")
-	rb.AnchorPoint = Vector2.new(0.5, 1); rb.Position = UDim2.new(0.5, 0, 1, -178); rb.Size = UDim2.fromOffset(320, 40)
-	rb.Font = Enum.Font.GothamBold; rb.TextScaled = true; rb.TextColor3 = Color3.new(1, 1, 1); rb.Visible = false; rb.AutoButtonColor = true
-	local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 8); rc.Parent = rb
-	local rs = Instance.new("UIStroke"); rs.Thickness = 2; rs.Color = Color3.fromRGB(24, 22, 30); rs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; rs.Parent = rb
-	local rp = Instance.new("UIPadding"); rp.PaddingLeft = UDim.new(0, 10); rp.PaddingRight = UDim.new(0, 10); rp.PaddingTop = UDim.new(0, 7); rp.PaddingBottom = UDim.new(0, 7); rp.Parent = rb
-	rb.Parent = gui
+	local rbP = prompt(2) -- UIPOLISH: a plate of the shared prompt stack
+	local rb = rbP.b
 	local action, sentR = nil, 0
 	local function doIt()
 		if not action or not rb.Visible or os.clock() < sentR then return end
@@ -375,17 +496,14 @@ do
 	end
 	rb.Activated:Connect(doIt)
 	UIS.InputBegan:Connect(function(io, gpe)
-		if gpe or io.KeyCode ~= Enum.KeyCode.E or UIS:GetFocusedTextBox() then return end
+		if gpe or not actKey(io.KeyCode) or UIS:GetFocusedTextBox() then return end
 		doIt()
 	end)
 	local PLIN, findP = nil, 0
 	local GREEN, GOLDB, GREY = Color3.fromRGB(60, 130, 74), Color3.fromRGB(196, 150, 40), Color3.fromRGB(70, 70, 80)
 	local function show(text, col, fn)
-		local key = (TOUCH or not fn) and "" or "[E] "
-		rb.Text = key .. text
-		rb.BackgroundColor3 = col
 		action = fn
-		rb.Visible = true
+		rbP.set(text, col, fn ~= nil)
 	end
 	task.spawn(function()
 		while true do
@@ -500,8 +618,13 @@ do
 					local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 10); c.Parent = f
 					local st = Instance.new("UIStroke"); st.Color = Color3.fromRGB(184, 149, 76); st.Thickness = 2; st.Parent = f
 					bl = Instance.new("TextLabel"); bl.BackgroundTransparency = 1; bl.Position = UDim2.fromOffset(10, 6); bl.Size = UDim2.new(1, -20, 1, -12)
-					bl.Font = Enum.Font.GothamBold; bl.TextScaled = true; bl.TextWrapped = true; bl.TextColor3 = Color3.fromRGB(40, 30, 20); bl.Parent = f
-					local tc = Instance.new("UITextSizeConstraint"); tc.MaxTextSize = 16; tc.Parent = bl
+					bl.FontFace = K.BODYB; bl.TextScaled = true; bl.TextWrapped = true; bl.TextColor3 = Color3.fromRGB(40, 30, 20); bl.Parent = f
+					local tc = Instance.new("UITextSizeConstraint"); tc.MaxTextSize = 16; tc.MinTextSize = 9; tc.Parent = bl
+					-- UIPOLISH: the bubble's tail points down at the King, and each new line fades in
+					local tail = Instance.new("Frame"); tail.AnchorPoint = Vector2.new(0.5, 0.5); tail.Position = UDim2.new(0.5, 0, 1, 0); tail.Size = UDim2.fromOffset(12, 12)
+					tail.Rotation = 45; tail.BackgroundColor3 = f.BackgroundColor3; tail.BorderSizePixel = 0; tail.ZIndex = 1; tail.Parent = bubble
+				f.ZIndex = 2; bl.ZIndex = 3 -- (the bubble covers the tail's upper half: only the point shows under it)
+					local ts2 = Instance.new("UIStroke"); ts2.Color = st.Color; ts2.Thickness = 2; ts2.Parent = tail
 					bubble.Parent = king -- (shown on this machine only: made here)
 					lineT, li = 0, 0
 				end
@@ -512,6 +635,8 @@ do
 				local L = lines()
 				li = li % #L + 1
 				bl.Text = L[li]
+				bl.TextTransparency = 1
+				TS:Create(bl, TweenInfo.new(0.3), { TextTransparency = 0 }):Play()
 				lineT = os.clock() + 6
 			end
 		end
@@ -526,14 +651,8 @@ do
 	pcall(function() CLS3 = require(RS:WaitForChild("NaranxiaClasses", 10)) end)
 	local LOBBY = Vector3.new(2400, 300, 0)
 	local DUM = { Vector3.new(-38, 0, -40), Vector3.new(-30, 0, -41.5) }
-	local db = Instance.new("TextButton")
-	db.AnchorPoint = Vector2.new(0.5, 1); db.Position = UDim2.new(0.5, 0, 1, -178); db.Size = UDim2.fromOffset(300, 40)
-	db.Font = Enum.Font.GothamBold; db.TextScaled = true; db.TextColor3 = Color3.new(1, 1, 1); db.Visible = false; db.AutoButtonColor = true
-	db.BackgroundColor3 = Color3.fromRGB(150, 70, 50); db.Text = ""
-	local dc = Instance.new("UICorner"); dc.CornerRadius = UDim.new(0, 8); dc.Parent = db
-	local ds = Instance.new("UIStroke"); ds.Thickness = 2; ds.Color = Color3.fromRGB(24, 22, 30); ds.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; ds.Parent = db
-	local dp = Instance.new("UIPadding"); dp.PaddingLeft = UDim.new(0, 10); dp.PaddingRight = UDim.new(0, 10); dp.PaddingTop = UDim.new(0, 7); dp.PaddingBottom = UDim.new(0, 7); dp.Parent = db
-	db.Parent = gui
+	local dbP = prompt(3) -- UIPOLISH: a plate of the shared prompt stack
+	local db = dbP.b
 	local target, nextHit = nil, 0
 	local PARTS = {}
 	local function dummyParts(i)
@@ -589,7 +708,7 @@ do
 		holder.Anchored = true; holder.CanCollide = false; holder.CanQuery = false; holder.CanTouch = false; holder.Transparency = 1
 		holder.Size = Vector3.new(0.2, 0.2, 0.2); holder.CFrame = CFrame.new(c + Vector3.new(math.random() * 2 - 1, 8, math.random() * 2 - 1)); holder.Parent = workspace
 		local bg = Instance.new("BillboardGui"); bg.Size = UDim2.fromOffset(160, 44); bg.AlwaysOnTop = true; bg.LightInfluence = 0; bg.Adornee = holder; bg.Parent = holder
-		local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.Font = Enum.Font.Arcade; t.TextScaled = true
+		local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, 1); t.BackgroundTransparency = 1; t.FontFace = K.PIX; t.TextScaled = true
 		t.TextColor3 = crit and Color3.fromRGB(255, 210, 80) or Color3.new(1, 1, 1); t.TextStrokeTransparency = 0.2
 		t.Text = crit and (dmg .. "  CRIT!") or tostring(dmg); t.Parent = bg
 		task.spawn(function()
@@ -603,7 +722,7 @@ do
 	end
 	db.Activated:Connect(strike)
 	UIS.InputBegan:Connect(function(io, gpe)
-		if gpe or io.KeyCode ~= Enum.KeyCode.E or UIS:GetFocusedTextBox() then return end
+		if gpe or not actKey(io.KeyCode) or UIS:GetFocusedTextBox() then return end
 		strike()
 	end)
 	task.spawn(function()
@@ -617,8 +736,7 @@ do
 					if Vector2.new(c.X - hp.X, c.Z - hp.Z).Magnitude < 10 then target = i break end
 				end
 			end
-			db.Visible = target ~= nil
-			if target then db.Text = (TOUCH and "" or "[E] ") .. "Strike the training dummy" end
+			if target then dbP.set("Strike the training dummy", Color3.fromRGB(150, 70, 50), true) else db.Visible = false end
 		end
 	end)
 end

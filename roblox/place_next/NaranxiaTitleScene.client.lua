@@ -106,7 +106,9 @@ task.spawn(function()
 	add("bannerman", -1.95, 1, -5.1, 0.3) -- beside the throne, on the upper step
 	TSDONE()
 	HEROT = tf
-	task.defer(hero)
+	-- QAFIX: with the templates already there this thread never yields, so it gets here before "hero = function" below has run:
+	-- task.defer(nil) threw and the player's own hero never knelt. The function is looked up when the deferred call runs.
+	task.defer(function() if hero then hero() end end)
 end)
 
 hero = function()

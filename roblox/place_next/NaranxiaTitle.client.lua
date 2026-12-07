@@ -31,6 +31,19 @@ local function new(cls, props, parent)
 	o.Parent = parent
 	return o
 end
+-- UIPOLISH: input kinds. A touch screen shows no key chips nor key hints; a gamepad reads its own buttons in the hints
+local TOUCH = UIS.TouchEnabled == true and UIS.KeyboardEnabled ~= true
+local function pad() return string.sub(UIS:GetLastInputType().Name, 1, 7) == "Gamepad" end
+-- UIPOLISH: a pressed button sinks one design pixel and clicks (the kit draws the hover; the press is drawn here)
+local function pressFx(b)
+	if not b then return b end
+	local base
+	b.MouseButton1Down:Connect(function() base = base or b.Position b.Position = base + UDim2.fromOffset(0, 2) K.snd("click") end)
+	local function up() if base then b.Position = base base = nil end end
+	b.MouseButton1Up:Connect(up)
+	b.MouseLeave:Connect(up)
+	return b
+end
 
 -- title backdrop (title-menu.js titleBack): night gradient, darker at the top and much darker at the bottom
 local shade = new("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(5, 8, 18), BorderSizePixel = 0 }, gui)
@@ -48,7 +61,8 @@ local SEASC = { hex("9be07a"), hex("ffd86a"), hex("ff9a4a"), hex("bfe4ff") }
 local function pxW(t, S) return #t * S * 0.57 end
 
 local overlay -- the open sub screen
-local function closeOverlay() if overlay then overlay:Destroy() overlay = nil end end
+-- UIPOLISH: the gui's attribute Overlay tells NaranxiaWelcome's title strip to step aside while a sub screen covers the menu
+local function closeOverlay() if overlay then overlay:Destroy() overlay = nil end gui:SetAttribute("Overlay", false) end
 local function UWH() return K.UW(root), 360 end
 -- a list screen of the menu template (kitScreen + key-hint footer): Update, Your hero, Leaderboard, Heroes, Bestiary, Statistics, Credits
 local function openPanel(title, lines)
@@ -59,13 +73,21 @@ local function openPanel(title, lines)
 	local sc = new("ScrollingFrame", { Position = K.U2(b.x, b.y + 1), Size = K.U2(b.w, b.h - 1), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4,
 		ScrollBarImageColor3 = K.KC.goldD, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new() }, overlay)
 	new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, sc)
+	-- UIPOLISH: room for the scroll bar on the right and under the last line; an empty list says so
+	new("UIPadding", { PaddingRight = UDim.new(0, 14), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 16) }, sc)
+	if #lines == 0 then lines = { '<font color="#948e80">Nothing here yet.</font>' } end
 	local ts = K.fontPx(0.9)
 	for i, l in ipairs(lines) do
-		local t = new("TextLabel", { Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = l, RichText = true, TextWrapped = true,
-			FontFace = K.BODY, TextSize = ts, TextColor3 = K.KC.txt, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i }, sc)
-		local _ = t
+		-- UIPOLISH: a line that opens in bold is a heading: gold, a size up, with air above it (one hierarchy for every list screen)
+		local head = string.sub(l, 1, 3) == "<b>"
+		local t = new("TextLabel", { Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = l, RichText = true, TextWrapped = true,
+			FontFace = head and K.BODYB or K.BODY, TextSize = head and math.round(ts * 1.12) or ts, TextColor3 = head and K.KC.gold or K.KC.txt,
+			TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = i }, sc)
+		if head and i > 1 then new("UIPadding", { PaddingTop = UDim.new(0, 8) }, t) end
 	end
-	K.footer(overlay, UW, UH, { { "Esc", "Back" } })
+	if not TOUCH then K.footer(overlay, UW, UH, { { pad() and "B" or "Esc", "Back" } }) end
+	gui:SetAttribute("Overlay", true)
+	K.slideIn(overlay)
 	return overlay
 end
 -- the bestiary: name, what it does, which heroes beat it, and what the bastion tells of it (hd-quality4: in the heroes' words)
@@ -194,10 +216,11 @@ local function openLeaderboard()
 	local rows = {}
 	for _, q in ipairs(Players:GetPlayers()) do
 		local c = CL.CLASSES[q:GetAttribute("Class") or ""]
-		table.insert(rows, { q:GetAttribute("Kills") or 0, q.DisplayName .. "   " .. (c and c.name or "Hero") .. ((q:GetAttribute("InGame") == true) and ("   " .. (q:GetAttribute("Kills") or 0) .. " zombies slain") or "   in the lobby") })
+		table.insert(rows, { q:GetAttribute("Kills") or 0, q.DisplayName .. "   " .. (c and c.name or "Hero") .. ((q:GetAttribute("InGame") == true) and ("   " .. (q:GetAttribute("Kills") or 0) .. " zombies slain") or "   in the lobby"), q == lp, q.DisplayName })
 	end
-	table.sort(rows, function(a, b) return a[1] > b[1] end)
-	for i, r in ipairs(rows) do table.insert(L, i .. ". " .. r[2]) end
+	-- UIPOLISH: a stable order (kills, then name) and the player's own row in gold
+	table.sort(rows, function(a, b) if a[1] ~= b[1] then return a[1] > b[1] end return a[4] < b[4] end)
+	for i, r in ipairs(rows) do table.insert(L, r[3] and ('<font color="#f0cd73">' .. i .. ". " .. r[2] .. "   (you)</font>") or (i .. ". " .. r[2])) end
 	table.insert(L, "<b>Your best</b>")
 	table.insert(L, bestLine(prof()))
 	openPanel("Leaderboard", L)
@@ -233,9 +256,13 @@ local function build()
 	K.logo(UI, "NARANXIA", lx + lw / 2, ly + lh / 2, lmax, lh)
 	local y = ly + lh + 6
 	do
+		-- UIPOLISH: the splash never runs under the season card on a narrow window: its box ends before the card and the words shrink to fit
+		local spW = math.max(120, math.min(320, UW - math.min(184, UW * 0.3) - m - lx - 18))
 		local function sp(dx, dy, c, tr)
-			return new("TextLabel", { Position = K.U2(lx + 2 + dx, y + dy), Size = K.U2(320, 16), BackgroundTransparency = 1, Text = MCSPL[2], FontFace = K.BODYS, TextSize = 26,
-				TextColor3 = c, TextTransparency = tr, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, UI)
+			local l = new("TextLabel", { Position = K.U2(lx + 2 + dx, y + dy), Size = K.U2(spW, 16), BackgroundTransparency = 1, Text = MCSPL[2], FontFace = K.BODYS, TextSize = 26,
+				TextScaled = true, TextColor3 = c, TextTransparency = tr, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, UI)
+			new("UITextSizeConstraint", { MaxTextSize = 26, MinTextSize = 12 }, l)
+			return l
 		end
 		local s1 = sp(1, 1.5, hex("040308"), 0.25)
 		local s2 = sp(0, 0, hex("ffec7a"), 0) -- VIEW5000: the splash in the gold of the logo, as the block game's own
@@ -291,6 +318,7 @@ local function build()
 		if lbN >= 3 then ch = ch2 else lbN = 0 end
 	end
 	play, playL = K.bevelBtn(UI, px, py, pw, ph, "Play", "go", function() start() end, { sc = 1.05 })
+	pressFx(play)
 	-- compact buttons with key chips, right-aligned rows
 	local kLeft = UW
 	for ri, r in ipairs(rows) do
@@ -302,14 +330,18 @@ local function build()
 		for _, e in ipairs(r) do
 			local k, w = e[1], e[2]
 			if k[4] then
-				local _, ll = K.bevelBtn(UI, x, yy, w, kh, k[1], "dark", k[3], { sc = 0.9, al = "left", icw = 1.4, flag = langFlag() })
+				local b0, ll = K.bevelBtn(UI, x, yy, w, kh, k[1], "dark", k[3], { sc = 0.9, al = "left", icw = 1.4, flag = langFlag() })
 				ll:SetAttribute("NoL", true)
+				pressFx(b0)
 			else
-				local _, l = K.bevelBtn(UI, x, yy, w, kh, k[1], "dark", k[5] == "sound" and function()
+				-- UIPOLISH: no key chip on a touch screen (there is no O key to press)
+				local chip = k[2] ~= "" and not TOUCH
+				local b0, l = K.bevelBtn(UI, x, yy, w, kh, k[1], "dark", k[5] == "sound" and function()
 					PREF.sound = not PREF.sound
 					applyPrefs()
 					if soundL then soundL.Text = PREF.sound and "Sound: on" or "Sound: off" end
-				end or k[3], { sc = 0.95, key = k[2] ~= "" and string.upper(k[2]) or nil, al = k[2] ~= "" and "left" or nil })
+				end or k[3], { sc = 0.95, key = chip and string.upper(k[2]) or nil, al = chip and "left" or nil })
+				pressFx(b0)
 				if k[5] == "sound" then soundL = l end
 			end
 			x += w + kg
@@ -342,6 +374,7 @@ local function build()
 	for _, it in ipairs(items) do
 		if not (lbN > 0 and it[1] == "Leaderboard") then
 			local row = K.kitRow(UI, cx0 + 5, ry, cw - 10, rh, { label = it[1], fn = it[2], sc = 0.82, icon = ROWIC[it[1]] })
+			pressFx(row)
 			if it[3] then K.newPill(row, cw - 10 - 8, rh / 2, true) end
 			ry += rh + 2
 		end
@@ -351,13 +384,14 @@ local function build()
 		local ly2 = cy0 + ch + 6
 		local lh2 = rh + 10 + 1 * lbR + 5
 		K.kitCard(UI, cx0, ly2, cw, lh2)
-		K.kitRow(UI, cx0 + 5, ly2 + 4, cw - 10, rh, { label = "Leaderboard", fn = openLeaderboard, sc = 0.82 })
+		pressFx((K.kitRow(UI, cx0 + 5, ly2 + 4, cw - 10, rh, { label = "Leaderboard", fn = openLeaderboard, sc = 0.82, icon = ROWIC.Leaderboard }))) -- UIPOLISH: its icon, as every row
 		K.R(UI, cx0 + 8, ly2 + rh + 6, cw - 16, 1, K.KC.goldD, 0.35)
 		K.T(UI, (string.gsub(bestLine(prof()), "^Best battle: ", "Your best: ")), cx0 + 9, ly2 + rh + 10 + lbR / 2 - 5, 0.72, hex("c4a37a"), { w = cw - 18, fit = true })
 	end
 	-- key hints between Play and the buttons
-	if kLeft - (px + pw) > 190 and not UIS.TouchEnabled then
-		K.footer(UI, UW, UH, { { "^v", "Move" }, { "Enter", "Select" } }, { cy = UH - m - 4 - kh / 2, cx = (px + pw + kLeft) / 2, band = false })
+	-- UIPOLISH: the hints say what the keys really do here (there is no up / down choice on this screen): Enter plays, O opens Settings
+	if kLeft - (px + pw) > 190 and not TOUCH then
+		K.footer(UI, UW, UH, pad() and { { "A", "Play" } } or { { "Enter", "Play" }, { "O", "Settings" } }, { cy = UH - m - 4 - kh / 2, cx = (px + pw + kLeft) / 2, band = false })
 	end
 end
 build()
@@ -373,10 +407,21 @@ do
 	end)
 end
 root:GetAttributeChangedSignal("UW"):Connect(function() if root.Visible then build() end end)
+-- UIPOLISH: the key hints follow the last device used (keyboard or gamepad)
+do
+	local wasPad = pad()
+	UIS.LastInputTypeChanged:Connect(function()
+		local now = pad()
+		if now ~= wasPad then wasPad = now if root.Visible and not overlay then build() end end
+	end)
+end
 
 -- leaving the title: the menu fades as one layer (CanvasGroup), the dusk shade after it
+-- UIPOLISH (bug): start waits 0.6 s for the fade; a second Enter, click or the watcher below in that time sent "play" twice
+local leaving = false
 function start()
-	if not gui.Enabled or not root.Visible then return end
+	if leaving or not gui.Enabled or not root.Visible then return end
+	leaving = true
 	Cmd:FireServer("play")
 	closeOverlay()
 	TS:Create(shade, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
@@ -385,15 +430,18 @@ function start()
 	root.Visible = false; shade.Visible = false
 	lp:SetAttribute("Title", false)
 	local h = lp.PlayerGui:FindFirstChild("NaranxiaHUD") if h then h.Enabled = true end
+	leaving = false
 end
 UIS.InputBegan:Connect(function(io, gpe)
 	if gpe then return end
 	-- the title's keys (title-menu.js): Enter plays, O Settings; Backspace closes a sub screen. In game the keys are NaranxiaClient's
+	-- UIPOLISH: a gamepad too: A or Start plays, B closes a sub screen
 	if settingsOpen() then return end
-	if io.KeyCode == Enum.KeyCode.Escape or io.KeyCode == Enum.KeyCode.Backspace then
+	local kc = io.KeyCode
+	if kc == Enum.KeyCode.Escape or kc == Enum.KeyCode.Backspace or kc == Enum.KeyCode.ButtonB then
 		if overlay then closeOverlay() end
 	elseif lp:GetAttribute("Title") then
-		if io.KeyCode == Enum.KeyCode.Return then start()
+		if kc == Enum.KeyCode.Return or kc == Enum.KeyCode.KeypadEnter or ((kc == Enum.KeyCode.ButtonA or kc == Enum.KeyCode.ButtonStart) and not overlay) then start()
 		elseif io.KeyCode == Enum.KeyCode.O and not overlay then openSettings()
 		end
 	end

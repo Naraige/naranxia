@@ -332,7 +332,8 @@ local function refresh(h, what)
 		setW(u, false)
 		focus(h, u)
 	elseif what == "build" then
-		if h.dr then KIT.dragon(h, h.dr) else KIT.equip(h, u, true) end
+		-- QAFIX: a fallen hero waiting to rise has no unit (h.u nil): KIT.equip indexed it; he is equipped when he rises (makeUnit)
+		if h.dr then KIT.dragon(h, h.dr) elseif u then KIT.equip(h, u, true) end
 	elseif what == "cos" then
 		if u then KIT.cos(h, u) end
 	end

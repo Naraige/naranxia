@@ -29,9 +29,66 @@ local WXR, WXF, WXS = Color3.fromHex("7d8996"), Color3.fromHex("b4bcc4"), Color3
 local SEAST = { { 1, 1.03, 0.98 }, { 1.05, 1.02, 0.93 }, { 1.12, 0.96, 0.82 }, { 0.9, 0.98, 1.12 } }
 -- the game's grade (post-processing.js): colour +8 %, a soft S-curve, warm light over cool shade; its glow, 0.3 by day and 1 by night
 local grade = Instance.new("ColorCorrectionEffect")
-grade.Name = "GameGrade"; grade.Saturation = -0.22; grade.Contrast = 0.04; -- matched by eye to the game's olive grass (Roblox lighting saturates the warm sun) grade.TintColor = Color3.fromRGB(255, 251, 242)
+-- (saturation and contrast matched by eye to the game's olive grass: Roblox lighting saturates the warm sun)
+-- FXPOLISH: the tint used to sit inside that comment, so a first battle had no tint and a battle after the lobby had it; now always set
+grade.Name = "GameGrade"; grade.Saturation = -0.22; grade.Contrast = 0.04; grade.TintColor = Color3.fromRGB(255, 251, 242)
 grade.Parent = Lighting
 local HALLED = false -- HALLLIGHT: the lobby's light was the hall's last frame
+day.exp = Lighting.ExposureCompensation -- FXPOLISH: the lobby lifts the exposure a little; the battle gets this value back
+-- FXPOLISH: the options that make the lobby's atmosphere cheaper (Graphics "Fast" = gfx 0, Reduce motion = rm)
+local okP, PREFS = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaPrefs", 10)) end)
+if not okP then PREFS = nil end
+local function richFX()
+	if PREFS and (PREFS.get("gfx") == 0 or PREFS.get("rm") == true) then return false end
+	return lpw:GetAttribute("ReduceMotion") ~= true
+end
+-- FXPOLISH DUST: a few motes of dust drift in the moonlight under each lit window of the lobby (the windows carry a cold SurfaceLight,
+-- NaranxiaLobby window() and NaranxiaHallBuild CINEMA2). One emitter per window, a box of air slanting down into the room; about
+-- 10 motes alive per window, none with Graphics "Fast" or Reduce motion. Found once when the lobby streams in, then as it grows.
+local DUST, DUSTM, DUSTON = {}, nil, nil
+local function isMoon(sl) return sl:IsA("SurfaceLight") and sl.Color.B > 0.95 and sl.Color.R < 0.7 end
+local function addDust(sl)
+	local gl = sl.Parent
+	if DUST[sl] or not (gl and gl:IsA("BasePart")) then return end
+	local n = gl.CFrame:VectorToWorldSpace(Vector3.FromNormalId(sl.Face))
+	n = Vector3.new(n.X, 0, n.Z)
+	if n.Magnitude < 0.5 then return end
+	n = n.Unit
+	local s = gl.Size
+	local w = math.max(math.min(s.X, s.Z) < 1 and math.max(s.X, s.Z) or math.min(s.X, s.Z), 2)
+	local h = math.max(s.Y, 2)
+	local depth = math.clamp(sl.Range * 0.7, 6, 12)
+	local c = gl.Position + n * (depth / 2 + 0.5) - Vector3.new(0, h * 0.3, 0)
+	local a = Instance.new("Part")
+	a.Name = "MoonDust"; a.Anchored = true; a.CanCollide = false; a.CanQuery = false; a.CanTouch = false; a.CastShadow = false
+	a.Transparency = 1; a.Size = Vector3.new(w * 0.9, h * 0.9, depth); a.CFrame = CFrame.lookAt(c, c + n)
+	local e = Instance.new("ParticleEmitter")
+	e.Shape = Enum.ParticleEmitterShape.Box; e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	e.Color = ColorSequence.new(Color3.fromRGB(196, 212, 255)); e.LightEmission = 0.55; e.LightInfluence = 0
+	e.Size = NumberSequence.new(0.14)
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(0.7, 0.6), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime = NumberRange.new(7, 10); e.Speed = NumberRange.new(0.05, 0.25); e.SpreadAngle = Vector2.new(180, 180)
+	e.Acceleration = Vector3.new(0, -0.03, 0); e.Drag = 0.4
+	e.RotSpeed = NumberRange.new(0, 0); e.Rate = 0
+	e.Parent = a
+	a.Parent = gl
+	DUST[sl] = e
+	DUSTON = nil -- the next frame sets its rate
+end
+local function dustScan(lb)
+	if DUSTM == lb then return end
+	DUSTM = lb
+	for _, d in ipairs(lb:GetDescendants()) do if isMoon(d) then addDust(d) end end
+	lb.DescendantAdded:Connect(function(d) if isMoon(d) then task.defer(addDust, d) end end)
+end
+local function dustRate(want)
+	if DUSTON == want then return end
+	DUSTON = want
+	for sl, e in pairs(DUST) do
+		if not e.Parent or not e.Parent:IsDescendantOf(workspace) then DUST[sl] = nil
+		else e.Rate = want and 1.1 or 0 end
+	end
+end
 local glow = Instance.new("BloomEffect")
 glow.Name = "GameGlow"; glow.Size = 24; glow.Intensity = 0.18; glow.Threshold = 0.8
 glow.Parent = Lighting
@@ -165,29 +222,45 @@ local function lcommit()
 end
 RunS.RenderStepped:Connect(function(dt)
 	-- the title cinematic owns the light while the title is open (and its own grade: the game's grade waits)
-	if game.Players.LocalPlayer:GetAttribute("Title") then grade.Enabled = false LDIRTY = true table.clear(LC) table.clear(LN) return end
+	if game.Players.LocalPlayer:GetAttribute("Title") then
+		grade.Enabled = false LDIRTY = true table.clear(LC) table.clear(LN)
+		-- FXPOLISH: the title sets no exposure: the lobby's lift is taken back, and the dust stops
+		if Lighting.ExposureCompensation ~= day.exp then Lighting.ExposureCompensation = day.exp end
+		dustRate(false)
+		return
+	end
 	grade.Enabled = true
 	-- HALLLIGHT (the King: "adapte tout le lobby au style de la cinematique, ambiance, lumiere"): in the lobby, the light of the title's
 	-- hall: night outside, a dark warm air, the torches and chandeliers as the light; the title's grade (warm tint, a little contrast)
 	-- and its soft glow. The battle keeps the game's sky.
 	if not lpw:GetAttribute("InGame") and (lpw:GetAttribute("HeroId") or 0) ~= 0 then
-		grade.TintColor = Color3.fromRGB(255, 238, 222); grade.Saturation = 0.1; grade.Contrast = 0.14
-		LP.ClockTime = 0.5; LP.Brightness = 0.3
-		LP.ColorShift_Top = Color3.new(0, 0, 0)
+		-- FXPOLISH: warm torches against cool moonlit windows. The grade's tint is milder (a strong orange tint greyed the windows' blue),
+		-- contrast and saturation lower (with the dark air they crushed the corners to black), a hair of lift and exposure so the
+		-- shade keeps its stone detail; the ambient is a cool violet grey (the moon's bounce) so the torch pools read warm against it,
+		-- and the moon itself (ColorShift_Top) is blue where it reaches through an opening. Bloom only on the brightest neon (the
+		-- flames, the window glass), small and soft so nothing blows out. A light haze of warm-grey air gives the long hall depth.
+		grade.TintColor = Color3.fromRGB(255, 245, 234); grade.Saturation = 0.05; grade.Contrast = 0.08; grade.Brightness = 0.012
+		LP.ClockTime = 0.5; LP.Brightness = 0.35; LP.ExposureCompensation = 0.12
+		LP.ColorShift_Top = Color3.fromRGB(70, 86, 128)
 		LP.EnvironmentDiffuseScale = 0; LP.EnvironmentSpecularScale = 0
-		LP.OutdoorAmbient = Color3.fromRGB(38, 34, 40); LP.Ambient = Color3.fromRGB(46, 38, 38)
-		LP.FogColor = Color3.fromRGB(30, 22, 20); LP.FogStart = 200; LP.FogEnd = 900
-		glow.Intensity = 0.2; glow.Size = 20; glow.Threshold = 0.92
+		LP.OutdoorAmbient = Color3.fromRGB(46, 50, 68); LP.Ambient = Color3.fromRGB(54, 50, 62)
+		LP.FogColor = Color3.fromRGB(36, 30, 34); LP.FogStart = 140; LP.FogEnd = 760
+		glow.Intensity = 0.24; glow.Size = 18; glow.Threshold = 0.9
 		rain.Rate = 0; snow.Rate = 0
 		lcommit()
 		HALLED = true
+		local lb = workspace:FindFirstChild("NaranxiaLobby")
+		if lb then dustScan(lb) end
+		dustRate(richFX())
 		return
 	end
 	if HALLED then
 		-- back from the lobby: the game's grade and the day's light scales again
 		HALLED = false
-		grade.TintColor = Color3.fromRGB(255, 251, 242); grade.Saturation = -0.22; grade.Contrast = 0.04
+		grade.TintColor = Color3.fromRGB(255, 251, 242); grade.Saturation = -0.22; grade.Contrast = 0.04; grade.Brightness = 0
 		LP.EnvironmentDiffuseScale = 1; LP.EnvironmentSpecularScale = 1; glow.Size = 24
+		LP.ExposureCompensation = day.exp -- FXPOLISH
+		dustRate(false)
 	end
 	local target = State:GetAttribute("Night") or 0
 	nv += (target - nv) * math.min(1, dt * 1.4)

@@ -75,18 +75,45 @@ State:GetAttributeChangedSignal("Phase"):Connect(function()
 	if lastPh == "wave" and ph == "rest" then sting("triumph") elseif ph == "over" then sting("defeat") end
 	lastPh = ph
 end)
+-- SNDPOLISH: crossfades. Each loop moves linearly to its level in FADE[target] seconds (the old exponential ease took ~4 s to settle
+-- and left a long tail of two tracks). Into a battle is quick, back to calm is slow. A loop that has faded out is paused (resumed
+-- where it stopped), so only the audible themes play. Themes that share one track (menu, calm, night all fall back to ID.calm)
+-- hand over the playing position and the volume at once: the same music goes on, never two copies of it out of phase.
+local FADE = { menu = 2.5, calm = 3, night = 3.5, battle = 1.2, boss = 1 }
+local LOBBYK = 0.85 -- SNDPOLISH: the lobby's calm sits a little under the battle's calm: the hall's ambience fills the rest
+local lastCur
 RunS.Heartbeat:Connect(function(dt)
 	local cur = on() and want() or nil
 	local stingOn = MUS.triumph.IsPlaying or MUS.defeat.IsPlaying
-	local curId = cur and MUS[cur].SoundId
-	local k = math.min(1, dt * 0.8)
+	if cur ~= lastCur then
+		local new = cur and MUS[cur]
+		if new and new.SoundId ~= "" then
+			-- the same track already sounding under another theme: carry it on
+			local src
+			for _, th in ipairs(THEMES) do
+				local s = MUS[th]
+				if th ~= cur and th ~= "triumph" and th ~= "defeat" and s.SoundId == new.SoundId and s.Volume > 0.002
+					and (not src or s.Volume > src.Volume) then src = s end
+			end
+			if src then
+				new.TimePosition = src.TimePosition
+				new.Volume = math.max(new.Volume, src.Volume); src.Volume = 0
+			end
+		end
+		lastCur = cur
+	end
+	local lvl = cur and LEVEL[cur] * VOLM() * ((cur == "calm" and lp:GetAttribute("InGame") ~= true) and LOBBYK or 1) or 0
+	local step = dt / (cur and FADE[cur] or 1.5)
 	for _, th in ipairs(THEMES) do
 		local snd = MUS[th]
 		if th ~= "triumph" and th ~= "defeat" then
-			local tv = 0
-			if th == cur and not stingOn then tv = LEVEL[th] * VOLM()
-			elseif cur and snd.SoundId == curId and th ~= cur then tv = 0 end
-			snd.Volume += (tv - snd.Volume) * k
+			local tv = (th == cur and not stingOn) and lvl or 0
+			local mx = math.max(LEVEL[th] * VOLM(), 0.05) * step
+			local d = tv - snd.Volume
+			snd.Volume = (math.abs(d) <= mx) and tv or (snd.Volume + (d > 0 and mx or -mx))
+			if tv > 0 then
+				if not snd.IsPlaying and snd.SoundId ~= "" then if snd.TimePosition > 0 then snd:Resume() else snd:Play() end end
+			elseif snd.Volume <= 0.002 and snd.IsPlaying then snd:Pause() end
 		elseif not on() and snd.IsPlaying then snd:Stop() end
 	end
 end)
@@ -429,12 +456,198 @@ do
 	end)
 end
 -- every button: a click, and the light hover tick (game: menu-kit.js)
+-- SNDPOLISH: a button moved out of PlayerGui and back (panels rebuilt, reparented) fired DescendantAdded again and got a second pair of
+-- connections: two clicks per press. Each button is hooked once (weak keys: destroyed buttons drop out). A close/back button sounds
+-- "close" (the game's close tick) instead of the plain click; a button that is not Active or hidden (Visible false) makes no hover.
+local HOOKED = setmetatable({}, { __mode = "k" })
+local function btnKind(o)
+	local n = string.lower(o.Name)
+	local t = o:IsA("TextButton") and o.Text or ""
+	if n:find("close") or n:find("back") or t == "X" or t == "x" or t == "\u{2715}" or t == "\u{00D7}" then return "close" end
+	return "click"
+end
 local function hook(o)
-	if o:IsA("GuiButton") then
-		o.MouseButton1Click:Connect(function() snd("click") end)
-		o.MouseEnter:Connect(function() if lp:GetAttribute("P_hvs") ~= false then snd("hover") end end) -- option: sounds over buttons
+	if o:IsA("GuiButton") and not HOOKED[o] then
+		HOOKED[o] = true
+		o.MouseButton1Click:Connect(function() snd(btnKind(o)) end)
+		o.MouseEnter:Connect(function()
+			if lp:GetAttribute("P_hvs") ~= false and o.Active and o.Visible then snd("hover") end -- option: sounds over buttons
+		end)
 	end
 end
 local pg = lp:WaitForChild("PlayerGui")
 for _, o in ipairs(pg:GetDescendants()) do hook(o) end
 pg.DescendantAdded:Connect(hook)
+-- SNDPOLISH: the castle at night, on the title and in the lobby (never in a battle): torches crackling where they burn, a soft wind,
+-- the stone's own echo per area, and the hero's steps on the flags at the pace of his walk. Effects level (P_vS), the Sound switch and
+-- mute-in-background all apply (on(), VOLS()). Sounds used: ID.fire (the file's own fire), and two of Roblox's built-in character
+-- sounds (rbxasset://sounds/action_falling.ogg, the free-fall wind; rbxasset://sounds/action_jump_land.mp3, a single footfall).
+-- Levels on the library scale (OLDV = 0.5): AMB.K is the one knob for all of it (0 turns it off).
+local AMB = {
+	K = 1, torchV = 0.22, windV = 0.07, stepV = 0.15,
+	fires = {}, nf = 0, roots = {}, zone = nil, hero = nil, heroId = 0, t = 0, ph = 0, wasW = false, last = nil, spd = 0, si = 0,
+}
+-- one SoundGroup for the ambience and the steps: its reverb follows the area; the music and the menu sounds stay dry.
+-- (NaranxiaClient's mute plate sets every SoundGroup's Volume to 0 or 1: this one follows it.)
+local AG = Instance.new("SoundGroup"); AG.Name = "NxAmbience"; AG.Parent = SS
+local AREV = Instance.new("ReverbSoundEffect"); AREV.DecayTime = 1.5; AREV.Density = 1; AREV.Diffusion = 1; AREV.DryLevel = 0; AREV.WetLevel = -12; AREV.Parent = AG
+local AEQ = Instance.new("EqualizerSoundEffect"); AEQ.LowGain = 0; AEQ.MidGain = 0; AEQ.HighGain = 0; AEQ.Priority = 1; AEQ.Parent = AG
+-- per area: reverb decay (s), reverb wet (dB), the group's high shelf (dB: smaller rooms are duller), the wind's share
+local ZONE = {
+	title = { 3.0, -8, -2, 0.8 }, -- the throne hall of the title: long stone echo, wind at its high windows
+	yard = { 1.3, -15, 0, 1 }, -- the walled yard: short slap off the walls, the most wind
+	hall = { 1.9, -10, -1.5, 0.7 }, -- the passages and the halls behind the walls
+	room = { 1.1, -12, -3, 0.45 }, -- the four rooms (armoury, wardrobe, wheel, pass): close and warm
+	throne = { 3.4, -7, -2, 0.6 }, -- the lobby's throne room (the same hall as the title, the same echo)
+}
+-- the torches: a pool of 3 looped crackles, each moved onto one of the nearest flames
+local TN = 3
+local TORCH = {}
+for i = 1, TN do
+	local a = Instance.new("Attachment"); a.Parent = holder
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxassetid://" .. ID.fire; s.Looped = true; s.Volume = 0; s.SoundGroup = AG
+	s.RollOffMode = Enum.RollOffMode.LinearSquare; s.RollOffMinDistance = 4; s.RollOffMaxDistance = 34
+	s.PlaybackSpeed = 0.78 + i * 0.07 -- three different pitches: no comb of one loop on itself
+	s.Parent = a
+	TORCH[i] = { s = s, a = a, f = nil }
+end
+-- the wind: flat, slow gusts, its top cut away (a far draught through the windows, not a storm)
+local WIND = Instance.new("Sound")
+WIND.SoundId = "rbxasset://sounds/action_falling.ogg"; WIND.Looped = true; WIND.Volume = 0; WIND.PlaybackSpeed = 0.55; WIND.SoundGroup = AG; WIND.Parent = SS
+local WEQ = Instance.new("EqualizerSoundEffect"); WEQ.LowGain = 2; WEQ.MidGain = -6; WEQ.HighGain = -20; WEQ.Parent = WIND
+-- the steps: two voices taking turns (a step never cuts the one before)
+local STEP = {}
+for i = 1, 2 do
+	local s = Instance.new("Sound")
+	s.SoundId = "rbxasset://sounds/action_jump_land.mp3"; s.Volume = 0; s.SoundGroup = AG; s.Parent = SS
+	local e = Instance.new("EqualizerSoundEffect"); e.LowGain = -8; e.MidGain = 1; e.HighGain = 3; e.Parent = s -- less thud, more stone tap
+	STEP[i] = s
+end
+-- the flames of the lobby and of the title's hall (each a Fire on its flame block: NaranxiaLobby fire(), NaranxiaHallBuild torch())
+local function addFire(o)
+	if o:IsA("Fire") and o.Parent and o.Parent:IsA("BasePart") then AMB.nf += 1; AMB.fires[AMB.nf] = o end
+end
+local function watchRoot(name)
+	if AMB.roots[name] and AMB.roots[name].Parent then return AMB.roots[name] end
+	local r = workspace:FindFirstChild(name)
+	if r and AMB.roots[name] ~= r then
+		AMB.roots[name] = r
+		for _, o in ipairs(r:GetDescendants()) do addFire(o) end
+		r.DescendantAdded:Connect(addFire)
+	end
+	return r
+end
+-- the walk cycle's pace (NaranxiaPose: armoured men 7.6, others 9.5 rad/s, x1.25 out of the title army, x1.4 on the quick march, times
+-- s.sp = ground speed / HeroSpd within 0.55..1.2); a foot lands twice per cycle, every pi of the phase
+local ARMORED = { knight = true, captain = true, king = true, guard = true }
+local function heroModel()
+	local id = lp:GetAttribute("HeroId") or 0
+	if id == 0 then AMB.hero = nil return nil end
+	if AMB.hero and AMB.heroId == id and AMB.hero.Parent == GU then return AMB.hero end
+	AMB.hero = nil
+	for _, m in ipairs(GU:GetChildren()) do if m:GetAttribute("Id") == id then AMB.hero, AMB.heroId = m, id break end end
+	return AMB.hero
+end
+local function slow()
+	-- every 0.25 s: where we are, the area, the torches nearest the ear, the hero
+	local title = lp:GetAttribute("Title") == true
+	local lobby = not title and lp:GetAttribute("InGame") ~= true
+	local zone
+	if title then
+		watchRoot("NaranxiaTitleScene"); zone = "title"
+	elseif lobby then
+		local L = watchRoot("NaranxiaLobby")
+		local m = heroModel()
+		local c = L and L:GetAttribute("Centre")
+		if m and typeof(c) == "Vector3" then
+			local d = m:GetPivot().Position - c
+			local ax, az = math.abs(d.X), math.abs(d.Z)
+			if ax > 140 or az > 140 then zone = nil
+			elseif ax <= 45 and az <= 33 then zone = "yard"
+			elseif d.Z < -33 then zone = "throne"
+			elseif ax >= 86 then zone = "room"
+			else zone = "hall" end
+		elseif L then zone = "yard" end
+	end
+	AMB.zone = zone
+	-- drop the flames that are gone (the title's hall when the title closes, streamed-out lobby parts)
+	local n, F = 0, AMB.fires
+	for i = 1, AMB.nf do local f = F[i] if f.Parent and f.Parent.Parent then n += 1; F[n] = f end end
+	for i = n + 1, AMB.nf do F[i] = nil end
+	AMB.nf = n
+	-- the TN nearest flames to the ear (FOCUS: where the listener sits) take the TN crackles; a crackle keeps its flame while it stays
+	-- among the nearest (no jump of a loop from one torch to another)
+	local best, bd = {}, {}
+	if zone then
+		for i = 1, n do
+			local p = F[i].Parent.Position
+			local dd = (p - FOCUS).Magnitude
+			if dd < 60 then
+				local j = #best + 1
+				while j > 1 and bd[j - 1] > dd do j -= 1 end
+				if j <= TN then table.insert(best, j, F[i]); table.insert(bd, j, dd); best[TN + 1], bd[TN + 1] = nil, nil end
+			end
+		end
+	end
+	local taken = {}
+	for _, t in ipairs(TORCH) do if t.f and table.find(best, t.f) then taken[t.f] = true else t.f = nil end end
+	for _, f in ipairs(best) do
+		if not taken[f] then
+			for _, t in ipairs(TORCH) do
+				if not t.f then
+					t.f = f; t.a.WorldPosition = f.Parent.Position; t.s.Volume = 0
+					if t.s.TimeLength > 0 then t.s.TimePosition = math.random() * t.s.TimeLength end
+					break
+				end
+			end
+		end
+	end
+end
+RunS.Heartbeat:Connect(function(dt)
+	local now = os.clock()
+	if now - AMB.t >= 0.25 then AMB.t = now; slow() end
+	local live = on() and AMB.K > 0 and AMB.zone ~= nil
+	local vs = VOLS() * AMB.K
+	local Z = ZONE[AMB.zone or "yard"]
+	local k = math.min(1, dt * 1.5)
+	-- the echo and the tone of the area ease in (no jump at a doorway)
+	AREV.DecayTime += (Z[1] - AREV.DecayTime) * k
+	AREV.WetLevel += (Z[2] - AREV.WetLevel) * k
+	AEQ.HighGain += (Z[3] - AEQ.HighGain) * k
+	-- the wind: two slow sines make gusts every few seconds
+	local gust = 0.6 + 0.25 * math.sin(now * 0.37) + 0.15 * math.sin(now * 1.13 + 1.7)
+	local wv = live and AMB.windV * Z[4] * gust * vs or 0
+	WIND.Volume += (wv - WIND.Volume) * k
+	if wv > 0 then if not WIND.IsPlaying then WIND:Resume() end elseif WIND.Volume < 0.002 and WIND.IsPlaying then WIND:Pause() end
+	-- the torches, each with a slow flicker of its own
+	for i, t in ipairs(TORCH) do
+		local tv = (live and t.f) and AMB.torchV * vs * (0.85 + 0.15 * math.sin(now * (2.1 + i * 0.6) + i)) or 0
+		t.s.Volume += (tv - t.s.Volume) * k
+		if tv > 0 then if not t.s.IsPlaying then t.s:Resume() end elseif t.s.Volume < 0.002 and t.s.IsPlaying then t.s:Pause() end
+	end
+	-- the hero's steps (lobby only: the title has no walker, the battle's din covers them)
+	local m = AMB.hero
+	if not (live and AMB.zone ~= "title" and m and m.Parent) then AMB.wasW = false; AMB.last = nil return end
+	local p = m:GetPivot().Position
+	if AMB.last and dt > 0 then
+		local v = Vector3.new(p.X - AMB.last.X, 0, p.Z - AMB.last.Z).Magnitude / dt
+		AMB.spd += (v - AMB.spd) * math.min(1, dt * 10)
+	end
+	AMB.last = p
+	local w = m:GetAttribute("W") == true
+	if not w then AMB.wasW = false return end
+	if not AMB.wasW then AMB.wasW = true; AMB.ph = math.pi * 0.55 end -- the first foot lands soon after he sets off
+	local run = m:GetAttribute("Run") == true
+	local hs = lp:GetAttribute("HeroSpd")
+	local sp = (hs and hs > 0) and math.clamp(AMB.spd / hs, 0.55, 1.2) or 1
+	AMB.ph += dt * (ARMORED[m:GetAttribute("Type") or ""] and 7.6 or 9.5) * 1.25 * sp * (run and 1.4 or 1)
+	if AMB.ph >= math.pi then
+		AMB.ph -= math.pi
+		AMB.si = AMB.si % 2 + 1
+		local s = STEP[AMB.si]
+		s.Volume = AMB.stepV * vs * (run and 1.25 or 1) * (0.85 + math.random() * 0.3)
+		s.PlaybackSpeed = (run and 1.75 or 1.55) + math.random() * 0.18
+		s.TimePosition = 0; s:Play()
+	end
+end)

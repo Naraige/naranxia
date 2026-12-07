@@ -92,6 +92,9 @@ local function coinsOf(p) return tonumber(p.coins) or 0 end
 local function say(t, good)
 	STATUS, STATUST, STATUSG = t or "", os.clock(), good == true
 	if statusL and statusL.Parent then statusL.Text = STATUS statusL.TextColor3 = STATUSG and GOOD or BAD end
+	-- UIPOLISH: the answer line clears itself after 6 s (it stayed until the next redraw)
+	local t0 = STATUST
+	task.delay(6, function() if STATUST == t0 and statusL and statusL.Parent then statusL.Text = "" end end)
 end
 local function send(...) Cmd:FireServer(...) end
 local function buyPass(id)
@@ -147,6 +150,29 @@ local function num(n)
 	if n >= 100 or n == math.floor(n) then return string.format("%d", math.floor(n + 0.5)) end
 	return string.format("%.1f", n)
 end
+-- UIPOLISH: input kinds (a touch screen shows no key hints; a gamepad reads its own buttons) and the press of a button: it sinks one
+-- design pixel while held and clicks (the kit draws the hover). btn / plate are the kit's bevelBtn / plate with that press.
+local TOUCHUI = UIS.TouchEnabled == true and UIS.KeyboardEnabled ~= true
+local function pad() return string.sub(UIS:GetLastInputType().Name, 1, 7) == "Gamepad" end
+local function pressFx(b)
+	if not b then return b end
+	local base
+	b.MouseButton1Down:Connect(function() base = base or b.Position b.Position = base + UDim2.fromOffset(0, 2) K.snd("click") end)
+	local function up() if base and b.Parent then b.Position = base end base = nil end
+	b.MouseButton1Up:Connect(up)
+	b.MouseLeave:Connect(up)
+	return b
+end
+local function btn(p, x, y, w, h, label, kind, fn, o)
+	local b, l = K.bevelBtn(p, x, y, w, h, label, kind, fn, o)
+	if fn and not (o and o.dis) then pressFx(b) end
+	return b, l
+end
+local function plate(p, x, y, w, h, label, kind, fn, o)
+	local b, l, api = K.plate(p, x, y, w, h, label, kind, fn, o)
+	if fn and not (o and o.dis) then pressFx(b) end
+	return b, l, api
+end
 local function soon(h, b, what)
 	K.goldTitle(h, "Not ready yet", b.x + b.w / 2, b.y + b.h / 2 - 30, 22, "center", 300)
 	K.para(h, what, b.x + b.w / 2 - 160, b.y + b.h / 2 + 8, 320, 40, 1, K.KC.txt, { al = "center" })
@@ -181,6 +207,7 @@ local function buildArmoury(h, b, p)
 	local n = #C.ORDER
 	local tw = math.floor((b.w - (n - 1) * 4) / n)
 	local th = math.min(tw, 44)
+	local tiles = {}
 	for i = 1, n do
 		local id = C.ORDER[i]
 		local lock = lockLine(p, id)
@@ -193,6 +220,25 @@ local function buildArmoury(h, b, p)
 			if not icon(cd, "lock", tw - 15, th - 15, 13, 3) then K.lock(cd, tw - 8, th - 8, 10, hex("c8cedb")) end
 		elseif id == cur then
 			K.R(cd, 4, th - 4, tw - 8, 2, GOOD)
+		end
+		tiles[i] = { cd = cd, id = id, lock = lock }
+	end
+	-- UIPOLISH: the tiles show icons only: under the pointer a tile names its class (and what opens it), drawn over the row below
+	do
+		local tipW = math.max(tw + 24, 150)
+		local tipL = txt(h, "", 0, b.y + th + 4, 0.9, K.KC.txt, { al = "center", w = tipW })
+		tipL.BackgroundColor3 = hex("0c1019"); tipL.BackgroundTransparency = 0.05; tipL.ZIndex = 10; tipL.Visible = false
+		K.new("UIStroke", { Color = K.KC.goldD, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, tipL)
+		for i, e in ipairs(tiles) do
+			local cx = b.x + (i - 1) * (tw + 4) + tw / 2
+			cx = math.clamp(cx, b.x + tipW / 2, b.x + b.w - tipW / 2)
+			e.cd.MouseEnter:Connect(function()
+				tipL.Text = C.CLASSES[e.id].name .. (e.lock and ("  -  " .. e.lock) or "")
+				tipL.TextColor3 = e.lock and hex("c8cedb") or K.KC.gold
+				tipL.Position = K.U2(cx - tipW / 2, b.y + th + 3)
+				tipL.Visible = true
+			end)
+			e.cd.MouseLeave:Connect(function() tipL.Visible = false end)
 		end
 	end
 	-- the class looked at: a big icon, its name and level, what it does
@@ -237,22 +283,22 @@ local function buildArmoury(h, b, p)
 	local lock = lockLine(p, sel)
 	local note, nc
 	if sel == cur then
-		K.plate(h, bx, by, bw, bh, "In use", "ok", nil, {})
+		plate(h, bx, by, bw, bh, "In use", "ok", nil, {})
 		note, nc = "This is the hero you take into the battle", GOOD
 	elseif not lock then
-		K.bevelBtn(h, bx, by, bw, bh, "Choose", "go", function() say("") send("class", sel) end, {})
+		btn(h, bx, by, bw, bh, "Choose", "go", function() say("") send("class", sel) end, {})
 		note, nc = "Weapon: " .. c.weapon.name, K.KC.txt
 	elseif lock == "Game pass" then
 		local gid = C.GAMEPASS[c.unlock.key or sel] or 0
 		if gid ~= 0 then
-			K.bevelBtn(h, bx, by, bw, bh, "Buy", "gold", function() buyPass(gid) end, {})
+			btn(h, bx, by, bw, bh, "Buy", "gold", function() buyPass(gid) end, {})
 			note, nc = "Game pass class", K.KC.gold
 		else
-			K.plate(h, bx, by, bw, bh, "Game pass", "off", nil, { dis = true })
+			plate(h, bx, by, bw, bh, "Game pass", "off", nil, { dis = true })
 			note, nc = "Game pass class: not on sale yet", BAD
 		end
 	else
-		K.plate(h, bx, by, bw, bh, lock, "off", nil, { dis = true })
+		plate(h, bx, by, bw, bh, lock, "off", nil, { dis = true })
 		note, nc = "Your account level is " .. math.max(1, accOf(p)) .. ": it adds up the levels of all your classes", BAD
 	end
 	txt(h, note, b.x + b.w / 2, by - 14, 0.95, nc, { al = "center", w = b.w, fit = true })
@@ -331,8 +377,8 @@ local function buildWheel(h, b, p)
 		V.node, V.hover = nil, nil
 		build()
 	end
-	K.plate(h, lx, ly + 2, 18, 20, "<", "rest", function() turn(-1) end, { pix = true })
-	K.plate(h, lx + sw - 18, ly + 2, 18, 20, ">", "rest", function() turn(1) end, { pix = true })
+	plate(h, lx, ly + 2, 18, 20, "<", "rest", function() turn(-1) end, { pix = true })
+	plate(h, lx + sw - 18, ly + 2, 18, 20, ">", "rest", function() turn(1) end, { pix = true })
 	local ci = icon(h, cid, lx + sw / 2 - 11, ly + 1, 22, 2)
 	local y = ly + (ci and 26 or 4)
 	px(h, c.name, lx + sw / 2, y + 6, 11, K.KC.gold, { al = "center", max = sw - 4 })
@@ -350,7 +396,7 @@ local function buildWheel(h, b, p)
 	-- checked with canTake on the set as it grows and sent as a "node" op, 12 a second, in that order.
 	if left > 0 and not lockT then
 		local busy = V.autoT ~= nil and os.clock() < V.autoT
-		K.bevelBtn(h, lx + 2, y, sw - 4, 28, busy and "..." or "Auto", "go", function()
+		btn(h, lx + 2, y, sw - 4, 28, busy and "Learning..." or "Auto", "go", function()
 			local have, plan, free = {}, {}, left
 			for id in pairs(taken) do have[id] = true end
 			local first = C.mainSpec(cid, have)
@@ -444,7 +490,7 @@ local function buildWheel(h, b, p)
 	-- Reset: free, asked twice
 	do
 		local ask = V.resetT and os.clock() - V.resetT < 3 and V.resetC == cid
-		K.bevelBtn(h, rx + 2, ry + sh - 24, sw - 4, 22, ask and "Confirm" or "Reset", ask and "red" or "dark", function()
+		btn(h, rx + 2, ry + sh - 24, sw - 4, 22, ask and "Confirm" or "Reset", ask and "red" or "dark", function()
 			if spent == 0 then say("Nothing to reset", true) return end
 			if ask then
 				V.resetT, V.pend, V.node = nil, {}, nil
@@ -614,7 +660,12 @@ local function buildWardrobe(h, b, p)
 		local cd = K.card(sf, x, yy, cw, ch, { on = bare })
 		px(cd, "None", 8, 12, 10, K.KC.txt, { max = cw - 16 })
 		txt(cd, "Wear nothing in this slot", 8, 24, 0.8, DIM, { w = cw - 14, fit = true })
-		K.plate(cd, 6, ch - 24, cw - 12, 19, bare and "In use" or "Take off", bare and "ok" or "rest", (not bare) and function() say("") send("equip", sel, "") end or nil, {})
+		plate(cd, 6, ch - 24, cw - 12, 19, bare and "In use" or "Take off", bare and "ok" or "rest", (not bare) and function() say("") send("equip", sel, "") end or nil, {})
+	end
+	-- UIPOLISH: an empty slot says so beside the None card instead of leaving a blank grid
+	if #list == 0 then
+		local x, yy = cell(2)
+		K.para(sf, "Nothing for this slot yet. New looks come with the Pass and with account levels.", x + 4, yy + 8, math.max(cw, gw - x - 16), ch - 12, 0.95, DIM)
 	end
 	for n = 1, #list do
 		local e = list[n]
@@ -628,19 +679,19 @@ local function buildWardrobe(h, b, p)
 		K.para(cd, tostring(it.text or ""), 8, 22, cw - 14, 19, 0.78, DIM)
 		local bx, bw, byy = 6, cw - 12, ch - 24
 		if on then
-			K.plate(cd, bx, byy, bw, 19, "In use", "ok", nil, {})
+			plate(cd, bx, byy, bw, 19, "In use", "ok", nil, {})
 		elseif e.own then
-			K.plate(cd, bx, byy, bw, 19, "Equip", "rest", function() say("") send("equip", sel, id) end, {})
+			plate(cd, bx, byy, bw, 19, "Equip", "rest", function() say("") send("equip", sel, id) end, {})
 		else
 			local why, price = unlockText(it)
 			if price then
 				if coinsOf(p) >= price then
-					K.bevelBtn(cd, bx, byy, bw, 19, "Buy " .. price, "gold", function() say("") send("buy", id) end, {})
+					btn(cd, bx, byy, bw, 19, "Buy " .. price, "gold", function() say("") send("buy", id) end, {})
 				else
-					K.plate(cd, bx, byy, bw, 19, why, "off", nil, { dis = true })
+					plate(cd, bx, byy, bw, 19, why, "off", nil, { dis = true })
 				end
 			else
-				K.plate(cd, bx, byy, bw, 19, why, "off", nil, { dis = true })
+				plate(cd, bx, byy, bw, 19, why, "off", nil, { dis = true })
 			end
 		end
 	end
@@ -694,7 +745,7 @@ local function buildPass(h, b, p)
 	if prem then
 		px(h, "Premium track open", hx, b.y + 14, 10, GOOD, { al = "right", max = b.w * 0.4 })
 	elseif (tonumber(P.premiumPass) or 0) ~= 0 then
-		K.bevelBtn(h, hx - 150, b.y + 2, 150, 26, "Buy premium", "gold", function() buyPass(tonumber(P.premiumPass)) end, {})
+		btn(h, hx - 150, b.y + 2, 150, 26, "Buy premium", "gold", function() buyPass(tonumber(P.premiumPass)) end, {})
 	else
 		px(h, "Premium track not on sale yet", hx, b.y + 14, 9, K.KC.sec, { al = "right", max = b.w * 0.44 })
 	end
@@ -711,6 +762,13 @@ local function buildPass(h, b, p)
 	local sf = K.new("ScrollingFrame", { Position = K.U2(b.x + lw, ty), Size = K.U2(tw, th), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8,
 		ScrollBarImageColor3 = K.KC.goldD, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.fromOffset((n * (cw + 4) + 2) * K.Z, 0) }, h)
 	V.psf = sf
+	-- UIPOLISH: the mouse wheel scrolls the track sideways (a sideways-only list ignores the wheel by itself)
+	sf.InputChanged:Connect(function(io)
+		if io.UserInputType == Enum.UserInputType.MouseWheel then
+			local maxX = math.max(0, sf.CanvasSize.X.Offset - tw * K.Z)
+			sf.CanvasPosition = Vector2.new(math.clamp(sf.CanvasPosition.X - io.Position.Z * 120, 0, maxX), 0)
+		end
+	end)
 	-- the rail under the tier numbers, lit up to the tier reached
 	K.R(sf, 0, 6, n * (cw + 4), 2, hex("2a3144"))
 	if cur > 0 then K.R(sf, 0, 6, (cur - 0.5) * (cw + 4), 2, K.KC.gold) end
@@ -740,9 +798,9 @@ local function buildPass(h, b, p)
 				K.para(cd, name, 7, 23, cw - 12, rh - 23 - 26, 0.92, K.KC.txt, { font = K.BODYS })
 				local bx, bw, byy = 5, cw - 10, rh - 24
 				if got then
-					K.plate(cd, bx, byy, bw, 19, "Claimed", "off", nil, { dis = true, lock = false })
+					plate(cd, bx, byy, bw, 19, "Claimed", "off", nil, { dis = true, lock = false })
 				elseif can then
-					K.bevelBtn(cd, bx, byy, bw, 19, "Claim", "go", function()
+					btn(cd, bx, byy, bw, 19, "Claim", "go", function()
 						V.claim[track .. i] = os.clock()
 						say("")
 						send("passclaim", i, track)
@@ -750,9 +808,9 @@ local function buildPass(h, b, p)
 						build()
 					end, {})
 				elseif ti == 2 and not prem then
-					K.plate(cd, bx, byy, bw, 19, "Premium", "off", nil, { dis = true })
+					plate(cd, bx, byy, bw, 19, "Premium", "off", nil, { dis = true })
 				else
-					K.plate(cd, bx, byy, bw, 19, "Tier " .. i, "off", nil, { dis = true })
+					plate(cd, bx, byy, bw, 19, "Tier " .. i, "off", nil, { dis = true })
 				end
 			end
 		end
@@ -762,7 +820,9 @@ local function buildPass(h, b, p)
 	task.defer(function()
 		if not sf.Parent then return end
 		if keep then sf.CanvasPosition = keep
-		else sf.CanvasPosition = Vector2.new(sf.AbsoluteCanvasSize.X * math.max(0, cur - 1.5) / n, 0) end
+		-- UIPOLISH (bug): CanvasPosition counts unscaled pixels while AbsoluteCanvasSize is the scaled size: under the root's UIScale
+		-- the track went to the wrong tier. The canvas' own offset width is in the same pixels as CanvasPosition.
+		else sf.CanvasPosition = Vector2.new(sf.CanvasSize.X.Offset * math.max(0, cur - 1.5) / n, 0) end
 	end)
 end
 
@@ -787,6 +847,8 @@ function build()
 	holder = K.box(root, 0, 0, UW, UH)
 	-- hd-lobby2: a soft veil (the yard stays in sight; a click on it closes) and a panel of about 70 % of the window
 	local veil = K.new("TextButton", { Position = K.U2(0, -8), Size = K.U2(UW, UH + 16), BackgroundColor3 = BLACK, BackgroundTransparency = 0.12, BorderSizePixel = 0, Text = "", AutoButtonColor = false }, holder)
+	veil.MouseButton1Click:Connect(close) -- UIPOLISH (bug): the header said a click beside the panel closes it; the veil had no handler
+	V.veil = veil
 	-- FULLSCREEN (the King: "pour les differents menu du hub assure toi que le menu soit en plein ecran"): the panel fills the
 	-- window, but for the strip of the keys at its foot
 	local pw = UW - 8
@@ -800,7 +862,7 @@ function build()
 	-- the station's icon and name, the purse and the account level, the X
 	local ti = icon(holder, OPEN, x0 + m, y0 + 9, 24, 2)
 	K.goldTitle(holder, TITLE[OPEN], x0 + m + (ti and 30 or 0), y0 + 10, 20, "left", pw * 0.45)
-	K.closeBtn(holder, x0 + pw - m - 18, y0 + 10, 18, close)
+	pressFx(K.closeBtn(holder, x0 + pw - m - 18, y0 + 10, 18, close))
 	local rx = x0 + pw - m - 28
 	px(holder, tostring(coinsOf(p)), rx, y0 + 19, 10, K.KC.gold, { al = "right", max = 46 })
 	if not icon(holder, "coin", rx - 62, y0 + 12, 14, 2) then txt(holder, "Coins", rx - 50, y0 + 14, 0.85, K.KC.sec, { al = "right", w = 40 }) end
@@ -819,7 +881,16 @@ function build()
 		warn("NaranxiaLobbyUI: " .. tostring(err))
 		soon(holder, b, "This screen has a problem. Close it and open it again.")
 	end
-	K.footer(holder, UW, UH, { { "Bksp", "Close" } }, { band = false, cy = math.min(UH - 8, (V.panelEnd or UH) + 11) })
+	-- UIPOLISH: the key hints of each screen, in the last device's buttons; none on a touch screen (the X closes)
+	if not TOUCHUI then
+		local gp = pad()
+		local hints = { { gp and "B" or "Esc", "Close" } }
+		if OPEN == "wheel" then table.insert(hints, 1, { gp and "A" or "Click", "Learn a skill" })
+		elseif OPEN == "wardrobe" then table.insert(hints, 1, { gp and "A" or "Click", "Equip" })
+		elseif OPEN == "pass" and not gp then table.insert(hints, 1, { "Wheel", "Scroll the tiers" })
+		elseif OPEN == "armoury" then table.insert(hints, 1, { gp and "A" or "Click", "Look at a class" }) end
+		K.footer(holder, UW, UH, hints, { band = false, cy = math.min(UH - 8, (V.panelEnd or UH) + 11) })
+	end
 end
 local function canLobby()
 	return lp:GetAttribute("Title") ~= true and lp:GetAttribute("InGame") ~= true and (lp:GetAttribute("HeroId") or 0) ~= 0 and State:GetAttribute("Session") ~= "over"
@@ -841,6 +912,12 @@ local function open(name)
 	gui.Enabled = true
 	build()
 	if holder then K.slideIn(holder) end -- hd-quality4: the panel rises into place
+	-- UIPOLISH: the veil darkens in (0.18 s) instead of snapping on (not with Reduce motion)
+	if V.veil and V.veil.Parent and lp:GetAttribute("P_rm") ~= true then
+		V.veil.BackgroundTransparency = 1
+		game:GetService("TweenService"):Create(V.veil, TweenInfo.new(0.18), { BackgroundTransparency = 0.12 }):Play()
+	end
+	K.snd("click")
 end
 -- one redraw a frame at most, whatever changed
 local dirty = false
@@ -908,7 +985,8 @@ local function menuUp()
 end
 UIS.InputBegan:Connect(function(io, gpe)
 	if UIS:GetFocusedTextBox() then return end
-	if io.KeyCode == Enum.KeyCode.Backspace or io.KeyCode == Enum.KeyCode.Escape then
+	-- UIPOLISH: a gamepad too: B closes, X opens the altar (X is the action button of the lobby's prompts, NaranxiaWelcome)
+	if io.KeyCode == Enum.KeyCode.Backspace or io.KeyCode == Enum.KeyCode.Escape or (io.KeyCode == Enum.KeyCode.ButtonB and OPEN) then
 		if OPEN then close() end
 		return
 	end
@@ -917,7 +995,7 @@ UIS.InputBegan:Connect(function(io, gpe)
 		return
 	end
 	if gpe then return end
-	if io.KeyCode == Enum.KeyCode.E and NEAR and canLobby() and not menuUp() then open(NEAR) end
+	if (io.KeyCode == Enum.KeyCode.E or io.KeyCode == Enum.KeyCode.ButtonX) and NEAR and canLobby() and not menuUp() then open(NEAR) end
 end)
 
 -- ============================================================ the four altars ============================================================
@@ -958,7 +1036,7 @@ local function marker(key, part)
 		TextColor3 = K.KC.gold, TextStrokeColor3 = BLACK, TextStrokeTransparency = 0 }, g)
 	-- ALTARROOM (100 players' wishes: "altar or room?"): the altar is the quick way, its room behind the gate shows it all
 	K.new("TextLabel", { Position = UDim2.new(0, 0, 0, 96), Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1,
-		Text = (key == "armoury" or key == "wardrobe") and "its room: west gate" or "its room: east gate", Font = Enum.Font.GothamBold, TextSize = 12,
+		Text = (key == "armoury" or key == "wardrobe") and "Its room: west gate" or "Its room: east gate", FontFace = K.BODYB, TextSize = 12, -- UIPOLISH: the kit's font
 		TextColor3 = Color3.fromRGB(220, 226, 240), TextStrokeColor3 = BLACK, TextStrokeTransparency = 0.2 }, g)
 	local prompt = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 114), Size = UDim2.fromOffset(160, 40), BackgroundColor3 = hex("101624"),
 		BackgroundTransparency = 0.1, BorderSizePixel = 0, Visible = false }, g)
@@ -984,12 +1062,13 @@ local function showMarks(can)
 		if mk.gui.Enabled ~= on then mk.gui.Enabled = on end
 		if on then
 			local near = NEAR == key
-			local st = near and "near" or ((now < mk.tipT) and "tip" or "")
+			local st = near and ("near" .. (pad() and "p" or "")) or ((now < mk.tipT) and "tip" or "")
 			if st ~= mk.state then
 				mk.state = st
 				local chip = near and not TOUCH
 				mk.prompt.Visible = st ~= ""
 				mk.chip.Visible = chip
+				mk.chip.Text = pad() and "X" or "E" -- UIPOLISH: the gamepad's button
 				mk.word.Text = near and (TOUCH and "Tap to open" or "Open") or "Walk here!"
 				mk.word.Position = UDim2.fromOffset(chip and 42 or 6, 0)
 				mk.word.Size = UDim2.new(1, chip and -48 or -12, 1, 0)

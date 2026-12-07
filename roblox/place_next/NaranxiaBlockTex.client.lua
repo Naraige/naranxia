@@ -122,11 +122,32 @@ end
 
 local on = {}
 local function tint(c, mx) return Color3.new(c.R * mx, c.G * mx, c.B * mx) end
+-- FXPOLISH BLOCKFIT: a texture starts at a corner of its face, so a face that is not a whole number of game blocks (4 studs) ended
+-- mid-block and its neighbour began the pattern again: a cut through the bricks or the planks at every seam (the lobby's hall is
+-- built at 4.68 studs a tile, many yard blocks at 5, 7 or 10 studs). Along each face axis the tile is now stretched or squeezed so
+-- the face holds a whole number of blocks, at most 25 % off the true pixel size; a face shorter than 3 studs, or one that would need
+-- more, keeps the true size (a small trim shows a crop). Face axes: Top / Bottom U = X, V = Z; Front / Back U = X, V = Y;
+-- Left / Right U = Z, V = Y (part space, so turned parts fit too).
+local BLK = 4
+local function fit(st, len)
+	local nb = len / BLK
+	if nb < 0.75 then return st end
+	local k = math.max(1, math.floor(nb + 0.5))
+	local s = len / (k * BLK)
+	if s < 0.8 or s > 1.25 then return st end
+	return st * s
+end
+local function faceLen(f, sz)
+	if f == N.Top or f == N.Bottom then return sz.X, sz.Z end
+	if f == N.Front or f == N.Back then return sz.X, sz.Y end
+	return sz.Z, sz.Y
+end
 -- TEXPOOL: a block leaving the near ring gives its textures to a pool of its layer set; the next block of that set takes them (tint set again)
 local POOL = {}
 -- dress a part: one Texture per face and layer, overlays above (ZIndex)
 local function dress(p, ls)
 	local c = p.Color
+	local sz = p.Size
 	local pool = POOL[ls]
 	local list = pool and table.remove(pool)
 	local n = 0
@@ -143,13 +164,17 @@ local function dress(p, ls)
 				if not t then
 					t = Instance.new("Texture")
 					t.Face = f
-					t.StudsPerTileU, t.StudsPerTileV = m.st, m.st
 					t.ZIndex = zi
 					local ok = pcall(function() t.ColorMapContent = m.c end)
 					if not ok then pcall(function() t.TextureContent = m.c end) end
 					list[n] = t
 				end
 				t.Color3 = tc
+				-- BLOCKFIT: set on every dress (a pooled texture comes from a block of another size)
+				local lu, lv = faceLen(f, sz)
+				local su, sv2 = fit(m.st, lu), fit(m.st, lv)
+				if t.StudsPerTileU ~= su then t.StudsPerTileU = su end
+				if t.StudsPerTileV ~= sv2 then t.StudsPerTileV = sv2 end
 				t.Parent = p
 			end
 		end
