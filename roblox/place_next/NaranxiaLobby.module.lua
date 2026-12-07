@@ -765,6 +765,13 @@ function M.build(LOBBY, opt)
 		-- the Wardrobe: a carpet, a long mirror, rails of cloth
 		g(-105, 22.5, 37, 0.06, 34, rgb(92, 26, 32), 0, { k = 69 }) -- (MIRRORFIT: a deep wine red, the bright red glared under the torches)
 		border(-105, 22.5, 37, 34, 0.6, 0.1) -- POLISH: the carpet's gold border
+		-- PASSFLOOR: the same woven lattice as the Pass, gold lozenges on the wine red, inside a thin second border
+		border(-105, 22.5, 33, 30, 0.25, 0.09)
+		for ix = -3, 3 do
+			for iz = -3, 3 do
+				raw(CFrame.new(-105 + ix * 4.4, 0.08, 22.5 + iz * 4) * CFrame.Angles(0, math.pi / 4, 0), 0.7, 0.04, 0.7, rgb(150, 116, 58), { shadow = false })
+			end
+		end
 		-- POLISH: the long mirror's frame against the far wall (it floated 0.15 off it), the glass in the frame, not through it; a
 		-- second mirror on the divider between its two torches, facing the capes
 		-- MIRRORFIT (the 8/10 pass: the glass read as a sheet of parchment): a pale silvered glass that gives back a little of the room
