@@ -15,14 +15,14 @@ M.RECTS = {
 	{ -86, -40, -74, 40 }, { 74, -40, 86, 40 }, -- the halls behind the walls
 	{ -124, -40, -86, -5 }, { -124, 5, -86, 40 }, -- the Armoury and the Wardrobe
 	{ 86, -40, 124, -5 }, { 86, 5, 124, 40 }, -- the Skill wheel and the Pass
-	{ -6, -50, 6, -33 }, { -30, -95, 30, -50 }, -- INDOOR: the throne room's door and the throne room, in the keep behind the north wall
+	{ -6, -52, 6, -33 }, { -36, -102, 36, -52 }, -- the throne room's door and the throne room (the title's hall: its steps begin at z -103)
 }
 -- the camera's boxes (a little wider than the floor; the first that holds the head is used), and how high it may rise
 M.CAM = {
 	{ -46, -34, 46, 34 },
 	{ -126, -42, -73, 42 }, { 73, -42, 126, 42 },
 	{ -80, -8, -44, 8 }, { 44, -8, 80, 8 },
-	{ -8, -50, 8, -32 }, { -33, -97, 33, -48 }, -- INDOOR: the throne room's door and the throne room
+	{ -8, -52, 8, -32 }, { -42, -131, 42, -48 }, -- the throne room's door and the throne room
 }
 M.CAM_Y = 27
 

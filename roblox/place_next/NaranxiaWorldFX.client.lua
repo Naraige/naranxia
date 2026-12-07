@@ -31,6 +31,7 @@ local SEAST = { { 1, 1.03, 0.98 }, { 1.05, 1.02, 0.93 }, { 1.12, 0.96, 0.82 }, {
 local grade = Instance.new("ColorCorrectionEffect")
 grade.Name = "GameGrade"; grade.Saturation = -0.22; grade.Contrast = 0.04; -- matched by eye to the game's olive grass (Roblox lighting saturates the warm sun) grade.TintColor = Color3.fromRGB(255, 251, 242)
 grade.Parent = Lighting
+local HALLED = false -- HALLLIGHT: the lobby's light was the hall's last frame
 local glow = Instance.new("BloomEffect")
 glow.Name = "GameGlow"; glow.Size = 24; glow.Intensity = 0.18; glow.Threshold = 0.8
 glow.Parent = Lighting
@@ -166,6 +167,28 @@ RunS.RenderStepped:Connect(function(dt)
 	-- the title cinematic owns the light while the title is open (and its own grade: the game's grade waits)
 	if game.Players.LocalPlayer:GetAttribute("Title") then grade.Enabled = false LDIRTY = true table.clear(LC) table.clear(LN) return end
 	grade.Enabled = true
+	-- HALLLIGHT (the King: "adapte tout le lobby au style de la cinematique, ambiance, lumiere"): in the lobby, the light of the title's
+	-- hall: night outside, a dark warm air, the torches and chandeliers as the light; the title's grade (warm tint, a little contrast)
+	-- and its soft glow. The battle keeps the game's sky.
+	if not lpw:GetAttribute("InGame") and (lpw:GetAttribute("HeroId") or 0) ~= 0 then
+		grade.TintColor = Color3.fromRGB(255, 238, 222); grade.Saturation = 0.1; grade.Contrast = 0.14
+		LP.ClockTime = 0.5; LP.Brightness = 0.3
+		LP.ColorShift_Top = Color3.new(0, 0, 0)
+		LP.EnvironmentDiffuseScale = 0; LP.EnvironmentSpecularScale = 0
+		LP.OutdoorAmbient = Color3.fromRGB(38, 34, 40); LP.Ambient = Color3.fromRGB(46, 38, 38)
+		LP.FogColor = Color3.fromRGB(30, 22, 20); LP.FogStart = 200; LP.FogEnd = 900
+		glow.Intensity = 0.2; glow.Size = 20; glow.Threshold = 0.92
+		rain.Rate = 0; snow.Rate = 0
+		lcommit()
+		HALLED = true
+		return
+	end
+	if HALLED then
+		-- back from the lobby: the game's grade and the day's light scales again
+		HALLED = false
+		grade.TintColor = Color3.fromRGB(255, 251, 242); grade.Saturation = -0.22; grade.Contrast = 0.04
+		LP.EnvironmentDiffuseScale = 1; LP.EnvironmentSpecularScale = 1; glow.Size = 24
+	end
 	local target = State:GetAttribute("Night") or 0
 	nv += (target - nv) * math.min(1, dt * 1.4)
 	local w = State:GetAttribute("Weather") or 0

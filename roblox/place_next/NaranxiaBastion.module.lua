@@ -210,6 +210,7 @@ end
 local function bodyOf(cls)
 	local c = CLS.CLASSES[cls]
 	local t = c and c.unit or "knight"
+	if cls == "dragon" and A.U.captain then t = "captain" end -- RIDERSHOWN: in the lobby the Dragon class is its rider, the game's Captain
 	if not A.U[t] then t = "knight" end
 	return t
 end
@@ -254,7 +255,7 @@ local function makeUnit(h, x, z)
 	end
 	h.u = u
 	KIT.equip(h, u)
-	if cls == "dragon" then KIT.perch(h, u) end -- hd-heroes3: in the lobby the Dragon class is a dragon (half size, perched or hovering)
+	-- (RIDERSHOWN: no dragon perched in the lobby any more; the rider stands there, his dragon waits for the battle)
 	h.plr:SetAttribute("HeroId", u.id)
 	h.plr:SetAttribute("Respawn", 0)
 	heroAt(h, u)
