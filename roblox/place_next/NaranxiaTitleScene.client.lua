@@ -162,7 +162,7 @@ hero = function()
 	-- on one knee on the carpet: his hip lowered by nearly half a leg, his left foot forward, his right knee down behind him
 	-- HEROSEEN: off the carpet's middle, turned three quarters to the hall so his face, helm and cape are seen from the doors, and a
 	-- warm light of his own over him (the torches leave the carpet's middle in the dark)
-	HEROA = { R = Rg, ty = t, at = Vector3.new(1.05, 0.0625 - hip * S / T * 0.45, -0.6), face = math.pi + 0.55, kneel = true, acc = acc, model = model }
+	HEROA = { R = Rg, ty = t, at = Vector3.new(1.05, 0.0625 - hip * S / T * 0.4, -0.6), face = math.pi + 0.55, kneel = true, acc = acc, model = model }
 	if not HEROL or not HEROL.Parent then
 		HEROL = Instance.new("Part")
 		HEROL.Anchored = true; HEROL.CanCollide = false; HEROL.CanQuery = false; HEROL.CanTouch = false; HEROL.Transparency = 1
@@ -245,6 +245,51 @@ local function gesture(TT)
 end
 local TIN = { dt = 0, clock = 0, ty = "", z = false, wl = false, atk = 0, hurt = 0, ttl = true, mine = false, calm = false, boss = false }
 local AP, AC = {}, {}
+-- KNEELBENT (the King: "pas d'armes devant le roi, et a genoux devant lui plie les jambes pour que cela corresponde mieux"): the
+-- kneeling hero lays no weapon before the King (his weapon and tools hidden), and each leg is drawn in two halves, a thigh and a shin
+-- bent at the knee: the left foot flat before him (thigh level, shin upright), the right knee on the carpet (thigh upright, shin flat
+-- behind him); his hip is half a leg over the carpet
+local function kneelLegs(a, rc, n0)
+	local up, fwd, rt = Vector3.yAxis, rc.LookVector, rc.RightVector
+	a.shin = a.shin or {}
+	local add = {}
+	for i = n0 + 1, #AP do
+		local p = AP[i]
+		local nm = p.Name
+		if nm == "weapon" or string.sub(nm, 1, 5) == "tool_" then
+			p.Transparency = 1
+			AC[i] = CFrame.new(0, -500, 0)
+		elseif nm == "legL" or nm == "legR" then
+			local L0 = p:GetAttribute("L0")
+			if not L0 then L0 = p.Size.Y; p:SetAttribute("L0", L0) end
+			local X, w = p.Size.X, p.Size.Z
+			local cf = AC[i]
+			local top = cf.Position + cf.UpVector * (L0 / 2) -- the hip joint (the leg hangs straight from the pose, its centre half a leg below)
+			-- the carpet under him and the height of his hip over it: each half of a leg is sized to reach it
+			local floorY = W(0, 0.0625, 0).Y
+			local hh = math.max(top.Y - floorY, w)
+			local floor = Vector3.new(top.X, floorY, top.Z)
+			local sh = a.shin[nm]
+			if not sh or not sh.Parent then sh = p:Clone(); sh.Name = nm .. "Shin"; sh.Parent = p.Parent; a.shin[nm] = sh end
+			local th, sc, ly, sy
+			if nm == "legL" then
+				ly, sy = L0 / 2, hh - w / 2
+				th = CFrame.fromMatrix(top + fwd * (L0 / 4) - up * (w / 2), rt, -fwd)
+				sc = CFrame.fromMatrix(floor + fwd * (L0 / 2 - w / 2) + up * (sy / 2), rt, up)
+			else
+				ly, sy = hh, L0 / 2
+				th = CFrame.fromMatrix(top - up * (hh / 2), rt, up)
+				sc = CFrame.fromMatrix(floor + up * (w / 2) - fwd * (L0 / 4 - w / 2), rt, fwd)
+			end
+			if p.Size.Y ~= ly then p.Size = Vector3.new(X, ly, w) end
+			if sh.Size.Y ~= sy then sh.Size = Vector3.new(X, sy, w) end
+			AC[i] = th
+			add[#add + 1] = sh
+			add[#add + 1] = sc
+		end
+	end
+	for j = 1, #add, 2 do AP[#AP + 1] = add[j]; AC[#AC + 1] = add[j + 1] end
+end
 local function frame(dt)
 	if not lp:GetAttribute("Title") then return end
 	TT += dt
@@ -290,7 +335,7 @@ local function frame(dt)
 			-- kneeling before his King: the left leg forward, the right knee down, the head bowed; when the King raises his sword,
 			-- he lifts his head and brings his fist to his heart
 			local gk = gesture(TT)
-			st.lL, st.lR = -0.75, 1.1
+			st.lL, st.lR = 0, 0 -- KNEELBENT: his legs are bent below (two halves each), after the pose
 			st.by, st.bx = 0, 0.12 - gk * 0.08
 			st.hx = 0.32 - gk * 0.38
 			st.hy = 0
@@ -301,8 +346,11 @@ local function frame(dt)
 			-- standing at attention: the game's idle, the guards' heads turning now and then
 			st.hy = math.sin(TT * 0.19 + st.ph0) * 0.25
 		end
-		Pose.place(a.R, CFrame.new(W(a.at.X, a.at.Y, a.at.Z)) * CFrame.Angles(0, math.pi + a.face, 0), AP, AC) -- a rig looks down -z: turned to the hall
+		local n0 = #AP
+		local rc = CFrame.new(W(a.at.X, a.at.Y, a.at.Z)) * CFrame.Angles(0, math.pi + a.face, 0)
+		Pose.place(a.R, rc, AP, AC) -- a rig looks down -z: turned to the hall
 		if a.seat and a.R.rsw then a.R.rsw.p.Transparency = 1 end
+		if a.kneel then kneelLegs(a, rc, n0) end
 	end
 	-- the banners stir in the draught
 	for _, c in ipairs(CLOTH) do
