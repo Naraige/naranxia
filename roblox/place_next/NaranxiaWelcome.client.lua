@@ -186,7 +186,6 @@ local function prompt(order)
 	local t = mk("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(42, 0), Size = UDim2.new(1, -52, 1, 0), FontFace = K.BODYB, TextColor3 = Color3.new(1, 1, 1),
 		TextStrokeColor3 = Color3.new(0, 0, 0), TextStrokeTransparency = 0.55, TextXAlignment = Enum.TextXAlignment.Center }, b)
 	fitText(t, 17)
-	b.MouseButton1Down:Connect(function() K.snd("click") end)
 	local api = { b = b }
 	-- text, colour, and whether a key does it (no chip for a line that only tells)
 	function api.set(text, col, keyed)
@@ -407,7 +406,6 @@ do
 	local cc = Instance.new("UICorner"); cc.CornerRadius = UDim.new(1, 0); cc.Parent = cheerB
 	local cs = Instance.new("UIStroke"); cs.Color = GOLD; cs.Thickness = 2; cs.ApplyStrokeMode = Enum.ApplyStrokeMode.Border; cs.Parent = cheerB
 	scaled(cheerB) -- UIPOLISH: the kit's colours and font, smaller on a phone
-	cheerB.MouseButton1Down:Connect(function() K.snd("click") end)
 	local lastC = 0
 	local function cheer()
 		if not inLobby() or os.clock() < lastC then return end

@@ -38,7 +38,7 @@ local function pad() return string.sub(UIS:GetLastInputType().Name, 1, 7) == "Ga
 local function pressFx(b)
 	if not b then return b end
 	local base
-	b.MouseButton1Down:Connect(function() base = base or b.Position b.Position = base + UDim2.fromOffset(0, 2) K.snd("click") end)
+	b.MouseButton1Down:Connect(function() base = base or b.Position b.Position = base + UDim2.fromOffset(0, 2) end) -- (its click is NaranxiaSound's, on every button)
 	local function up() if base then b.Position = base base = nil end end
 	b.MouseButton1Up:Connect(up)
 	b.MouseLeave:Connect(up)
