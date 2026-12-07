@@ -473,8 +473,11 @@ function M.solve(R, s)
 				headX += 0.25 * e
 				ar += 0.6 * e
 			elseif st.stow then
-				ar, al, arz, alz = -2.7 * e, -2.7 * e, -0.25 * e, 0.25 * e
-				lean, headX = -0.08 * e, -0.2 * e
+				-- (the King: "le perso leve les bras ???": the stretch, both arms over the head, read as a cheer; now the right hand
+				-- tugs the strap across his chest and he rolls his shoulders, the head turned a little)
+				ar, arz = -0.75 * e, 0.35 * e
+				al = sin(fq * PI * 2) * 0.08 * e
+				lean, headY = -0.03 * e, 0.25 * e
 			elseif ty == "peasant" or R.wk == "none" then
 				al, alz, headX = al + (-2.3 - al) * e, -0.55 * e, 0.12 * e
 			elseif R.wk == "bow" then

@@ -191,6 +191,18 @@ function M.build(LOBBY, opt)
 	local INDOOR = true
 	-- one block at a CFrame given in the lobby's own space. o: solid, neon, a (transparency), name, shadow, mat, ball
 	local function raw(cf, sx, sy, sz, col, o)
+		-- FLOORLAYER (the King: "texture qui clip un peu partout dans le lobby"): the thin layers laid on the floor (rows of flags,
+		-- joints, carpets, gold edges, borders, the portal's rings) stood 0.02 stud apart, closer than the pixel textures' own depth
+		-- offset: from afar a lower layer's texture showed through the one over it. Each layer's top over the floor is doubled
+		-- (the order kept, every gap twice as wide), its bottom where it was
+		if sy <= 0.2 and cf.UpVector.Y > 0.999 then
+			local cy = cf.Position.Y
+			local top, bot = cy + sy / 2, cy - sy / 2
+			if top > 0.015 and top <= 0.26 and bot > -0.05 then
+				sy = top * 2 - bot
+				cf = cf.Rotation + Vector3.new(cf.Position.X, bot + sy / 2, cf.Position.Z)
+			end
+		end
 		local p = Instance.new("Part")
 		p.Anchored = true
 		p.CanTouch = false

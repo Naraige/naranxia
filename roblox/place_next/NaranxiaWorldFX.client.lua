@@ -237,6 +237,15 @@ local function lcommit()
 		if not same then LC[k] = v; Lighting[k] = v end
 	end
 end
+-- WARMUP: when the camera last jumped far (the frame's move over 200 studs); this script starts as the title closes, a jump itself
+local WARMT, WARMP = os.clock(), nil
+RunS.RenderStepped:Connect(function()
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local p = cam.CFrame.Position
+	if WARMP and (p - WARMP).Magnitude > 200 then WARMT = os.clock() end
+	WARMP = p
+end)
 RunS.RenderStepped:Connect(function(dt)
 	-- the title cinematic owns the light while the title is open (and its own grade: the game's grade waits)
 	if game.Players.LocalPlayer:GetAttribute("Title") then
@@ -260,7 +269,12 @@ RunS.RenderStepped:Connect(function(dt)
 		LP.ClockTime = 0.5; LP.Brightness = 0.25; LP.ExposureCompensation = -0.35 -- LOBBYTONE
 		LP.ColorShift_Top = Color3.fromRGB(70, 86, 128)
 		LP.EnvironmentDiffuseScale = 0; LP.EnvironmentSpecularScale = 0
-		LP.OutdoorAmbient = Color3.fromRGB(46, 50, 68); LP.Ambient = Color3.fromRGB(54, 50, 62)
+		-- WARMUP (the King: "lumiere qui ne spawn pas directement quand on clique sur play, decalage de 10 sec"): after a long jump of
+		-- the camera (the title's hall to the lobby) the engine lights the torches again only bit by bit, the hall black for seconds;
+		-- the ambient (applied at once) holds a warm torch-like glow for 5 s, then gives way over 4 s as the torches come back
+		local wk = math.clamp(1 - (os.clock() - WARMT - 5) / 4, 0, 1)
+		local function wa(c) return wk > 0 and c:Lerp(Color3.fromRGB(165, 122, 90), wk) or c end
+		LP.OutdoorAmbient = wa(Color3.fromRGB(46, 50, 68)); LP.Ambient = wa(Color3.fromRGB(54, 50, 62))
 		LP.FogColor = Color3.fromRGB(36, 30, 34); LP.FogStart = 140; LP.FogEnd = 760
 		glow.Intensity = 0.24; glow.Size = 18; glow.Threshold = 0.9
 		rain.Rate = 0; snow.Rate = 0
