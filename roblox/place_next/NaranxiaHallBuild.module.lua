@@ -271,4 +271,91 @@ function M.build(root, O, T)
 		end
 	return { CLOTH = CLOTH, FLAMES = FLAMES, CHAND = CHAND }
 end
+
+-- ZFIX (the King: "beaucoup de textures qui clippent au lobby"): two boxes whose faces lie in one plane, facing the same way and
+-- overlapping, flicker (z-fighting). After a build, every such pair of square-set blocks of different look is found and the smaller
+-- one (a trim, a plank, a rug, a sign) is pushed out by 0.03 stud on that face: its face now lies before the other, never in it.
+-- Blocks of one colour and material are left (their flicker cannot be seen). Runs once, yielding now and then.
+local function zpass(root)
+	local E, CS, PUSH = 0.006, 10, 0.03
+	local boxes, nm = {}, 0
+	local function ok(v)
+		local a, b, c = math.abs(v.X), math.abs(v.Y), math.abs(v.Z)
+		return (a > 0.999 or a < 0.001) and (b > 0.999 or b < 0.001) and (c > 0.999 or c < 0.001)
+	end
+	for _, p in ipairs(root:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency < 0.9 and not p:IsA("MeshPart") and ok(p.CFrame.RightVector) and ok(p.CFrame.UpVector) then
+			local s = p.CFrame:VectorToWorldSpace(p.Size)
+			s = Vector3.new(math.abs(s.X), math.abs(s.Y), math.abs(s.Z))
+			local mn, mx = p.Position - s / 2, p.Position + s / 2
+			boxes[#boxes + 1] = { p = p, mn = { mn.X, mn.Y, mn.Z }, mx = { mx.X, mx.Y, mx.Z }, s = { s.X, s.Y, s.Z } }
+		end
+	end
+	local G = {}
+	for i, b in ipairs(boxes) do
+		for gx = math.floor(b.mn[1] / CS), math.floor(b.mx[1] / CS) do
+			for gy = math.floor(b.mn[2] / CS), math.floor(b.mx[2] / CS) do
+				for gz = math.floor(b.mn[3] / CS), math.floor(b.mx[3] / CS) do
+					local k = gx .. "," .. gy .. "," .. gz
+					local c = G[k]
+					if not c then c = {}; G[k] = c end
+					c[#c + 1] = i
+				end
+			end
+		end
+	end
+	local seen, moved, t0 = {}, {}, os.clock()
+	local AX = { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis }
+	for _, cell in pairs(G) do
+		for ii = 1, #cell do
+			for jj = ii + 1, #cell do
+				local i, j = cell[ii], cell[jj]
+				local pk = i < j and i * 1000003 + j or j * 1000003 + i
+				if not seen[pk] then
+					seen[pk] = true
+					local a, b = boxes[i], boxes[j]
+					local hit = true
+					for k = 1, 3 do if a.mn[k] > b.mx[k] + E or b.mn[k] > a.mx[k] + E then hit = false break end end
+					if hit and not (a.p.Color == b.p.Color and a.p.Material == b.p.Material) then
+						for ax = 1, 3 do
+							for sd = -1, 1, 2 do
+								local fa, fb = sd < 0 and a.mn[ax] or a.mx[ax], sd < 0 and b.mn[ax] or b.mx[ax]
+								if math.abs(fa - fb) < E then
+									local o1, o2 = ax % 3 + 1, (ax + 1) % 3 + 1
+									local w1 = math.min(a.mx[o1], b.mx[o1]) - math.max(a.mn[o1], b.mn[o1])
+									local w2 = math.min(a.mx[o2], b.mx[o2]) - math.max(a.mn[o2], b.mn[o2])
+									if w1 > 0.05 and w2 > 0.05 then
+										-- the smaller face goes before the larger one
+										local sa, sb = a.s[o1] * a.s[o2], b.s[o1] * b.s[o2]
+										local m = sa <= sb and a or b
+										local key = m.p
+										moved[key] = moved[key] or {}
+										local mk = ax * sd
+										if not moved[key][mk] then
+											moved[key][mk] = true
+											local p = m.p
+											local lv = p.CFrame:VectorToObjectSpace(AX[ax])
+											p.Size += Vector3.new(math.abs(lv.X), math.abs(lv.Y), math.abs(lv.Z)) * PUSH
+											p.Position += AX[ax] * (sd * PUSH / 2)
+											if sd < 0 then m.mn[ax] -= PUSH else m.mx[ax] += PUSH end
+											nm += 1
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		if os.clock() - t0 > 0.012 then task.wait() t0 = os.clock() end
+	end
+	return nm
+end
+-- (a trim on a plank on a wall: each push can bring a face into another's plane, so passes run until none is left, four at most)
+function M.zfix(root)
+	for _ = 1, 4 do
+		if zpass(root) == 0 then break end
+	end
+end
 return M

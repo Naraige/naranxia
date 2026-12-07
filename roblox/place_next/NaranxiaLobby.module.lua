@@ -1279,6 +1279,8 @@ function M.build(LOBBY, opt)
 			M.parts = count
 			pause()
 		end
+		-- ZFIX: no two faces in one plane (NaranxiaHallBuild.zfix)
+		pcall(function() require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaHallBuild", 10)).zfix(L) end)
 		L:SetAttribute("Built", true)
 	end
 	M.parts = count

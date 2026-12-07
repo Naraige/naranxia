@@ -38,6 +38,7 @@ end
 task.spawn(function()
 	local ok, e = pcall(buildHall)
 	if not ok then warn("Naranxia title hall: " .. tostring(e)) end
+	pcall(HALL.zfix, root) -- ZFIX: no two faces in one plane
 	root:SetAttribute("Built", true)
 	TSDONE() TSDONE()
 end)
