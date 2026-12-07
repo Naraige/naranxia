@@ -718,7 +718,8 @@ end
 local function foundKingdom()
 	local sx, sz = A.site()
 	local bx, bz, bs = snap(sx), snap(sz), siteScore(snap(sx), snap(sz))
-	for _ = 1, 30 do
+	-- RAVINE: the castle stays in the basin at the gorge's end (the island's spot), the dead come down the gorge
+	for _ = 1, (workspace:GetAttribute("Ravine") and 0 or 30) do
 		local a, r = math.random() * 6.2832, math.random() * 500
 		local x, z = snap(sx + math.cos(a) * r), snap(sz + math.sin(a) * r)
 		local s = siteScore(x, z)

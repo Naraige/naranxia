@@ -532,24 +532,35 @@ local function spawnNodes()
 	local rng = Random.new()
 	-- MEADOW: the heart around the castle stays open (game world/terrain.js: no grove within CHALF + 16 tiles), groves beyond
 	local OPEN = 104
-	local function farOK(x, z) return math.max(math.abs(x - CX), math.abs(z - CZ)) > OPEN end
-	for _ = 1, 22 do
-		local a, d = rng:NextNumber() * 6.28, rng:NextNumber(130, 600)
+	-- RAVINE: woods, stone and gold lie on the gorge's floor (not on the cliff tops nobody reaches), spread down its length
+	local RAV, RLEN = workspace:GetAttribute("Ravine") == true, workspace:GetAttribute("RavineLen") or 0
+	local FLY = RAV and groundY(CX, CZ)
+	local function farOK(x, z)
+		if RAV then
+			if math.abs(x - CX) < 18 then return false end -- the gorge's middle stays open: the dead's way and the heroes'
+			local y = groundY(x, z) if not y or not FLY or math.abs(y - FLY) > 6 then return false end
+		end
+		return math.max(math.abs(x - CX), math.abs(z - CZ)) > OPEN
+	end
+	local function pick(d0, d1)
+		if RAV then return CX + rng:NextNumber(-44, 44), CZ + rng:NextNumber(math.min(d0, RLEN - 40), math.max(d0, RLEN - 30)) end
+		local a, d = rng:NextNumber() * 6.28, rng:NextNumber(d0, d1)
+		return CX + math.cos(a) * d, CZ + math.sin(a) * d
+	end
+	for _ = 1, (RAV and 7 or 22) do
 		local sp = PR.groveSp() -- one species per grove, as the game's woods come in patches
-		local fx, fz = CX + math.cos(a) * d, CZ + math.sin(a) * d
+		local fx, fz = pick(130, 600)
 		for _ = 1, 9 do
 			local x, z = fx + rng:NextNumber(-28, 28), fz + rng:NextNumber(-28, 28)
 			if farOK(x, z) and clearNear(x, z, 7) then addNode("w", x, z, sp) end
 		end
 	end
-	for _ = 1, 40 do
-		local a, d = rng:NextNumber() * 6.28, rng:NextNumber(130, 650)
-		local x, z = CX + math.cos(a) * d, CZ + math.sin(a) * d
+	for _ = 1, (RAV and 16 or 40) do
+		local x, z = pick(130, 650)
 		if farOK(x, z) and clearNear(x, z, 16) then addNode("s", x, z) end
 	end
-	for _ = 1, 20 do
-		local a, d = rng:NextNumber() * 6.28, rng:NextNumber(140, 650)
-		local x, z = CX + math.cos(a) * d, CZ + math.sin(a) * d
+	for _ = 1, (RAV and 9 or 20) do
+		local x, z = pick(140, 650)
 		if farOK(x, z) and clearNear(x, z, 16) then addNode("g", x, z) end
 	end
 	-- the starter deposits (game: starterTiles): gold, stone and a grove of five trees, a little way out from the castle wall
@@ -1394,11 +1405,25 @@ local function updateZombie(u, dt, P)
 	u.cd -= dt
 	local tg = u.target
 	if tg and ((u.tkind == "u" and not units[tg.id]) or (u.tkind == "s" and not structs[tg.id])) then tg = nil end
-	if not tg or (u.scan <= 0 and u.tkind ~= "s") then
-		u.scan = 0.5
+	-- HUNTHEROES: one marching on a building looks about too (it never did: on its way to the castle it walked past the heroes)
+	if not tg or u.scan <= 0 then
+		u.scan = (u.tkind == "s") and 0.8 or 0.5
 		local e = GRIDNEAR(PG, u.x, u.z, 15)
+		-- HUNTHEROES (the King: "les zombies peuvent attaquer les joueurs"): the dead see a hero from 30 studs (a man from 15) and go for
+		-- him, the nearest one; a hero who runs 45 studs off is let go (the scan below drops him and the castle is the target again)
+		if not e and HEROL then
+			local bd = 30 * 30
+			for i = 1, #HEROL do
+				local h = HEROL[i]
+				if units[h.id] and (h.hp or 0) > 0 and not h.dead then
+					local dd = (h.x - u.x) ^ 2 + (h.z - u.z) ^ 2
+					if dd < bd then e, bd = h, dd end
+				end
+			end
+		end
+		if not e and tg and u.tkind == "u" and tg.owner and units[tg.id] and (tg.x - u.x) ^ 2 + (tg.z - u.z) ^ 2 < 45 * 45 then e = tg end
 		if e then tg, u.tkind = e, "u"
-		elseif not tg then tg, u.tkind = castle, "s" end
+		elseif not tg or (u.tkind == "u" and tg.owner) then tg, u.tkind = castle, "s" end
 		u.target = tg
 	end
 	if not tg then return end
@@ -1438,7 +1463,8 @@ local function laneSpawn(a)
 	-- three minutes for a wave any more. Measured from the castle, wherever the steward founded it.
 	local CX, CZ = CX, CZ
 	if HEROMODE and castle then CX, CZ = castle.x, castle.z end
-	for dd = 40, (HEROMODE and 264 or 1800), 8 do -- ONEWAY: farther (the King), a little under a minute's walk for the dead
+	-- RAVINE: in the gorge the portal stands at its far end (MapGenerator's RavineLen, studs from the castle)
+	for dd = 40, (HEROMODE and math.max(264, (workspace:GetAttribute("RavineLen") or 0) - 24) or 1800), 8 do -- ONEWAY: farther (the King), a little under a minute's walk for the dead
 		local x, z = CX + dx * dd, CZ + dz * dd
 		if FLOWREADY then
 			local i, j = fcell(x, z)
@@ -2706,8 +2732,11 @@ local function freeSpot(rMin, rMax)
 		local a = math.random() * math.pi * 2
 		local r = rMin + math.random() * (rMax - rMin)
 		local x, z = castle.x + math.cos(a) * r, castle.z + math.sin(a) * r
+		-- RAVINE: down the gorge, on its floor
+		local rav = workspace:GetAttribute("Ravine") == true
+		if rav then x, z = castle.x + (math.random() - 0.5) * 80, castle.z + math.min(r, (workspace:GetAttribute("RavineLen") or r) - 50) end
 		local y = groundY(x, z)
-		if y and y > castle.y - 30 then
+		if y and y > castle.y - 30 and (not rav or math.abs(y - castle.y) < 6) then
 			local ok = true
 			for _, n in pairs(nodes) do if math.abs(n.x - x) < 10 and math.abs(n.z - z) < 10 then ok = false break end end
 			for _, c in ipairs(camps) do if (c.x - x) ^ 2 + (c.z - z) ^ 2 < 80 * 80 then ok = false end end
@@ -4383,7 +4412,10 @@ local function tick(dt)
 		for i = 1, math.min(mx, #RGL) do RGL[i].rgj = i - 1 end
 	end
 	local Z, P = {}, {}
-	for _, u in pairs(units) do if u.team == "zombie" then Z[#Z + 1] = u else P[#P + 1] = u end end
+	-- HUNTHEROES: the heroes of this tick (global: the main chunk is at its 200 locals), for the dead's longer eye on them
+	HEROL = HEROL or {}
+	table.clear(HEROL)
+	for _, u in pairs(units) do if u.team == "zombie" then Z[#Z + 1] = u else P[#P + 1] = u if u.owner then HEROL[#HEROL + 1] = u end end end
 	GRIDBUILD(ZG, Z)
 	for _, s in pairs(structs) do
 		local d = B[s.t]

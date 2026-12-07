@@ -10,6 +10,10 @@ MapGenerator.Config = {
 	IslandRadius = 260, -- tuiles ; 340 = taille du jeu
 	Block = 4, -- studs par tuile
 	Trees = false,
+	-- RAVINE (the King: "une map dans un ravin en ligne droite avec le chateau au bout et les zombies qui viennent par vagues"):
+	-- a straight gorge between high rock walls, the castle in a round basin at its closed end, the dead coming down it
+	Ravine = true,
+	RavineLen = 96, -- tiles from the castle to the gorge's far end
 }
 
 local Terrain = workspace.Terrain
@@ -693,6 +697,59 @@ local function buildWorld(cfg)
 	return { W = W, X0 = X0, Y0 = Y0, HT = HT, FL = SFL, WATER = WATER }
 end
 
+-- RAVINE: the gorge's heights, tile by tile (the same grid buildWorld returns: no water, no flags). The castle stands at the
+-- grid's centre (CX, CY) in a basin 30 tiles round; the gorge runs from it towards +y (the server's +z, the side the dead come from,
+-- NaranxiaServer addLane), 13 tiles each side of its middle, its walls wavering a little; outside, the rock climbs in steps to
+-- cliffs 15 to 19 blocks over the floor; the gorge is closed behind the castle and past its far end
+local function buildRavine(cfg)
+	local L = cfg.RavineLen or 96
+	local half = L + 24
+	local W = half * 2
+	local X0, Y0 = CX - half, CY - half
+	local HT, FL, WATER = table.create(W * W, LAND), table.create(W * W, 0), table.create(W * W, false)
+	local FLOOR = LAND + 1
+	for y = 0, W - 1 do
+		local dy = Y0 + y - CY
+		-- the gorge's half width at this row (tiles): the basin, a narrowing throat, then the straight gorge
+		local hw
+		if dy < -32 or dy > L then hw = -1
+		elseif dy <= 26 then hw = math.sqrt(math.max(0, 32 * 32 - math.max(0, -dy) ^ 2 * 0.9)) * 0.95
+		elseif dy <= 42 then local k = (dy - 26) / 16 hw = 30 + (13 - 30) * (k * k * (3 - 2 * k))
+		else hw = 13 end
+		for x = 0, W - 1 do
+			local dx = X0 + x - CX
+			local q = y * W + x + 1
+			local wig = (fb((X0 + x) * 0.06, (Y0 + y) * 0.06, SEED + 811) - 0.5) * 5
+			local ex = math.abs(dx) - (hw + ((dy > 30) and wig or wig * 0.4))
+			-- past the far end and behind the castle, the walls close the gorge
+			if dy > L then ex = math.max(ex, (dy - L) * 1.0 + 1) end
+			if dy < -32 then ex = math.max(ex, (-32 - dy) + 1) end
+			if hw < 0 then ex = math.max(ex, 1) end
+			local h
+			if ex <= 0 then
+				-- the floor: flat, now and then one block higher along the walls' feet (a little relief, no step on the way)
+				h = FLOOR
+				if ex > -3 and fb((X0 + x) * 0.11, (Y0 + y) * 0.11, SEED + 812) > 0.62 then h = FLOOR + 1 end
+			else
+				-- the rock: a scree step, then the cliff, its top rolling between 15 and 19 blocks over the floor
+				local top = FLOOR + 15 + math.floor(fb((X0 + x) * 0.04, (Y0 + y) * 0.04, SEED + 813) * 5)
+				if ex < 2 then h = FLOOR + 2
+				elseif ex < 4 then h = FLOOR + 5
+				else h = top end
+			end
+			HT[q] = h
+		end
+		if y % 8 == 0 then pace() end
+	end
+	-- the castle's square is flat (CHALF + 3 round the centre)
+	for y = -(CHALF + 3), CHALF + 3 do
+		for x = -(CHALF + 3), CHALF + 3 do
+			HT[(CY - Y0 + y) * W + (CX - X0 + x) + 1] = FLOOR
+		end
+	end
+	return { W = W, X0 = X0, Y0 = Y0, HT = HT, FL = FL, WATER = WATER }
+end
+
 -- ===== ressources (genChunk) : forets, rochers, or =====
 local function resourceAt(gx, gy, h, fl)
 	local sd = SEED
@@ -830,7 +887,9 @@ function MapGenerator.generate(seed, config)
 		old:Destroy()
 	end
 
-	local Wd = buildWorld(cfg)
+	local Wd = cfg.Ravine and buildRavine(cfg) or buildWorld(cfg)
+	workspace:SetAttribute("Ravine", cfg.Ravine == true) -- RAVINE: the server and the steward keep the castle at the gorge's end
+	workspace:SetAttribute("RavineLen", cfg.Ravine and (cfg.RavineLen or 96) * B or nil)
 	local W, X0, Y0, HT, FL, WATER = Wd.W, Wd.X0, Wd.Y0, Wd.HT, Wd.FL, Wd.WATER
 	local SHIFT = (LAND - WLV) * 4 -- l'eau affleure juste sous la terre, comme dans le jeu (WLV = LAND - 0.08)
 
@@ -838,7 +897,7 @@ function MapGenerator.generate(seed, config)
 	report("eau")
 	local waterTop = 12 * 4 -- haut du dernier voxel d'eau (multiple de 4) ; les blocs sont decales pour l'afficher a WLV
 	local tile = 32
-	for a = 0, W - 1, tile do
+	for a = 0, cfg.Ravine and -1 or (W - 1), tile do -- (RAVINE: no water under the gorge)
 		for b = 0, W - 1, tile do
 			local w, d = math.min(tile, W - a), math.min(tile, W - b)
 			local cx = (X0 + a + w / 2 - CX) * B

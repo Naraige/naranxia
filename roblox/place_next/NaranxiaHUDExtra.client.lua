@@ -109,14 +109,17 @@ local function refreshQuest()
 end
 
 -- minimap (bottom right): the island, buildings, the army, the dead
-local mm = new("Frame", { Position = UDim2.new(1, -236, 1, -236), Size = UDim2.new(0, 228, 0, 228), BackgroundColor3 = Color3.fromRGB(24, 26, 32), BackgroundTransparency = 0.05, BorderSizePixel = 0, ClipsDescendants = true }, hud)
+-- MAPSMALL (the King: "la minimap in game prend trop de place"): the map drawn at MK of its size (its numbers below are scaled by it;
+-- a UIScale would draw the round CanvasGroup at the wrong size), held to the corner
+local MK = 0.62
+local mm = new("Frame", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.new(0, 228 * MK, 0, 228 * MK), BackgroundColor3 = Color3.fromRGB(24, 26, 32), BackgroundTransparency = 0.05, BorderSizePixel = 0, ClipsDescendants = true }, hud)
 rim(mm, GOLD, 2)
 -- the game's minimap draws the land itself (ui/minimap.js: grass, sand, rock, water, the dark beyond): the island is read once from above
-local disc = new("CanvasGroup", { Position = UDim2.new(0.5, -100, 0.5, -100), Size = UDim2.new(0, 200, 0, 200), BackgroundColor3 = Color3.fromRGB(14, 20, 34), BorderSizePixel = 0 }, mm)
+local disc = new("CanvasGroup", { Position = UDim2.new(0.5, -100 * MK, 0.5, -100 * MK), Size = UDim2.new(0, 200 * MK, 0, 200 * MK), BackgroundColor3 = Color3.fromRGB(14, 20, 34), BorderSizePixel = 0 }, mm)
 new("UICorner", { CornerRadius = UDim.new(1, 0) }, disc)
 new("UIStroke", { Color = Color3.fromRGB(50, 110, 200), Thickness = 3 }, disc)
 local MAPR, MAPN = 1200, 192
-local land = new("ImageLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 200, 0, 200), ResampleMode = Enum.ResamplerMode.Pixelated }, disc)
+local land = new("ImageLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 200 * MK, 0, 200 * MK), ResampleMode = Enum.ResamplerMode.Pixelated }, disc)
 task.spawn(function()
 	local vw = workspace:WaitForChild("VoxelWorld", 120)
 	if not vw then return end
@@ -195,11 +198,17 @@ setMode("Base")
 -- HERO (revamp): no Base button (no view to bring home): Map takes the row
 baseB.Visible = false
 mapB.Position = UDim2.new(0, 0, 0, 40); mapB.Size = UDim2.new(0, 228, 0, 36)
+-- MAPSMALL: its buttons too, above it
+do
+	zoomRow.AnchorPoint = Vector2.new(1, 1); zoomRow.Position = UDim2.new(1, -8, 1, -8 - math.floor(228 * MK) - 4)
+	new("UIScale", { Scale = MK }, zoomRow)
+end
 local pool, used = {}, 0
 local function dot(x, y, sz, col)
 	used += 1
 	local d = pool[used]
 	if not d then d = new("Frame", { BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5) }, dots) pool[used] = d end
+	sz = math.max(2, math.floor(sz * 0.8 + 0.5)) -- MAPSMALL
 	d.Visible = true; d.Position = UDim2.new(0, x, 0, y); d.Size = UDim2.new(0, sz, 0, sz); d.BackgroundColor3 = col
 end
 local G = workspace:WaitForChild("Game")
@@ -217,10 +226,17 @@ RunS.RenderStepped:Connect(function(dt)
 	if not show then return end
 	local hid = lp:GetAttribute("HeroId") or 0
 	local cp = State:GetAttribute("CastlePos") or Vector3.zero
-	local k = 114 / RANGE
+	local k = 114 * MK / RANGE
 	do
-		local px = 2 * MAPR * k
+		-- MAPSMALL (bug: the land picture, larger than the round map when zoomed in, was drawn whole outside it, a dark square over the
+		-- screen's corner): the picture keeps the round map's size and shows only the part of the land in view (ImageRect)
+		local H = 100 * MK / k -- studs from the map's middle to its rim
+		local want = H * MAPN / (2 * MAPR)
+		local half = math.min(MAPN / 2, want)
+		local px = 200 * MK * half / want
 		land.Size = UDim2.new(0, px, 0, px)
+		land.ImageRectOffset = Vector2.new(MAPN / 2 - half, MAPN / 2 - half)
+		land.ImageRectSize = Vector2.new(2 * half, 2 * half)
 		land.Rotation = math.deg(ROT)
 	end
 	used = 0
@@ -230,8 +246,8 @@ RunS.RenderStepped:Connect(function(dt)
 				local p = m:GetPivot().Position
 				local dx, dz = p.X - cp.X, p.Z - cp.Z
 				local cr, sr = math.cos(ROT), math.sin(ROT)
-				local x, y = 114 + (dx * cr - dz * sr) * k, 114 + (dx * sr + dz * cr) * k
-				if (x - 114) ^ 2 + (y - 114) ^ 2 < 97 ^ 2 then fn(m, x, y) end -- inside the round map only
+				local x, y = 114 * MK + (dx * cr - dz * sr) * k, 114 * MK + (dx * sr + dz * cr) * k
+				if (x - 114 * MK) ^ 2 + (y - 114 * MK) ^ 2 < (97 * MK) ^ 2 then fn(m, x, y) end -- inside the round map only
 			end
 		end
 	end
@@ -252,7 +268,7 @@ RunS.RenderStepped:Connect(function(dt)
 	do
 		local dx, dz = f.X - cp.X, f.Z - cp.Z
 		local cr, sr = math.cos(ROT), math.sin(ROT)
-		view.Position = UDim2.new(0, 114 + (dx * cr - dz * sr) * k - w / 2, 0, 114 + (dx * sr + dz * cr) * k - w * 0.3)
+		view.Position = UDim2.new(0, 114 * MK + (dx * cr - dz * sr) * k - w / 2, 0, 114 * MK + (dx * sr + dz * cr) * k - w * 0.3)
 		view.Rotation = -math.deg(ROT)
 	end
 end)
