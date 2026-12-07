@@ -19,7 +19,7 @@ game:GetService("UserInputService").WindowFocused:Connect(function() BGMUTE = fa
 local function on() return lp:GetAttribute("Sound") ~= false and not BGMUTE end
 local function mk(id, vol, loop, parent)
 	local s = Instance.new("Sound")
-	s.SoundId = "rbxassetid://" .. id; s.Volume = vol; s.Looped = loop or false
+	s.SoundId = (id and id ~= 0 and id ~= "") and ("rbxassetid://" .. id) or ""; s.Volume = vol; s.Looped = loop or false -- (QA: no "rbxassetid://0", it failed to load in the log)
 	s.Parent = parent or SS
 	return s
 end

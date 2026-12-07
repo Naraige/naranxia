@@ -343,6 +343,13 @@ if KStore then
 end
 if HEROMODE then SAVED = nil end -- a session is never carried over: no kingdom is restored
 SEED = (SAVED and SAVED.seed) or math.random(1, 999999)
+-- QA: the Game folder is there before the island is rolled (a dozen client scripts wait for it; while the island took its seconds
+-- each warned "Infinite yield possible"), with its four folders; below they are taken as they are
+do
+	local f = workspace:FindFirstChild("Game")
+	if f then f:ClearAllChildren() else f = Instance.new("Folder"); f.Name = "Game"; f.Parent = workspace end
+	for _, n in ipairs({ "Units", "Structures", "Nodes", "Portals" }) do local c = Instance.new("Folder"); c.Name = n; c.Parent = f end
+end
 -- TITLEFIRST: the men of the title scene are built before the island (the menu shows them; the island is needed only after Play): up to 8 s
 do
 	local t0 = os.clock()
@@ -366,9 +373,8 @@ local CX, CZ = 0, 0
 if sp then CX, CZ = sp.Position.X, sp.Position.Z; sp.Transparency = 1; sp.CanCollide = false; for _, d in ipairs(sp:GetChildren()) do if d:IsA("Decal") then d:Destroy() end end end
 
 local GF = workspace:FindFirstChild("Game")
-if GF then GF:Destroy() end
-GF = Instance.new("Folder"); GF.Name = "Game"; GF.Parent = workspace
-local function sub(n) local f = Instance.new("Folder"); f.Name = n; f.Parent = GF; return f end
+if not GF then GF = Instance.new("Folder"); GF.Name = "Game"; GF.Parent = workspace end
+local function sub(n) local f = GF:FindFirstChild(n) or Instance.new("Folder"); f.Name = n; f.Parent = GF; return f end
 local FU, FS, FN, FP = sub("Units"), sub("Structures"), sub("Nodes"), sub("Portals")
 
 local gp = RaycastParams.new()
@@ -4376,7 +4382,9 @@ local function tick(dt)
 		if timer <= 0 then startWave() end
 	else
 		local alive = 0
-		for _, u in pairs(units) do if u.team == "zombie" then alive += 1 end end
+		-- (QA: the dead guarding a camp are not of the wave: in the gorge the camps stand on the way, woken at once, and the wave
+		-- never ended while they lived)
+		for _, u in pairs(units) do if u.team == "zombie" and not u.camp then alive += 1 end end
 		if (alive <= math.max(6, spawned * 0.02) or os.clock() - (WAVET0 or 0) > 900) and not BOSSALIVE and #SPAWNQ == 0 then endWave() end
 	end
 	if researching then
