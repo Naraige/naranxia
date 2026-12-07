@@ -221,23 +221,37 @@ function M.solve(R, s)
 		end
 	end
 	-- the King at rest (2.2 s after his last blow) leans on his planted sword, both hands on the pommel
+	-- ATEASE (the King: "en fonction du hero l'arme soit at ease"): a hero standing still for 2.2 s holds his weapon at ease, each his
+	-- own way: the swordsmen (knight, captain) lean on their planted sword as the King (the shield arm hangs), the archer lowers his bow,
+	-- the spear and the banner stand upright as they do, the robe's staff upright, the rest with the head of the tool down by the leg
+	if wl or atk >= 0 then st.act = clock end
+	local ease = s.hero and not wl and atk < 0 and clock - (st.act or -99) > 2.2
+	st.easeW = nil
 	local arz, alz, wy = 0, 0, 0
-	if ty == "king" then
+	if ty == "king" or R.rsw then
 		if atk >= 0 then st.kcb = clock end
-		local rest = not wl and atk < 0 and clock - st.kcb > 2.2
+		local rest = not wl and atk < 0 and clock - st.kcb > 2.2 and (ty == "king" or ease)
 		if rest then
 			local b = sin(T * 1.1) * 0.015
 			ar, al, arz, alz, wy = -0.6 + b, -0.48 + b, -0.4, 0.3, 0.451
+			if R.shd then al, alz = -0.06 + b, 0.06 end
 			st.kwr = 2.133 - b
 			lean = -0.03
 			headX = -0.06 + sin(T * 0.5) * 0.02
 			headY = sin(T * 0.37) * 0.16
-		elseif atk < 0 then
+		elseif atk < 0 and ty == "king" then
 			ar = -0.8 + (wl and sin(ap * 0.9) * 0.05 or sin(T * 1.3) * 0.03)
 			st.kwr = -1.4
 			al = wl and -sw * 0.3 or -0.1
 		else st.kwr = nil end
 		st.rest = rest
+	end
+	if ease and not R.rsw then
+		local b = sin(T * 1.1) * 0.012
+		if ty == "archer" then al, ar, lean = -0.2 + b, -0.06 - b, 0
+		elseif ty == "envoy" then ar, st.easeW, lean = -0.3 + b, -1.43, 0
+		elseif ty ~= "guard" and ty ~= "spearman" and ty ~= "bannerman" then ar, st.easeW, lean = -0.12 + b, 1.45, 0 end
+		headY = sin(T * 0.37) * 0.14
 	end
 	-- the shield comes up with the blow
 	local sr = 0
@@ -298,7 +312,7 @@ function M.solve(R, s)
 	st.hx += (headX - st.hx) * k
 	st.hy += (headY - st.hy) * min(1, dt * 6)
 	st.hz += (headZ - st.hz) * k
-	local ka = min(1, dt * ((ty == "king" and atk < 0) and 7 or 22))
+	local ka = min(1, dt * (((ty == "king" or st.rest or ease) and atk < 0) and 7 or 22))
 	st.ax += (ar - st.ax) * ka
 	st.lx += (al - st.lx) * ka
 	if R.shd then
@@ -306,18 +320,19 @@ function M.solve(R, s)
 		st.lz += (0.2 * st.sr - st.lz) * ka
 		M.shd(st, st.sr)
 	end
-	if ty == "king" then
+	if ty == "king" or R.rsw then
 		local kz = min(1, dt * 7)
 		st.az += (arz - st.az) * kz
 		st.lz += (alz - st.lz) * kz
 		st.wy += (wy - st.wy) * kz
 	elseif st.az ~= 0 then st.az *= 0.8 end
 	-- the blade: drawn back by the archer, the spear angle of guards, the King's grip, armoured men a little up
-	if ty == "archer" and atk >= 0 then wr = 0
+	if st.easeW then wr = st.easeW
+	elseif ty == "archer" and atk >= 0 then wr = 0
 	elseif ty == "guard" or ty == "spearman" then wr = st.gwr
-	elseif ty == "king" and st.kwr ~= nil then wr = st.kwr
+	elseif (ty == "king" or R.rsw) and st.kwr ~= nil then wr = st.kwr
 	elseif armored and atk < 0 then wr = 0.18 + (wl and sin(ap * 0.9) * 0.06 or 0) end
-	st.wr += (wr - st.wr) * min(1, dt * ((ty == "king" and atk < 0) and 7 or 20))
+	st.wr += (wr - st.wr) * min(1, dt * (((ty == "king" or st.rest or ease) and atk < 0) and 7 or 20))
 	st.wx = ty ~= "archer" and st.wr or 0
 	-- cloth: capes swing with the stride and fly back in a blow, plumes nod, the banner ripples in three strips
 	local fight = atk >= 0

@@ -45,7 +45,9 @@ M.NPCS = {
 	-- behind the north door, two guards beside his dais; the two of the portal stay at the way in
 	-- HALLSHARED: the throne room is the title's own hall (NaranxiaHallBuild, one tile = 4.68 studs, its doors' side at z -47): the King
 	-- on its throne (the cushion 8.2 studs up), his two royal guards one step below and the bannerman beside him, as in the title
-	{ "king", 0, -122.35, math.pi, 5.6, { Seat = true } }, { "guard", -10.5, -14.5, math.pi, 0.2 }, { "guard", 10.5, -14.5, math.pi, 0.2 },
+	-- KINGSTANDS (the King: "que le roi se tienne debout devant son trone avec son epee comme le mode repos"): he stands on the dais
+	-- before his throne, leaning on his planted sword (the game's King at rest, NaranxiaPose)
+	{ "king", 0, -116.8, math.pi, 4.68 }, { "guard", -10.5, -14.5, math.pi, 0.2 }, { "guard", 10.5, -14.5, math.pi, 0.2 },
 	{ "guard", -12.9, -107.8, math.pi + 0.15, 2.34 }, { "guard", 12.9, -107.8, math.pi - 0.15, 2.34 }, { "bannerman", -9.1, -117.7, math.pi + 0.3, 4.68 },
 	{ "engineer", -51, -14, -math.pi / 2, 0 }, { "scout", -51, 16, -math.pi / 2, 0 },
 	{ "captain", 51, -14, math.pi / 2, 0 }, { "bannerman", 51, 16, math.pi / 2, 0 },

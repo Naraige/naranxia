@@ -176,7 +176,8 @@ local function rig(m)
 		p.Parent = look
 		pm[me.name] = p
 	end
-	r.R = Pose.rig(T.meshes, S, pm, T.hip, tonumber(m:GetAttribute("Id")) or math.random(1, 999999), t == "king")
+	-- ATEASE: the King, and a hero who fights with a sword, have a planted sword to lean on at rest
+	r.R = Pose.rig(T.meshes, S, pm, T.hip, tonumber(m:GetAttribute("Id")) or math.random(1, 999999), t == "king" or (m:GetAttribute("Hero") ~= nil and (t == "knight" or t == "captain")))
 	r.pm = pm
 	dress(r) -- HEROLOOK
 	-- the server's own boxes are hidden here
@@ -193,6 +194,7 @@ local function rig(m)
 		r.work = m:GetAttribute("Work") == true
 		r.carry = (m:GetAttribute("Carry") or "") ~= ""
 		r.seat = m:GetAttribute("Seat") == true
+		r.hero = m:GetAttribute("Hero") ~= nil
 	end
 	read()
 	m.AttributeChanged:Connect(function(a)
@@ -492,6 +494,7 @@ RunS.RenderStepped:Connect(function(dt0)
 		IN.job, IN.work, IN.carry, IN.mine, IN.boss, IN.calm = r.job, r.work, r.carry, r.mine, r.boss, calm
 		r.emoteT = math.max(0, (r.emoteT or 0) - dt)
 		IN.cheer = cheerT > 0 or r.emoteT > 0
+		IN.hero = r.hero
 		-- SMOOTHSTRIDE: his own hero's steps follow how fast he goes (he gathers speed and slows on this machine, NaranxiaKing)
 		local hs = r.wl and lp:GetAttribute("HeroSpd")
 		IN.sp = (hs and hs > 0 and m:GetAttribute("Id") == lp:GetAttribute("HeroId")) and math.clamp(v / hs, 0.55, 1.3) or 1
