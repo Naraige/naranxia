@@ -751,9 +751,11 @@ function M.backWeapon(R, e, g)
 		R.bw = bw
 	end
 	local th = bw.p.Size.X
-	-- over the plate's face (it leans out going down), in the nape's frame turned back upright: depth at height y over the back
+	-- UNDERPLATE (the 8/10 pass: the blade lay over the shield, as if strapped on it): the weapon lies against the back and the
+	-- shield's plate over it (M.place pushes the plate out by R.bwT); in the nape's frame turned back upright: depth at height y
 	local tn = math.tan(STOW_TILT)
-	local function dz(yy) return g.z + (g.t + STOW_GAP * S) / math.cos(STOW_TILT) - yy * tn + th / 2 end
+	R.bwT = (R.sbi and (th + STOW_GAP * S)) or 0
+	local function dz(yy) return g.z + STOW_GAP * S / math.cos(STOW_TILT) - yy * tn + th / 2 end
 	local T3 = Vector3.new(tx, g.y + ty, dz(ty))
 	local B3 = Vector3.new(bx, g.y + by, dz(by))
 	-- clear of the back of the head (and its helm or hood) at the top end
@@ -812,7 +814,7 @@ function M.place(R, root, parts, cfs)
 			G = G or M.gear(R)
 			-- (without a plate, in a place made before BACKPLATE, the whole shield turned round: its bracket against the back)
 			local sz = e.p.Size
-			cf = C[R.ti] * G.cf * CFN(0, -0.02 * S - sz.Y / 2, sz.Z / 2) * ANG(0, PI, 0) * ((i == R.sbi and R.sbo) or CFrame.identity) * e.off:Inverse()
+			cf = C[R.ti] * G.cf * CFN(0, -0.02 * S - sz.Y / 2, sz.Z / 2 + (R.bwT or 0)) * ANG(0, PI, 0) * ((i == R.sbi and R.sbo) or CFrame.identity) * e.off:Inverse()
 		end
 		C[i] = cf
 		local p = e.p
