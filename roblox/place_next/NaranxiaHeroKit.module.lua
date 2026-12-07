@@ -120,6 +120,7 @@ end
 local function weaponId(cls, st) return st.spec and (cls .. "." .. st.spec) or cls end
 
 function K.equip(h, u, keep)
+	if not P or not C then return end -- (a hero made before the kit is started: equipped at his next refresh)
 	local cls = h.cls or P.classOf(h.plr)
 	h.cls = cls
 	h.ab = h.ab or {}

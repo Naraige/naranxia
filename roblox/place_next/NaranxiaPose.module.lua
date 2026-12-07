@@ -76,7 +76,13 @@ function M.rig(meshes, S, parts, hip, uid, king)
 	local R = { L = L, S = S, hip = hip or 0.275, st = st, C = table.create(#L), shd = idx.shield ~= nil, ti = idx.torso, hd = idx.head }
 	-- BACKPLATE: the shield's plate alone, shown on the back instead of the shield (hidden otherwise)
 	R.sbi = parts.shieldBack and idx.shieldBack or nil
-	if R.sbi then parts.shieldBack.Size = parts.shieldBack.Size * SHB_K end
+	if R.sbi then
+		parts.shieldBack.Size = parts.shieldBack.Size * SHB_K
+		-- (the plate's mesh keeps the shield's own origin: its faces lie cb from the part's centre, in the mesh's frame, so the part is
+		-- set back by as much: measured in Studio, 0.5 stud too far off the back without it, over the weapon laid on it)
+		local cb = parts.shieldBack:GetAttribute("cb")
+		if typeof(cb) == "Vector3" then R.sbo = CFN(-cb.X * S * SHB_K, -cb.Y * S * SHB_K, cb.Z * S * SHB_K) end
+	end
 	R.gear = R.shd or idx.weapon ~= nil
 	-- the King leans on a sword of its own at rest (#101, v105): a copy of the hand sword, smaller, planted before him
 	-- RSWFIX (the King: "texture de l'epee du roi semble bugger"): the copy is made from the template, with no shadow of its own, at full
@@ -540,7 +546,7 @@ function M.place(R, root, parts, cfs)
 			G = G or M.gear(R)
 			-- (without a plate, in a place made before BACKPLATE, the whole shield turned round: its bracket against the back)
 			local sz = e.p.Size
-			cf = C[R.ti] * G.cf * CFN(0, -0.02 * S - sz.Y / 2, sz.Z / 2) * ANG(0, PI, 0) * e.off:Inverse()
+			cf = C[R.ti] * G.cf * CFN(0, -0.02 * S - sz.Y / 2, sz.Z / 2) * ANG(0, PI, 0) * ((i == R.sbi and R.sbo) or CFrame.identity) * e.off:Inverse()
 		end
 		C[i] = cf
 		local p = e.p
