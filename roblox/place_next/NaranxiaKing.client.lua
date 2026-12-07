@@ -60,8 +60,18 @@ local function ownStep(m, v, dt)
 	local vx, vz = v.X, v.Y
 	if vx == 0 and vz == 0 and HV.dashT and now < HV.dashT then vx, vz = -math.sin(HV.f), -math.cos(HV.f) end
 	local moved = false
-	if (vx ~= 0 or vz ~= 0) and sp > 0 then
-		local step = math.min(sp * math.min(dt, 0.1), 8)
+	-- SMOOTHWALK: he gathers speed and slows in a blink (about 0.15 s), not at once; a dash is at full speed at once
+	local ix, iz = vx, vz
+	local dash = HV.dashT and now < HV.dashT
+	local ka = (ix ~= 0 or iz ~= 0) and 14 or 20
+	local e = 1 - math.exp(-math.min(dt, 0.1) * ka)
+	HV.vx = (HV.vx or 0) + (ix * sp - (HV.vx or 0)) * (dash and 1 or e)
+	HV.vz = (HV.vz or 0) + (iz * sp - (HV.vz or 0)) * (dash and 1 or e)
+	local spd = math.sqrt(HV.vx * HV.vx + HV.vz * HV.vz)
+	if spd < 0.3 and ix == 0 and iz == 0 then HV.vx, HV.vz, spd = 0, 0, 0 end
+	if spd > 0 and sp > 0 then
+		vx, vz = HV.vx / spd, HV.vz / spd
+		local step = math.min(spd * math.min(dt, 0.1), 8)
 		if not HV.gp then
 			HV.gp = RaycastParams.new(); HV.gp.FilterType = Enum.RaycastFilterType.Include
 			HV.bp = RaycastParams.new(); HV.bp.FilterType = Enum.RaycastFilterType.Include
@@ -111,7 +121,8 @@ local function ownStep(m, v, dt)
 		end
 		-- straight on, else along what stands in the way (one axis, then the other)
 		moved = try(vx * step, vz * step) or (math.abs(vx) > 0.05 and try(vx * step, 0)) or (math.abs(vz) > 0.05 and try(0, vz * step)) or false
-		if now >= HV.fT then HV.f = math.atan2(-vx, -vz) end
+		if now >= HV.fT and (ix ~= 0 or iz ~= 0) then HV.f = math.atan2(-ix, -iz) end
+		if not moved then HV.vx, HV.vz = HV.vx * 0.5, HV.vz * 0.5 end
 		-- never stuck: held against something for 0.7 s (a building raised around him, a corner), he walks through for a moment
 		if moved then HV.blk = 0; HV.mvT = now
 		else
@@ -125,7 +136,7 @@ local function ownStep(m, v, dt)
 	HV.dy = HV.dy + (HV.y - HV.dy) * (1 - math.exp(-dt * 16))
 	if math.abs(HV.y - HV.dy) < 0.02 or math.abs(HV.y - HV.dy) > 30 then HV.dy = HV.y end
 	local df = ((HV.f - HV.ff + math.pi) % (2 * math.pi)) - math.pi
-	HV.ff = HV.ff + df * (1 - math.exp(-dt * 18))
+	HV.ff = HV.ff + df * (1 - math.exp(-dt * 13))
 	local pp = m.PrimaryPart
 	if pp then pp.CFrame = CFrame.new(HV.x, HV.dy, HV.z) * CFrame.Angles(0, HV.ff, 0) * pp.PivotOffset:Inverse() end
 	local walk = now - HV.mvT < 0.12

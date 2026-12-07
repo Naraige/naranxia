@@ -492,6 +492,9 @@ RunS.RenderStepped:Connect(function(dt0)
 		IN.job, IN.work, IN.carry, IN.mine, IN.boss, IN.calm = r.job, r.work, r.carry, r.mine, r.boss, calm
 		r.emoteT = math.max(0, (r.emoteT or 0) - dt)
 		IN.cheer = cheerT > 0 or r.emoteT > 0
+		-- SMOOTHSTRIDE: his own hero's steps follow how fast he goes (he gathers speed and slows on this machine, NaranxiaKing)
+		local hs = r.wl and lp:GetAttribute("HeroSpd")
+		IN.sp = (hs and hs > 0 and m:GetAttribute("Id") == lp:GetAttribute("HeroId")) and math.clamp(v / hs, 0.55, 1.3) or 1
 		local kb, dr = false, false
 		if r.mine and not r.wl and r.atkT <= 0 then
 			for _, kp in ipairs(KINGS) do if math.abs(kp.X - bp.X) < 12 and math.abs(kp.Z - bp.Z) < 12 then kb = true break end end

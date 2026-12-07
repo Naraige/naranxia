@@ -77,14 +77,19 @@ function M.solve(R, s)
 	local heavy = ty == "brute" or ty == "bomber"
 	local armored = ARMORED[ty] == true
 	local uid = st.uid
-	-- the walk cycle runs at a pace of its own per kind of man, not at the ground speed
+	-- SMOOTHSTRIDE: the stride fades in as he sets off and out as he stops (no snap of the limbs), the last step finishing on its own
+	st.wk = st.wk or 0
+	st.wk += ((wl and 1 or 0) - st.wk) * min(1, dt * (wl and 10 or 7))
+	local wk = st.wk
+	wl = wl or wk > 0.05
+	-- the walk cycle runs at a pace of its own per kind of man; our men's steps follow their ground speed a little (s.sp, 1 = their pace)
 	if wl then
-		st.ap += dt * (z and (fast and 14 or heavy and 4.6 or 6.4) or (armored and 7.6 or 9.5)) * (s.ttl and 1 or 1.25) * (0.94 + (uid % 7) * 0.02)
+		st.ap += dt * (z and (fast and 14 or heavy and 4.6 or 6.4) or (armored and 7.6 or 9.5)) * (s.ttl and 1 or 1.25) * (0.94 + (uid % 7) * 0.02) * (s.sp or 1)
 	end
 	local ap = st.ap
 	local k = min(1, dt * 16)
-	local sw = wl and sin(ap) * (z and (fast and 0.95 or 0.55) or (armored and 0.65 or 0.85)) or 0
-	local ab = wl and abs(sin(ap)) or 0
+	local sw = wl and sin(ap) * (z and (fast and 0.95 or 0.55) or (armored and 0.65 or 0.85)) * wk or 0
+	local ab = wl and abs(sin(ap)) * wk or 0
 	local atk = s.atk > 0 and 1 - s.atk / M.ATKT or -1
 	local work = ty == "peasant" and not z and not wl and not s.carry and s.work
 	local ar, al, lean, headX, headZ
@@ -93,9 +98,9 @@ function M.solve(R, s)
 	if wl then
 		ar = sw * 0.85
 		al = -sw * 0.85
-		sway = sin(ap) * (z and 0.1 or 0.045)
+		sway = sin(ap) * (z and 0.1 or 0.045) * wk
 		lean = z and 0.2 or fast and 0.26 or heavy and 0.12 or 0.06
-		twist = sin(ap) * 0.1
+		twist = sin(ap) * 0.1 * wk
 		headX = z and 0.3 or 0.02
 		headZ = z and (sin(ap * 0.5) * 0.2 + 0.18) or 0
 	else
