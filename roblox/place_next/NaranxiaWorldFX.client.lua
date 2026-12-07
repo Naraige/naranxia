@@ -246,6 +246,9 @@ RunS.RenderStepped:Connect(function()
 	if WARMP and (p - WARMP).Magnitude > 200 then WARMT = os.clock() end
 	WARMP = p
 end)
+-- (QA: back from the battle the camera eases to the lobby over several frames, no single jump: the hall stayed black; the change of
+-- place itself starts the warm-up too)
+lpw:GetAttributeChangedSignal("InGame"):Connect(function() WARMT = os.clock() end)
 RunS.RenderStepped:Connect(function(dt)
 	-- the title cinematic owns the light while the title is open (and its own grade: the game's grade waits)
 	if game.Players.LocalPlayer:GetAttribute("Title") then
