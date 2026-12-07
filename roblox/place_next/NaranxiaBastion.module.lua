@@ -751,7 +751,8 @@ local function makePlan()
 	if not c then return nil end
 	local P = { i = 1, wi = 1, walls = {}, fail = 0, cx = c.x, cz = c.z, ch = c.half }
 	local B = A.B
-	if not (B.wall and B.gate and State:GetAttribute("StewardWalls") ~= false) then return P end
+	-- (QA, RAVINE: no ring of walls in the gorge: its cliffs are the walls, and the ring left no room inside for a house)
+	if not (B.wall and B.gate and State:GetAttribute("StewardWalls") ~= false) or workspace:GetAttribute("Ravine") then return P end
 	local W = sizeOf("wall")
 	local D = math.ceil((c.half + 56) / W) * W
 	if 8 * D / W > 96 then return P end -- pieces too small for a ring worth its cost
@@ -789,6 +790,14 @@ local function makePlan()
 end
 -- a free spot for a building on a bearing from the castle: nearest ring first, inside the walls when there are any, never before the door
 local DA = { 0, 14, -14, 28, -28, 42, -42, 60, -60 }
+-- (QA, RAVINE: houses, farms and walls rose on the cliff tops round the basin, where nobody can reach them: in the gorge a building
+-- stands on its floor only, the castle's own level)
+local function floorOK(x, z)
+	if not workspace:GetAttribute("Ravine") then return true end
+	local c = A.castle()
+	local y = A.groundY(x, z)
+	return y ~= nil and c ~= nil and math.abs(y - c.y) < 6
+end
 local function findSpot(P, t, deg)
 	local S = sizeOf(t)
 	local lim = P.D and (P.D - (P.W or 0) / 2 - S / 2 - 2) or 1e9
@@ -803,7 +812,7 @@ local function findSpot(P, t, deg)
 				local door = dz > 0 and math.abs(dx) < S / 2 + 14
 				-- first inside the walls; if nothing fits there, beyond them (clear of the ring itself)
 				local okRing = (pass == 1 and inside) or (pass == 2 and P.D and math.max(math.abs(dx), math.abs(dz)) >= P.D + (P.W or 0) / 2 + S / 2 + 4)
-				if okRing and not door and A.canPlace(t, x, z) then return x, z end
+				if okRing and not door and floorOK(x, z) and A.canPlace(t, x, z) then return x, z end
 			end
 		end
 		if not P.D then break end
@@ -863,7 +872,7 @@ local function steward()
 		if q and q[1] <= w and (not e or e[1] > w or P.wi < 5) then
 			if not A.afford(A.B[q[2]].cost) then return end
 			P.wi += 1
-			A.build(q[2], q[3], q[4], q[5])
+			if floorOK(q[3], q[4]) then A.build(q[2], q[3], q[4], q[5]) end
 			return
 		end
 	end
