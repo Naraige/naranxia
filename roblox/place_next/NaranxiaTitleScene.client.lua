@@ -5,7 +5,7 @@
 --   the hall is built of the game's blocks: one block = one tile = 4 studs, cubes and half slabs as the game's block models lay them,
 --   each carrying its block kind (attribute K) so NaranxiaBlockTex draws the game's pixel textures on it (stone bricks, flagstones,
 --   planks, logs, wool, metal); banners are cloth with a pattern only, in the kingdom's blue and gold; the men are the game's units
---   (Naranxia.UnitTpl) at the game's own size, moved by the game's animation (NaranxiaPose), the King seated.
+--   (Naranxia.UnitTpl) at the game's own size, moved by the game's animation (NaranxiaPose), the King standing before his throne.
 -- About 200 parts and four rigs, built on this client only, far above the island, while the title is open; gone once the game starts.
 local Players = game:GetService("Players")
 local RunS = game:GetService("RunService")
@@ -96,7 +96,9 @@ task.spawn(function()
 		if seat then y = SEAT_Y - hip * S / T + 0.02 end
 		table.insert(MEN, { R = Rg, ty = t, at = Vector3.new(x, y, z), face = face, seat = seat })
 	end
-	add("king", 0, 0, -6.1, 0, true)
+	-- KINGSTANDS (the King: "dans la cinematique" too): he stands on the dais before his throne, leaning on his planted sword (the
+	-- game's King at rest, NaranxiaPose), as in the lobby's throne room
+	add("king", 0, 1, -4.9, 0)
 	add("guard", -2.75, 0.5, -3.0, 0.15)
 	add("guard", 2.75, 0.5, -3.0, -0.15)
 	TSDONE()
@@ -220,13 +222,13 @@ local SHOTS = {
 	-- the hall from the doors, breathing slowly
 	{ d = 22, f = function(k, TT) return { 0.9 + math.sin(TT * 0.13) * 0.4, 2.4 + math.sin(TT * 0.17) * 0.12, 6.8 + math.sin(TT * 0.09) * 0.5 }, { 2.4 + math.sin(TT * 0.11) * 0.2, 2.6, -5.5 } end },
 	-- a slow walk up the carpet towards the throne
-	{ d = 14, f = function(k) return { 0.6 - k * 0.2, 2.2 + k * 0.2, 3.0 - k * 1.6 }, { 1.5, 2.9, -6.1 } end },
+	{ d = 14, f = function(k) return { 0.6 - k * 0.2, 2.2 + k * 0.2, 3.0 - k * 1.6 }, { 1.5, 3.0, -4.9 } end },
 	-- YOURHERO: low behind the kneeling hero, up the carpet to the King (his back, his cape and his helm against the throne)
-	{ d = 12, f = function(k) return { 2.1 - k * 0.5, 0.75 + k * 0.1, 1.9 - k * 0.6 }, { 0.9 - k * 0.1, 2.0 + k * 0.25, -6.1 } end },
+	{ d = 12, f = function(k) return { 2.1 - k * 0.5, 0.75 + k * 0.1, 1.9 - k * 0.6 }, { 0.9 - k * 0.1, 2.1 + k * 0.25, -4.9 } end },
 	-- HEROSEEN: his own portrait, from before him and to his right, low: his face and helm, the steps and the King's guards behind
 	{ d = 10, f = function(k) return { 3.1 - k * 0.3, 1.05 + k * 0.08, -2.5 + k * 0.25 }, { 0.6 + k * 0.1, 1.0 + k * 0.05, 0.2 } end },
 	-- the King's portrait, from the top of the steps, inside the guards' line
-	{ d = 12, f = function(k) return { 1.7 - k * 0.3, 3.15 - k * 0.1, -2.2 - k * 0.4 }, { 0.5, 2.9, -6.1 } end },
+	{ d = 12, f = function(k) return { 1.7 - k * 0.3, 3.15 - k * 0.1, -2.2 - k * 0.4 }, { 0.4, 3.0, -4.9 } end },
 }
 local fadeG = Instance.new("ScreenGui")
 fadeG.Name = "TitleFade"; fadeG.IgnoreGuiInset = true; fadeG.DisplayOrder = -4; fadeG.ResetOnSpawn = false
