@@ -1003,7 +1003,7 @@ end)
 -- and an unseen box "AltarHit" (attribute Altar) that a click finds. Until they are found the places of the plan are used (the
 -- lobby's centre is 2400, 300, 0). Over each altar this script hangs a marker: its icon and its name, the same size on the screen
 -- from anywhere in the yard. At the altar the marker grows a prompt: the E key and "Open" ("Tap to open" on a touch screen).
-local STAND = { armoury = Vector3.new(2400 - 108, 311, -22.5), wheel = Vector3.new(2400 + 105, 311, -22.5), wardrobe = Vector3.new(2400 - 94, 311, 14), pass = Vector3.new(2400 + 97, 311, 22.5) } -- ROOMKEEPERS: in the rooms
+local STAND = { armoury = Vector3.new(2400 - 108, 311, -22.5), wheel = Vector3.new(2400 + 105, 311, -22.5), wardrobe = Vector3.new(2400 - 94, 311, 14), pass = Vector3.new(2400 + 99, 311, 22.5) } -- ROOMKEEPERS: in the rooms
 local SIGN = { ["armoury"] = "armoury", ["skill wheel"] = "wheel", ["skills"] = "wheel", ["wardrobe"] = "wardrobe", ["pass"] = "pass" }
 -- ROOMKEEPERS: a marker is seen within 60 studs only (MaxDistance): in its room and at its door, not through the walls from the hall
 local REACH = 16 -- studs (on the ground) from an altar's sign within which its screen opens

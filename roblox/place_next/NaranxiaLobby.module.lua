@@ -54,12 +54,12 @@ M.NPCS = {
 	{ "engineer", -111.5, -22.5, -math.pi / 2, 0 }, -- the Armoury's smith
 	{ "scout", -97.5, 14, -math.pi / 2, 0 },        -- the Wardrobe's tailor
 	{ "captain", 109, -22.5, math.pi / 2, 0 },      -- the Skill wheel's master, beside its altar (between the altar and the first ring)
-	{ "bannerman", 100.5, 22.5, math.pi / 2, 0 },   -- the Pass's herald
+	{ "bannerman", 102.4, 22.5, math.pi / 2, 0 },   -- the Pass's herald, between his counter and the board
 }
 -- ROOMKEEPERS: each room's counter (x, z of its middle; three blocks along z) and where its screen opens (the sign over it); the
 -- Skill wheel has no counter: its stone altar in the middle of the wheel is the place
 M.KEEP = {
-	armoury = { -108, -22.5, true }, wardrobe = { -94, 14, true }, wheel = { 105, -22.5, false }, pass = { 97, 22.5, true },
+	armoury = { -108, -22.5, true }, wardrobe = { -94, 14, true }, wheel = { 105, -22.5, false }, pass = { 99, 22.5, true }, -- (the Pass's counter 11 studs in: at 9 it hid the board)
 }
 -- ROOMS (the King: "fais une salle supplementaire pour chaque PNJ avec des previews, exemple armurerie: perso avec toutes les classes"):
 -- behind the west and east walls, through a gate in each, a hall and two rooms (NaranxiaLobbyWalk says where one may walk):
@@ -608,12 +608,15 @@ function M.build(LOBBY, opt)
 			for _, zs in ipairs({ -1, 1 }) do
 				local key = (sd < 0) and ((zs < 0) and "armoury" or "wardrobe") or ((zs < 0) and "wheel" or "pass")
 				if key ~= "wardrobe" then
-					for _, z in ipairs({ zs * 12.5, zs * 32.5 }) do banner(far, 16, z, sd * math.pi / 2, 4, 8, (key == "armoury") and 10 or ((key == "wheel") and 7 or 4)) end
+					for _, z in ipairs({ zs * 8, zs * 37 }) do banner(far, 16, z, sd * math.pi / 2, 4, 8, (key == "armoury") and 10 or ((key == "wheel") and 7 or 4)) end
 				end
 				if key == "armoury" then
 					for _, z in ipairs({ -12, -33 }) do shieldOn(door, 9, z, sd) end
 					-- two spears crossed over the door, inside
-					for _, a in ipairs({ 0.6, -0.6 }) do raw(CFrame.new(door + sd * 0.4, 17.6, -22.5) * CFrame.Angles(a, 0, 0), 0.25, 9, 0.25, DWOOD) end
+					for _, a in ipairs({ 0.6, -0.6 }) do
+						local cf = CFrame.new(door + sd * 0.4, 17.6, -22.5) * CFrame.Angles(a, 0, 0)
+						raw(cf, 0.25, 9, 0.25, DWOOD) raw(cf * CFrame.new(0, 4.9, 0), 0.2, 1.2, 0.6, SILVER) -- (their iron heads)
+					end
 				elseif key == "wardrobe" then
 					local CL = { rgb(150, 40, 46), rgb(46, 70, 150), rgb(210, 160, 60), rgb(70, 120, 70), rgb(230, 225, 210), rgb(90, 50, 110) }
 					for _, z0 in ipairs({ 8.5, 29 }) do
@@ -624,9 +627,9 @@ function M.build(LOBBY, opt)
 							for i = 0, 2 do blk(door + sd * 0.7, y + 0.6, z0 + 0.45 + i * 1.45, 1.1, 1.4, 1.2, CL[(r * 3 + i) % #CL + 1], { k = 69 }) end
 						end
 					end
-					for _, z in ipairs({ 13, 32 }) do
+					for _, z in ipairs({ 9, 36 }) do
 						blk(far, 19.6, z, 0.4, 0.4, 4.4, GOLD)
-						blk(far + 0.1, 13.5, z, 0.2, 12, 3.6, (z < 20) and rgb(150, 40, 46) or rgb(46, 70, 150), { k = 69 })
+						blk(far + 0.1, 15.3, z, 0.2, 8.4, 3.6, (z < 20) and rgb(150, 40, 46) or rgb(46, 70, 150), { k = 69 })
 					end
 				elseif key == "wheel" then
 					local RC = { rgb(238, 122, 82), rgb(111, 207, 120), rgb(111, 164, 244) }
@@ -662,7 +665,7 @@ function M.build(LOBBY, opt)
 					blk(cx, 4.6, z, 3, 0.6, 3, GOLD, { k = 69 }) blk(cx, 5, z, 2.2, 0.4, 2.2, rgb(150, 40, 46), { k = 69 })
 					blk(cx, 4.5, z + 1.6, 0.2, 0.2, 2.6, SILVER)                                       -- the shears
 				else
-					blk(cx, 5.8, a, 3, 3, 3, WOOD, { k = 76 }) blk(cx, 5.8, b, 3, 3, 3, WOOD, { k = 76 }) -- the season's chests
+					blk(cx, 5.4, a, 2.2, 2.2, 2.2, WOOD, { k = 76 }) blk(cx, 5.4, b, 2.2, 2.2, 2.2, WOOD, { k = 76 }) -- the season's chests
 					blk(cx, 4.7, z, 2.6, 0.8, 2.6, GOLD) blk(cx, 5.4, z, 1.6, 0.6, 1.6, GOLD)        -- a heap of gold
 				end
 			end
@@ -913,6 +916,9 @@ function M.build(LOBBY, opt)
 				local r = 3 + ring * 3.2
 				for i, n in ipairs(list) do
 					local a = (i - 0.5) / #list * math.pi * 2 + ring * 0.4
+					-- (ROOMDOORS: no stone in the way in: the door is at angle pi, west of the altar)
+					local da = math.atan2(math.sin(a - math.pi), math.cos(a - math.pi))
+					if math.abs(da) < 0.35 then a += (da >= 0 and 1 or -1) * (0.35 - math.abs(da)) end
 					local x, z = cx + math.cos(a) * r, cz + math.sin(a) * r
 					local h = 1.6 + ring * 0.7
 					gy(x, z, 1.6, h, 1.6, (ring % 2 == 0) and STONE2 or DARK, 0.14, -a)
