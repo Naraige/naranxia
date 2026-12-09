@@ -1003,8 +1003,9 @@ end)
 -- and an unseen box "AltarHit" (attribute Altar) that a click finds. Until they are found the places of the plan are used (the
 -- lobby's centre is 2400, 300, 0). Over each altar this script hangs a marker: its icon and its name, the same size on the screen
 -- from anywhere in the yard. At the altar the marker grows a prompt: the E key and "Open" ("Tap to open" on a touch screen).
-local STAND = { armoury = Vector3.new(2400 - 50, 313, -14), wheel = Vector3.new(2400 + 50, 313, -14), wardrobe = Vector3.new(2400 - 50, 313, 16), pass = Vector3.new(2400 + 50, 313, 16) }
+local STAND = { armoury = Vector3.new(2400 - 108, 311, -22.5), wheel = Vector3.new(2400 + 105, 311, -22.5), wardrobe = Vector3.new(2400 - 94, 311, 14), pass = Vector3.new(2400 + 97, 311, 22.5) } -- ROOMKEEPERS: in the rooms
 local SIGN = { ["armoury"] = "armoury", ["skill wheel"] = "wheel", ["skills"] = "wheel", ["wardrobe"] = "wardrobe", ["pass"] = "pass" }
+-- ROOMKEEPERS: a marker is seen within 60 studs only (MaxDistance): in its room and at its door, not through the walls from the hall
 local REACH = 16 -- studs (on the ground) from an altar's sign within which its screen opens
 local TOUCH = UIS.TouchEnabled == true and UIS.KeyboardEnabled ~= true
 local HITS = {} -- the boxes a click finds
@@ -1021,7 +1022,7 @@ local function marker(key, part)
 	local mk = MARK[key]
 	if mk then mk.gui.Adornee = part return end
 	local g = K.new("BillboardGui", { Name = "NaranxiaAltar_" .. key, Adornee = part, Size = UDim2.fromOffset(190, 160), StudsOffset = Vector3.new(0, 3, 0), AlwaysOnTop = true,
-		MaxDistance = 400, LightInfluence = 0, Active = true, ResetOnSpawn = false, Enabled = false }, lp.PlayerGui)
+		MaxDistance = 60, LightInfluence = 0, Active = true, ResetOnSpawn = false, Enabled = false }, lp.PlayerGui)
 	local hit = K.new("TextButton", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, g)
 	local tile = K.new("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.fromOffset(64, 64), BackgroundColor3 = hex("101624"),
 		BackgroundTransparency = 0.1, BorderSizePixel = 0 }, g)

@@ -47,11 +47,19 @@ M.NPCS = {
 	-- on its throne (the cushion 8.2 studs up), his two royal guards one step below and the bannerman beside him, as in the title
 	-- KINGSTANDS (the King: "que le roi se tienne debout devant son trone avec son epee comme le mode repos"): he stands on the dais
 	-- before his throne, leaning on his planted sword (the game's King at rest, NaranxiaPose)
-	{ "king", 0, -116.8, math.pi, 4.68 }, { "guard", -10.5, -14.5, math.pi, 0.2 }, { "guard", 10.5, -14.5, math.pi, 0.2 },
+	-- ROOMKEEPERS (the King: "no more npc at the main lobby but placed them in their respective room"): the great hall is empty of
+	-- people; each keeper stands behind his counter in his own room, facing its door (see KEEP below), the King's court in the throne room
+	{ "king", 0, -116.8, math.pi, 4.68 },
 	{ "guard", -12.9, -107.8, math.pi + 0.15, 2.34 }, { "guard", 12.9, -107.8, math.pi - 0.15, 2.34 }, { "bannerman", -9.1, -117.7, math.pi + 0.3, 4.68 },
-	{ "engineer", -51, -14, -math.pi / 2, 0 }, { "scout", -51, 16, -math.pi / 2, 0 },
-	{ "captain", 51, -14, math.pi / 2, 0 }, { "bannerman", 51, 16, math.pi / 2, 0 },
-	{ "peasant", -42, 41, 0, 0 }, { "spearman", -11, 41, 0, 0 }, { "spearman", 11, 41, 0, 0 },
+	{ "engineer", -111.5, -22.5, -math.pi / 2, 0 }, -- the Armoury's smith
+	{ "scout", -97.5, 14, -math.pi / 2, 0 },        -- the Wardrobe's tailor
+	{ "captain", 109, -22.5, math.pi / 2, 0 },      -- the Skill wheel's master, beside its altar (between the altar and the first ring)
+	{ "bannerman", 100.5, 22.5, math.pi / 2, 0 },   -- the Pass's herald
+}
+-- ROOMKEEPERS: each room's counter (x, z of its middle; three blocks along z) and where its screen opens (the sign over it); the
+-- Skill wheel has no counter: its stone altar in the middle of the wheel is the place
+M.KEEP = {
+	armoury = { -108, -22.5, true }, wardrobe = { -94, 14, true }, wheel = { 105, -22.5, false }, pass = { 97, 22.5, true },
 }
 -- ROOMS (the King: "fais une salle supplementaire pour chaque PNJ avec des previews, exemple armurerie: perso avec toutes les classes"):
 -- behind the west and east walls, through a gate in each, a hall and two rooms (NaranxiaLobbyWalk says where one may walk):
@@ -148,6 +156,13 @@ do
 	for _, s in ipairs(M.ROOMS.wardrobe) do O[#O + 1] = { s[1], s[2], 2.1 } end
 	for _, s in ipairs(M.ROOMS.pass) do O[#O + 1] = { s[1], s[2], 1.8 } end
 	O[#O + 1] = { 104.4, 17.9, 105.6, 27.1 } O[#O + 1] = { 105, 14.5, 0.9 } O[#O + 1] = { 105, 30.5, 0.9 } -- POLISH: the pass board, its candelabra
+	-- ROOMKEEPERS: the counters and the keepers behind them
+	for _, k in pairs(M.KEEP) do if k[3] then O[#O + 1] = { k[1] - 2.2, k[2] - 6.2, k[1] + 2.2, k[2] + 6.2 } end end
+	for i = 5, #M.NPCS do local n = M.NPCS[i] O[#O + 1] = { n[2], n[3], 1.3 } end
+	-- ROOMTHEMES: the Pass's chests, the Skill wheel's crystals, the Wardrobe's shelves
+	O[#O + 1] = { 91, 14, 1.9 } O[#O + 1] = { 91, 31, 1.9 }
+	for _, c in ipairs({ { 91.5, -7.5 }, { 120.5, -7.5 }, { 91.5, -37.5 }, { 120.5, -37.5 } }) do O[#O + 1] = { c[1], c[2], 2 } end
+	O[#O + 1] = { -89.6, 8.1, -88, 12.7 } O[#O + 1] = { -89.6, 28.6, -88, 33.2 }
 	M.OBST = O
 	local okW, LW = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("NaranxiaLobbyWalk", 5)) end)
 	if okW and type(LW) == "table" then LW.OBST = O end
@@ -539,20 +554,18 @@ function M.build(LOBBY, opt)
 		ORIGIN = keepO
 	end
 	-- the four stands: where each is, its name on a sign (the client reads it), its colour, and the box a click finds
+	-- ROOMKEEPERS: the four stands are in their rooms now (M.KEEP), no longer stalls along the great hall's walls
 	local STANDS = {
-		{ -44, -14, "Armoury", "armoury", rgb(190, 70, 60) }, { 44, -14, "Skill wheel", "wheel", rgb(90, 190, 110) },
-		{ -44, 16, "Wardrobe", "wardrobe", rgb(210, 150, 60) }, { 44, 16, "Pass", "pass", rgb(120, 150, 240) },
+		{ M.KEEP.armoury[1], M.KEEP.armoury[2], "Armoury", "armoury", rgb(190, 70, 60) }, { M.KEEP.wheel[1], M.KEEP.wheel[2], "Skill wheel", "wheel", rgb(90, 190, 110) },
+		{ M.KEEP.wardrobe[1], M.KEEP.wardrobe[2], "Wardrobe", "wardrobe", rgb(210, 150, 60) }, { M.KEEP.pass[1], M.KEEP.pass[2], "Pass", "pass", rgb(120, 150, 240) },
 	}
 	local function stands()
 		for _, s in ipairs(STANDS) do
-			local sx = s[1] < 0 and -1 or 1
-			local x = sx * 52
-			g(x, s[2], 12, 0.3, 15, DARK)
-			g(x, s[2], 10.6, 0.36, 13.6, s[5]:Lerp(STONE, 0.55))
-			local hit = blk(x, 6.5, s[2], 12, 13, 15, s[5], { a = 1, name = "AltarHit" })
+			local x = s[1]
+			local hit = blk(x, 5, s[2], 8, 10, 14, s[5], { a = 1, name = "AltarHit" })
 			hit.CanQuery = true
 			hit:SetAttribute("Altar", s[4])
-			local a = blk(sx * 50, 13.5, s[2], 1, 1, 1, s[5], { a = 1, name = "Stand_" .. s[4] })
+			local a = blk(x, 11.5, s[2], 1, 1, 1, s[5], { a = 1, name = "Stand_" .. s[4] })
 			a:SetAttribute("Stand", s[4])
 			sign(a, s[3], "", 16, 5, 1)
 		end
@@ -562,42 +575,99 @@ function M.build(LOBBY, opt)
 	local CHUNKS = {}
 	-- BLOCKSTALLS: with the game's models the four stalls are built of the game's whole blocks (chunk "Stalls"); the stalls of small
 	-- free pieces are only for a server without the models
-	local SKIP = VR and { Armoury = true, SkillWheel = true, Wardrobe = true, Pass = true } or {}
+	-- ROOMKEEPERS: no stall of any kind in the great hall any more (the counters are in the rooms, chunk "Counters")
+	local SKIP = { Armoury = true, SkillWheel = true, Wardrobe = true, Pass = true }
 	-- INDOOR: nothing outside the castle is built any more (its meadow, hills, sun and clouds, the lawns, trees and ivy of the yard)
-	SKIP.Meadow, SKIP.Horizon, SKIP.Green, SKIP.Throne = true, true, true, true -- HALLONLY: the throne room carries the title hall's own throne
+	SKIP.Meadow, SKIP.Horizon, SKIP.Green, SKIP.Throne = true, true, true, true
+	-- HALLCLEAN (the King: "rework all build at lobby to be clean"): the great hall keeps its portal, carpet, columns, banners, torches,
+	-- chandeliers, the heroes' board and the King's chest; the yard's clutter goes (dummies, target, well, fountain, market stall, hay
+	-- cart, barrels and crates); its two benches stay, by the north wall (chunk "HallBenches")
+	SKIP.NorthYard, SKIP.SouthYard = true, true -- HALLONLY: the throne room carries the title hall's own throne
 	local function chunk(name, f) if not SKIP[name] then CHUNKS[#CHUNKS + 1] = { name, f } end end
-	if VR then chunk("Stalls", function()
-		for _, s in ipairs(STANDS) do
-			local sx = s[1] < 0 and -1 or 1
-			local z = s[2]
-			-- a market stall as the game builds: a counter of three plank blocks against the wall, four log posts, a roof of wool in the
-			-- stall's colour (half a block thick); the stall keeper (a unit of the game, M.NPCS) stands before the counter
-			for i = -1, 1 do blk(sx * 56, 2, z + i * 4, 4, 4, 4, WOOD) end
-			-- POLISH: the posts stand clear of the counter's ends (they ran through the wares, faces in one plane), the roof covers them
-			for _, c in ipairs({ { 46.5, -6.5 }, { 46.5, 6.5 }, { 57.5, -6.5 }, { 57.5, 6.5 } }) do blk(sx * c[1], 5, z + c[2], 1, 10, 1, DWOOD, { k = 61 }) end
-			blk(sx * 52, 11, z, 12, 2, 14, s[5], { k = 69 })
-			blk(sx * 52, 12.5, z, 8, 1, 10, s[5]:Lerp(WHITE, 0.35), { k = 69 })
-			local a, b = z - 4, z + 4
-			if s[4] == "armoury" then
-				blk(sx * 56, 6, a, 4, 4, 4, IRON)                       -- the anvil's block
-				blk(sx * 56, 6, b, 4, 4, 4, WOOD, { k = 75 })           -- a barrel of blades
-				blk(sx * 56, 5, z, 4, 2, 4, SILVER)                     -- a plate of mail
-			elseif s[4] == "wheel" then
-				blk(sx * 56, 6, a, 4, 4, 4, STONE, { k = 85 })
-				blk(sx * 56, 6, b, 4, 4, 4, STONE, { k = 85 })
-				local orb = blk(sx * 56, 5.5, z, 3, 3, 3, PURPLE, NEON)  -- the wheel's light (POLISH: resting on the counter, not a stud over it)
-				light(orb, PURPLE, 14, 1.2)
-			elseif s[4] == "wardrobe" then
-				blk(sx * 56, 6, a, 4, 4, 4, RED)                         -- bolts of cloth
-				blk(sx * 56, 6, b, 4, 4, 4, BLUE)
-				blk(sx * 56, 5, z, 4, 2, 4, GOLD, { k = 69 })
-			else
-				blk(sx * 56, 6, a, 4, 4, 4, WOOD, { k = 76 })           -- the season's chests
-				blk(sx * 56, 6, b, 4, 4, 4, WOOD, { k = 76 })
-				blk(sx * 56, 5, z, 4, 2, 4, GOLD)                       -- gold
+	-- ROOMKEEPERS: each room's counter, in the room's own trade (the game's whole blocks): the smith's of planks with an anvil, a
+	-- barrel of blades and a coat of mail; the tailor's with bolts of cloth and a gold-trimmed cushion; the herald's of the season's
+	-- chests and gold. The Skill wheel's place is its altar (built with the room). The keeper (M.NPCS) stands behind it.
+	chunk("HallBenches", function()
+		for _, bx in ipairs({ -22, 22 }) do
+			g(bx, -43.6, 7, 0.5, 2, WOOD, 1.5, { k = 60 }) g(bx - 2.8, -43.6, 0.6, 1.5, 1.8, DWOOD) g(bx + 2.8, -43.6, 0.6, 1.5, 1.8, DWOOD)
+		end
+	end)
+	-- ROOMTHEMES (the King: "rework them to match the theme of each"): each room dressed in its own trade, on its free walls
+	--   Armoury: the kingdom's banners on the far wall, shields of the Minecraft kind on its door wall;
+	--   Wardrobe: shelves of cloth bolts on its door wall, red and blue drapes beside the long mirror;
+	--   Skill wheel: crystals of the wheel's three colours in its corners, banners on the far wall;
+	--   Pass: banners on the far wall, the season's chests by its door.
+	chunk("RoomThemes", function()
+		local function shieldOn(x, y, z, nx)
+			blk(x + nx * 0.15, y, z, 0.3, 4.6, 3.2, rgb(46, 48, 56), { k = 74 })
+			blk(x + nx * 0.35, y, z, 0.2, 4, 2.6, WOOD, { k = 60 })
+			blk(x + nx * 0.5, y, z, 0.1, 4, 0.5, GOLD) blk(x + nx * 0.5, y + 0.3, z, 0.1, 0.5, 2.6, GOLD)
+		end
+		for _, sd in ipairs({ -1, 1 }) do
+			local far, door = sd * 123.6, sd * 88 -- the far wall's face, the door wall's room face
+			for _, zs in ipairs({ -1, 1 }) do
+				local key = (sd < 0) and ((zs < 0) and "armoury" or "wardrobe") or ((zs < 0) and "wheel" or "pass")
+				if key ~= "wardrobe" then
+					for _, z in ipairs({ zs * 12.5, zs * 32.5 }) do banner(far, 16, z, sd * math.pi / 2, 4, 8, (key == "armoury") and 10 or ((key == "wheel") and 7 or 4)) end
+				end
+				if key == "armoury" then
+					for _, z in ipairs({ -12, -33 }) do shieldOn(door, 9, z, sd) end
+					-- two spears crossed over the door, inside
+					for _, a in ipairs({ 0.6, -0.6 }) do raw(CFrame.new(door + sd * 0.4, 17.6, -22.5) * CFrame.Angles(a, 0, 0), 0.25, 9, 0.25, DWOOD) end
+				elseif key == "wardrobe" then
+					local CL = { rgb(150, 40, 46), rgb(46, 70, 150), rgb(210, 160, 60), rgb(70, 120, 70), rgb(230, 225, 210), rgb(90, 50, 110) }
+					for _, z0 in ipairs({ 8.5, 29 }) do
+						blk(door + sd * 0.7, 4.5, z0 + 4, 1.4, 9, 0.4, DWOOD, { k = 60 }) blk(door + sd * 0.7, 4.5, z0 - 0.2, 1.4, 9, 0.4, DWOOD, { k = 60 })
+						for r = 0, 2 do
+							local y = 1.2 + r * 3
+							blk(door + sd * 0.7, y - 0.25, z0 + 1.9, 1.4, 0.3, 4.6, DWOOD, { k = 60 })
+							for i = 0, 2 do blk(door + sd * 0.7, y + 0.6, z0 + 0.45 + i * 1.45, 1.1, 1.4, 1.2, CL[(r * 3 + i) % #CL + 1], { k = 69 }) end
+						end
+					end
+					for _, z in ipairs({ 13, 32 }) do
+						blk(far, 19.6, z, 0.4, 0.4, 4.4, GOLD)
+						blk(far + 0.1, 13.5, z, 0.2, 12, 3.6, (z < 20) and rgb(150, 40, 46) or rgb(46, 70, 150), { k = 69 })
+					end
+				elseif key == "wheel" then
+					local RC = { rgb(238, 122, 82), rgb(111, 207, 120), rgb(111, 164, 244) }
+					for _, c in ipairs({ { 91.5, -7.5 }, { 120.5, -7.5 }, { 91.5, -37.5 }, { 120.5, -37.5 } }) do
+						g(c[1], c[2], 3, 0.6, 3, DARK, 0, { k = 85 })
+						for i, o in ipairs({ { -0.6, -0.5, 2.6 }, { 0.6, 0.3, 3.6 }, { 0, 0.8, 1.8 } }) do
+							local cr = blk(c[1] + o[1], 0.6 + o[3] / 2, c[2] + o[2], 0.9, o[3], 0.9, RC[i], { neon = true, a = 0.1 })
+							if i == 2 then light(cr, RC[2]:Lerp(RC[3], 0.5), 14, 0.8) end
+						end
+					end
+				else
+					for _, z in ipairs({ 14, 31 }) do
+						blk(91, 1.3, z, 2.6, 2.6, 2.6, WOOD, { k = 76 }) blk(91, 2.75, z, 2.7, 0.3, 2.7, GOLD)
+					end
+				end
 			end
 		end
-	end) end
+	end)
+	chunk("Counters", function()
+		for key, k in pairs(M.KEEP) do
+			if k[3] then
+				local cx, z = k[1], k[2]
+				for i = -1, 1 do blk(cx, 2, z + i * 4, 4, 4, 4, WOOD, { k = 60 }) end
+				blk(cx, 4.15, z, 4.4, 0.3, 12.4, DWOOD, { k = 60 }) -- the counter's top, a lip all round
+				local a, b = z - 4, z + 4
+				if key == "armoury" then
+					blk(cx, 5.3, a, 2.4, 2, 2.4, DWOOD) blk(cx, 6.6, a, 1.6, 0.8, 3, IRON) blk(cx, 7.2, a - 0.6, 1, 0.4, 1.6, IRON) -- the anvil
+					blk(cx, 6.3, b, 3, 4, 3, WOOD, { k = 75 })                                          -- a barrel of blades
+					for _, o in ipairs({ -0.6, 0.6 }) do blk(cx + o, 9.2, b + o, 0.25, 2.2, 0.25, SILVER) end
+					blk(cx, 4.6, z, 3, 0.6, 3, SILVER)                                                  -- a coat of mail laid out
+				elseif key == "wardrobe" then
+					blk(cx, 5.3, a, 3, 2, 3, RED, { k = 69 }) blk(cx, 5.3, b, 3, 2, 3, BLUE, { k = 69 }) -- bolts of cloth
+					blk(cx, 4.6, z, 3, 0.6, 3, GOLD, { k = 69 }) blk(cx, 5, z, 2.2, 0.4, 2.2, rgb(150, 40, 46), { k = 69 })
+					blk(cx, 4.5, z + 1.6, 0.2, 0.2, 2.6, SILVER)                                       -- the shears
+				else
+					blk(cx, 5.8, a, 3, 3, 3, WOOD, { k = 76 }) blk(cx, 5.8, b, 3, 3, 3, WOOD, { k = 76 }) -- the season's chests
+					blk(cx, 4.7, z, 2.6, 0.8, 2.6, GOLD) blk(cx, 5.4, z, 1.6, 0.6, 1.6, GOLD)        -- a heap of gold
+				end
+			end
+		end
+	end)
 
 	-- ROOMS: the halls and rooms behind the west and east walls (see M.ROOMFOLK); sd = -1 west, 1 east
 	local function tag(x, y, z, title, sub, col)
@@ -640,8 +710,8 @@ function M.build(LOBBY, opt)
 	-- a board over a room's opening, its name on the hall side
 	local function board(sd, z, text, col)
 		local x = sd * 86
-		blk(x, 15.5, (z < 0) and -22 or 22, 1.2, 1.2, 36, DWOOD, { k = 61 }) -- POLISH: the beam spans the opening, wall to divider (it hung free)
-		local b = blk(x - sd * 0.3, 13, z, 0.6, 4, 16, col)
+		-- ROOMDOORS: the board hangs on the room's own wall now, over its door
+		local b = blk(x - sd * 0.3, 18.6, z, 0.6, 4, 16, col)
 		local sg = Instance.new("SurfaceGui")
 		sg.Face = (sd < 0) and Enum.NormalId.Right or Enum.NormalId.Left
 		sg.LightInfluence = 1
@@ -655,10 +725,6 @@ function M.build(LOBBY, opt)
 		t.Text = text
 		t.Parent = sg
 		sg.Parent = b
-		-- and on the room's side, read on the way back
-		local back = sg:Clone()
-		back.Face = (sd < 0) and Enum.NormalId.Left or Enum.NormalId.Right
-		back.Parent = b
 	end
 	-- POLISH: one window for the hall and the rooms, as the throne hall's: a dark iron frame against the wall's face (fx, fz), night-blue
 	-- glass in it, a cross of iron bars over the glass, a stone sill; nx, nz: the wall's outward normal; lit: the moon's cold light in
@@ -706,6 +772,18 @@ function M.build(LOBBY, opt)
 		-- INDOOR: the walls go up to a ceiling of planks on beams (no shadow: the day's light still comes in), lit windows high up
 		blk(X(127), 23.75, 0, 6, 10.5, 90, STONE2) blk(X(100.5), 23.75, -42.5, 53, 10.5, 5, STONE2) blk(X(100.5), 23.75, 42.5, 53, 10.5, 5, STONE2)
 		blk(X(106), 23.75, 0, 40, 10.5, 8, STONE2)
+		-- ROOMDOORS (the King: "separate all rooms"): each room has its own wall on the hall's side (x 86 to 88), floor to ceiling, and
+		-- one door 8 studs wide in its middle, framed in dark logs (NaranxiaLobbyWalk: the walk goes through the door only)
+		for _, zc in ipairs({ -22.5, 22.5 }) do
+			local zs = (zc < 0) and -1 or 1
+			local z0, z1 = zs * 4, zs * 40
+			local d0, d1 = zc - zs * 4, zc + zs * 4
+			blk(X(87), 14.5, (z0 + d0) / 2, 2, 29, math.abs(d0 - z0), STONE2, SOLID)
+			blk(X(87), 14.5, (d1 + z1) / 2, 2, 29, math.abs(z1 - d1), STONE2, SOLID)
+			blk(X(87), 22, zc, 2, 14, 8, STONE2)
+			for _, o in ipairs({ -4.4, 4.4 }) do blk(X(87), 7.5, zc + o, 2.6, 15, 0.8, DWOOD, { k = 61 }) end
+			blk(X(87), 15.4, zc, 2.6, 0.8, 9.6, DWOOD, { k = 61 })
+		end
 		blk(X(101.5), 29.5, 0, 57, 1, 91, DWOOD, { k = 60, shadow = false })
 		for i = 0, 5 do blk(X(78 + i * 8), 28.4, 0, 1.4, 1.2, 84, WOOD, { k = 61, shadow = false }) end -- (POLISH: a seventh lay inside the far wall)
 		-- POLISH: the far wall's windows are the hall's (iron frame against the wall, bars, no gold neon strip), standing on the wall's cap

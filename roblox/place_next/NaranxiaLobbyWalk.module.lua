@@ -12,9 +12,11 @@ local M = {}
 M.RECTS = {
 	{ -45, -33, 45, 33 }, -- the yard
 	{ -78, -7, -45, 7 }, { 45, -7, 78, 7 }, -- the passages through the west and east gates
-	{ -86, -40, -74, 40 }, { 74, -40, 86, 40 }, -- the halls behind the walls
-	{ -124, -40, -86, -5 }, { -124, 5, -86, 40 }, -- the Armoury and the Wardrobe
-	{ 86, -40, 124, -5 }, { 86, 5, 124, 40 }, -- the Skill wheel and the Pass
+	{ -85, -40, -74, 40 }, { 74, -40, 85, 40 }, -- the halls behind the walls
+	-- ROOMDOORS: each room behind its own wall (x 86 to 88), entered by its door (8 studs wide, the walk 6 of them)
+	{ -124, -40, -89, -5 }, { -124, 5, -89, 40 }, -- the Armoury and the Wardrobe
+	{ 89, -40, 124, -5 }, { 89, 5, 124, 40 }, -- the Skill wheel and the Pass
+	{ -90, -25.5, -84, -19.5 }, { -90, 19.5, -84, 25.5 }, { 84, -25.5, 90, -19.5 }, { 84, 19.5, 90, 25.5 }, -- their doors
 	{ -6, -52, 6, -33 }, { -36, -102, 36, -52 }, -- the throne room's door and the throne room (the title's hall: its steps begin at z -103)
 }
 -- the camera's boxes (a little wider than the floor; the first that holds the head is used), and how high it may rise
