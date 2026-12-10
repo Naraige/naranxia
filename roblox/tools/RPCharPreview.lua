@@ -100,25 +100,45 @@ function M.build(parent, cf, c)
 	local function at(x, y, z) return cf * CFrame.new(x * P, y * P, z * P) end
 	-- HEAD
 	local hs = c.hairStyle
+	local scarCol = skin:Lerp(hx("c06060"), 0.45)
 	box(mdl, "Head", 8, 8, 8, at(0, 28, 0), function(f, x, y)
 		local bald = hs == "bald"
-		if f == "Top" then return bald and dk(skin, 0.95) or hair end
+		if f == "Top" then
+			if bald then return dk(skin, 0.95) end
+			if hs == "tonsure" and x >= 2 and x <= 5 and y >= 2 and y <= 5 then return dk(skin, 0.95) end
+			return hair
+		end
 		if f == "Bottom" then return dk(skin, 0.85) end
-		local long = hs == "long" or hs == "braid"
+		local long = hs == "long" or hs == "braid" or hs == "volume"
+		local mid = hs == "bob" or hs == "bun"
 		if f == "Front" then
 			if not bald then
 				if y == 0 then return hair end
-				if y == 1 and (x <= 1 or x >= 6 or (hs == "short" and x == 2)) then return hair end
+				if y == 1 and hs ~= "tonsure" and (x <= 1 or x >= 6 or (hs == "short" and x == 2) or hs == "bob") then return hair end
 				if long and (x == 0 or x == 7) and y <= 6 then return hair end
+				if mid and (x == 0 or x == 7) and y <= 5 then return hair end
 			end
+			if c.scar and x == 6 and y >= 2 and y <= 6 and y ~= 4 then return scarCol end
 			if y == 3 and (x == 1 or x == 2 or x == 5 or x == 6) then return dk(bald and dk(skin, 0.7) or hair, 0.8) end
 			if y == 4 then
 				if x == 1 or x == 6 then return hx("f4f1ea") end
 				if x == 2 or x == 5 then return c.eyes end
 			end
+			if c.paint and (y == 5 or y == 6) and (x == 1 or x == 6) then return c.paint end
+			if c.paint and y == 4 and (x == 0 or x == 7) then return c.paint end
 			if y == 5 and (x == 3 or x == 4) then return dk(skin, 0.86) end
+			if c.freckles and ((y == 5 and (x == 1 or x == 6)) or (y == 4 and (x == 0 or x == 7)) or (y == 5 and (x == 2 or x == 5) and c.beard ~= "full")) then
+				if (x + y) % 2 == 1 or y == 5 then return dk(skin, 0.78):Lerp(hx("8a4a2a"), 0.3) end
+			end
 			local bc = c.beardCol or hair
-			if c.beard == "full" then
+			if c.beard == "mustache" then
+				if y == 5 and (x == 2 or x == 5) then return bc end
+				if y == 6 and (x == 1 or x == 2 or x == 5 or x == 6) then return bc end
+			elseif c.beard == "goatee" then
+				if y == 5 and (x == 2 or x == 5) then return bc end
+				if y == 7 and x >= 2 and x <= 5 then return bc end
+				if y == 6 and (x == 2 or x == 5) then return bc end
+			elseif c.beard == "full" or c.beard == "long" then
 				if y == 6 and (x == 3 or x == 4) then return mouth end
 				if y >= 6 then return bc end
 				if y == 5 and (x == 2 or x == 5 or x == 0 or x == 7) then return bc end
@@ -135,12 +155,13 @@ function M.build(parent, cf, c)
 		end
 		if f == "Back" then
 			if bald then return skin end
-			if y <= (long and 7 or 4) then return (hs == "braid" and (x == 3 or x == 4) and y >= 5) and dk(hair, 0.82) or hair end
+			if y <= (long and 7 or mid and 5 or 4) then return (hs == "braid" and (x == 3 or x == 4) and y >= 5) and dk(hair, 0.82) or hair end
 			return skin
 		end
 		-- sides
 		if bald then return y == 4 and (x == 3 or x == 4) and dk(skin, 0.9) or skin end
 		if long then return y <= 6 and hair or skin end
+		if mid then return y <= 5 and hair or skin end
 		if y <= 1 then return hair end
 		if y <= 3 and ((f == "Left" and x <= 4) or (f == "Right" and x >= 3)) then return hair end
 		if y == 4 and ((f == "Left" and x == 3) or (f == "Right" and x == 4)) then return dk(skin, 0.88) end
@@ -148,6 +169,27 @@ function M.build(parent, cf, c)
 	end)
 	if hs == "braid" then
 		box(mdl, "Braid", 2, 9, 2, at(0, 22.5, 4.6), function(f, x, y) if y == 8 then return c.trim end return (y % 2 == 0) and hair or dk(hair, 0.8) end)
+	elseif hs == "ponytail" then
+		box(mdl, "Tail", 2, 8, 2, at(0, 25.5, 5) * CFrame.Angles(0.25, 0, 0), function(f, x, y) if y == 0 then return c.trim or dk(hair, 0.6) end return (y % 3 == 0) and dk(hair, 0.85) or hair end)
+	elseif hs == "bun" then
+		box(mdl, "Bun", 4, 3, 3, at(0, 31.5, 3.4), function(f, x, y) return ((x + y) % 2 == 0) and hair or dk(hair, 0.86) end)
+	elseif hs == "volume" then
+		box(mdl, "Curls", 8, 8, 8, at(0, 28, 0), function(f, x, y)
+			local cc = ((x + y) % 2 == 0) and hair or dk(hair, 0.78)
+			if f == "Bottom" then return nil end
+			if f == "Top" then return cc end
+			if f == "Front" then return (y == 0 or ((x == 0 or x == 7) and y <= 4)) and cc or nil end
+			if f == "Back" then return y <= 6 and cc or nil end
+			return y <= 5 and cc or nil
+		end, true)
+	end
+	if c.beard == "long" then
+		box(mdl, "BeardLong", 6, 4, 1, at(0, 22.6, -4.4), function(f, x, y)
+			local bc = c.beardCol or hair
+			if f ~= "Front" then return dk(bc, 0.85) end
+			if y == 3 and (x == 0 or x == 5) then return nil end
+			return ((x + y) % 2 == 0) and bc or dk(bc, 0.86)
+		end)
 	end
 	-- TORSO
 	local sh, st = c.shirt, c.shirtStyle or "plain"
@@ -345,6 +387,102 @@ function M.build(parent, cf, c)
 		lab((c.clan and ("[" .. c.clan .. "] ") or "") .. c.name, 0, 24, c.clanCol or WHITE, true, 17)
 		if c.rank then lab(c.rank, 24, 20, hx("e8e0c8"), false, 14) end
 		bb.Parent = anchor
+	end
+	mdl.Parent = parent
+	return mdl
+end
+
+-- a shield alone (the Minecraft shield), standing, front towards -Z
+function M.shield(parent, cf, sp, ss, patName)
+	local pat = PAT[patName or "pale"]
+	local wood, iron = hx("8a6a44"), hx("6b717c")
+	return box(parent, "Shield_" .. (patName or "pale"), 10, 16, 1, cf, function(f, x, y, fw, fh)
+		if f ~= "Front" then return (f == "Back") and ((x % 3 == 0) and dk(wood, 0.8) or wood) or iron end
+		if x == 0 or x == fw - 1 or y == 0 or y == fh - 1 then return ((x + y) % 4 == 0) and lt(iron, 0.4) or iron end
+		local px, py = math.floor((x - 1) * 8 / (fw - 2)), math.floor((y - 1) * 12 / (fh - 2))
+		return pat(px, py) and ss or sp
+	end)
+end
+
+-- a weapon alone, upright, its foot at cf
+function M.weapon(parent, cf, kind)
+	local mdl = Instance.new("Model")
+	mdl.Name = kind
+	local steel, gold, wood, dwood, grip, iron = hx("c8ced6"), hx("c9a227"), hx("8a6a44"), hx("5a3e28"), hx("4a3524"), hx("7d848e")
+	local MET = Enum.Material.Metal
+	local function s(n, sx, sy, sz, x, y, z, col, mat, rot)
+		return solid(mdl, n, Vector3.new(sx, sy, sz), cf * CFrame.new(x * P, y * P, z * P) * (rot or CFrame.identity), col, mat)
+	end
+	if kind == "sword" or kind == "longsword" or kind == "dagger" then
+		local bl = kind == "longsword" and 19 or kind == "dagger" and 6 or 12
+		local gl = kind == "longsword" and 5 or kind == "dagger" and 2.5 or 3
+		local gw = kind == "longsword" and 7 or kind == "dagger" and 3 or 5
+		s("Pommel", 1.4, 1.2, 1.4, 0, 0.6, 0, gold, MET)
+		s("Grip", 1, gl, 1, 0, 1.2 + gl / 2, 0, grip)
+		s("Guard", gw, 1, 1, 0, 1.7 + gl, 0, gold, MET)
+		s("Blade", 1.2, bl, 0.6, 0, 2.2 + gl + bl / 2, 0, steel, MET)
+		s("Edge", 0.4, bl, 0.7, 0, 2.2 + gl + bl / 2, 0, lt(steel, 0.5), MET)
+		s("Tip", 0.8, 1, 0.6, 0, 2.7 + gl + bl, 0, steel, MET)
+	elseif kind == "axe" then
+		s("Handle", 1.2, 18, 1.2, 0, 9, 0, wood)
+		s("Wrap", 1.4, 4, 1.4, 0, 2.2, 0, grip)
+		s("Head", 4, 5, 1, -2.4, 15, 0, iron, MET)
+		s("Bit", 1.2, 7, 1.1, -4.8, 15, 0, lt(steel, 0.35), MET)
+		s("Lug", 2, 2, 1, 1.4, 15.5, 0, iron, MET)
+		s("Cap", 1.5, 1, 1.5, 0, 18.4, 0, iron, MET)
+	elseif kind == "mace" then
+		s("Handle", 1.2, 14, 1.2, 0, 7, 0, wood)
+		s("Wrap", 1.4, 4, 1.4, 0, 2.2, 0, grip)
+		s("Head", 3.2, 3.6, 3.2, 0, 15.8, 0, iron, MET)
+		s("FlangeA", 5.2, 3, 1, 0, 15.8, 0, steel, MET)
+		s("FlangeB", 1, 3, 5.2, 0, 15.8, 0, steel, MET)
+		s("Spike", 1, 1.6, 1, 0, 18.4, 0, steel, MET)
+	elseif kind == "warhammer" then
+		s("Handle", 1.2, 20, 1.2, 0, 10, 0, wood)
+		s("Wrap", 1.4, 4, 1.4, 0, 2.2, 0, grip)
+		s("Head", 6, 2.4, 2.4, 0.6, 19.4, 0, iron, MET)
+		s("Face", 1.2, 3.2, 3.2, 3.8, 19.4, 0, steel, MET)
+		s("Pick", 3, 1, 1, -3.6, 19.2, 0, steel, MET, CFrame.Angles(0, 0, -0.25))
+		s("Top", 1, 2.2, 1, 0, 21.6, 0, steel, MET)
+	elseif kind == "spear" then
+		s("Shaft", 1, 30, 1, 0, 15, 0, wood)
+		s("Butt", 1.3, 1, 1.3, 0, 0.5, 0, iron, MET)
+		s("Collar", 1.5, 1.4, 1.5, 0, 29.8, 0, iron, MET)
+		s("Blade", 1.8, 5, 0.6, 0, 32.8, 0, steel, MET)
+		s("Ridge", 0.5, 5, 0.8, 0, 32.8, 0, lt(steel, 0.4), MET)
+		s("Point", 0.8, 1.6, 0.6, 0, 36, 0, steel, MET)
+	elseif kind == "halberd" then
+		s("Shaft", 1, 32, 1, 0, 16, 0, dwood)
+		s("Collar", 1.5, 1.4, 1.5, 0, 25, 0, iron, MET)
+		s("Axe", 4, 6, 0.6, -2.6, 28, 0, steel, MET)
+		s("AxeEdge", 1, 7, 0.7, -4.8, 28, 0, lt(steel, 0.45), MET)
+		s("Hook", 2.6, 1.2, 0.6, 1.8, 28.6, 0, iron, MET, CFrame.Angles(0, 0, 0.3))
+		s("Spike", 1.2, 6, 0.6, 0, 34.8, 0, steel, MET)
+		s("Point", 0.6, 1.2, 0.6, 0, 38.2, 0, steel, MET)
+	elseif kind == "bow" then
+		for i = -6, 6 do
+			local y = 13 + i * 2
+			local x = -3 * (1 - (i / 6) ^ 2)
+			s("Limb" .. i, 1.2, 2.4, 1.2, x, y, 0, (math.abs(i) <= 1) and grip or wood, nil, CFrame.Angles(0, 0, -math.atan((y - 13) / 24)))
+		end
+		s("String", 0.25, 24, 0.25, 0, 13, 0, hx("e8e0c8"))
+		s("Arrow", 0.4, 18, 0.4, -1.4, 13, -0.6, wood)
+		s("ArrowTip", 0.9, 1.4, 0.5, -1.4, 22.6, -0.6, steel, MET)
+		s("Fletch", 1.4, 2.4, 0.2, -1.4, 4.8, -0.6, hx("f0eee6"))
+	elseif kind == "crossbow" then
+		s("Stock", 1.6, 14, 1.6, 0, 7, 0, wood)
+		s("Prod", 12, 1, 1, 0, 13, -0.6, iron, MET)
+		s("StringR", 0.25, 7.8, 0.25, 3, 10.5, -1.2, hx("e8e0c8"), nil, CFrame.Angles(0, 0, -0.876))
+		s("StringL", 0.25, 7.8, 0.25, -3, 10.5, -1.2, hx("e8e0c8"), nil, CFrame.Angles(0, 0, 0.876))
+		s("Bolt", 0.5, 9, 0.5, 0, 9.5, -1.2, dwood)
+		s("BoltTip", 0.9, 1.2, 0.6, 0, 14.6, -1.2, steel, MET)
+		s("Trigger", 0.6, 2, 0.6, 0, 3.5, 1.1, iron, MET)
+	elseif kind == "staff" then
+		s("Shaft", 1.4, 26, 1.4, 0, 13, 0, dwood)
+		s("Ring", 2.6, 1.2, 2.6, 0, 26.4, 0, gold, MET)
+		s("Claw", 0.6, 3, 0.6, 1.1, 28, 0, gold, MET, CFrame.Angles(0, 0, 0.2))
+		s("Claw2", 0.6, 3, 0.6, -1.1, 28, 0, gold, MET, CFrame.Angles(0, 0, -0.2))
+		s("Crystal", 2.2, 3.6, 2.2, 0, 29.2, 0, hx("7ab8ff"), Enum.Material.Neon, CFrame.Angles(0, math.rad(45), 0))
 	end
 	mdl.Parent = parent
 	return mdl
