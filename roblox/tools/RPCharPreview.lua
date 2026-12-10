@@ -1,7 +1,7 @@
 -- RP character preview: Minecraft player model built the Blockbench way, pixel textures (8 texels a pixel), layered outfit.
 local AS = game:GetService("AssetService")
 local P = 0.16 -- studs per game pixel
-local T = 8 -- texels per pixel
+local T = 4 -- texels per pixel (8 runs out of EditableImage memory past ~10 characters)
 local WHITE = Color3.new(1, 1, 1)
 local function hx(h) return Color3.fromHex(h) end
 local function dk(c, k) return Color3.new(c.R * k, c.G * k, c.B * k) end
@@ -408,7 +408,7 @@ end
 function M.weapon(parent, cf, kind)
 	local mdl = Instance.new("Model")
 	mdl.Name = kind
-	local steel, gold, wood, dwood, grip, iron = hx("c8ced6"), hx("c9a227"), hx("8a6a44"), hx("5a3e28"), hx("4a3524"), hx("7d848e")
+	local steel, gold, wood, dwood, grip, iron = hx("9ea6b0"), hx("c9a227"), hx("8a6a44"), hx("5a3e28"), hx("4a3524"), hx("5f666f")
 	local MET = Enum.Material.Metal
 	local function s(n, sx, sy, sz, x, y, z, col, mat, rot)
 		return solid(mdl, n, Vector3.new(sx, sy, sz), cf * CFrame.new(x * P, y * P, z * P) * (rot or CFrame.identity), col, mat)
