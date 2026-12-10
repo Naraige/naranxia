@@ -247,7 +247,7 @@ function M.build(parent, cf, c)
 	end
 	local rArmCF = at(6, 24, 0)
 	local lArmCF = at(-6, 24, 0)
-	local rRaise = c.sword and CFrame.Angles(0.55, 0, 0.08) or CFrame.Angles(0, 0, 0.06)
+	local rRaise = (c.sword or c.weapon) and CFrame.Angles(0.55, 0, 0.08) or CFrame.Angles(0, 0, 0.06)
 	local lRaise = CFrame.Angles(c.shield and 0.25 or 0, 0, -0.06)
 	box(mdl, "RightArm", 4, 12, 4, rArmCF * rRaise * CFrame.new(0, -6 * P, 0), armPaint)
 	box(mdl, "LeftArm", 4, 12, 4, lArmCF * lRaise * CFrame.new(0, -6 * P, 0), armPaint)
@@ -262,6 +262,69 @@ function M.build(parent, cf, c)
 	end
 	box(mdl, "RightLeg", 4, 12, 4, at(2, 6, 0), legPaint)
 	box(mdl, "LeftLeg", 4, 12, 4, at(-2, 6, 0), legPaint)
+	-- ARMOUR (outer layers of torso, arms and legs, painted per set)
+	if c.armor then
+		local A = c.armor
+		local B, L, D = hx(A.base), hx(A.light), hx(A.dark)
+		local X = A.extra and hx(A.extra) or D
+		local pt = A.pat
+		local function patPx(x, y, w)
+			if pt == "quilt" then return (((x + y) % 3 == 0) or ((x - y) % 3 == 0)) and D or B end
+			if pt == "chain" then return ((x + y) % 2 == 0) and L or D end
+			if pt == "scale" then
+				local band = math.floor(y / 2)
+				local on = (x + band) % 2 == 0
+				if y % 2 == 1 then return on and D or B end
+				return on and L or B
+			end
+			if pt == "leather" or pt == "studs" then
+				if pt == "studs" and x % 2 == 1 and y % 3 == 1 then return X end
+				if y % 4 == 3 and x % 2 == 0 then return L end
+				if x == 0 or x == w - 1 then return D end
+				return B
+			end
+			-- plate
+			if x == 0 or x == w - 1 then return D end
+			if x == 1 then return L end
+			return B
+		end
+		box(mdl, "ArmorTorso", 8, 12, 4, at(0, 18, 0), function(f, x, y, fw)
+			if f == "Top" or f == "Bottom" then return nil end
+			if f == "Front" and y == 0 and (x == 3 or x == 4) then return nil end
+			if pt == "plate" then
+				if y == 8 or y == 10 then return D end
+				if (y == 9 or y == 11) and (x == 1 or x == fw - 2) then return X end
+				if f == "Front" and y == 4 and (x == 3 or x == 4) then return L end
+			end
+			if A.belt and y == 8 then return (f == "Front" and (x == 3 or x == 4)) and hx("c9a227") or hx(A.belt) end
+			return patPx(x, y, fw)
+		end, true)
+		local function armP(f, x, y, fw)
+			if f == "Bottom" then return nil end
+			if f == "Top" then return B end
+			if y <= 3 then
+				if pt == "plate" or pt == "scale" then return (y == 3) and D or ((y == 0) and L or B) end
+				return patPx(x, y, fw)
+			end
+			if y <= 9 then return patPx(x, y, fw) end
+			if A.gauntlet then return (y == 10) and D or B end
+			return nil
+		end
+		box(mdl, "ArmorRArm", 4, 12, 4, rArmCF * rRaise * CFrame.new(0, -6 * P, 0), armP, true)
+		box(mdl, "ArmorLArm", 4, 12, 4, lArmCF * lRaise * CFrame.new(0, -6 * P, 0), armP, true)
+		local function legP(f, x, y, fw)
+			if f == "Top" then return nil end
+			if f == "Bottom" then return A.sabaton and D or nil end
+			if y >= 8 then
+				if A.sabaton then return (y == 8) and L or ((y == 11) and D or B) end
+				return nil
+			end
+			if pt == "plate" and y == 3 and f == "Front" then return L end
+			return patPx(x, y, fw)
+		end
+		box(mdl, "ArmorRLeg", 4, 12, 4, at(2, 6, 0), legP, true)
+		box(mdl, "ArmorLLeg", 4, 12, 4, at(-2, 6, 0), legP, true)
+	end
 	-- CAPE (Minecraft cape: one pixel thick, from the shoulders, tipped back)
 	if c.cape then
 		local cc, ctr = c.cape.col, c.cape.trim
@@ -326,6 +389,54 @@ function M.build(parent, cf, c)
 			if f == "Front" and (x == 3 or x == 4) then return c.gem or hx("2a52be") end
 			return gold
 		end, true)
+	elseif hd == "coif" or hd == "cap" or hd == "kettle" or hd == "greathelm" or hd == "sallet" or hd == "barbute" then
+		local HB, HL, HD = hx(c.helmBase or "8b929c"), hx(c.helmLight or "b8c0c8"), hx(c.helmDark or "5d636c")
+		local chain = function(x, y) return ((x + y) % 2 == 0) and HL or HD end
+		box(mdl, "Helmet", 8, 8, 8, at(0, 28, 0), function(f, x, y)
+			if f == "Bottom" then return nil end
+			if hd == "coif" then
+				if f == "Front" and x >= 1 and x <= 6 and y >= 2 then return nil end
+				return chain(x, y)
+			end
+			if f == "Top" then return ((x + y) % 4 == 0) and HL or HB end
+			if hd == "cap" or hd == "kettle" then
+				if f == "Back" then return y <= 2 and HB or nil end
+				return (y <= 1) and ((y == 1) and HD or HB) or nil
+			end
+			if hd == "greathelm" then
+				if f == "Front" then
+					if y == 3 and x ~= 3 and x ~= 4 then return hx("15141a") end
+					if y == 6 and (x == 5 or x == 6) then return hx("15141a") end
+					if x == 3 or x == 4 then return HL end
+					return HB
+				end
+				return (y == 7) and HD or HB
+			end
+			if hd == "sallet" then
+				if f == "Front" then
+					if y <= 2 then return (y == 2) and HD or HB end
+					if y == 3 then return (x == 0 or x == 7) and HB or hx("15141a") end
+					return nil
+				end
+				if f == "Back" then return HB end
+				return y <= 5 and HB or nil
+			end
+			-- barbute: T-shaped opening
+			if f == "Front" then
+				if (x == 3 or x == 4) and y >= 3 then return nil end
+				if y == 3 and x >= 1 and x <= 6 then return nil end
+				if y == 0 then return HL end
+				return HB
+			end
+			return (y == 0) and HL or HB
+		end, true)
+		if hd == "kettle" then solid(mdl, "Brim", Vector3.new(11, 0.8, 11), at(0, 30.6, 0), HD, Enum.Material.Metal) end
+		if hd == "sallet" then solid(mdl, "Tail", Vector3.new(8.6, 1.4, 2.4), at(0, 24.6, 4.6) * CFrame.Angles(-0.35, 0, 0), HB, Enum.Material.Metal) end
+		if hd == "greathelm" or hd == "barbute" then solid(mdl, "Crest", Vector3.new(1, 1, 7), at(0, 32.6, 0), HD, Enum.Material.Metal) end
+		if c.plume then
+			solid(mdl, "Plume", Vector3.new(1.4, 4, 1.4), at(0, 35, 0.6), hx(c.plume))
+			solid(mdl, "PlumeTip", Vector3.new(1.4, 1.4, 4), at(0, 36.4, 2.6), hx(c.plume))
+		end
 	elseif hd == "hood" then
 		local hc = c.hoodCol or c.shirt
 		box(mdl, "Hood", 8, 8, 8, at(0, 28, 0), function(f, x, y)
@@ -361,6 +472,11 @@ function M.build(parent, cf, c)
 		solid(mdl, "Edge", Vector3.new(0.4, bl, 0.7), up * CFrame.new(0, (3 + bl / 2) * P, 0), lt(steel, 0.5), Enum.Material.Metal)
 		solid(mdl, "Tip", Vector3.new(0.8, 1, 0.6), up * CFrame.new(0, (3.5 + bl) * P, 0), steel, Enum.Material.Metal)
 		solid(mdl, "Pommel", Vector3.new(1.4, 1.2, 1.4), up * CFrame.new(0, -1.4 * P, 0), gold, Enum.Material.Metal)
+	end
+	-- a voxel weapon in the right hand, held upright
+	if c.weapon and M.weapon then
+		local hand = rArmCF * rRaise * CFrame.new(0, -11 * P, 0)
+		M.weapon(mdl, CFrame.new(hand.Position) * (cf - cf.Position) * CFrame.new(0, -(c.weaponGrip or 4) * P, -1.4 * P), c.weapon)
 	end
 	-- NAME over the head: RP name, clan tag, rank
 	if c.name then
@@ -405,84 +521,75 @@ function M.shield(parent, cf, sp, ss, patName)
 end
 
 -- a weapon alone, upright, its foot at cf
+-- WEAPONS IN VOXELS: each weapon is a pixel sprite (the Blockbench item manner), every pixel a cube one pixel deep;
+-- runs of the same colour in a row are merged into one block. Sprites read top to bottom.
+local VPAL = {
+	S = "9aa3ae", s = "6c7580", d = "454c56", g = "e0b83a", G = "9a7a20", w = "9a7448", W = "7e5a36",
+	h = "5a3a24", H = "3a2416", i = "535a63", I = "353a41", r = "e8e0c8", c = "7ab8ff", C = "d8f0ff", f = "f0eee6", R = "a3202a",
+}
+local function bowSprite()
+	local rows = {}
+	for y = 0, 27 do
+		local t = (y - 13.5) / 13.5
+		local lx = math.floor(3.2 * t * t + 0.5)
+		local row = {}
+		for x = 0, 7 do row[x + 1] = "." end
+		local ch = (y >= 12 and y <= 15) and "h" or ((y == 0 or y == 27) and "W" or "w")
+		row[lx + 1] = ch
+		if lx + 2 <= 4 and (y < 12 or y > 15) then row[lx + 2] = (y % 3 == 0) and "W" or "w" end
+		if y >= 1 and y <= 26 then row[7] = "r" end
+		rows[#rows + 1] = table.concat(row)
+	end
+	return rows
+end
+local SPR = {
+	dagger = { "..S..", ".dSs.", ".dSs.", ".dSs.", ".dSs.", ".dSs.", ".dSs.", "GgggG", "..h..", "..H..", "..h..", ".gGg." },
+	sword = { "...S...", "..dSs..", "..dSs..", "..dSs..", "..dSs..", "..dSs..", "..dSs..", "..dSs..", "..dSs..", "..dSs..", "..dSs..", "..dSs..", "..dSs..",
+		"GgggggG", ".GgggG.", "...h...", "...H...", "...h...", "..gGg..", "...G..." },
+	longsword = { "....S....", "...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...",
+		"...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...", "...dSs...",
+		"gGgggggGg", "G.......G", "....h....", "....H....", "....h....", "....H....", "....h....", "...gGg...", "....G...." },
+	axe = { "......I.", "SSsssiw.", "Sssssiwi", "Sssssiwi", "Sssssiw.", ".Sdssiw.", "..ddsiw.", "......w.", "......w.", "......W.", "......w.", "......w.",
+		"......W.", "......w.", "......w.", "......h.", "......H.", "......h.", "......I." },
+	mace = { "...S...", "..sIs..", ".sIiIs.", "SiiiiiS", ".sIiIs.", "..sIs..", "...I...", "...w...", "...w...", "...W...", "...w...", "...w...", "...W...",
+		"...w...", "...h...", "...H...", "...h...", "...I..." },
+	warhammer = { "....S....", "....s....", "..iiiiIII", "ssiiiiIII", "..iiiiIII", "....w....", "....w....", "....W....", "....w....", "....w....",
+		"....W....", "....w....", "....w....", "....W....", "....w....", "....w....", "....h....", "....H....", "....h....", "....I...." },
+	spear = { "..S..", ".sSs.", ".sSs.", "dsSsd", ".sSs.", "..s..", ".iii.", "..w..", "..w..", "..W..", "..w..", "..w..", "..W..", "..w..", "..w..",
+		"..W..", "..w..", "..w..", "..W..", "..w..", "..w..", "..W..", "..w..", "..w..", "..W..", "..w..", "..w..", "..W..", "..w..", "..w..", "..I.." },
+	halberd = { ".....S...", ".....S...", "....sSs..", ".....s...", ".ssssi.i.", "Sssssi.ii", "Sssssiii.", "Sssssi...", "Sssssi...", ".ssssi...",
+		"..sssi...", ".....W...", ".....W...", ".....w...", ".....W...", ".....W...", ".....w...", ".....W...", ".....W...", ".....w...",
+		".....W...", ".....W...", ".....w...", ".....W...", ".....W...", ".....w...", ".....W...", ".....W...", ".....w...", ".....W...", ".....I..." },
+	crossbow = { "......S......", "......s......", "IiiiiiwiiiiiI", ".r....w....r.", "..r...w...r..", "...r..w..r...", "....r.w.r....", ".....rwr.....",
+		"......w......", "......w......", "......W......", "......wI.....", "......w......", "......w......", "......W......" },
+	staff = { "..C..", ".cCc.", "gcCcg", "g.c.g", ".ggg.", "..W..", "..W..", "..w..", "..W..", "..W..", "..w..", "..W..", "..W..", "..w..", "..W..",
+		"..W..", "..w..", "..W..", "..W..", "..w..", "..W..", "..W..", "..w..", "..W..", "..W..", "..g.." },
+}
 function M.weapon(parent, cf, kind)
 	local mdl = Instance.new("Model")
 	mdl.Name = kind
-	local steel, gold, wood, dwood, grip, iron = hx("9ea6b0"), hx("c9a227"), hx("8a6a44"), hx("5a3e28"), hx("4a3524"), hx("5f666f")
-	local MET = Enum.Material.Metal
-	local function s(n, sx, sy, sz, x, y, z, col, mat, rot)
-		return solid(mdl, n, Vector3.new(sx, sy, sz), cf * CFrame.new(x * P, y * P, z * P) * (rot or CFrame.identity), col, mat)
-	end
-	if kind == "sword" or kind == "longsword" or kind == "dagger" then
-		local bl = kind == "longsword" and 19 or kind == "dagger" and 6 or 12
-		local gl = kind == "longsword" and 5 or kind == "dagger" and 2.5 or 3
-		local gw = kind == "longsword" and 7 or kind == "dagger" and 3 or 5
-		s("Pommel", 1.4, 1.2, 1.4, 0, 0.6, 0, gold, MET)
-		s("Grip", 1, gl, 1, 0, 1.2 + gl / 2, 0, grip)
-		s("Guard", gw, 1, 1, 0, 1.7 + gl, 0, gold, MET)
-		s("Blade", 1.2, bl, 0.6, 0, 2.2 + gl + bl / 2, 0, steel, MET)
-		s("Edge", 0.4, bl, 0.7, 0, 2.2 + gl + bl / 2, 0, lt(steel, 0.5), MET)
-		s("Tip", 0.8, 1, 0.6, 0, 2.7 + gl + bl, 0, steel, MET)
-	elseif kind == "axe" then
-		s("Handle", 1.2, 18, 1.2, 0, 9, 0, wood)
-		s("Wrap", 1.4, 4, 1.4, 0, 2.2, 0, grip)
-		s("Head", 4, 5, 1, -2.4, 15, 0, iron, MET)
-		s("Bit", 1.2, 7, 1.1, -4.8, 15, 0, lt(steel, 0.35), MET)
-		s("Lug", 2, 2, 1, 1.4, 15.5, 0, iron, MET)
-		s("Cap", 1.5, 1, 1.5, 0, 18.4, 0, iron, MET)
-	elseif kind == "mace" then
-		s("Handle", 1.2, 14, 1.2, 0, 7, 0, wood)
-		s("Wrap", 1.4, 4, 1.4, 0, 2.2, 0, grip)
-		s("Head", 3.2, 3.6, 3.2, 0, 15.8, 0, iron, MET)
-		s("FlangeA", 5.2, 3, 1, 0, 15.8, 0, steel, MET)
-		s("FlangeB", 1, 3, 5.2, 0, 15.8, 0, steel, MET)
-		s("Spike", 1, 1.6, 1, 0, 18.4, 0, steel, MET)
-	elseif kind == "warhammer" then
-		s("Handle", 1.2, 20, 1.2, 0, 10, 0, wood)
-		s("Wrap", 1.4, 4, 1.4, 0, 2.2, 0, grip)
-		s("Head", 6, 2.4, 2.4, 0.6, 19.4, 0, iron, MET)
-		s("Face", 1.2, 3.2, 3.2, 3.8, 19.4, 0, steel, MET)
-		s("Pick", 3, 1, 1, -3.6, 19.2, 0, steel, MET, CFrame.Angles(0, 0, -0.25))
-		s("Top", 1, 2.2, 1, 0, 21.6, 0, steel, MET)
-	elseif kind == "spear" then
-		s("Shaft", 1, 30, 1, 0, 15, 0, wood)
-		s("Butt", 1.3, 1, 1.3, 0, 0.5, 0, iron, MET)
-		s("Collar", 1.5, 1.4, 1.5, 0, 29.8, 0, iron, MET)
-		s("Blade", 1.8, 5, 0.6, 0, 32.8, 0, steel, MET)
-		s("Ridge", 0.5, 5, 0.8, 0, 32.8, 0, lt(steel, 0.4), MET)
-		s("Point", 0.8, 1.6, 0.6, 0, 36, 0, steel, MET)
-	elseif kind == "halberd" then
-		s("Shaft", 1, 32, 1, 0, 16, 0, dwood)
-		s("Collar", 1.5, 1.4, 1.5, 0, 25, 0, iron, MET)
-		s("Axe", 4, 6, 0.6, -2.6, 28, 0, steel, MET)
-		s("AxeEdge", 1, 7, 0.7, -4.8, 28, 0, lt(steel, 0.45), MET)
-		s("Hook", 2.6, 1.2, 0.6, 1.8, 28.6, 0, iron, MET, CFrame.Angles(0, 0, 0.3))
-		s("Spike", 1.2, 6, 0.6, 0, 34.8, 0, steel, MET)
-		s("Point", 0.6, 1.2, 0.6, 0, 38.2, 0, steel, MET)
-	elseif kind == "bow" then
-		for i = -6, 6 do
-			local y = 13 + i * 2
-			local x = -3 * (1 - (i / 6) ^ 2)
-			s("Limb" .. i, 1.2, 2.4, 1.2, x, y, 0, (math.abs(i) <= 1) and grip or wood, nil, CFrame.Angles(0, 0, -math.atan((y - 13) / 24)))
+	local rows = kind == "bow" and bowSprite() or SPR[kind]
+	if not rows then return mdl end
+	local H, W = #rows, 0
+	for _, r in ipairs(rows) do W = math.max(W, #r) end
+	for ri, r in ipairs(rows) do
+		local y = H - ri
+		local x = 1
+		while x <= #r do
+			local ch = r:sub(x, x)
+			if ch ~= "." then
+				local e = x
+				while e + 1 <= #r and r:sub(e + 1, e + 1) == ch do e += 1 end
+				local n = e - x + 1
+				local cx = (x - 1 + n / 2) - W / 2
+				local col = hx(VPAL[ch] or "ff00ff")
+				local mat = (ch == "c" or ch == "C") and Enum.Material.Neon or Enum.Material.SmoothPlastic
+				solid(mdl, "V", Vector3.new(n, 1, ch == "r" and 0.4 or 1), cf * CFrame.new(cx * P, (y + 0.5) * P, 0), col, mat)
+				x = e + 1
+			else
+				x += 1
+			end
 		end
-		s("String", 0.25, 24, 0.25, 0, 13, 0, hx("e8e0c8"))
-		s("Arrow", 0.4, 18, 0.4, -1.4, 13, -0.6, wood)
-		s("ArrowTip", 0.9, 1.4, 0.5, -1.4, 22.6, -0.6, steel, MET)
-		s("Fletch", 1.4, 2.4, 0.2, -1.4, 4.8, -0.6, hx("f0eee6"))
-	elseif kind == "crossbow" then
-		s("Stock", 1.6, 14, 1.6, 0, 7, 0, wood)
-		s("Prod", 12, 1, 1, 0, 13, -0.6, iron, MET)
-		s("StringR", 0.25, 7.8, 0.25, 3, 10.5, -1.2, hx("e8e0c8"), nil, CFrame.Angles(0, 0, -0.876))
-		s("StringL", 0.25, 7.8, 0.25, -3, 10.5, -1.2, hx("e8e0c8"), nil, CFrame.Angles(0, 0, 0.876))
-		s("Bolt", 0.5, 9, 0.5, 0, 9.5, -1.2, dwood)
-		s("BoltTip", 0.9, 1.2, 0.6, 0, 14.6, -1.2, steel, MET)
-		s("Trigger", 0.6, 2, 0.6, 0, 3.5, 1.1, iron, MET)
-	elseif kind == "staff" then
-		s("Shaft", 1.4, 26, 1.4, 0, 13, 0, dwood)
-		s("Ring", 2.6, 1.2, 2.6, 0, 26.4, 0, gold, MET)
-		s("Claw", 0.6, 3, 0.6, 1.1, 28, 0, gold, MET, CFrame.Angles(0, 0, 0.2))
-		s("Claw2", 0.6, 3, 0.6, -1.1, 28, 0, gold, MET, CFrame.Angles(0, 0, -0.2))
-		s("Crystal", 2.2, 3.6, 2.2, 0, 29.2, 0, hx("7ab8ff"), Enum.Material.Neon, CFrame.Angles(0, math.rad(45), 0))
 	end
 	mdl.Parent = parent
 	return mdl
