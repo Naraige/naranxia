@@ -84,6 +84,8 @@ local PAT = {
 	quarter = function(x, y) return (x < 4) == (y < 6) end,
 	fess = function(x, y) return y >= 4 and y <= 6 end,
 	saltire = function(x, y) return math.abs((x - 3.5) - (y - 5.5) * 0.66) < 0.9 or math.abs((x - 3.5) + (y - 5.5) * 0.66) < 0.9 end,
+	none = function() return false end,
+	stole = function(x, y) return (x == 2 or x == 5) and y <= 10 end,
 }
 
 local M = {}
@@ -225,6 +227,7 @@ function M.build(parent, cf, c)
 		box(mdl, "Cape", 10, 20, 1, at(0, 24, 2.6) * CFrame.Angles(-0.1, 0, 0) * CFrame.new(0, -10 * P, 0.5 * P), function(f, x, y)
 			if f == "Top" or f == "Bottom" or f == "Left" or f == "Right" then return dk(cc, 0.6) end
 			if c.cape.ermine and y <= 2 then return ((x * 3 + y * 5) % 7 == 0) and hx("1e1c22") or hx("f0eee6") end
+			if c.cape.fur and y <= 1 then return ((x + y) % 2 == 0) and hx("6a4a30") or hx("8a6a48") end
 			if y == 0 then return dk(cc, 0.6) end
 			if y == 19 and ctr then return ctr end
 			if x == 0 or x == 9 then return dk(cc, 0.72) end
@@ -239,13 +242,13 @@ function M.build(parent, cf, c)
 			if f == "Bottom" then return nil end
 			if f == "Top" then return ((x + y) % 3 == 0) and rim or ir end
 			if f == "Front" then
-				if y <= 1 then return y == 1 and rim or ir end
+				if y <= 1 then return y == 1 and (c.helmRim or rim) or ir end
 				if (x == 3 or x == 4) and y <= 5 then return ir end
 				if (x == 0 or x == 7) and y <= 6 then return ir end
 				return nil
 			end
 			if y == 7 and f ~= "Back" then return nil end
-			if y == 1 then return rim end
+			if y == 1 then return c.helmRim or rim end
 			return ir
 		end, true)
 	elseif hd == "crown" then
@@ -269,8 +272,18 @@ function M.build(parent, cf, c)
 	elseif hd == "beret" then
 		local bc = c.hatCol or hx("2b2440")
 		solid(mdl, "Beret", Vector3.new(9.6, 1.4, 9.6), at(0.6, 32.6, 0.3) * CFrame.Angles(0, 0, -0.08), bc)
-		solid(mdl, "BeretBand", Vector3.new(9.2, 0.6, 9.2), at(0.3, 31.9, 0.3), c.trim)
-		solid(mdl, "Feather", Vector3.new(0.6, 6, 1.2), at(4.4, 35, 1.5) * CFrame.Angles(0, 0, -0.45), hx("f0eee6"))
+		solid(mdl, "BeretBand", Vector3.new(9.2, 0.6, 9.2), at(0.3, 31.9, 0.3), c.trim or dk(bc, 0.6))
+		if c.feather ~= false then solid(mdl, "Feather", Vector3.new(0.6, 6, 1.2), at(4.4, 35, 1.5) * CFrame.Angles(0, 0, -0.45), c.featherCol or hx("f0eee6")) end
+	elseif hd == "toque" then
+		solid(mdl, "Toque", Vector3.new(8.6, 5, 8.6), at(0, 34.6, 0), hx("f4f2ec"))
+		solid(mdl, "ToqueBand", Vector3.new(8.9, 1.2, 8.9), at(0, 32.6, 0), hx("dcd8cc"))
+	elseif hd == "circlet" then
+		local gold = hx("d4af37")
+		box(mdl, "Circlet", 8, 1, 8, at(0, 31.6, 0), function(f, x, y)
+			if f == "Top" or f == "Bottom" then return nil end
+			if f == "Front" and (x == 3 or x == 4) then return c.gem or hx("2a52be") end
+			return gold
+		end, true)
 	elseif hd == "hood" then
 		local hc = c.hoodCol or c.shirt
 		box(mdl, "Hood", 8, 8, 8, at(0, 28, 0), function(f, x, y)
@@ -299,11 +312,12 @@ function M.build(parent, cf, c)
 		local hand = rArmCF * rRaise * CFrame.new(0, -11 * P, 0)
 		local up = CFrame.new(hand.Position) * (cf - cf.Position) * CFrame.new(0, 0, -1.2 * P)
 		local steel, gold, grip = hx("c8ced6"), hx("c9a227"), hx("4a3524")
+		local bl = c.dagger and 6 or 12
 		solid(mdl, "Grip", Vector3.new(1, 3, 1), up * CFrame.new(0, 0.5 * P, 0), grip)
-		solid(mdl, "Guard", Vector3.new(5, 1, 1), up * CFrame.new(0, 2.5 * P, 0), gold, Enum.Material.Metal)
-		solid(mdl, "Blade", Vector3.new(1.2, 12, 0.6), up * CFrame.new(0, 9 * P, 0), steel, Enum.Material.Metal)
-		solid(mdl, "Edge", Vector3.new(0.4, 12, 0.7), up * CFrame.new(0, 9 * P, 0), lt(steel, 0.5), Enum.Material.Metal)
-		solid(mdl, "Tip", Vector3.new(0.8, 1, 0.6), up * CFrame.new(0, 15.5 * P, 0), steel, Enum.Material.Metal)
+		solid(mdl, "Guard", Vector3.new(c.dagger and 3 or 5, 1, 1), up * CFrame.new(0, 2.5 * P, 0), gold, Enum.Material.Metal)
+		solid(mdl, "Blade", Vector3.new(1.2, bl, 0.6), up * CFrame.new(0, (3 + bl / 2) * P, 0), steel, Enum.Material.Metal)
+		solid(mdl, "Edge", Vector3.new(0.4, bl, 0.7), up * CFrame.new(0, (3 + bl / 2) * P, 0), lt(steel, 0.5), Enum.Material.Metal)
+		solid(mdl, "Tip", Vector3.new(0.8, 1, 0.6), up * CFrame.new(0, (3.5 + bl) * P, 0), steel, Enum.Material.Metal)
 		solid(mdl, "Pommel", Vector3.new(1.4, 1.2, 1.4), up * CFrame.new(0, -1.4 * P, 0), gold, Enum.Material.Metal)
 	end
 	-- NAME over the head: RP name, clan tag, rank
