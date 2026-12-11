@@ -330,46 +330,54 @@ function M.weapon(parent, cf, kind)
 	return mdl
 end
 
--- a shield in 3D: planks with a raised iron rim, faction halves and a boss; shape heater | kite | round; faces -Z
+-- THE shield (one model, the Minecraft shield built the Blockbench way): 12 x 22 x 1 planks, raised iron rim with rivets,
+-- the faction's two colours in a pattern on the front (patterns only, no emblem), a bracket handle and strap at the back.
+-- Faces -Z. The shape argument is kept for old callers and ignored.
+local SPAT = {
+	plain = function() return false end,
+	pale = function(x, y) return x >= 4 and x <= 5 end,
+	fess = function(x, y) return y >= 8 and y <= 11 end,
+	chevron = function(x, y) local v = y - math.floor(math.abs(x - 4.5)) return v >= 7 and v <= 9 end,
+	bend = function(x, y) return math.abs(x - y * 0.5) < 1.2 end,
+	quarter = function(x, y) return (x < 5) == (y < 10) end,
+	cross = function(x, y) return (x >= 4 and x <= 5) or (y >= 7 and y <= 8) end,
+	saltire = function(x, y) local u = y * 0.5 return math.abs(x - u) < 1 or math.abs((9 - x) - u) < 1 end,
+	chief = function(x, y) return y <= 4 end,
+	bordure = function(x, y) return x == 0 or x == 9 or y == 0 or y == 19 end,
+}
+M.SHIELD_PATTERNS = SPAT
 function M.shield(parent, cf, shape, c1, c2, pat)
 	local mdl = Instance.new("Model")
 	mdl.Name = "Shield"
 	local B = mk(mdl, cf)
-	local Wd, H = 14, 18
-	local function inside(x, y)
-		if shape == "round" then local dx, dy = x - (Wd - 1) / 2, y - (H - 1) / 2 return dx * dx / 49 + dy * dy / 64 <= 1 end
-		local yy = H - 1 - y
-		if shape == "kite" then if yy < 10 then return true end return math.abs(x - (Wd - 1) / 2) <= (Wd - 1) / 2 * (1 - (yy - 10) / 8.5) end
-		if yy < 13 then return true end
-		return math.abs(x - (Wd - 1) / 2) <= (Wd - 1) / 2 * (1 - (yy - 13) / 6)
-	end
-	local function patHit(x, y)
-		local yy = H - 1 - y
-		if pat == "pale" then return math.abs(x - (Wd - 1) / 2) < 1.6 end
-		if pat == "chevron" then local v = yy - math.floor(math.abs(x - (Wd - 1) / 2)) return v >= 6 and v <= 8 end
-		if pat == "bend" then return math.abs(x - yy) < 2 end
-		if pat == "quarter" then return (x < Wd / 2) == (yy < H / 2) end
-		return false
-	end
-	for y = 0, H - 1 do
-		local x0, cur
-		for x = 0, Wd do
-			local ok = x < Wd and inside(x, y)
-			local rim = ok and (not inside(x - 1, y) or not inside(x + 1, y) or not inside(x, y - 1) or not inside(x, y + 1))
-			local key = ok and (rim and "rim" or (patHit(x, y) and "b" or "a")) or nil
+	local f = SPAT[pat or "pale"] or SPAT.pale
+	-- planks: the body, seen from the back and the sides
+	for i = 0, 3 do B.box(-6 + i * 3 + 1.5, 11, 0.2, 3, 22, 1, (i % 2 == 0) and COL.wood or COL.woodD) end
+	-- the front: 10 x 20 painted pixels, runs of a colour merged
+	for y = 0, 19 do
+		local x0, cur = 0, nil
+		for x = 0, 10 do
+			local key = (x < 10) and (f(x, y) and 2 or 1) or nil
 			if key ~= cur then
 				if cur then
 					local n = x - x0
-					local cx = (x0 + n / 2) - Wd / 2
-					if cur == "rim" then B.box(cx, y + 0.5, -0.2, n, 1, 1.8, COL.iron)
-					else B.box(cx, y + 0.5, 0, n, 1, 1.2, cur == "b" and c2 or c1) end
+					local d = (cur == 2) and 0.5 or 0.4
+					local col = (cur == 2) and c2 or c1
+					B.box(-5 + x0 + n / 2, 21 - y - 0.5, -0.5, n, 1, d, col)
 				end
-				cur, x0 = key, x
+				x0, cur = x, key
 			end
 		end
 	end
-	B.box(0, H / 2 + 1, -0.9, 3, 3, 1, COL.iron); B.box(0, H / 2 + 1, -1.4, 1.6, 1.6, 0.8, COL.steelL)
-	B.box(0, H / 2 + 1, 1, 6, 1.4, 1, COL.woodD); B.box(0, H / 2 + 1, 1.6, 2, 3, 0.8, COL.leather)
+	-- iron rim, raised, with lighter rivets
+	B.box(0, 21.5, -0.1, 12, 1, 1.6, COL.iron); B.box(0, 0.5, -0.1, 12, 1, 1.6, COL.iron)
+	B.box(-5.5, 11, -0.1, 1, 22, 1.6, COL.iron); B.box(5.5, 11, -0.1, 1, 22, 1.6, COL.iron)
+	for _, q in ipairs({ { -5.5, 21.5 }, { 5.5, 21.5 }, { -5.5, 0.5 }, { 5.5, 0.5 }, { -5.5, 11 }, { 5.5, 11 }, { 0, 21.5 }, { 0, 0.5 } }) do
+		B.box(q[1], q[2], -1, 0.8, 0.8, 0.5, COL.steelL)
+	end
+	-- back: bracket handle and leather strap
+	B.box(0, 11, 1, 1.2, 8, 0.8, COL.iron); B.box(0, 15, 1.6, 1.4, 1.4, 1, COL.ironD); B.box(0, 7, 1.6, 1.4, 1.4, 1, COL.ironD)
+	B.box(0, 11, 2.1, 1, 5, 0.8, COL.leather)
 	mdl.Parent = parent
 	return mdl
 end

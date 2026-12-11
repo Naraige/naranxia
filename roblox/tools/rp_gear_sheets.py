@@ -340,10 +340,12 @@ PATS = dict(plain=lambda x, y, W, H: False, pale=lambda x, y, W, H: abs(x - (W -
 
 
 def shield(shape, pat, logo):
-    W, H = 14, 18
+    W, H = (12, 22) if shape == 'mc' else (14, 18)
     g = Grid(W, H)
 
     def inside(x, y):
+        if shape == 'mc':
+            return True
         if shape == 'round':
             dx, dy = x - (W - 1) / 2, y - (H - 1) / 2 + 0.5
             return dx * dx / 49 + dy * dy / 64 <= 1
@@ -366,7 +368,7 @@ def shield(shape, pat, logo):
                     rim.append((x, y)); break
     for k, (x, y) in enumerate(rim):
         g.set(x, y, 'S' if k % 5 == 0 else 'i')
-    if logo:
+    if logo and shape != 'mc':
         ox, oy = (W - 8) // 2, 4 if shape == 'round' else 3
         for j in range(0, 16, 2):
             for i in range(0, 16, 2):
@@ -385,22 +387,13 @@ FACTIONS = [
 
 def sheet_shields():
     s = 10
-    shapes = [('heater', 'chevron', 'Bouclier'), ('kite', 'pale', 'Bouclier long'), ('round', 'plain', 'Rondache')]
-    W = len(shapes) * 3 * 180 // 3 * 3
-    im = Image.new('RGB', (3 * 3 * 170 + 40, 2 * 0 + 360), BG)
+    sets = [('2a4aa8', 'e8e2cc', 'chevron'), ('a3202a', '2a2830', 'bend'), ('2f7a3a', 'eac344', 'pale'), ('6a2c8a', 'e8e2cc', 'quarter'), ('d8a92a', '2a2830', 'fess'), ('e8e2cc', 'a3202a', 'plain')]
+    im = Image.new('RGB', (len(sets) * 170 + 40, 360), BG)
     d = ImageDraw.Draw(im)
-    d.text((20, 14), 'Boucliers aux couleurs et au logo de la faction', font=FONTB, fill=(42, 38, 34))
-    k = 0
-    for fi, fac in enumerate(FACTIONS):
-        for shp, pat, label in shapes:
-            g = outline(shield(shp, pat if fi != 1 else 'bend', fac['logo']))
-            x0 = 20 + k * 170 + (170 - g.W * s) // 2
-            draw_grid(im, g, x0, 70, s, dict(A=fac['A'], B=fac['B'], L=fac['L'], K=fac['K']))
-            tw = d.textlength(label, font=FONT)
-            d.text((20 + k * 170 + 85 - tw / 2, 70 + g.H * s + 10), label, font=FONT, fill=(42, 38, 34))
-            k += 1
-        tw = d.textlength(fac['name'], font=FONT)
-        d.text((20 + (k - 2) * 170 + 85 - tw / 2, 320), fac['name'], font=FONT, fill=(110, 90, 60))
+    d.text((20, 14), 'Un seul bouclier, aux couleurs et au motif de la faction', font=FONTB, fill=(42, 38, 34))
+    for k, (a, b, pat) in enumerate(sets):
+        g = outline(shield('mc', pat, None))
+        draw_grid(im, g, 20 + k * 170 + (170 - g.W * s) // 2, 70, s, dict(A=a, B=b))
     im.save(OUT + 'boucliers.png')
 
 
@@ -634,8 +627,8 @@ def sheet_equip():
     cw = 16 * s + 110
     im = Image.new('RGB', (5 * cw + 40, 34 * s + 235), BG)
     draw_char(im, knight, 20 + 0 * cw + 55, 125, s, hip='sword', label='Rangé (face)', sub='épée au fourreau\nà la hanche')
-    draw_char(im, knight, 20 + 1 * cw + 55, 125, s, back=True, onback=(fac, 'heater'), label='Rangé (dos)', sub='bouclier dans le dos')
-    draw_char(im, knight, 20 + 2 * cw + 55, 125, s, hand='sword', shield_arm=(fac, 'heater', 'chevron'), label='Équipé', sub='épée en main\nbouclier au bras')
+    draw_char(im, knight, 20 + 1 * cw + 55, 125, s, back=True, onback=(fac, 'mc'), label='Rangé (dos)', sub='bouclier dans le dos')
+    draw_char(im, knight, 20 + 2 * cw + 55, 125, s, hand='sword', shield_arm=(fac, 'mc', 'chevron'), label='Équipé', sub='épée en main\nbouclier au bras')
     draw_char(im, knight, 20 + 3 * cw + 55, 125, s, hand='claymore', label='Deux mains', sub='pas de bouclier')
     archer = dict(BASE, armor=dict(pat='leather', base='7a5232', light='9a7048', dark='4a2e1a'), helm=dict(kind='cap', base='3f7a3a', light='5a9a50', dark='2a5a2a'))
     draw_char(im, archer, 20 + 4 * cw + 55, 125, s, hand='longbow', label='Arc', sub='touche 1, 2, 3\npour changer')

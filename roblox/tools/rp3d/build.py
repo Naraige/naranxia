@@ -130,9 +130,8 @@ def weapons(k):
     groups = [order[0:8], order[8:14], order[14:23]]
     sizes = {}
     if k == 3:
-        cols = [('2a4aa8', 'e8e2cc', 'chevron'), ('a3202a', '2a2830', 'bend'), ('2f7a3a', 'eac344', 'pale')]
-        items = [('S', shp, c) for c in cols for shp in ('heater', 'kite', 'round')]
-        gap, maxh = 18 * P, 20 * P
+        items = [('S', 'mc', c) for c in [('2a4aa8', 'e8e2cc', 'chevron'), ('a3202a', '2a2830', 'bend'), ('2f7a3a', 'eac344', 'pale'), ('6a2c8a', 'e8e2cc', 'quarter'), ('d8a92a', '2a2830', 'saltire'), ('e8e2cc', 'a3202a', 'cross')]]
+        gap, maxh = 18 * P, 24 * P
     else:
         items = groups[k]
         gap = (14 if k == 0 else 16) * P
@@ -149,7 +148,7 @@ def weapons(k):
         else:
             m['W'].weapon(holder, cf, it)
     parts, imgs = export(lua, root)
-    w, h = (900, 300) if k == 3 else (720, 400)
+    w, h = (720, 300) if k == 3 else (720, 400)
     return dict(kind='items', parts=parts, imgs=imgs, center=[0, maxh / 2, 0], dist=fit(n * gap * 1.04, maxh * 1.1, w, h), elev=0.12, w=w, h=h)
 
 
