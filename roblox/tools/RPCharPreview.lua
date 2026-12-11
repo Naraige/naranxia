@@ -523,8 +523,35 @@ function M.build(parent, cf, c)
 			end
 		end
 		if c.plume then
-			solid(mdl, "Plume", Vector3.new(1.4, 4, 1.4), at(0, 35, 0.6), hx(c.plume))
-			solid(mdl, "PlumeTip", Vector3.new(1.4, 1.4, 4), at(0, 36.4, 2.6), hx(c.plume))
+			-- a knight's plume: a gold socket, then a full feather that rises and arcs back over the helm, banded,
+			-- with a light rib on top and soft side barbs, tapering into a tail that falls behind
+			local pc = hx(c.plume)
+			local base = (hd == "bascinet") and 33.4 or 33.1
+			local z0 = (hd == "bascinet") and 1.2 or 0.4
+			local gold = hx("d4af37")
+			solid(mdl, "PlumeSocket", Vector3.new(1.8, 0.6, 1.8), at(0, base + 0.3, z0), dk(gold, 0.75))
+			solid(mdl, "PlumeSocket", Vector3.new(1.2, 1.2, 1.2), at(0, base + 1.2, z0), gold)
+			-- three feathers fanned from the socket (a panache): full from the front, a clean arc from the side
+			for _, f in ipairs({ -1, 1, 0 }) do
+				local fan = at(0, base + 1.7, z0) * CFrame.Angles(0, 0, f * 0.32)
+				local N = (f == 0) and 9 or 7
+				local L = 1.05
+				local col = (f == 0) and pc or dk(pc, 0.84)
+				local tones = { col, dk(col, 0.9), lt(col, 0.12) }
+				local y, z = 0, 0
+				for i = 0, N - 1 do
+					local t = (i + 0.5) / N
+					local th = 0.3 + ((f == 0) and 2.5 or 2.1) * t ^ 1.4
+					local w = ((f == 0) and 2.2 or 1.7) - 1.0 * t
+					local d = 2.2 - 1.1 * t
+					local dy, dz = math.cos(th) * L, math.sin(th) * L
+					local rot = fan * CFrame.new(0, (y + dy / 2) * P, (z + dz / 2) * P) * CFrame.Angles(th, 0, 0)
+					solid(mdl, "Plume", Vector3.new(w, L + 0.2, d), rot, tones[i % 3 + 1])
+					solid(mdl, "PlumeUnder", Vector3.new(w * 0.86, L + 0.2, d * 0.5), rot * CFrame.new(0, 0, (d * 0.42) * P), dk(col, 0.74))
+					if f == 0 then solid(mdl, "PlumeRib", Vector3.new(w * 0.34, L + 0.2, 0.3), rot * CFrame.new(0, 0, -(d / 2 + 0.05) * P), lt(col, 0.35)) end
+					y, z = y + dy, z + dz
+				end
+			end
 		end
 	elseif hd == "hood" then
 		local hc = c.hoodCol or c.shirt
