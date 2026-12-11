@@ -249,6 +249,23 @@ function M.build(parent, cf, c)
 	local lArmCF = at(-6, 24, 0)
 	local rRaise = (c.sword or c.weapon) and CFrame.Angles(0.55, 0, 0.08) or CFrame.Angles(0, 0, 0.06)
 	local lRaise = CFrame.Angles(c.shield and 0.25 or 0, 0, -0.06)
+	-- poses: arms "work" (both forward, hands on a table or a tool), "reach" (right arm up to a shelf), "hammer" (right arm raised),
+	-- "pray" (hands together in front), "rest" (arms on the armrests); legs "sit" (forward, the hip on a seat 2 px under it), "kneel"
+	local ap = c.arms
+	if ap == "work" then rRaise = CFrame.Angles(1.25, 0, 0.12); lRaise = CFrame.Angles(1.25, 0, -0.12)
+	elseif ap == "reach" then rRaise = CFrame.Angles(2.6, 0, 0.1)
+	elseif ap == "hammer" then rRaise = CFrame.Angles(2.2, 0, 0.15); lRaise = CFrame.Angles(1.1, 0, -0.1)
+	elseif ap == "pray" then rRaise = CFrame.Angles(1.0, 0, 0.42); lRaise = CFrame.Angles(1.0, 0, -0.42)
+	elseif ap == "rest" then rRaise = CFrame.Angles(0.75, 0, 0.1); lRaise = CFrame.Angles(0.75, 0, -0.1)
+	elseif ap == "point" then rRaise = CFrame.Angles(1.5, 0, 0.05) end
+	local legR, legL = at(2, 6, 0), at(-2, 6, 0)
+	if c.legs == "sit" then
+		legR = at(2, 12, 0) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, -6 * P, 0)
+		legL = at(-2, 12, 0) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, -6 * P, 0)
+	elseif c.legs == "kneel" then -- shins folded back on the floor: place the model 10 px lower
+		legR = at(2, 12, 0) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.new(0, -6 * P, 0)
+		legL = at(-2, 12, 0) * CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.new(0, -6 * P, 0)
+	end
 	box(mdl, "RightArm", 4, 12, 4, rArmCF * rRaise * CFrame.new(0, -6 * P, 0), armPaint)
 	box(mdl, "LeftArm", 4, 12, 4, lArmCF * lRaise * CFrame.new(0, -6 * P, 0), armPaint)
 	-- LEGS
@@ -260,8 +277,8 @@ function M.build(parent, cf, c)
 		if c.robeLegs and y <= 3 then return c.shirt end
 		return c.pants
 	end
-	box(mdl, "RightLeg", 4, 12, 4, at(2, 6, 0), legPaint)
-	box(mdl, "LeftLeg", 4, 12, 4, at(-2, 6, 0), legPaint)
+	box(mdl, "RightLeg", 4, 12, 4, legR, legPaint)
+	box(mdl, "LeftLeg", 4, 12, 4, legL, legPaint)
 	-- ARMOUR (outer layers of torso, arms and legs, painted per set)
 	if c.armor then
 		local A = c.armor
@@ -322,8 +339,8 @@ function M.build(parent, cf, c)
 			if pt == "plate" and y == 3 and f == "Front" then return L end
 			return patPx(x, y, fw)
 		end
-		box(mdl, "ArmorRLeg", 4, 12, 4, at(2, 6, 0), legP, true)
-		box(mdl, "ArmorLLeg", 4, 12, 4, at(-2, 6, 0), legP, true)
+		box(mdl, "ArmorRLeg", 4, 12, 4, legR, legP, true)
+		box(mdl, "ArmorLLeg", 4, 12, 4, legL, legP, true)
 	end
 	-- CAPE (Minecraft cape: one pixel thick, from the shoulders, tipped back)
 	if c.cape then
@@ -365,7 +382,7 @@ function M.build(parent, cf, c)
 			return (y == 0) and lt(gold, 0.15) or gold
 		end, true)
 		for _, q in ipairs({ { -3.6, -3.6 }, { 3.6, -3.6 }, { -3.6, 3.6 }, { 3.6, 3.6 }, { 0, -3.6 }, { 0, 3.6 }, { -3.6, 0 }, { 3.6, 0 } }) do
-			solid(mdl, "Prong", Vector3.new(1, 1.4, 1), at(q[1], 34.2, q[2]), gold, Enum.Material.Metal)
+			solid(mdl, "Prong", Vector3.new(1, 1.4, 1), at(q[1], 34.2, q[2]), gold, Enum.Material.SmoothPlastic)
 		end
 	elseif hd == "flowers" then
 		local cols = { hx("f2f2f2"), hx("f2a7c3"), hx("f5d547"), hx("a7c7f2") }
@@ -430,9 +447,9 @@ function M.build(parent, cf, c)
 			end
 			return (y == 0) and HL or HB
 		end, true)
-		if hd == "kettle" then solid(mdl, "Brim", Vector3.new(11, 0.8, 11), at(0, 30.6, 0), HD, Enum.Material.Metal) end
-		if hd == "sallet" then solid(mdl, "Tail", Vector3.new(8.6, 1.4, 2.4), at(0, 24.6, 4.6) * CFrame.Angles(-0.35, 0, 0), HB, Enum.Material.Metal) end
-		if hd == "greathelm" or hd == "barbute" then solid(mdl, "Crest", Vector3.new(1, 1, 7), at(0, 32.6, 0), HD, Enum.Material.Metal) end
+		if hd == "kettle" then solid(mdl, "Brim", Vector3.new(11, 0.8, 11), at(0, 30.6, 0), HD, Enum.Material.SmoothPlastic) end
+		if hd == "sallet" then solid(mdl, "Tail", Vector3.new(8.6, 1.4, 2.4), at(0, 24.6, 4.6) * CFrame.Angles(-0.35, 0, 0), HB, Enum.Material.SmoothPlastic) end
+		if hd == "greathelm" or hd == "barbute" then solid(mdl, "Crest", Vector3.new(1, 1, 7), at(0, 32.6, 0), HD, Enum.Material.SmoothPlastic) end
 		if c.plume then
 			solid(mdl, "Plume", Vector3.new(1.4, 4, 1.4), at(0, 35, 0.6), hx(c.plume))
 			solid(mdl, "PlumeTip", Vector3.new(1.4, 1.4, 4), at(0, 36.4, 2.6), hx(c.plume))
@@ -467,11 +484,11 @@ function M.build(parent, cf, c)
 		local steel, gold, grip = hx("c8ced6"), hx("c9a227"), hx("4a3524")
 		local bl = c.dagger and 6 or 12
 		solid(mdl, "Grip", Vector3.new(1, 3, 1), up * CFrame.new(0, 0.5 * P, 0), grip)
-		solid(mdl, "Guard", Vector3.new(c.dagger and 3 or 5, 1, 1), up * CFrame.new(0, 2.5 * P, 0), gold, Enum.Material.Metal)
-		solid(mdl, "Blade", Vector3.new(1.2, bl, 0.6), up * CFrame.new(0, (3 + bl / 2) * P, 0), steel, Enum.Material.Metal)
-		solid(mdl, "Edge", Vector3.new(0.4, bl, 0.7), up * CFrame.new(0, (3 + bl / 2) * P, 0), lt(steel, 0.5), Enum.Material.Metal)
-		solid(mdl, "Tip", Vector3.new(0.8, 1, 0.6), up * CFrame.new(0, (3.5 + bl) * P, 0), steel, Enum.Material.Metal)
-		solid(mdl, "Pommel", Vector3.new(1.4, 1.2, 1.4), up * CFrame.new(0, -1.4 * P, 0), gold, Enum.Material.Metal)
+		solid(mdl, "Guard", Vector3.new(c.dagger and 3 or 5, 1, 1), up * CFrame.new(0, 2.5 * P, 0), gold, Enum.Material.SmoothPlastic)
+		solid(mdl, "Blade", Vector3.new(1.2, bl, 0.6), up * CFrame.new(0, (3 + bl / 2) * P, 0), steel, Enum.Material.SmoothPlastic)
+		solid(mdl, "Edge", Vector3.new(0.4, bl, 0.7), up * CFrame.new(0, (3 + bl / 2) * P, 0), lt(steel, 0.5), Enum.Material.SmoothPlastic)
+		solid(mdl, "Tip", Vector3.new(0.8, 1, 0.6), up * CFrame.new(0, (3.5 + bl) * P, 0), steel, Enum.Material.SmoothPlastic)
+		solid(mdl, "Pommel", Vector3.new(1.4, 1.2, 1.4), up * CFrame.new(0, -1.4 * P, 0), gold, Enum.Material.SmoothPlastic)
 	end
 	-- a voxel weapon in the right hand, held upright
 	if c.weapon and M.weapon then
@@ -583,7 +600,7 @@ function M.weapon(parent, cf, kind)
 				local n = e - x + 1
 				local cx = (x - 1 + n / 2) - W / 2
 				local col = hx(VPAL[ch] or "ff00ff")
-				local mat = (ch == "c" or ch == "C") and Enum.Material.Neon or Enum.Material.SmoothPlastic
+				local mat = (ch == "c" or ch == "C") and Enum.Material.SmoothPlastic or Enum.Material.SmoothPlastic
 				solid(mdl, "V", Vector3.new(n, 1, ch == "r" and 0.4 or 1), cf * CFrame.new(cx * P, (y + 0.5) * P, 0), col, mat)
 				x = e + 1
 			else
