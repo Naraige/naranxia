@@ -593,6 +593,26 @@ local THEMES = {
 	bedroom = { floor = { "armourstand", "sidetable", "plant", "chest", "trophy", "shelf" }, wall = { "shield", "swords", "tapestry" } },
 	treasury = { floor = { "goldchest", "trophy", "goldchest", "knightstatue", "goldchest", "armourstand" }, wall = { "shield", "swords", "shield" } },
 	forge = { floor = { "weaponrack", "armourstand", "barrels", "firewood", "weaponrack", "anvil", "crates" }, wall = { "swords", "shield", "shelfjars", "sconce" } },
+	tavern = { floor = { "barrels", "sacks", "crates", "barrel", "armourstand", "plant" }, wall = { "hams", "shield", "swords", "sconce", "shelfjars" } },
+	market = { floor = { "crates", "sacks", "barrels", "jars", "barrel", "hay", "bucket" }, wall = { "shield", "tapestry", "sconce", "hams" } },
+	armoury = { floor = { "armourstand", "weaponrack", "lancerack", "armourstand", "weaponrack", "chest" }, wall = { "shield", "swords", "shield", "swords" } },
+	training = { floor = { "weaponrack", "lancerack", "armourstand", "barrel", "weaponrack", "hay" }, wall = { "shield", "swords", "shield", "sconce" } },
+	infirmary = { floor = { "jars", "sidetable", "plant", "chest", "bucket", "candelabra" }, wall = { "shelfjars", "tapestry", "sconce", "shield" } },
+	baths = { floor = { "plant", "vase", "candelabra", "plant", "statue", "bucket" }, wall = { "tapestry", "sconce", "shield" } },
+	carpentry = { floor = { "firewood", "crates", "barrel", "chest", "weaponrack" }, wall = { "shelfjars", "shield", "sconce", "swords" } },
+	tailorshop = { floor = { "chest", "sacks", "crates", "plant", "armourstand" }, wall = { "tapestry", "shelfjars", "shield", "sconce" } },
+	scriptorium = { floor = { "globe", "candelabra", "chest", "sidetable", "armourstand" }, wall = { "painting", "shield", "shelfjars", "tapestry" } },
+	alchemy = { floor = { "jars", "cauldron", "globe", "chest", "barrel", "candelabra" }, wall = { "shelfjars", "chains", "sconce", "painting" } },
+	jeweler = { floor = { "goldchest", "candelabra", "armourstand", "chest" }, wall = { "shield", "painting", "sconce" } },
+	music = { floor = { "candelabra", "plant", "armourstand", "vase", "sidetable" }, wall = { "tapestry", "painting", "shield", "sconce" } },
+	ballroom = { floor = { "knightstatue", "candelabra", "plant", "armourstand", "vase", "statue" }, wall = { "tapestry", "shield", "painting", "swords" } },
+	royal = { floor = { "goldchest", "candelabra", "plant", "armourstand", "globe", "vase" }, wall = { "tapestry", "painting", "shield", "swords" } },
+	wintergarden = { floor = { "plant", "plant", "vase", "statue", "plant", "candelabra" }, wall = { "sconce", "tapestry", "painting" } },
+	crypt = { floor = { "candelabra", "knightstatue", "vase", "candelabra" }, wall = { "chains", "sconce", "shield" } },
+	cellar = { floor = { "barrels", "sacks", "crates", "barrel", "bucket", "hay" }, wall = { "hams", "shelfjars", "sconce" } },
+	bakery = { floor = { "sacks", "firewood", "crates", "barrel", "jars" }, wall = { "shelfjars", "hams", "sconce" } },
+	antechamber = { floor = { "knightstatue", "armourstand", "candelabra", "plant", "lancerack" }, wall = { "shield", "swords", "tapestry", "painting" } },
+	trophies = { floor = { "trophy", "armourstand", "knightstatue", "lancerack", "trophy", "candelabra" }, wall = { "shield", "swords", "shield", "tapestry" } },
 }
 DEC.PROPS, DEC.WALLS, DEC.THEMES = PROPS, WALLS, THEMES
 
@@ -675,17 +695,22 @@ function M.dress(root, base, W, D, H, theme, seed)
 	local inner = {}
 	for _, b in ipairs(list) do
 		local mn, mx = b[1], b[2]
-		local isShell = (mx[2] <= 0.01) or (mn[1] <= -15.9 and mx[1] <= 0.01) or (mn[1] >= W - 0.01) or (mn[3] >= D - 2.01) or (mn[2] >= H - 6.01)
+		local isShell = (mx[2] <= 0.01) or (mn[1] <= -15.9 and mx[1] <= 0.01) or (mn[1] >= W - 0.01) or (mn[3] >= D - 0.01) or (mn[3] >= D - 2.01 and mx[1] - mn[1] > W * 0.6) or (mn[2] >= H - 6.01)
 		if not isShell then inner[#inner + 1] = b end
 	end
 	local n = seed or 1
-	-- floor props: slots along the back wall, then the two side walls, every 18 px, each facing into the room
+	-- floor props: slots along the back wall and the back half of the side walls, every 18 px, facing into the room.
+	-- The choice is mirrored about the room's axis (same prop at the same distance from the middle, same prop face to
+	-- face on the side walls), so the dressing reads as arranged, not scattered; nothing stands loose in the middle.
 	local slots = {}
-	for x = 10, W - 10, 18 do slots[#slots + 1] = { x, D - 4, 0 } end
-	for z = D - 22, 26, -18 do slots[#slots + 1] = { 4, z, 3 }; slots[#slots + 1] = { W - 4, z, 1 } end
-	local fi = 0
-	for si, s in ipairs(slots) do
-		local name = th.floor[(fi + si) % #th.floor + 1]
+	local half = math.floor((W - 20) / 36)
+	for k = -half, half do slots[#slots + 1] = { W / 2 + k * 18, D - 4, 0, math.abs(k) } end
+	for z = D - 22, math.max(26, D * 0.4), -18 do
+		local key = 40 + math.floor((D - z) / 18)
+		slots[#slots + 1] = { 4, z, 3, key }; slots[#slots + 1] = { W - 4, z, 1, key }
+	end
+	for _, s in ipairs(slots) do
+		local name = th.floor[(s[4] + n) % #th.floor + 1]
 		local pr = PROPS[name]
 		local w, h, d = pr.size[1], pr.size[2], pr.size[3]
 		local fw, fd = w, d
@@ -699,31 +724,12 @@ function M.dress(root, base, W, D, H, theme, seed)
 			P2.root = root
 			pr.f(P2, M)
 			inner[#inner + 1] = { mn, mx }
-			fi = fi + 1
-		end
-	end
-	-- a few free-standing props inside the room, off the central walkway
-	local mid = th.mid or { "plant", "vase", "candelabra", "sidetable", "barrel" }
-	local placed = 0
-	for z = 22, D - 34, 24 do
-		for x = 24, W - 24, 26 do
-			if placed < 6 and math.abs(x - W / 2) > 26 then
-				local name = mid[(placed + n + x) % #mid + 1]
-				local pr = PROPS[name]
-				local w, h, d = pr.size[1], pr.size[2], pr.size[3]
-				local mn, mx = { x - w / 2 - 5, 0.5, z - d / 2 - 5 }, { x + w / 2 + 5, h, z + d / 2 + 5 }
-				if not hits(inner, mn, mx) and keepsReach(inner, mn, mx, W, D) then
-					pr.f(propFrame(F, x, z, (x < W / 2) and 3 or 1), M)
-					inner[#inner + 1] = { mn, mx }
-					placed = placed + 1
-				end
-			end
 		end
 	end
 	-- wall decor on the back wall between the furniture, at eye height and above
 	local wi = 0
 	for _, yy in ipairs({ 0, 26 }) do for x = 16 + yy / 2, W - 16, 26 do
-		local name = th.wall[(wi + n) % #th.wall + 1]
+		local name = th.wall[(math.floor(math.abs(x - W / 2) / 26 + 0.5) + yy / 26 + n) % #th.wall + 1]
 		local wd = WALLS[name]
 		local w, h = wd.size[1], wd.size[2]
 		local y = ((name == "sconce") and 26 or ((name == "tapestry") and 18 or 24)) + yy
@@ -762,7 +768,7 @@ function M.accessReport(root, base, W, D, H)
 	local inner = {}
 	for _, b in ipairs(list) do
 		local mn, mx = b[1], b[2]
-		local isShell = (mx[2] <= 0.01) or (mn[1] <= -15.9 and mx[1] <= 0.01) or (mn[1] >= W - 0.01) or (mn[3] >= D - 2.01) or (mn[2] >= H - 6.01)
+		local isShell = (mx[2] <= 0.01) or (mn[1] <= -15.9 and mx[1] <= 0.01) or (mn[1] >= W - 0.01) or (mn[3] >= D - 0.01) or (mn[3] >= D - 2.01 and mx[1] - mn[1] > W * 0.6) or (mn[2] >= H - 6.01)
 		if not isShell then inner[#inner + 1] = b end
 	end
 	local count, free, seen, blocked = reach(inner, W, D)
