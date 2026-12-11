@@ -63,8 +63,8 @@ window.RP = function (sc, opt) {
     const grp = groups[p.item] || (groups[p.item] = new THREE.Group());
     grp.add(m);
     for (const l of p.lights) {
-      if (l.kind !== 'PointLight' || lights >= 24) continue;
-      const pl = new THREE.PointLight(new THREE.Color(l.c[0], l.c[1], l.c[2]), l.br * 0.7, l.range * 1.6, 1.2);
+      if (l.kind !== 'PointLight' || lights >= 14 || (l.range < 15 && Math.random() < 0.6)) continue;
+      const pl = new THREE.PointLight(new THREE.Color(l.c[0], l.c[1], l.c[2]), l.br * 0.45, l.range * 1.5, 1.4);
       pl.position.set(p.p[0], py, p.p[2]);
       scene.add(pl); lights++;
     }

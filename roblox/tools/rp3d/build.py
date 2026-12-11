@@ -17,8 +17,10 @@ def runtime():
     lua = lupa.LuaRuntime(unpack_returned_tuples=True, encoding=None)
     lua.execute(open(SP + 'r3d/mock.lua').read().encode())
     mods = {}
-    for name, f in (('C', 'rpchar.lua'), ('R', 'rprooms.lua'), ('S', 'rpscenes.lua')):
+    for name, f in (('C', 'rpchar.lua'), ('R', 'rprooms.lua'), ('S', 'rpscenes.lua'), ('W', 'rpweapons.lua')):
         mods[name] = lua.execute(luau_to_lua(open(SP + f).read()).encode())
+    mods['C'].W3 = mods['W']
+    mods['R'].W3 = mods['W']
     return lua, mods
 
 
@@ -122,42 +124,33 @@ def fit(width, height, w, h):
 
 
 def weapons(k):
-    sys.path.insert(0, SP + 'px')
-    import gear
+    lua, m = runtime()
+    root = lua.eval('Instance.new("Model")')
+    order = [m['W'].ORDER[i] for i in range(1, 24)]
+    groups = [order[0:8], order[8:14], order[14:23]]
+    sizes = {}
     if k == 3:
-        items = []
-        for fi, fac in enumerate(gear.FACTIONS):
-            for shp, pat in (('heater', 'chevron'), ('kite', 'pale'), ('round', 'plain')):
-                g = gear.outline(gear.shield(shp, pat if fi != 1 else 'bend', fac['logo']))
-                items.append((g, dict(A=fac['A'], B=fac['B'], L=fac['L'], K=fac['K'])))
-        items = items[:9]
+        cols = [('2a4aa8', 'e8e2cc', 'chevron'), ('a3202a', '2a2830', 'bend'), ('2f7a3a', 'eac344', 'pale')]
+        items = [('S', shp, c) for c in cols for shp in ('heater', 'kite', 'round')]
+        gap, maxh = 18 * P, 20 * P
     else:
-        groups = [gear.SPRITES[0:8], gear.SPRITES[8:14], gear.SPRITES[14:23]]
-        items = [(gear.outline(f()), None) for _, _, f in groups[k]]
-    parts = []
+        items = groups[k]
+        gap = (14 if k == 0 else 16) * P
+        maxh = {0: 38, 1: 31, 2: 42}[k] * P
     n = len(items)
-    gap = max(g.W for g, _ in items) * P + 6 * P
-    for i, (g, pal) in enumerate(items):
-        x0 = -(i - (n - 1) / 2) * gap
-        for y in range(g.H):
-            x = 0
-            while x < g.W:
-                ch = g.c[y][x]
-                if ch == '.':
-                    x += 1
-                    continue
-                e = x
-                while e + 1 < g.W and g.c[y][e + 1] == ch:
-                    e += 1
-                nrun = e - x + 1
-                col = (pal or {}).get(ch) or gear.PAL.get(ch) or 'ff00ff'
-                dz = 0.4 if ch == 'r' else (0.9 if ch == 'o' else 1.0)
-                cx = x0 + ((x + nrun / 2) - g.W / 2) * P
-                cy = (g.H - 1 - y + 0.5) * P
-                parts.append(dict(item=i + 1, p=[cx, cy, 0], r=[1, 0, 0, 0, 1, 0, 0, 0, 1], s=[nrun * P, P, dz * P], c=hx(col), t=0, faces=[], lights=[]))
-                x = e + 1
-    maxh = max(g.H for g, _ in items) * P
-    return dict(kind='items', parts=parts, imgs={}, center=[0, maxh / 2, 0], dist=fit(n * gap * 1.06, maxh * 1.15, 900 if k == 3 else 720, 300 if k == 3 else 400), elev=0.1, w=900 if k == 3 else 720, h=300 if k == 3 else 400)
+    for i, it in enumerate(items):
+        holder = lua.eval('Instance.new("Model")')
+        holder.Parent = root
+        x = -(i - (n - 1) / 2) * gap
+        cf = lua.eval(f'CFrame.new({x}, 0, 0)')
+        if k == 3:
+            _, shp, c = it
+            m['W'].shield(holder, cf, shp.encode(), lua.eval(f'Color3.fromHex("{c[0]}")'), lua.eval(f'Color3.fromHex("{c[1]}")'), c[2].encode())
+        else:
+            m['W'].weapon(holder, cf, it)
+    parts, imgs = export(lua, root)
+    w, h = (900, 300) if k == 3 else (720, 400)
+    return dict(kind='items', parts=parts, imgs=imgs, center=[0, maxh / 2, 0], dist=fit(n * gap * 1.04, maxh * 1.1, w, h), elev=0.12, w=w, h=h)
 
 
 if __name__ == '__main__':

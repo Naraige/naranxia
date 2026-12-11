@@ -155,7 +155,6 @@ TEX.furnace = function(x, y, r)
 	return TEX.cobble(x, y, r)
 end
 TEX.fire = function(x, y, r) return (r > 0.6) and hx("ffd25a") or ((r > 0.3) and hx("ff9a2a") or hx("e8561a")) end
-TEX.leaves = function(x, y, r) return nz(hx("3e7a34"), r, 0.3) end
 TEX.chest = function(x, y, r)
 	if y == 5 or y == 6 then return hx("4a4e54") end
 	if y >= 6 and y <= 9 and x >= 7 and x <= 8 then return hx("c9a227") end
@@ -172,6 +171,27 @@ TEX.barreltop = function(x, y, r)
 	return planks(hx("7a5430"))(x, y, r)
 end
 
+TEX.crate = function(x, y, r)
+	if x <= 1 or x >= 14 or y <= 1 or y >= 14 then return nz(hx("5c3d22"), r) end
+	if math.abs(x - y) <= 1 then return nz(hx("6e4a2a"), r) end
+	return planks(hx("a8824f"))(x, y, r)
+end
+TEX.sack = function(x, y, r) return nz(((x + y) % 3 == 0) and hx("b8a07a") or hx("cdb68c"), r, 0.1) end
+TEX.terracotta = function(x, y, r) if y == 3 or y == 12 then return hx("8a4a2a") end return nz(hx("b8673e"), r, 0.1) end
+TEX.porcelain = function(x, y, r)
+	if y == 4 or y == 11 or ((x + y) % 6 == 0 and y > 4 and y < 11) then return hx("2f5ab0") end
+	return nz(hx("eef0f2"), r, 0.04)
+end
+TEX.logtop = function(x, y, r)
+	local d = math.max(math.abs(x - 7.5), math.abs(y - 7.5))
+	if d > 6.5 then return nz(hx("5c3d22"), r) end
+	return (math.floor(d) % 2 == 0) and hx("b08a58") or hx("9a764a")
+end
+TEX.globe = function(x, y, r)
+	local land = math.sin(x * 0.9) + math.cos(y * 0.7 + x * 0.3) > 0.6
+	return land and nz(hx("4a8a3a"), r) or nz(hx("2f62a8"), r, 0.08)
+end
+TEX.leaves = function(x, y, r) return nz(hx("3e7a34"), r, 0.3) end
 -- PARTS
 local FACES = { "Front", "Back", "Left", "Right", "Top", "Bottom" }
 local function part(parent, cf, size, mat, col)
@@ -204,6 +224,7 @@ local function frame(root, base, ox, oy, oz, rot)
 	local cf = base * CFrame.new(ox * P, oy * P, oz * P) * CFrame.Angles(0, (rot or 0) * math.pi / 2, 0)
 	local F = {}
 	F.cf = cf
+	F.root = root
 	function F.b(x, y, z, w, h, d, mat, col)
 		return part(root, cf * CFrame.new((x + w / 2) * P, (y + h / 2) * P, (z + d / 2) * P), Vector3.new(w, h, d) * P, mat, col)
 	end
@@ -351,5 +372,281 @@ function M.shell(root, base, wB, dB, hB, floor, wall, ceil)
 	F.b(0, 0, D - 2, W, 4, 2, wall == "stonebrick" and "cobble" or wall)
 	return F, W, D, H
 end
+M.img = img
+
+-- DECORATION: fills the free floor along the walls and the free wall space with props that suit the room.
+-- Everything already built (furniture, people) is read back as boxes; a prop is placed only where it fits.
+local DEC = {}
+local function propFrame(F, cx, cz, rot) return F.sub(cx, 0, cz, rot) end
+-- props are centred on their local origin, front towards -z; each returns nothing, sizes come from PROPS[n].size
+local PROPS = {}
+PROPS.barrel = { size = { 14, 16, 14 }, f = function(F) F.b(-7, 0, -7, 14, 16, 14, { "barrel", "barreltop" }) end }
+PROPS.barrels = { size = { 30, 16, 14 }, f = function(F) F.b(-15, 0, -7, 14, 16, 14, { "barrel", "barreltop" }); F.b(1, 0, -7, 14, 16, 14, { "barrel", "barreltop" }) end }
+PROPS.crates = { size = { 28, 26, 14 }, f = function(F)
+	F.b(-14, 0, -7, 14, 14, 14, "crate"); F.b(0, 0, -7, 14, 14, 14, "crate"); F.b(-8, 14, -6, 12, 12, 12, "crate")
+end }
+PROPS.sacks = { size = { 22, 10, 12 }, f = function(F)
+	for i, x in ipairs({ -11, -1 }) do F.b(x, 0, -6, 10, 9, 11, "sack"); F.b(x + 3, 9, -3, 4, 2, 4, nil, Color3.fromHex("8a6a3a")) end
+	F.b(-6, 9, -5, 10, 7, 9, "sack")
+end }
+PROPS.plant = { size = { 10, 26, 10 }, f = function(F)
+	F.b(-4, 0, -4, 8, 8, 8, "terracotta"); F.b(-5, 7, -5, 10, 1.5, 10, "terracotta")
+	F.b(-1, 8, -1, 2, 6, 2, nil, Color3.fromHex("4a3a1e"))
+	for _, q in ipairs({ { -5, 12, -4, 10, 6, 8 }, { -4, 17, -5, 8, 5, 10 }, { -3, 21, -3, 6, 4, 6 }, { -6, 14, -2, 3, 4, 4 }, { 3, 15, -2, 3, 4, 4 } }) do
+		F.b(q[1], q[2], q[3], q[4], q[5], q[6], "leaves")
+	end
+end }
+PROPS.vase = { size = { 8, 16, 8 }, f = function(F)
+	F.b(-3, 0, -3, 6, 2, 6, "porcelain"); F.b(-4, 2, -4, 8, 7, 8, "porcelain"); F.b(-3, 9, -3, 6, 2, 6, "porcelain"); F.b(-2, 11, -2, 4, 3, 4, "porcelain")
+	for _, c in ipairs({ { -2, "e8c84a" }, { 0, "d8484a" }, { 2, "f0f0f0" } }) do F.b(c[1] - 1, 14, -1, 2, 3, 2, nil, Color3.fromHex(c[2])) end
+end }
+PROPS.candelabra = { size = { 8, 30, 8 }, f = function(F, R)
+	F.b(-4, 0, -4, 8, 2, 8, "darkiron"); F.b(-1, 2, -1, 2, 22, 2, "darkiron"); F.b(-6, 23, -1, 12, 1.5, 2, "darkiron")
+	for _, x in ipairs({ -6, -0.7, 4.6 }) do R.FUR.candle(F, x, 24.5, -0.7) end
+end }
+PROPS.statue = { size = { 14, 44, 14 }, f = function(F)
+	F.b(-7, 0, -7, 14, 8, 14, "quartz"); F.b(-6, 8, -6, 12, 1, 12, "quartz")
+	F.b(-4, 9, -2, 3.6, 12, 4, "quartz"); F.b(0.4, 9, -2, 3.6, 12, 4, "quartz")
+	F.b(-4, 21, -2, 8, 12, 4, "quartz"); F.b(-8, 22, -2, 4, 11, 4, "quartz"); F.b(4, 25, -6, 4, 4, 8, "quartz")
+	F.b(-4, 33, -4, 8, 8, 8, "quartz"); F.b(5, 22, -8, 1.4, 22, 1.4, "quartz")
+end }
+PROPS.armourstand = { size = { 12, 34, 10 }, f = function(F)
+	F.b(-6, 0, -5, 12, 2, 10, "darkoak"); F.b(-1, 2, -1, 2, 14, 2, "darkoak")
+	F.b(-4, 12, -2, 3.6, 6, 4, "iron"); F.b(0.4, 12, -2, 3.6, 6, 4, "iron")
+	F.b(-4.5, 17, -2.5, 9, 11, 5, "iron"); F.b(-7.5, 22, -2.5, 3, 6, 5, "iron"); F.b(4.5, 22, -2.5, 3, 6, 5, "iron")
+	F.b(-4, 28, -4, 8, 6, 8, "iron"); F.b(-3, 30, -4.4, 6, 1, 1, nil, Color3.fromHex("15141a"))
+end }
+PROPS.sidetable = { size = { 14, 20, 12 }, f = function(F, R)
+	R.FUR.table(F.sub(-7, 0, -6), 14, 12, "spruce", 14)
+	F.b(-5, 14, -3, 6, 2, 5, "books"); R.FUR.candle(F, 3, 14, -1)
+end }
+PROPS.shelf = { size = { 16, 32, 14 }, f = function(F) F.b(-8, 0, -7, 16, 16, 14, { "books", "oak" }); F.b(-8, 16, -7, 16, 16, 14, { "books", "oak" }) end }
+PROPS.chest = { size = { 14, 12, 12 }, f = function(F) F.b(-7, 0, -6, 14, 12, 12, "chest") end }
+PROPS.goldchest = { size = { 14, 14, 12 }, f = function(F) F.b(-7, 0, -6, 14, 12, 12, "chest"); F.b(-5, 12, -4, 10, 2, 8, "gold") end }
+PROPS.hay = { size = { 16, 8, 16 }, f = function(F) F.b(-8, 0, -8, 16, 8, 16, "hay") end }
+PROPS.firewood = { size = { 22, 10, 10 }, f = function(F)
+	for row = 0, 2 do for i = 0, 3 - row do F.b(-10 + row * 2.5 + i * 5, row * 3.4, -5, 4, 3.4, 10, { "log", "logtop" }) end end
+end }
+PROPS.cauldron = { size = { 12, 10, 12 }, f = function(F)
+	F.b(-6, 1, -6, 12, 8, 12, "darkiron"); F.b(-5, 8.5, -5, 10, 0.6, 10, nil, Color3.fromHex("5a8a3a"))
+	F.b(-5, 0, -5, 2, 1, 2, "darkiron"); F.b(3, 0, 3, 2, 1, 2, "darkiron")
+end }
+PROPS.globe = { size = { 12, 22, 12 }, f = function(F)
+	F.b(-5, 0, -5, 10, 2, 10, "darkoak"); F.b(-1, 2, -1, 2, 8, 2, "gold")
+	F.b(-4, 10, -4, 8, 8, 8, "globe"); F.b(-5, 13, -1, 10, 2, 2, "gold")
+end }
+PROPS.bucket = { size = { 8, 8, 8 }, f = function(F) F.b(-3.5, 0, -3.5, 7, 7, 7, "barrel"); F.b(-3, 6.4, -3, 6, 0.4, 6, nil, Color3.fromHex("3a5a7a")) end }
+PROPS.weaponrack = { size = { 30, 28, 8 }, f = function(F, R)
+	F.b(-15, 0, -1, 2, 26, 4, "darkoak"); F.b(13, 0, -1, 2, 26, 4, "darkoak"); F.b(-15, 22, -1, 30, 2, 4, "darkoak"); F.b(-15, 2, -3, 30, 2, 6, "darkoak")
+	if R.W3 then for i, k in ipairs({ "spear", "halberd", "battleaxe", "spear" }) do R.W3.weapon(F.root, F.at(-10 + (i - 1) * 6.5, 4, 0), k) end end
+end }
+PROPS.anvil = { size = { 14, 16, 10 }, f = function(F)
+	F.b(-4, 0, -4, 8, 6, 8, "log"); F.b(-3, 6, -2, 6, 5, 4, "darkiron"); F.b(-7, 11, -3, 14, 4, 6, "darkiron")
+end }
+PROPS.bench = { size = { 30, 18, 10 }, f = function(F, R) R.FUR.bench(F.sub(-15, 0, -5), 30, "darkoak", true) end }
+PROPS.chairs = { size = { 12, 20, 12 }, f = function(F, R) R.FUR.chair(F.sub(-6, 0, -6), "spruce", "red") end }
+PROPS.jars = { size = { 20, 18, 8 }, f = function(F)
+	F.b(-10, 0, -4, 20, 14, 8, "spruce")
+	for i, x in ipairs({ -8, -3, 2, 6 }) do F.b(x, 14, -2.5, 3.6, 4, 3.6, (i % 2 == 0) and "terracotta" or "porcelain") end
+end }
+
+-- WALL DECOR (flat against a wall, front towards -z, origin at the wall face centre bottom)
+local WALLS = {}
+WALLS.painting = { size = { 22, 18 }, f = function(F, R, seed)
+	F.b(-11, 0, -1.6, 22, 18, 1.6, "darkoak")
+	R.decal(F.b(-9.5, 1.5, -2.2, 19, 15, 0.6, nil, Color3.new(1, 1, 1)), "Front", "paint" .. seed, 19, 15, R.paintingPx(seed))
+end }
+WALLS.shield = { size = { 14, 18 }, f = function(F, R, seed)
+	if R.W3 then
+		local cols = { { "2a4aa8", "e8e2cc", "chevron" }, { "a3202a", "2a2830", "bend" }, { "2f7a3a", "eac344", "pale" }, { "6a2c8a", "e8e2cc", "quarter" } }
+		local c = cols[seed % #cols + 1]
+		R.W3.shield(F.root, F.at(0, 0, -1.6), ({ "heater", "kite", "round" })[seed % 3 + 1], Color3.fromHex(c[1]), Color3.fromHex(c[2]), c[3])
+	end
+end }
+WALLS.swords = { size = { 26, 26 }, f = function(F, R, seed)
+	if R.W3 then
+		R.W3.weapon(F.root, F.at(-8, 2, -2.2) * CFrame.Angles(0, 0, -0.75), "longsword")
+		R.W3.weapon(F.root, F.at(8, 2, -2.2) * CFrame.Angles(0, 0, 0.75), "longsword")
+		R.W3.shield(F.root, F.at(0, 4, -3.6), "heater", Color3.fromHex("a3202a"), Color3.fromHex("eac344"), "chevron")
+	end
+end }
+WALLS.tapestry = { size = { 26, 36 }, f = function(F, R, seed)
+	local cols = { { "6a2c8a", "eac344", "chequy" }, { "2a4a2a", "d8c070", "stripes" }, { "8a2a2a", "e8e2cc", "cross" }, { "2a3a6a", "c8a060", "bordure" } }
+	local c = cols[seed % #cols + 1]
+	R.banner(F, -10 * 1.25, 0, -2.2, Color3.fromHex(c[1]), Color3.fromHex(c[2]), c[3], 1.25 * 0.85)
+end }
+WALLS.sconce = { size = { 6, 14 }, f = function(F, R) R.FUR.torch(F, -1, 0, -3) F.b(-2, -1, -2, 4, 2, 2, "darkiron") end }
+WALLS.shelfjars = { size = { 22, 10 }, f = function(F)
+	F.b(-11, 0, -6, 22, 2, 6, "spruce"); F.b(-10, -4, -2, 2, 4, 2, "darkoak"); F.b(8, -4, -2, 2, 4, 2, "darkoak")
+	for i, x in ipairs({ -9, -4, 1, 6 }) do F.b(x, 2, -4.5, 3.6, 4 + (i % 2) * 2, 3.6, (i % 2 == 0) and "terracotta" or "porcelain") end
+end }
+WALLS.chains = { size = { 10, 24 }, f = function(F)
+	for i = 0, 8 do F.b((i % 2 == 0) and -0.7 or -0.3, 22 - i * 2.4, -1.5, (i % 2 == 0) and 1.4 or 0.6, 2.2, (i % 2 == 0) and 0.6 or 1.4, "darkiron") end
+	F.b(-3, 0, -2.5, 6, 2, 2.5, "darkiron")
+end }
+WALLS.hams = { size = { 20, 14 }, f = function(F)
+	F.b(-10, 12, -4, 20, 1.4, 1.4, "darkoak")
+	for _, x in ipairs({ -8, -2, 4 }) do F.b(x, 4, -5, 4, 7, 3.6, nil, Color3.fromHex("8a4a2a")); F.b(x + 1.5, 11, -4, 1, 1.5, 1, nil, Color3.fromHex("c8b890")) end
+end }
+
+local THEMES = {
+	hall = { floor = { "statue", "plant", "armourstand", "candelabra", "vase", "plant", "armourstand" }, wall = { "painting", "shield", "tapestry", "swords", "sconce" } },
+	throne = { floor = { "statue", "candelabra", "plant", "armourstand", "vase", "candelabra" }, wall = { "shield", "tapestry", "swords", "painting" } },
+	banquet = { floor = { "sidetable", "barrel", "plant", "candelabra", "vase", "barrels", "chairs" }, wall = { "painting", "tapestry", "shield", "hams", "sconce" } },
+	chapel = { floor = { "candelabra", "vase", "statue", "plant", "candelabra" }, wall = { "painting", "tapestry", "sconce" } },
+	library = { floor = { "globe", "plant", "sidetable", "shelf", "chairs", "candelabra", "chest" }, wall = { "painting", "shelfjars", "sconce" } },
+	council = { floor = { "globe", "plant", "candelabra", "armourstand", "vase", "sidetable" }, wall = { "painting", "shield", "swords", "tapestry" } },
+	gallery = { floor = { "statue", "plant", "vase", "candelabra", "armourstand" }, wall = { "painting", "shield", "swords" } },
+	kitchen = { floor = { "sacks", "crates", "barrel", "cauldron", "firewood", "jars", "bucket", "barrels" }, wall = { "hams", "shelfjars", "sconce" } },
+	dungeon = { floor = { "bucket", "crates", "barrel", "hay", "sacks", "chest" }, wall = { "chains", "sconce", "chains" } },
+	tower = { floor = { "crates", "barrel", "sacks", "weaponrack", "bucket" }, wall = { "shield", "swords", "sconce" } },
+	salon = { floor = { "plant", "sidetable", "armourstand", "candelabra", "vase", "chest", "barrel" }, wall = { "painting", "shield", "swords", "tapestry" } },
+	bedroom = { floor = { "plant", "sidetable", "vase", "shelf", "chairs", "chest" }, wall = { "painting", "tapestry", "shelfjars" } },
+	treasury = { floor = { "goldchest", "goldchest", "vase", "crates", "statue", "goldchest" }, wall = { "shield", "swords", "painting" } },
+	forge = { floor = { "barrels", "crates", "firewood", "weaponrack", "sacks", "anvil", "bucket" }, wall = { "swords", "shield", "shelfjars", "sconce" } },
+}
+DEC.PROPS, DEC.WALLS, DEC.THEMES = PROPS, WALLS, THEMES
+
+-- the room's content as boxes in room pixels (base is a pure translation)
+local function boxes(root, base)
+	local out = {}
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("BasePart") and d.Transparency < 1 or (d:IsA("BasePart") and #d:GetChildren() > 0) then
+			local cf, s = d.CFrame, d.Size
+			local mn, mx = { 1e9, 1e9, 1e9 }, { -1e9, -1e9, -1e9 }
+			for _, sx in ipairs({ -1, 1 }) do for _, sy in ipairs({ -1, 1 }) do for _, sz in ipairs({ -1, 1 }) do
+				local w = cf * Vector3.new(sx * s.X / 2, sy * s.Y / 2, sz * s.Z / 2) - base.Position
+				local v = { w.X / P, w.Y / P, w.Z / P }
+				for k = 1, 3 do mn[k] = math.min(mn[k], v[k]); mx[k] = math.max(mx[k], v[k]) end
+			end end end
+			out[#out + 1] = { mn, mx }
+		end
+	end
+	return out
+end
+local function hits(list, mn, mx)
+	for _, b in ipairs(list) do
+		if mn[1] < b[2][1] and mx[1] > b[1][1] and mn[2] < b[2][2] and mx[2] > b[1][2] and mn[3] < b[2][3] and mx[3] > b[1][3] then return true end
+	end
+	return false
+end
+
+function M.dress(root, base, W, D, H, theme, seed)
+	local th = THEMES[theme]
+	if not th then return end
+	local F = M.frame(root, base, 0, 0, 0)
+	F.root = root
+	local list = boxes(root, base)
+	-- ignore the shell itself: floor, walls, ceiling, beams and skirting (they bound the room)
+	local inner = {}
+	for _, b in ipairs(list) do
+		local mn, mx = b[1], b[2]
+		local isShell = (mx[2] <= 0.01) or (mn[1] <= -15.9 and mx[1] <= 0.01) or (mn[1] >= W - 0.01) or (mn[3] >= D - 2.01) or (mn[2] >= H - 6.01)
+		if not isShell then inner[#inner + 1] = b end
+	end
+	local n = seed or 1
+	-- floor props: slots along the back wall, then the two side walls, every 18 px, each facing into the room
+	local slots = {}
+	for x = 10, W - 10, 18 do slots[#slots + 1] = { x, D - 4, 0 } end
+	for z = D - 22, 26, -18 do slots[#slots + 1] = { 4, z, 3 }; slots[#slots + 1] = { W - 4, z, 1 } end
+	local fi = 0
+	for si, s in ipairs(slots) do
+		local name = th.floor[(fi + si) % #th.floor + 1]
+		local pr = PROPS[name]
+		local w, h, d = pr.size[1], pr.size[2], pr.size[3]
+		local fw, fd = w, d
+		if s[3] % 2 == 1 then fw, fd = d, w end
+		local cx, cz = s[1], s[2]
+		if s[3] == 0 then cz = s[2] - fd / 2 elseif s[3] == 3 then cx = s[1] + fw / 2 - 4 else cx = s[1] - fw / 2 + 4 end
+		cx = math.max(fw / 2 + 1, math.min(W - fw / 2 - 1, cx))
+		local mn, mx = { cx - fw / 2 - 1.5, 0.5, cz - fd / 2 - 1.5 }, { cx + fw / 2 + 1.5, h, cz + fd / 2 + 1.5 }
+		if not hits(inner, mn, mx) then
+			local P2 = propFrame(F, cx, cz, s[3])
+			P2.root = root
+			pr.f(P2, M)
+			inner[#inner + 1] = { mn, mx }
+			fi = fi + 1
+		end
+	end
+	-- a few free-standing props inside the room, off the central walkway
+	local mid = th.mid or { "plant", "vase", "candelabra", "sidetable", "barrel" }
+	local placed = 0
+	for z = 22, D - 34, 24 do
+		for x = 24, W - 24, 26 do
+			if placed < 6 and math.abs(x - W / 2) > 26 then
+				local name = mid[(placed + n + x) % #mid + 1]
+				local pr = PROPS[name]
+				local w, h, d = pr.size[1], pr.size[2], pr.size[3]
+				local mn, mx = { x - w / 2 - 5, 0.5, z - d / 2 - 5 }, { x + w / 2 + 5, h, z + d / 2 + 5 }
+				if not hits(inner, mn, mx) then
+					pr.f(propFrame(F, x, z, (x < W / 2) and 3 or 1), M)
+					inner[#inner + 1] = { mn, mx }
+					placed = placed + 1
+				end
+			end
+		end
+	end
+	-- wall decor on the back wall between the furniture, at eye height and above
+	local wi = 0
+	for _, yy in ipairs({ 0, 26 }) do for x = 16 + yy / 2, W - 16, 26 do
+		local name = th.wall[(wi + n) % #th.wall + 1]
+		local wd = WALLS[name]
+		local w, h = wd.size[1], wd.size[2]
+		local y = ((name == "sconce") and 26 or ((name == "tapestry") and 18 or 24)) + yy
+		local mn, mx = { x - w / 2 - 2, y - 2, D - 8 }, { x + w / 2 + 2, y + h + 2, D - 0.5 }
+		if y + h < H - 8 and not hits(inner, mn, mx) then
+			local P2 = propFrame(F, x, D, 0)
+			P2.root = root
+			wd.f(P2.sub(0, y, 0), M, wi + n)
+			inner[#inner + 1] = { mn, mx }
+			wi = wi + 1
+		end
+	end end
+	-- and on the side walls
+	for _, side in ipairs({ { 0, 3 }, { W, 1 } }) do
+		for z = 30, D - 30, 30 do
+			local name = th.wall[(wi + n) % #th.wall + 1]
+			local wd = WALLS[name]
+			local w, h = wd.size[1], wd.size[2]
+			local y = (name == "sconce") and 26 or 24
+			local x0 = side[1]
+			local mn = { (x0 == 0) and 0.5 or (W - 8), y - 2, z - w / 2 - 2 }
+			local mx = { (x0 == 0) and 8 or (W - 0.5), y + h + 2, z + w / 2 + 2 }
+			if y + h < H - 8 and not hits(inner, mn, mx) then
+				local P2 = propFrame(F, x0, z, side[2])
+				P2.root = root
+				wd.f(P2.sub(0, y, 0), M, wi + n)
+				inner[#inner + 1] = { mn, mx }
+				wi = wi + 1
+			end
+		end
+	end
+end
+
+-- decal helper and painting images
+function M.decal(part, face, key, w, h, fn)
+	local d = Instance.new("Decal")
+	d.Face = Enum.NormalId[face]
+	d.TextureContent = M.img(key, w, h, fn)
+	d.Parent = part
+	return d
+end
+function M.paintingPx(seed)
+	local skies = { { "8ab8e8", "d8e8f0" }, { "e8a868", "f0d8a0" }, { "2a3a6a", "6a7ab0" }, { "b8c8d8", "e8eef2" } }
+	local sk = skies[seed % #skies + 1]
+	local s1, s2 = Color3.fromHex(sk[1]), Color3.fromHex(sk[2])
+	local hill1, hill2 = Color3.fromHex("4a7a3a"), Color3.fromHex("2f5a2a")
+	return function(x, y, r)
+		local t = y / 14
+		local h1 = 8 + math.floor(2 * math.sin(x * 0.5 + seed))
+		local h2 = 10 + math.floor(1.5 * math.sin(x * 0.8 + seed * 2))
+		if y >= h2 then return (r > 0.5) and hill2 or Color3.fromHex("2a4a24") end
+		if y >= h1 then return (r > 0.6) and hill1 or Color3.fromHex("5a8a42") end
+		if seed % 2 == 0 and (x - 14) ^ 2 + (y - 3) ^ 2 < 4 then return Color3.fromHex("f8e8a0") end
+		if seed % 3 == 1 and x >= 4 and x <= 6 and y >= h1 - 4 and y < h1 then return Color3.fromHex("8a8478") end
+		return s1:Lerp(s2, t)
+	end
+end
+
 M.FUR, M.TEX, M.P, M.B, M.hx = FUR, TEX, P, B, hx
 return M

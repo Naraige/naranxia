@@ -73,6 +73,7 @@ function typeof(v)
 	if m == CFmt then return "CFrame" end
 	return type(v)
 end
+math.atan2 = math.atan2 or function(y, x) return math.atan(y, x) end
 math.clamp = function(v, a, b) return math.max(a, math.min(b, v)) end
 
 local function enumProxy() return setmetatable({}, { __index = function(_, k) return setmetatable({}, { __index = function(_, k2) return k2 end }) end }) end

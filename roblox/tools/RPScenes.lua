@@ -58,6 +58,7 @@ S.hall = function(root, base, C, R)
 	stand(root, C, F, W / 2 + 10, 60, P_.lady({}), 3)
 	stand(root, C, F, W / 2 + 4, 26, P_.servant({ hairStyle = "bob", hair = "c8a060" }))
 	sit(root, C, F, 9, 6, 4 * BL + 24, P_.servant({ shirt = "3f6a3a" }), 1)
+	R.dress(root, base, W, D, H, "hall", 1)
 	return cam(F, W, H, D, 52, 8)
 end
 
@@ -93,6 +94,7 @@ S.throne = function(root, base, C, R)
 	stand(root, C, F, cx + 34, D - 44, P_.guard({ weapon = "spear", grip = 12, head = "sallet", armor = PLATE }), 0)
 	stand(root, C, F, cx - 8, rz, P_.guard({ weapon = "sword", grip = 3.5, shield = { p = hx("a3202a"), s = hx("2a2830"), pat = "pale" }, tabard = { "a3202a", "2a2830", "pale" }, head = "barbute" }), 2)
 	stand(root, C, F, cx + 12, rz + 4, P_.guard({ weapon = "sword", grip = 3.5, tabard = { "a3202a", "2a2830", "pale" }, head = "coif" }), 2)
+	R.dress(root, base, W, D, H, "throne", 2)
 	return cam(F, W, H, D, 54, 8)
 end
 
@@ -129,6 +131,7 @@ S.banquet = function(root, base, C, R)
 	local l = Instance.new("PointLight"); l.Color = hx("ff9a40"); l.Range = 30; l.Brightness = 2.2; l.Parent = fire
 	FU.chandelier(F, tx + 30, H - 26, tz + 14, 12); FU.chandelier(F, tx + 82, H - 26, tz + 14, 12)
 	R.banner(F, 20, 20, D - 4, hx("a3202a"), hx("d4af37"), "fess", 1.2); R.banner(F, W - 44, 20, D - 4, hx("a3202a"), hx("d4af37"), "fess", 1.2)
+	R.dress(root, base, W, D, H, "banquet", 3)
 	return cam(F, W, H, D, 46, 8)
 end
 
@@ -154,6 +157,7 @@ S.chapel = function(root, base, C, R)
 	C.build(root, F.at(W / 2 + 10, -10, D - 52) * CFrame.Angles(0, math.pi, 0), k2)
 	sit(root, C, F, 30, 6, 26 + 26 + 3, P_.noble({}), 2)
 	sit(root, C, F, W - 34, 6, 26 + 3, P_.lady({ shirt = "6a2a4a" }), 2)
+	R.dress(root, base, W, D, H, "chapel", 4)
 	return cam(F, W, H, D, 48, 8)
 end
 
@@ -179,6 +183,7 @@ S.library = function(root, base, C, R)
 	FU.rug(F, W / 2 - 34, 30, 68, 50, "red", "yellow")
 	FU.chandelier(F, W / 2, H - 26, 56, 12)
 	FU.torch(F.sub(5 * BL + 14, 0, D - 5), 0, 30, 0)
+	R.dress(root, base, W, D, H, "library", 5)
 	return cam(F, W, H, D, 44, 8)
 end
 
@@ -199,6 +204,7 @@ S.council = function(root, base, C, R)
 	R.banner(F, W / 2 - 15, 12, D - 4, hx("2a4aa8"), hx("e8e2cc"), "chevron", 1.5)
 	FU.window(F, 20, 28, D - 1, 20, 36); FU.window(F, W - 40, 28, D - 1, 20, 36)
 	FU.chandelier(F, W / 2, H - 26, tz + 14, 16)
+	R.dress(root, base, W, D, H, "council", 6)
 	return cam(F, W, H, D, 46, 8)
 end
 
@@ -217,6 +223,7 @@ S.gallery = function(root, base, C, R)
 	stand(root, C, F, W / 2 - 20, D - 40, P_.noble({ arms = "point" }), 2)
 	stand(root, C, F, W / 2 + 4, D - 44, P_.lady({}), 2)
 	stand(root, C, F, W / 2 + 70, 34, P_.guard({ weapon = "spear", grip = 12 }), 3)
+	R.dress(root, base, W, D, H, "gallery", 7)
 	return cam(F, W, H, D, 42, 10)
 end
 
@@ -240,6 +247,7 @@ S.kitchen = function(root, base, C, R)
 	F.b(W - 2 * BL, 0, D - 64, BL, 8, BL, "hay")
 	for i = 0, 3 do F.b(70 + i * 12, H - 22, D - 30, 4, 10, 4, nil, hx("8a4a2a")); F.b(71.5 + i * 12, H - 12, D - 28.5, 1, 6, 1, nil, hx("c8b890")) end
 	FU.torch(F.sub(W - 12, 0, D - 3), 0, 30, 0)
+	R.dress(root, base, W, D, H, "kitchen", 8)
 	return cam(F, W, H, D, 44, 8)
 end
 
@@ -262,6 +270,7 @@ S.dungeon = function(root, base, C, R)
 	stand(root, C, F, 30, 30, P_.guard({ arms = "point", head = "kettle" }), 2)
 	FU.torch(F.sub(W / 2 - 1, 0, bz - 2), 0, 28, 0)
 	FU.barrel(F, W - 22, 16)
+	R.dress(root, base, W, D, H, "dungeon", 9)
 	return cam(F, W, H, D, 40, 6)
 end
 
@@ -283,6 +292,7 @@ S.tower = function(root, base, C, R)
 	stand(root, C, F, 5 * BL, 40, P_.guard({ weapon = "spear", grip = 12 }), 0)
 	FU.torch(F.sub(W - BL - 2, 0, 3 * BL), 0, 30, 0)
 	FU.chest(F, 2 * BL, 2 * BL)
+	R.dress(root, base, W, D, H, "tower", 10)
 	return cam(F, W, H, D, 58, 6)
 end
 
@@ -313,6 +323,7 @@ S.salon = function(root, base, C, R)
 	sit(root, C, F, 30, 6, 74, P_.lady({ shirt = "2a4aa8", trim = "eac344", head = nil }), 1)
 	sit(root, C, F, W - 30, 6, 62, P_.guard({ tabard = { "2a4aa8", "eac344", "pale" }, head = nil, arms = "rest" }), 3)
 	stand(root, C, F, W / 2 + 26, D - 26, P_.noble({ shirt = "2a4aa8", trim = "eac344", arms = "point" }), 0)
+	R.dress(root, base, W, D, H, "salon", 11)
 	return cam(F, W, H, D, 44, 8)
 end
 
@@ -333,6 +344,7 @@ S.bedroom = function(root, base, C, R)
 	FU.window(F, W - 40, 26, D - 1, 22, 34)
 	stand(root, C, F, W - 30, 40, P_.servant({ hairStyle = "bob", hair = "2a1a10", arms = "work", shirt = "6a5a8a" }), 3)
 	F.b(W - 46, 0, 32, 8, 8, 8, "barrel")
+	R.dress(root, base, W, D, H, "bedroom", 12)
 	return cam(F, W, H, D, 44, 6)
 end
 
@@ -355,6 +367,7 @@ S.treasury = function(root, base, C, R)
 	sit(root, C, F, W / 2, 6, 54, P_.scholar({ arms = "work", shirt = "6a4a2a", beard = "short" }), 0)
 	stand(root, C, F, 20, 30, P_.guard({ weapon = "halberd", grip = 13, armor = PLATE, head = "sallet" }), 1)
 	FU.torch(F.sub(W / 2 - 1, 0, D - 3), 0, 26, 0)
+	R.dress(root, base, W, D, H, "treasury", 13)
 	return cam(F, W, H, D, 40, 6)
 end
 
@@ -379,6 +392,7 @@ S.forge = function(root, base, C, R)
 	for i = 0, 4 do C.weapon(root, F.at(W - 26, 4, D - 54 + i * 10) * CFrame.Angles(0, math.pi / 2, 0), ({ "sword", "axe", "longsword", "mace", "dagger" })[i + 1]) end
 	FU.chest(F, W - 44, D - 16)
 	FU.torch(F.sub(W - 40, 0, D - 3), 0, 30, 0)
+	R.dress(root, base, W, D, H, "forge", 14)
 	return cam(F, W, H, D, 44, 8)
 end
 

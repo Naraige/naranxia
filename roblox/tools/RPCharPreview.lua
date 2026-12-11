@@ -499,7 +499,9 @@ function M.build(parent, cf, c)
 	-- a voxel weapon in the right hand, held upright
 	if c.weapon and M.weapon then
 		local hand = rArmCF * rRaise * CFrame.new(0, -11 * P, 0)
-		M.weapon(mdl, CFrame.new(hand.Position) * (cf - cf.Position) * CFrame.new(0, -(c.weaponGrip or 4) * P, -1.4 * P), c.weapon)
+		local g = c.weaponGrip or 4
+		if M.W3 then g = M.W3.GRIP[M.W3.ALIAS[c.weapon] or c.weapon] or g end
+		M.weapon(mdl, CFrame.new(hand.Position) * (cf - cf.Position) * CFrame.new(0, -g * P, -1.4 * P), c.weapon)
 	end
 	-- NAME over the head: RP name, clan tag, rank
 	if c.name then
@@ -589,6 +591,7 @@ local SPR = {
 		"..W..", "..w..", "..W..", "..W..", "..w..", "..W..", "..W..", "..w..", "..W..", "..W..", "..g.." },
 }
 function M.weapon(parent, cf, kind)
+	if M.W3 then return M.W3.weapon(parent, cf, kind) end
 	local mdl = Instance.new("Model")
 	mdl.Name = kind
 	local rows = kind == "bow" and bowSprite() or SPR[kind]
