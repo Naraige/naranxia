@@ -49,7 +49,7 @@ local function box(parent, name, w, h, d, cf, paint, outer)
 	p.Name = name
 	p.Anchored, p.CanCollide, p.CanQuery, p.CastShadow = true, false, false, not outer
 	p.Material = Enum.Material.SmoothPlastic
-	local g = outer and 0.45 or 0
+	local g = (type(outer) == "number") and outer or (outer and 0.45 or 0)
 	p.Size = Vector3.new((w + g) * P, (h + g) * P, (d + g) * P)
 	p.CFrame = cf
 	p.Transparency = outer and 1 or 0
@@ -229,7 +229,7 @@ function M.build(parent, cf, c)
 			if f == "Front" and pat(x, y) then return ts end
 			if f == "Back" and pat(x, y) then return ts end
 			return tp
-		end, true)
+		end, c.armor and 0.9 or true)
 	end
 	-- ARMS
 	local hands = c.hands or skin

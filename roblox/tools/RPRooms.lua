@@ -509,6 +509,22 @@ PROPS.globe = { size = { 12, 22, 12 }, f = function(F)
 	F.b(-4, 10, -4, 8, 8, 8, "globe"); F.b(-5, 13, -1, 10, 2, 2, "gold")
 end }
 PROPS.bucket = { size = { 8, 8, 8 }, f = function(F) F.b(-3.5, 0, -3.5, 7, 7, 7, "barrel"); F.b(-3, 6.4, -3, 6, 0.4, 6, nil, Color3.fromHex("3a5a7a")) end }
+PROPS.lancerack = { size = { 26, 44, 8 }, f = function(F, R)
+	F.b(-13, 0, -2, 26, 3, 6, "darkoak"); F.b(-13, 30, 1, 26, 2, 3, "darkoak"); F.b(-13, 0, 1, 2, 32, 3, "darkoak"); F.b(11, 0, 1, 2, 32, 3, "darkoak")
+	if R.W3 then for i = 0, 2 do R.W3.weapon(F.root, F.at(-7 + i * 7, 3, 0), "lance") end end
+end }
+PROPS.trophy = { size = { 12, 28, 12 }, f = function(F)
+	F.b(-6, 0, -6, 12, 14, 12, "quartz"); F.b(-7, 14, -7, 14, 1.5, 14, "quartz")
+	F.b(-4, 15.5, -4, 8, 8, 8, "iron"); F.b(-3, 19, -4.4, 6, 0.8, 1, nil, Color3.fromHex("15141a")); F.b(-0.5, 16, -4.4, 1, 6, 1, "iron")
+	F.b(-0.8, 23.5, -1, 1.6, 4, 1.6, nil, Color3.fromHex("c8263a")); F.b(-0.8, 25.5, 0.6, 1.6, 1.6, 4, nil, Color3.fromHex("c8263a"))
+end }
+PROPS.knightstatue = { size = { 16, 46, 14 }, f = function(F, R)
+	F.b(-8, 0, -7, 16, 8, 14, "quartz"); F.b(-7, 8, -6, 14, 1, 12, "quartz")
+	F.b(-4, 9, -2, 3.6, 12, 4, "quartz"); F.b(0.4, 9, -2, 3.6, 12, 4, "quartz")
+	F.b(-4, 21, -2, 8, 12, 4, "quartz"); F.b(-8, 22, -3, 4, 11, 4, "quartz"); F.b(4, 22, -3, 4, 11, 4, "quartz")
+	F.b(-4, 33, -4, 8, 8, 8, "quartz"); F.b(-0.6, 41, -1, 1.2, 4, 3, "quartz")
+	if R.W3 then R.W3.weapon(F.root, F.at(0, 30, -4) * CFrame.Angles(math.pi, 0, 0), "longsword") end
+end }
 PROPS.weaponrack = { size = { 30, 28, 8 }, f = function(F, R)
 	F.b(-15, 0, -1, 2, 26, 4, "darkoak"); F.b(13, 0, -1, 2, 26, 4, "darkoak"); F.b(-15, 22, -1, 30, 2, 4, "darkoak"); F.b(-15, 2, -3, 30, 2, 6, "darkoak")
 	if R.W3 then for i, k in ipairs({ "spear", "halberd", "battleaxe", "spear" }) do R.W3.weapon(F.root, F.at(-10 + (i - 1) * 6.5, 4, 0), k) end end
@@ -563,20 +579,20 @@ WALLS.hams = { size = { 20, 14 }, f = function(F)
 end }
 
 local THEMES = {
-	hall = { floor = { "statue", "plant", "armourstand", "candelabra", "vase", "plant", "armourstand" }, wall = { "painting", "shield", "tapestry", "swords", "sconce" } },
-	throne = { floor = { "statue", "candelabra", "plant", "armourstand", "vase", "candelabra" }, wall = { "shield", "tapestry", "swords", "painting" } },
-	banquet = { floor = { "sidetable", "barrel", "plant", "candelabra", "vase", "barrels", "chairs" }, wall = { "painting", "tapestry", "shield", "hams", "sconce" } },
-	chapel = { floor = { "candelabra", "vase", "statue", "plant", "candelabra" }, wall = { "painting", "tapestry", "sconce" } },
-	library = { floor = { "globe", "plant", "sidetable", "shelf", "chairs", "candelabra", "chest" }, wall = { "painting", "shelfjars", "sconce" } },
-	council = { floor = { "globe", "plant", "candelabra", "armourstand", "vase", "sidetable" }, wall = { "painting", "shield", "swords", "tapestry" } },
-	gallery = { floor = { "statue", "plant", "vase", "candelabra", "armourstand" }, wall = { "painting", "shield", "swords" } },
-	kitchen = { floor = { "sacks", "crates", "barrel", "cauldron", "firewood", "jars", "bucket", "barrels" }, wall = { "hams", "shelfjars", "sconce" } },
-	dungeon = { floor = { "bucket", "crates", "barrel", "hay", "sacks", "chest" }, wall = { "chains", "sconce", "chains" } },
-	tower = { floor = { "crates", "barrel", "sacks", "weaponrack", "bucket" }, wall = { "shield", "swords", "sconce" } },
-	salon = { floor = { "plant", "sidetable", "armourstand", "candelabra", "vase", "chest", "barrel" }, wall = { "painting", "shield", "swords", "tapestry" } },
-	bedroom = { floor = { "plant", "sidetable", "vase", "shelf", "chairs", "chest" }, wall = { "painting", "tapestry", "shelfjars" } },
-	treasury = { floor = { "goldchest", "goldchest", "vase", "crates", "statue", "goldchest" }, wall = { "shield", "swords", "painting" } },
-	forge = { floor = { "barrels", "crates", "firewood", "weaponrack", "sacks", "anvil", "bucket" }, wall = { "swords", "shield", "shelfjars", "sconce" } },
+	hall = { floor = { "knightstatue", "armourstand", "plant", "trophy", "candelabra", "armourstand", "lancerack" }, wall = { "shield", "swords", "tapestry", "shield", "sconce" } },
+	throne = { floor = { "knightstatue", "armourstand", "candelabra", "trophy", "armourstand", "candelabra" }, wall = { "shield", "swords", "tapestry", "shield" } },
+	banquet = { floor = { "armourstand", "sidetable", "barrel", "candelabra", "trophy", "barrels", "plant" }, wall = { "shield", "swords", "tapestry", "hams", "sconce" } },
+	chapel = { floor = { "candelabra", "knightstatue", "vase", "candelabra", "armourstand" }, wall = { "shield", "tapestry", "sconce", "swords" } },
+	library = { floor = { "globe", "armourstand", "sidetable", "shelf", "trophy", "candelabra", "chest" }, wall = { "shield", "painting", "shelfjars", "swords" } },
+	council = { floor = { "globe", "armourstand", "candelabra", "trophy", "knightstatue", "sidetable" }, wall = { "shield", "swords", "tapestry", "painting" } },
+	gallery = { floor = { "knightstatue", "armourstand", "trophy", "candelabra", "lancerack" }, wall = { "shield", "swords", "painting" } },
+	kitchen = { floor = { "sacks", "crates", "barrel", "cauldron", "firewood", "jars", "bucket", "barrels" }, wall = { "hams", "shelfjars", "shield", "sconce" } },
+	dungeon = { floor = { "bucket", "weaponrack", "barrel", "hay", "crates", "chest" }, wall = { "chains", "sconce", "shield" } },
+	tower = { floor = { "weaponrack", "lancerack", "crates", "barrel", "armourstand", "sacks" }, wall = { "shield", "swords", "sconce" } },
+	salon = { floor = { "armourstand", "trophy", "lancerack", "candelabra", "knightstatue", "chest", "plant" }, wall = { "shield", "swords", "shield", "tapestry" } },
+	bedroom = { floor = { "armourstand", "sidetable", "plant", "chest", "trophy", "shelf" }, wall = { "shield", "swords", "tapestry" } },
+	treasury = { floor = { "goldchest", "trophy", "goldchest", "knightstatue", "goldchest", "armourstand" }, wall = { "shield", "swords", "shield" } },
+	forge = { floor = { "weaponrack", "armourstand", "barrels", "firewood", "weaponrack", "anvil", "crates" }, wall = { "swords", "shield", "shelfjars", "sconce" } },
 }
 DEC.PROPS, DEC.WALLS, DEC.THEMES = PROPS, WALLS, THEMES
 

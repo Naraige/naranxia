@@ -105,9 +105,11 @@ def armours(k):
         c = lua.table_from({k.encode(): v for k, v in dict(skin=lua.eval('Color3.fromHex("e0b48f")'), hair=lua.eval('Color3.fromHex("5a3a22")'), hairStyle=b'short',
                                 eyes=lua.eval('Color3.fromHex("3a5a8a")'), shirt=lua.eval('Color3.fromHex("4a4038")'), pants=lua.eval('Color3.fromHex("3a3a40")'),
                                 boots=lua.eval('Color3.fromHex("3a2a20")')).items()})
+        if arm['pat'] == 'plate': c.cape = lua.table_from({b'col': lua.eval('Color3.fromHex("2a4aa8")'), b'trim': lua.eval('Color3.fromHex("d4af37")')})
         c.armor = lua.table_from({k.encode(): (v.encode() if isinstance(v, str) else v) for k, v in arm.items()})
         if helm:
             c.head = helm['kind'].encode()
+            if helm['kind'] in ('greathelm', 'barbute', 'sallet'): c.plume = b'c8263a' if k != 2 else b'eac344'
             if 'b' in helm:
                 c.helmBase, c.helmLight, c.helmDark = helm['b'].encode(), helm['l'].encode(), helm['d'].encode()
         x = -(i - 2) * 22 * P
@@ -153,16 +155,16 @@ def weapons(k):
 
 
 ANIMS = [
-    [('idle', dict(shirt='8a6a4a', trim='c8b890')), ('walk', dict(shirt='2a4a6a', hairStyle='ponytail', hair='8a4a2a')),
-     ('run', dict(shirt='6a2a2a', hair='2a1a10')), ('sit', dict(shirt='3f6a3a', hairStyle='bob', hair='c8a060')), ('sleep', dict(shirt='e8e2d0'))],
-    [('wave', dict(shirt='6a2a4a', shirtStyle='doublet', trim='d4af37')), ('bow', dict(shirt='2a3a6a', shirtStyle='doublet', trim='c9a227', head='beret')),
-     ('applaud', dict(shirt='2f6a4a', shirtStyle='robe', trim='d4af37', robeLegs=True, hairStyle='long', hair='8a5a2a', head='flowers')),
-     ('laugh', dict(shirt='b8673e', beard='full', hair='6a4a2a')), ('point', dict(shirt='5a2a7a', shirtStyle='doublet', trim='d4af37', head='crown'))],
-    [('slash', dict(weapon='sword', shield=True, armor='chain', head='kettle')), ('chop', dict(weapon='battleaxe', armor='scale', head='helm')),
-     ('thrust', dict(weapon='spear', along=True, armor='chain', head='coif')), ('shoot', dict(weapon='longbow', hand='left', shirt='3a5a2a', head='hood')),
-     ('block', dict(weapon='sword', shield=True, armor='plate', head='sallet'))],
-    [('equip', dict(weapon='sword', armor='chain', head='kettle')), ('hammer', dict(weapon='warhammer', shirt='6a4a2a', beard='full', hair='2a1a10')),
-     ('drink', dict(shirt='8a6a4a', beard='short')), ('pray', dict(shirt='efe9dc', shirtStyle='robe', trim='d4af37', robeLegs=True, hairStyle='tonsure')),
+    [('idle', dict(armor='plate', head='greathelm', plume='c8263a', cape=True)), ('walk', dict(shirt='8a6a4a', tabard=True, hairStyle='ponytail', hair='8a4a2a')),
+     ('run', dict(armor='chain', head='helm', cape=True)), ('sit', dict(armor='chain', cape=True, hairStyle='bob', hair='c8a060')), ('sleep', dict(shirt='6a5a8a'))],
+    [('wave', dict(armor='chain', cape=True, hair='2a1a10', beard='short')), ('bow', dict(armor='plate', cape=True, hair='6a4a2a')),
+     ('applaud', dict(shirt='2f6a4a', shirtStyle='robe', trim='d4af37', robeLegs=True, hairStyle='long', hair='8a5a2a', head='circlet')),
+     ('laugh', dict(armor='chain', beard='full', hair='6a4a2a', cape=True)), ('point', dict(armor='plate', cape=True, head='crown', beard='full'))],
+    [('slash', dict(weapon='sword', shield=True, armor='plate', head='greathelm', plume='c8263a', cape=True)), ('chop', dict(weapon='battleaxe', armor='scale', head='helm', cape=True)),
+     ('thrust', dict(weapon='spear', along=True, armor='chain', head='barbute', plume='e8e2cc')), ('shoot', dict(weapon='longbow', hand='left', armor='chain', head='kettle')),
+     ('block', dict(weapon='sword', shield=True, armor='plate', head='sallet', plume='eac344', cape=True))],
+    [('equip', dict(weapon='sword', armor='chain', cape=True, hair='2a1a10')), ('hammer', dict(weapon='warhammer', shirt='6a4a2a', beard='full', hair='2a1a10')),
+     ('drink', dict(armor='chain', cape=True, beard='short')), ('pray', dict(armor='plate', cape=True, hair='c8a060')),
      ('read', dict(shirt='2a3a6a', shirtStyle='robe', trim='c9a227', robeLegs=True, beard='long', hair='b8b4ac'))],
 ]
 ARMS = dict(chain=dict(pat='chain', base='7a7f88', light='9aa0a8', dark='5f666f'), scale=dict(pat='scale', base='7d848e', light='a9b1bb', dark='4f555d'),
@@ -195,6 +197,9 @@ def anims(k):
         if 'armor' in o:
             c[b'armor'] = lua.table_from({kk.encode(): (vv.encode() if isinstance(vv, str) else vv) for kk, vv in ARMS[o['armor']].items()})
             c[b'tabard'] = lua.table_from({b'p': col('2a4aa8'), b's': col('e8e2cc'), b'pat': b'chevron'})
+        if o.get('cape'): c[b'cape'] = lua.table_from({b'col': col('2a4aa8'), b'trim': col('d4af37')})
+        if o.get('tabard') and 'armor' not in o: c[b'tabard'] = lua.table_from({b'p': col('2a4aa8'), b's': col('e8e2cc'), b'pat': b'pale'})
+        if 'plume' in o: c[b'plume'] = o['plume'].encode()
         if o.get('shield'): c[b'shield'] = lua.table_from({b'p': col('2a4aa8'), b's': col('e8e2cc'), b'pat': b'chevron'})
         C.build(holder, lua.eval(f'CFrame.new({x * P}, 0, 0)'), lua.table_from(c))
         rigs.append(dict(item=len(rigs) + 1, x=x * P, z=0, anim=name, hand=o.get('hand', 'right'), weapon=o.get('weapon', '')))

@@ -22,9 +22,12 @@ local BLUE = { "2a4aa8", "e8e2cc", "chevron" }
 local CHAIN = { pat = "chain", base = "7a7f88", light = "9aa0a8", dark = "5f666f" }
 local PLATE = { pat = "plate", base = "a8b0ba", light = "dfe5ec", dark = "6f7781", extra = "3a3f46", gauntlet = true, sabaton = true }
 local P_ = {
-	guard = function(o) return person(setmetatable(o or {}, { __index = { armor = CHAIN, tabard = BLUE, head = "kettle", shirt = "5a5a60", pants = "4a4a50" } })) end,
-	servant = function(o) return person(setmetatable(o or {}, { __index = { shirt = "8a6a4a", trim = "c8b890", pants = "4a3a2a" } })) end,
-	noble = function(o) return person(setmetatable(o or {}, { __index = { shirt = "6a2a4a", shirtStyle = "doublet", trim = "d4af37", pants = "2a2a34", boots = "1e1a18" } })) end,
+	-- the castle is a castle of knights: men-at-arms in mail and tabard, knights in plate with plumed helms and capes,
+	-- squires in the faction's tabard, nobles who wear their mail and cape even at table
+	guard = function(o) return person(setmetatable(o or {}, { __index = { armor = CHAIN, tabard = BLUE, head = "helm", shirt = "5a5a60", pants = "4a4a50", cape = { "2a4aa8", "d4af37" } } })) end,
+	knight = function(o) return person(setmetatable(o or {}, { __index = { armor = PLATE, tabard = BLUE, head = "greathelm", plume = "c8263a", shirt = "5a5a60", pants = "4a4a50", cape = { "2a4aa8", "d4af37" } } })) end,
+	servant = function(o) return person(setmetatable(o or {}, { __index = { shirt = "8a6a4a", trim = "c8b890", pants = "4a3a2a", tabard = { "2a4aa8", "e8e2cc", "pale" } } })) end,
+	noble = function(o) return person(setmetatable(o or {}, { __index = { armor = CHAIN, tabard = BLUE, shirt = "5a5a60", pants = "2a2a34", boots = "1e1a18", cape = { "2a4aa8", "d4af37" } } })) end,
 	lady = function(o) return person(setmetatable(o or {}, { __index = { hairStyle = "long", hair = "8a5a2a", shirt = "2f6a4a", shirtStyle = "robe", trim = "d4af37", robeLegs = true, pants = "2f6a4a", boots = "3a2a20", head = "circlet" } })) end,
 	scholar = function(o) return person(setmetatable(o or {}, { __index = { shirt = "2a3a6a", shirtStyle = "robe", trim = "c9a227", robeLegs = true, pants = "2a3a6a", beard = "long", hair = "b8b4ac", beardCol = "c8c4bc" } })) end,
 }
@@ -52,8 +55,8 @@ S.hall = function(root, base, C, R)
 	FU.chandelier(F, W / 2, H - 26, D / 2, 18)
 	FU.bench(F.sub(4, 0, 4 * BL + 4, 1), 40, "darkoak", true)
 	FU.bench(F.sub(W - 4, 0, 4 * BL + 44, 3), 40, "darkoak", true)
-	stand(root, C, F, W / 2 - 34, D - 14, P_.guard({ weapon = "halberd", grip = 13, arms = nil }))
-	stand(root, C, F, W / 2 + 34, D - 14, P_.guard({ weapon = "halberd", grip = 13 }))
+	stand(root, C, F, W / 2 - 34, D - 14, P_.knight({ weapon = "halberd", grip = 13 }))
+	stand(root, C, F, W / 2 + 34, D - 14, P_.knight({ weapon = "halberd", grip = 13 }))
 	stand(root, C, F, W / 2 - 10, 60, P_.noble({ hair = "2a1a10", beard = "short" }), 1)
 	stand(root, C, F, W / 2 + 10, 60, P_.lady({}), 3)
 	stand(root, C, F, W / 2 + 4, 26, P_.servant({ hairStyle = "bob", hair = "c8a060" }))
@@ -90,10 +93,10 @@ S.throne = function(root, base, C, R)
 	FU.chandelier(F, cx, H - 26, D / 2, 18)
 	sit(root, C, F, cx, 16 + 6, D - 14, person({ shirt = "5a2a7a", shirtStyle = "doublet", trim = "d4af37", head = "crown", beard = "full", hair = "6a4a2a",
 		cape = { "a3202a", "d4af37", true }, arms = "rest", pants = "2a2234", boots = "1e1a18" }))
-	stand(root, C, F, cx - 34, D - 44, P_.guard({ weapon = "spear", grip = 12, head = "sallet", armor = PLATE }), 0)
-	stand(root, C, F, cx + 34, D - 44, P_.guard({ weapon = "spear", grip = 12, head = "sallet", armor = PLATE }), 0)
-	stand(root, C, F, cx - 8, rz, P_.guard({ weapon = "sword", grip = 3.5, shield = { p = hx("a3202a"), s = hx("2a2830"), pat = "pale" }, tabard = { "a3202a", "2a2830", "pale" }, head = "barbute" }), 2)
-	stand(root, C, F, cx + 12, rz + 4, P_.guard({ weapon = "sword", grip = 3.5, tabard = { "a3202a", "2a2830", "pale" }, head = "coif" }), 2)
+	stand(root, C, F, cx - 34, D - 44, P_.knight({ weapon = "spear", grip = 12, plume = "e8e2cc" }), 0)
+	stand(root, C, F, cx + 34, D - 44, P_.knight({ weapon = "spear", grip = 12, plume = "e8e2cc" }), 0)
+	stand(root, C, F, cx - 8, rz, P_.knight({ weapon = "sword", grip = 3.5, shield = { p = hx("a3202a"), s = hx("2a2830"), pat = "pale" }, tabard = { "a3202a", "2a2830", "pale" }, head = "barbute", plume = "2a2830", cape = { "a3202a", "2a2830" } }), 2)
+	stand(root, C, F, cx + 12, rz + 4, P_.guard({ weapon = "sword", grip = 3.5, tabard = { "a3202a", "2a2830", "pale" }, head = "coif", cape = { "a3202a", "2a2830" } }), 2)
 	R.dress(root, base, W, D, H, "throne", 2)
 	return cam(F, W, H, D, 54, 8)
 end
@@ -151,7 +154,7 @@ S.chapel = function(root, base, C, R)
 		FU.bench(F.sub(W / 2 + 16, 0, z), W / 2 - 26, "darkoak", true)
 	end
 	stand(root, C, F, W / 2, D - 10, person({ shirt = "efe9dc", shirtStyle = "robe", trim = "d4af37", robeLegs = true, pants = "efe9dc", hairStyle = "tonsure", hair = "8a7a6a", arms = "pray" }), 0)
-	local k1 = P_.servant({ arms = "pray", legs = "kneel" })
+	local k1 = P_.knight({ arms = "pray", legs = "kneel", head = "none" })
 	C.build(root, F.at(W / 2 - 10, -10, D - 52) * CFrame.Angles(0, math.pi, 0), k1)
 	local k2 = P_.lady({ arms = "pray", legs = "kneel", head = "flowers", hair = "2a1a10" })
 	C.build(root, F.at(W / 2 + 10, -10, D - 52) * CFrame.Angles(0, math.pi, 0), k2)
@@ -222,7 +225,7 @@ S.gallery = function(root, base, C, R)
 	for i = 0, 3 do FU.torch(F.sub(30 + i * 64, 0, D - 3), 0, 30, 0) end
 	stand(root, C, F, W / 2 - 20, D - 40, P_.noble({ arms = "point" }), 2)
 	stand(root, C, F, W / 2 + 4, D - 44, P_.lady({}), 2)
-	stand(root, C, F, W / 2 + 70, 34, P_.guard({ weapon = "spear", grip = 12 }), 3)
+	stand(root, C, F, W / 2 + 70, 34, P_.knight({ weapon = "spear", grip = 12, head = "barbute" }), 3)
 	R.dress(root, base, W, D, H, "gallery", 7)
 	return cam(F, W, H, D, 42, 10)
 end
@@ -289,8 +292,8 @@ S.tower = function(root, base, C, R)
 	F.b(BL, 0, 3 * BL, 4, 26, 36, "darkoak"); F.b(BL, 24, 3 * BL, 6, 2, 36, "darkoak")
 	for i = 0, 3 do C.weapon(root, F.at(BL + 3, 2, 3 * BL + 6 + i * 9) * CFrame.Angles(0, math.pi / 2, 0), ({ "spear", "halberd", "spear", "staff" })[i + 1]) end
 	R.banner(F, 3 * BL, 40, D - BL - 2, hx("2a4aa8"), hx("e8e2cc"), "chevron", 1.3)
-	stand(root, C, F, 3 * BL + 4, D - BL - 12, person({ shirt = "3a5a2a", head = "hood", hoodCol = "2f5a2a", weapon = "bow", grip = 13, pants = "4a3a2a" }), 2)
-	stand(root, C, F, 5 * BL, 40, P_.guard({ weapon = "spear", grip = 12 }), 0)
+	stand(root, C, F, 3 * BL + 4, D - BL - 12, P_.guard({ weapon = "bow", grip = 13, head = "kettle" }), 2)
+	stand(root, C, F, 5 * BL, 40, P_.knight({ weapon = "spear", grip = 12, head = "barbute" }), 0)
 	FU.torch(F.sub(W - BL - 2, 0, 3 * BL), 0, 30, 0)
 	FU.chest(F, 2 * BL, 2 * BL)
 	R.dress(root, base, W, D, H, "tower", 10)
@@ -366,7 +369,7 @@ S.treasury = function(root, base, C, R)
 	F.b(W / 2 - 10, 15, 34, 6, 3, 6, "gold"); F.b(W / 2 + 2, 15, 33, 10, 1, 8, "parchment")
 	FU.chair(F.sub(W / 2 + 6, 0, 48, 2), "darkoak", "red")
 	sit(root, C, F, W / 2, 6, 54, P_.scholar({ arms = "work", shirt = "6a4a2a", beard = "short" }), 0)
-	stand(root, C, F, 20, 30, P_.guard({ weapon = "halberd", grip = 13, armor = PLATE, head = "sallet" }), 1)
+	stand(root, C, F, 20, 30, P_.knight({ weapon = "halberd", grip = 13, head = "sallet", plume = "eac344" }), 1)
 	FU.torch(F.sub(W / 2 - 1, 0, D - 3), 0, 26, 0)
 	R.dress(root, base, W, D, H, "treasury", 13)
 	return cam(F, W, H, D, 40, 6)
@@ -389,8 +392,8 @@ S.forge = function(root, base, C, R)
 	stand(root, C, F, 70, D - 40, P_.servant({ arms = "work", shirt = "8a7a5a" }), 2)
 	-- quench barrel and weapon rack
 	FU.barrel(F, W - 72, 52); F.b(W - 71, 15, 53, 12, 0.6, 12, nil, hx("3a5a7a"))
-	F.b(W - 24, 0, D - 60, 6, 36, 50, "darkoak")
-	for i = 0, 4 do C.weapon(root, F.at(W - 26, 4, D - 54 + i * 10) * CFrame.Angles(0, math.pi / 2, 0), ({ "sword", "axe", "longsword", "mace", "dagger" })[i + 1]) end
+	F.b(W - 6, 0, D - 60, 6, 36, 50, "darkoak")
+	for i = 0, 4 do C.weapon(root, F.at(W - 8, 4, D - 54 + i * 10) * CFrame.Angles(0, math.pi / 2, 0), ({ "sword", "axe", "longsword", "mace", "dagger" })[i + 1]) end
 	FU.chest(F, W - 44, D - 16)
 	FU.torch(F.sub(W - 40, 0, D - 3), 0, 30, 0)
 	R.dress(root, base, W, D, H, "forge", 14)
