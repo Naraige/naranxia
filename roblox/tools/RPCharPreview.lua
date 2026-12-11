@@ -307,15 +307,37 @@ function M.build(parent, cf, c)
 				if x == 0 or x == w - 1 then return D end
 				return B
 			end
-			-- plate
+			if pt == "ring" then
+				if x % 2 == 0 and y % 2 == 0 then return D end
+				return ((x + y) % 2 == 0) and L or B
+			end
+			if pt == "splint" then
+				if y % 4 == 3 then return (x % 2 == 0) and X or D end
+				if x == 0 or x == w - 1 then return D end
+				return (x % 2 == 0) and L or B
+			end
+			if pt == "fur" then
+				if y <= 1 then return ((x + y) % 2 == 0) and X or dk(X, 0.85) end
+				if y % 4 == 3 and x % 2 == 0 then return L end
+				if x == 0 or x == w - 1 then return D end
+				return B
+			end
+			if pt == "fluted" then
+				if x == 0 or x == w - 1 then return D end
+				return (x % 2 == 1) and L or B
+			end
+			-- plate (and plate with a cross or a trim)
 			if x == 0 or x == w - 1 then return D end
 			if x == 1 then return L end
 			return B
 		end
+		local plateLike = pt == "plate" or pt == "fluted" or pt == "cross" or pt == "trim"
 		box(mdl, "ArmorTorso", 8, 12, 4, at(0, 18, 0), function(f, x, y, fw)
 			if f == "Top" or f == "Bottom" then return nil end
 			if f == "Front" and y == 0 and (x == 3 or x == 4) then return nil end
-			if pt == "plate" then
+			if pt == "cross" and (f == "Front" or f == "Back") and ((x == 3 or x == 4) and y >= 1 and y <= 9 or (y == 3 or y == 4) and x >= 1 and x <= 6) then return X end
+			if pt == "trim" and (x == 0 or x == fw - 1 or y == 0 or y == 11) then return X end
+			if plateLike then
 				if y == 8 or y == 10 then return D end
 				if (y == 9 or y == 11) and (x == 1 or x == fw - 2) then return X end
 				if f == "Front" and y == 4 and (x == 3 or x == 4) then return L end
@@ -327,7 +349,10 @@ function M.build(parent, cf, c)
 			if f == "Bottom" then return nil end
 			if f == "Top" then return B end
 			if y <= 3 then
-				if pt == "plate" or pt == "scale" or pt == "lamellar" then return (y == 3) and D or ((y == 0) and L or B) end
+				if plateLike or pt == "scale" or pt == "lamellar" or pt == "splint" then
+					if pt == "trim" and (y == 3) then return X end
+					return (y == 3) and D or ((y == 0) and L or B)
+				end
 				return patPx(x, y, fw)
 			end
 			if y <= 9 then return patPx(x, y, fw) end
@@ -343,7 +368,7 @@ function M.build(parent, cf, c)
 				if A.sabaton then return (y == 8) and L or ((y == 11) and D or B) end
 				return nil
 			end
-			if pt == "plate" and y == 3 and f == "Front" then return L end
+			if plateLike and y == 3 and f == "Front" then return (pt == "trim") and X or L end
 			return patPx(x, y, fw)
 		end
 		box(mdl, "ArmorRLeg", 4, 12, 4, legR, legP, true)
@@ -413,21 +438,38 @@ function M.build(parent, cf, c)
 			if f == "Front" and (x == 3 or x == 4) then return c.gem or hx("2a52be") end
 			return gold
 		end, true)
-	elseif hd == "coif" or hd == "cap" or hd == "kettle" or hd == "greathelm" or hd == "sallet" or hd == "barbute" then
+	elseif hd == "coif" or hd == "cap" or hd == "kettle" or hd == "greathelm" or hd == "sallet" or hd == "barbute" or hd == "bascinet" or hd == "armet" or hd == "crowned" or hd == "winged" then
+		local look = (hd == "crowned") and "greathelm" or ((hd == "winged") and "barbute" or hd)
 		local HB, HL, HD = hx(c.helmBase or "8b929c"), hx(c.helmLight or "b8c0c8"), hx(c.helmDark or "5d636c")
 		local chain = function(x, y) return ((x + y) % 2 == 0) and HL or HD end
 		box(mdl, "Helmet", 8, 8, 8, at(0, 28, 0), function(f, x, y)
 			if f == "Bottom" then return nil end
-			if hd == "coif" then
+			if look == "coif" then
 				if f == "Front" and x >= 1 and x <= 6 and y >= 2 then return nil end
 				return chain(x, y)
 			end
 			if f == "Top" then return ((x + y) % 4 == 0) and HL or HB end
-			if hd == "cap" or hd == "kettle" then
+			if look == "armet" then
+				if f == "Front" then
+					if y == 3 and x >= 1 and x <= 6 then return hx("15141a") end
+					if (x == 3 or x == 4) and y >= 4 then return HL end
+				end
+				return (y == 0) and HL or HB
+			end
+			if look == "bascinet" then
+				if f == "Front" then
+					if y <= 1 then return (y == 1) and HD or HB end
+					if y == 3 and x >= 1 and x <= 6 then return hx("15141a") end
+					return HB
+				end
+				if f == "Back" then return HB end
+				return (y <= 6) and HB or nil
+			end
+			if look == "cap" or look == "kettle" then
 				if f == "Back" then return y <= 2 and HB or nil end
 				return (y <= 1) and ((y == 1) and HD or HB) or nil
 			end
-			if hd == "greathelm" then
+			if look == "greathelm" then
 				if f == "Front" then
 					if y == 3 and x ~= 3 and x ~= 4 then return hx("15141a") end
 					if y == 6 and (x == 5 or x == 6) then return hx("15141a") end
@@ -436,7 +478,7 @@ function M.build(parent, cf, c)
 				end
 				return (y == 7) and HD or HB
 			end
-			if hd == "sallet" then
+			if look == "sallet" then
 				if f == "Front" then
 					if y <= 2 then return (y == 2) and HD or HB end
 					if y == 3 then return (x == 0 or x == 7) and HB or hx("15141a") end
@@ -457,6 +499,29 @@ function M.build(parent, cf, c)
 		if hd == "kettle" then solid(mdl, "Brim", Vector3.new(11, 0.8, 11), at(0, 30.6, 0), HD, Enum.Material.SmoothPlastic) end
 		if hd == "sallet" then solid(mdl, "Tail", Vector3.new(8.6, 1.4, 2.4), at(0, 24.6, 4.6) * CFrame.Angles(-0.35, 0, 0), HB, Enum.Material.SmoothPlastic) end
 		if hd == "greathelm" or hd == "barbute" then solid(mdl, "Crest", Vector3.new(1, 1, 7), at(0, 32.6, 0), HD, Enum.Material.SmoothPlastic) end
+		if hd == "bascinet" then
+			solid(mdl, "Snout", Vector3.new(4.2, 3.6, 3), at(0, 26.4, -5.3), HB)
+			solid(mdl, "SnoutVents", Vector3.new(2.6, 0.6, 0.3), at(0, 26.0, -6.85), hx("15141a"))
+			solid(mdl, "Crest", Vector3.new(2.4, 1.6, 2.4), at(0, 32.6, 1.2), HB)
+		end
+		if hd == "armet" then
+			solid(mdl, "Rondel", Vector3.new(0.6, 3, 3), at(-4.5, 25.6, 2.6), HL)
+			solid(mdl, "Crest", Vector3.new(1, 1.2, 7), at(0, 32.6, 0), HL)
+		end
+		if hd == "crowned" then
+			local gold = hx("d4af37")
+			solid(mdl, "Crown", Vector3.new(8.8, 1.4, 8.8), at(0, 32.7, 0), gold)
+			for _, q in ipairs({ { -3.6, -3.6 }, { 3.6, -3.6 }, { -3.6, 3.6 }, { 3.6, 3.6 }, { 0, -3.6 }, { 0, 3.6 }, { -3.6, 0 }, { 3.6, 0 } }) do
+				solid(mdl, "Prong", Vector3.new(1, 1.4, 1), at(q[1], 34.1, q[2]), gold)
+			end
+		end
+		if hd == "winged" then
+			local wc = c.wingCol and hx(c.wingCol) or hx("eeeae0")
+			for s2 = -1, 1, 2 do
+				solid(mdl, "Wing", Vector3.new(0.8, 5, 3.2), at(s2 * 4.6, 31.5, 1) * CFrame.Angles(0, 0, s2 * -0.35), wc)
+				solid(mdl, "WingTip", Vector3.new(0.8, 2.4, 2.2), at(s2 * 5.6, 34.4, 1.8) * CFrame.Angles(0, 0, s2 * -0.6), wc)
+			end
+		end
 		if c.plume then
 			solid(mdl, "Plume", Vector3.new(1.4, 4, 1.4), at(0, 35, 0.6), hx(c.plume))
 			solid(mdl, "PlumeTip", Vector3.new(1.4, 1.4, 4), at(0, 36.4, 2.6), hx(c.plume))

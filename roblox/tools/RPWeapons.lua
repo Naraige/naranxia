@@ -315,10 +315,185 @@ W.sceptre = function(B)
 	B.box(0, 20, 0, 0.9, 3, 0.9, COL.gold); B.box(0, 20.5, 0, 2.6, 0.9, 0.9, COL.gold)
 end
 GRIP.sceptre = 7
+-- MORE WEAPONS ------------------------------------------------------------------------------------------------------
+W.bastard, GRIP.bastard = sword({ grip = 6, guard = 5, len = 19, w = 3.2, fuller = true, pommel = "ball", gem = COL.emerald })
+W.crusader, GRIP.crusader = sword({ grip = 5, guard = 6, len = 18, w = 3.4, fuller = true, pommel = "disc", gem = COL.ruby, langet = true })
+W.estoc = function(B)
+	pommel(B, 0, "wheel"); grip(B, 2.6, 7, 1.7); guard(B, 9.6, 5, { curve = 1 })
+	B.box(0, 11.1 + 11, 0, 1.6, 22, 1.6, COL.steel); B.box(0, 11.1 + 11, 0, 0.6, 22, 1.9, COL.steelL); B.box(0, 11.1 + 11, 0, 1.9, 22, 0.6, COL.steelD)
+	upSpike(B, 33.1, 3, 1.4)
+end
+GRIP.estoc = 6
+W.flamberge = function(B)
+	pommel(B, 0, "wheel", COL.sapphire); grip(B, 2.6, 9, 1.8); guard(B, 11.6, 8, { drop = true, gem = COL.sapphire })
+	B.box(0, 15.1, 0, 2.4, 4, 1.2, COL.steelD); B.box(-1.8, 15.6, 0, 1.2, 1.2, 1.2, COL.gold); B.box(1.8, 15.6, 0, 1.2, 1.2, 1.2, COL.gold)
+	for i = 0, 21 do
+		local o = math.sin(i * 0.9) * 0.7
+		local w = (i >= 18) and (4 - (i - 17) * 0.8) or 4
+		B.box(o, 17.1 + i + 0.5, 0, w - 0.8, 1, 1.0, COL.steel)
+		B.box(o - w / 2 + 0.3, 17.1 + i + 0.5, 0, 0.6, 1, 0.55, COL.steelL); B.box(o + w / 2 - 0.3, 17.1 + i + 0.5, 0, 0.6, 1, 0.55, COL.steelD)
+	end
+	B.box(0, 25.1, 0, 0.9, 14, 1.15, COL.fuller)
+end
+GRIP.flamberge = 7
+W.broadsword = function(B)
+	pommel(B, 0, "ball"); grip(B, 2.6, 4, 1.8)
+	for _, q in ipairs({ { -2.4, -1.6 }, { 2.4, -1.6 }, { -2.4, 1.6 }, { 2.4, 1.6 }, { 0, -2.6 } }) do B.box(q[1], 4.6, q[2], 0.7, 4.4, 0.7, COL.iron) end
+	B.box(0, 2.6, 0, 5.6, 0.7, 4, COL.iron); B.box(0, 6.8, 0, 6, 1, 4.2, COL.iron); B.box(0, 6.8, -2.2, 3, 1.2, 0.6, COL.goldD)
+	blade(B, 7.3, 18, 4, { fuller = true })
+end
+GRIP.broadsword = 4.6
+W.scimitar = function(B)
+	pommel(B, 0, "ball", COL.ruby); grip(B, 2.6, 4, 1.6, COL.gold, COL.goldD); B.box(0, 7, 0, 6, 1.2, 2, COL.gold)
+	for i = 0, 17 do
+		local t = i / 17
+		local cx = 3.2 * t * t
+		local w = 2.8 + 1.4 * math.sin(t * math.pi * 0.85)
+		if i >= 16 then w = w - (i - 15) * 1.4 end
+		B.box(cx, 7.6 + i + 0.5, 0, w, 1, 0.9, COL.steel)
+		B.box(cx + w / 2 - 0.3, 7.6 + i + 0.5, 0, 0.6, 1, 0.5, COL.steelL); B.box(cx - w / 2 + 0.3, 7.6 + i + 0.5, 0, 0.6, 1, 1.05, COL.steelD)
+	end
+end
+GRIP.scimitar = 4.6
+W.messer = function(B)
+	pommel(B, 0, "disc"); grip(B, 2.6, 5, 1.7, COL.wood, COL.woodD); guard(B, 7.6, 3.5, {}); B.box(1.2, 9.6, -1.3, 0.8, 1.6, 0.8, COL.iron)
+	for i = 0, 15 do
+		local w, cx = 3.2, 0
+		if i >= 12 then w = 3.2 - (i - 11) * 0.7; cx = -(3.2 - w) / 2 end
+		B.box(cx, 9.1 + i + 0.5, 0, w - 0.6, 1, 1.0, COL.steel)
+		B.box(cx - w / 2 + 0.3, 9.1 + i + 0.5, 0, 0.6, 1, 0.55, COL.steelL); B.box(cx + w / 2 - 0.3, 9.1 + i + 0.5, 0, 0.6, 1, 1.2, COL.steelD)
+	end
+end
+GRIP.messer = 5
+W.maingauche = function(B)
+	pommel(B, 0, "ball"); grip(B, 2.6, 3, 1.5)
+	B.box(0, 6, 0, 7, 1, 1.2, COL.gold); B.box(-3.2, 6.8, 0, 0.8, 2, 0.8, COL.goldL); B.box(3.2, 6.8, 0, 0.8, 2, 0.8, COL.goldL)
+	B.box(0, 6.6, -1.3, 3.6, 0.8, 2.4, COL.goldD); B.box(0, 6.6, -2.6, 1.6, 1.6, 0.6, COL.goldL)
+	blade(B, 6.6, 10, 2.4, {})
+end
+GRIP.maingauche = 4
+W.rondel = function(B)
+	B.box(0, 0.6, 0, 3.4, 1.2, 3.4, COL.iron); B.box(0, 0.6, 0, 2.4, 1.4, 2.4, COL.steelL)
+	grip(B, 1.2, 4, 1.5); B.box(0, 5.8, 0, 3.6, 1, 3.6, COL.iron); B.box(0, 5.8, 0, 2.6, 1.2, 2.6, COL.steelL)
+	B.box(0, 6.3 + 4.5, 0, 1.4, 9, 1.4, COL.steel); B.box(0, 6.3 + 4.5, 0, 0.5, 9, 1.6, COL.steelL); upSpike(B, 15.3, 2, 1.2)
+end
+GRIP.rondel = 3.5
+W.executioner = function(B)
+	pommel(B, 0, "wheel"); grip(B, 2.6, 8, 1.8); guard(B, 10.6, 5, {})
+	B.box(0, 12.1 + 9, 0, 4.6, 18, 1.0, COL.steel); B.box(-2, 12.1 + 9, 0, 0.6, 18, 0.55, COL.steelL); B.box(2, 12.1 + 9, 0, 0.6, 18, 0.55, COL.steelD)
+	B.box(0, 30.6, 0, 4.6, 1, 0.9, COL.steelL)
+	for _, y in ipairs({ 22, 25, 28 }) do B.box(0, y, 0, 1, 1, 1.12, COL.ironD) end
+end
+GRIP.executioner = 6.6
+W.beardedaxe = function(B)
+	shaft(B, 0, 22, 1.7); grip(B, 1.2, 6, 2.0); B.box(0, 19.5, 0, 2.8, 5, 3, COL.ironD)
+	for i = 1, 6 do
+		local t = i / 6
+		local h = 3 + 7 * t * t
+		B.box(-(1.4 + i - 0.5), 20 - (h - 3) * 0.75, 0, 1, h, 2.4 - 1.7 * t, (i == 6) and COL.steelL or COL.steelD)
+	end
+end
+GRIP.beardedaxe = 4
+W.greataxe = function(B)
+	shaft(B, 0, 32, 2.0, 8); grip(B, 1.2, 9, 2.3); B.box(0, 28, 0, 3.2, 8, 3.2, COL.ironD)
+	axeHead(B, 28.5, -1, 9, 7, 15); axeHead(B, 28.5, 1, 5, 5, 8); upSpike(B, 32, 3, 1.8)
+end
+GRIP.greataxe = 5.5
+W.franciska = function(B)
+	shaft(B, 0, 15, 1.6); grip(B, 1.2, 4, 1.9); B.box(0, 13.5, 0, 2.4, 3, 2.6, COL.ironD)
+	for i = 1, 5 do B.box(-(1.2 + i - 0.5), 13.5 + i * 0.45, 0, 1, 2.6 + i * 0.9, 2.2 - 0.35 * i, (i == 5) and COL.steelL or COL.steelD) end
+end
+GRIP.franciska = 3
+W.poleaxe = function(B)
+	shaft(B, 0, 36, 1.6, 10); grip(B, 12, 6, 1.9); B.box(0, 32.5, 0, 2.6, 6, 2.6, COL.ironD)
+	axeHead(B, 33, -1, 5, 4, 7); B.box(2.6, 33, 0, 2.6, 2.6, 2.6, COL.iron); B.box(4, 33, 0, 0.6, 3, 3, COL.steel)
+	for _, q in ipairs({ { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }) do B.box(4.4, 33 + q[1] * 0.8, q[2] * 0.8, 0.5, 0.7, 0.7, COL.steelL) end
+	upSpike(B, 35.5, 6, 1.8); B.box(0, 30, 0, 2.4, 0.8, 2.4, COL.goldD)
+end
+GRIP.poleaxe = 16
+W.morningstar = function(B)
+	shaft(B, 0, 20, 1.9, 5); grip(B, 1.2, 6, 2.2); ball(B, 0, 23.5, 0, 2.8, COL.wood, COL.woodD)
+	for _, q in ipairs({ { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0.7, 0.7, 0 }, { -0.7, 0.7, 0 }, { 0, 0.7, 0.7 }, { 0, 0.7, -0.7 }, { 0.7, -0.6, 0.5 }, { -0.7, -0.6, -0.5 } }) do
+		B.box(q[1] * 3.6, 23.5 + q[2] * 3.6, q[3] * 3.6, 1, 1, 1, COL.steelL)
+	end
+	B.box(0, 21, 0, 3, 0.8, 3, COL.ironD); B.box(0, 26, 0, 3, 0.8, 3, COL.ironD); upSpike(B, 26.5, 2, 1.2)
+end
+GRIP.morningstar = 4
+W.warpick = function(B)
+	shaft(B, 0, 24, 1.7, 6); grip(B, 1.2, 6, 2.0); B.box(0, 22, 0, 2.8, 4, 2.8, COL.ironD)
+	for i = 0, 6 do local ww = math.max(0.6, 1.8 * (1 - i / 7)); B.box(-(1.4 + i + 0.5), 22 - i * 0.35, 0, 1, ww, ww, (i == 6) and COL.steelL or COL.steel) end
+	B.box(2.4, 22, 0, 2, 2.2, 2.2, COL.iron); upSpike(B, 24, 2, 1.4)
+end
+GRIP.warpick = 4
+W.maul = function(B)
+	shaft(B, 0, 30, 2.0, 8); grip(B, 1.2, 9, 2.3)
+	B.box(0, 27, 0, 9, 5, 5, COL.iron); B.box(-4.6, 27, 0, 0.6, 5.4, 5.4, COL.steel); B.box(4.6, 27, 0, 0.6, 5.4, 5.4, COL.steel)
+	B.box(0, 27, 0, 9.4, 1, 5.4, COL.ironD); B.box(0, 29.8, 0, 2.4, 0.8, 2.4, COL.goldD)
+end
+GRIP.maul = 5
+W.holymace = function(B)
+	shaft(B, 0, 16, 1.6, 3, COL.gold, COL.goldD); grip(B, 1.2, 5, 1.9, COL.white, COL.goldD); ball(B, 0, 18.5, 0, 2.2, COL.gold, COL.goldL)
+	for _, q in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do B.box(q[1] * 2.8, 18.5, q[2] * 2.8, (q[1] ~= 0) and 1.4 or 0.9, 4.6, (q[2] ~= 0) and 1.4 or 0.9, COL.goldL) end
+	B.box(0, 22.5, 0, 0.9, 3, 0.9, COL.gold); B.box(0, 23, 0, 2.6, 0.9, 0.9, COL.gold); B.box(0, 18.5, -2.3, 0.9, 0.9, 0.5, COL.sapphire)
+end
+GRIP.holymace = 3.5
+W.glaive = function(B)
+	shaft(B, 0, 32, 1.6, 10); grip(B, 12, 6, 1.9); B.box(0, 32.5, 0, 2.4, 3, 2.4, COL.ironD)
+	for i = 0, 12 do
+		local t = i / 12
+		local w = 3 + 1.2 * math.sin(t * math.pi) - ((i >= 10) and (i - 9) * 1.2 or 0)
+		local cx = 0.8 * t * t
+		B.box(cx, 34 + i + 0.5, 0, math.max(0.8, w), 1, 1.0, COL.steel); B.box(cx - w / 2 + 0.3, 34 + i + 0.5, 0, 0.6, 1, 0.55, COL.steelL)
+	end
+	B.box(1.8, 35, 0, 1, 1.4, 0.8, COL.steelD)
+end
+GRIP.glaive = 15
+W.partisan = function(B)
+	shaft(B, 0, 33, 1.5, 11); grip(B, 12, 6, 1.8); B.box(0, 34, 0, 2, 2.6, 2, COL.goldD); B.box(0, 33, 0, 2.6, 0.8, 2.6, COL.red)
+	B.box(0, 35.8, 0, 7, 1.2, 1, COL.steel); B.box(-3, 36.8, 0, 1, 1.2, 0.9, COL.steelL); B.box(3, 36.8, 0, 1, 1.2, 0.9, COL.steelL)
+	for i, w in ipairs({ 3.2, 3.0, 2.8, 2.6, 2.2, 1.8, 1.4, 1.0, 0.6 }) do
+		B.box(0, 36.4 + i, 0, w, 1, 0.6, COL.steel); B.box(0, 36.4 + i, 0, 0.7, 1, 1.2, (i > 6) and COL.steelL or COL.steelD)
+	end
+end
+GRIP.partisan = 15
+W.bill = function(B)
+	shaft(B, 0, 32, 1.6, 10); grip(B, 12, 6, 1.9); B.box(0, 32.5, 0, 2.4, 3, 2.4, COL.ironD)
+	for i = 0, 8 do B.box(-0.3, 34 + i + 0.5, 0, 2.6, 1, 1.0, COL.steel) end
+	for i = 0, 3 do B.box(-1.6 - i * 0.6, 42.5 - i * 0.9, 0, 1, 1, 0.9, COL.steelL) end
+	B.box(1.8, 37, 0, 2.4, 0.9, 0.9, COL.steelD); B.box(2.7, 37.8, 0, 0.8, 1.2, 0.8, COL.steelL); upSpike(B, 43, 3, 1.2)
+end
+GRIP.bill = 15
+W.pike = function(B)
+	shaft(B, 0, 52, 1.4, 13); grip(B, 16, 6, 1.7); B.box(0, 52.5, 0, 1.8, 2, 1.8, COL.ironD)
+	for i = 0, 4 do local w = 1.8 - i * 0.32; B.box(0, 53.5 + i + 0.5, 0, w, 1, w, (i == 4) and COL.steelL or COL.steel) end
+end
+GRIP.pike = 19
+W.recurve = function(B)
+	bow(B, 26, -3.4)
+	B.box(-2.4, 0.4, 0, 1.2, 1.2, 1.4, COL.goldD); B.box(-2.4, 25.6, 0, 1.2, 1.2, 1.4, COL.goldD)
+	B.box(-1.6, -0.4, 0, 1, 1, 1.4, COL.woodD); B.box(-1.6, 26.4, 0, 1, 1, 1.4, COL.woodD)
+end
+GRIP.recurve = 13
+W.arbalest = function(B)
+	W.crossbow(B)
+	B.box(0, 2.4, 0, 1.4, 1.4, 3.6, COL.iron); B.box(0, 2.4, 2.2, 0.6, 3, 0.6, COL.iron); B.box(0, 17.6, 0, 2.4, 1, 2.4, COL.ironD)
+	for s = -1, 1, 2 do B.box(s * 8, 13.4, 0, 1.2, 2, 2, COL.ironD) end
+end
+GRIP.arbalest = 6
+W.wand = function(B)
+	for i = 0, 9 do B.box(0, i + 0.5, 0, 1.1, 1, 1.1, (i % 3 == 0) and COL.goldD or COL.woodD) end
+	B.box(0, 10.5, 0, 1.8, 1, 1.8, COL.gold)
+	for i, r in ipairs({ 1.6, 2.0, 1.6, 0.9 }) do B.box(0, 11 + i - 0.5, 0, r, 1, r, (i >= 3) and COL.crystalL or COL.crystal) end
+end
+GRIP.wand = 3
 M.W, M.GRIP = W, GRIP
 M.ALIAS = { axe = "battleaxe", bow = "longbow" }
-M.ORDER = { "dagger", "shortsword", "sword", "falchion", "longsword", "claymore", "sabre", "rapier", "hatchet", "battleaxe", "doubleaxe", "mace",
-	"flail", "warhammer", "spear", "trident", "halberd", "lance", "shortbow", "longbow", "crossbow", "staff", "sceptre" }
+M.ORDER = { "dagger", "rondel", "maingauche", "shortsword", "sword", "crusader", "falchion", "messer",
+	"longsword", "bastard", "broadsword", "estoc", "rapier", "claymore", "flamberge", "executioner",
+	"sabre", "scimitar", "hatchet", "franciska", "beardedaxe", "battleaxe", "doubleaxe", "greataxe",
+	"mace", "holymace", "morningstar", "flail", "warhammer", "warpick", "maul",
+	"spear", "partisan", "trident", "glaive", "halberd", "bill", "poleaxe", "pike",
+	"shortbow", "longbow", "recurve", "crossbow", "arbalest", "wand", "staff", "sceptre", "lance" }
 
 function M.weapon(parent, cf, kind)
 	kind = M.ALIAS[kind] or kind
