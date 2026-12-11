@@ -83,8 +83,8 @@ S.throne = function(root, base, C, R)
 		F.b(cx + math.cos(t) * rr - 2, 0, rz + math.sin(t) * rr - 2, 4, 0.8, 4, "gold")
 	end
 	for _, x in ipairs({ 2 * BL, W - 2 * BL - 20 }) do for _, z in ipairs({ 2 * BL, 6 * BL }) do FU.pillar(F, x, z, H) end end
-	R.banner(F, cx - 70, 30, D - 4, hx("2a4aa8"), hx("e8e2cc"), "chevron", 1.8)
-	R.banner(F, cx + 34, 30, D - 4, hx("2a4aa8"), hx("e8e2cc"), "chevron", 1.8)
+	R.banner(F, cx - 70, 16, D - 4, hx("2a4aa8"), hx("e8e2cc"), "chevron", 1.7)
+	R.banner(F, cx + 36, 16, D - 4, hx("2a4aa8"), hx("e8e2cc"), "chevron", 1.7)
 	FU.torch(F.sub(cx - 52, 0, D - 3), 0, 34, 0); FU.torch(F.sub(cx + 50, 0, D - 3), 0, 34, 0)
 	FU.chandelier(F, cx, H - 26, D / 2, 18)
 	sit(root, C, F, cx, 16 + 6, D - 14, person({ shirt = "5a2a7a", shirtStyle = "doublet", trim = "d4af37", head = "crown", beard = "full", hair = "6a4a2a",
@@ -196,7 +196,7 @@ S.council = function(root, base, C, R)
 	for i = 0, 3 do sit(root, C, F, tx + 14 + i * 18, 6, tz + 36, who[i + 1], 0) end
 	sit(root, C, F, tx - 8, 6, tz + 14, person({ shirt = "5a2a7a", shirtStyle = "doublet", trim = "d4af37", head = "circlet", arms = "rest" }), 1)
 	stand(root, C, F, tx + 92, tz + 14, P_.noble({ arms = "point", shirt = "6a4a2a", hair = "c8a060" }), 1)
-	R.banner(F, W / 2 - 10, 26, D - 4, hx("2a4aa8"), hx("e8e2cc"), "chevron", 1.5)
+	R.banner(F, W / 2 - 15, 12, D - 4, hx("2a4aa8"), hx("e8e2cc"), "chevron", 1.5)
 	FU.window(F, 20, 28, D - 1, 20, 36); FU.window(F, W - 40, 28, D - 1, 20, 36)
 	FU.chandelier(F, W / 2, H - 26, tz + 14, 16)
 	return cam(F, W, H, D, 46, 8)
@@ -270,8 +270,8 @@ S.tower = function(root, base, C, R)
 	local F, W, D, H = R.shell(root, base, 9, 9, 7, "cobble", "stonebrick")
 	-- stair of half blocks climbing the back and right walls
 	local n = 0
-	for i = 0, 7 do F.b(i * BL, 0, D - BL, BL, 8 * (i + 1), BL, "cobble") n = i end
-	for i = 0, 5 do F.b(W - BL, 0, D - 2 * BL - i * BL, BL, 8 * (n + 2 + i), BL, "cobble") end
+	for i = 0, 7 do F.b(i * BL, 8 * i, D - BL, BL, 8, BL, "cobble") n = i end
+	for i = 0, 5 do F.b(W - BL, 8 * (n + 1 + i), D - 2 * BL - i * BL, BL, 8, BL, "cobble") end
 	-- blind arrow slits: a dark recess with stone behind, they show nothing outside
 	for _, x in ipairs({ 2 * BL, 5 * BL }) do F.b(x, 70, D - 1, 4, 22, 1, nil, hx("1a1816")) end
 	F.b(-1, 30, 3 * BL, 1, 22, 4, nil, hx("1a1816"))

@@ -294,6 +294,12 @@ function M.build(parent, cf, c)
 				if y % 2 == 1 then return on and D or B end
 				return on and L or B
 			end
+			if pt == "lamellar" then return (y % 2 == 1) and D or ((x % 2 == 0) and L or B) end
+			if pt == "brig" then
+				if x % 2 == 1 and y % 3 == 1 then return X end
+				if x == 0 or x == w - 1 then return D end
+				return B
+			end
 			if pt == "leather" or pt == "studs" then
 				if pt == "studs" and x % 2 == 1 and y % 3 == 1 then return X end
 				if y % 4 == 3 and x % 2 == 0 then return L end
@@ -320,7 +326,7 @@ function M.build(parent, cf, c)
 			if f == "Bottom" then return nil end
 			if f == "Top" then return B end
 			if y <= 3 then
-				if pt == "plate" or pt == "scale" then return (y == 3) and D or ((y == 0) and L or B) end
+				if pt == "plate" or pt == "scale" or pt == "lamellar" then return (y == 3) and D or ((y == 0) and L or B) end
 				return patPx(x, y, fw)
 			end
 			if y <= 9 then return patPx(x, y, fw) end
