@@ -185,8 +185,8 @@ ANIMS = [
     [('slash', dict(weapon='sword', shield=True, armor='plate', head='greathelm', plume='c8263a', cape=True)), ('chop', dict(weapon='battleaxe', armor='scale', head='helm', cape=True)),
      ('thrust', dict(weapon='spear', along=True, armor='chain', head='barbute', plume='e8e2cc')), ('shoot', dict(weapon='longbow', hand='left', armor='chain', head='kettle')),
      ('block', dict(weapon='sword', shield=True, armor='plate', head='sallet', plume='eac344', cape=True))],
-    [('equip', dict(weapon='sword', armor='chain', cape=True, hair='2a1a10')), ('hammer', dict(weapon='warhammer', shirt='6a4a2a', beard='full', hair='2a1a10')),
-     ('drink', dict(armor='chain', cape=True, beard='short')), ('pray', dict(armor='plate', cape=True, hair='c8a060')),
+    [('equip', dict(weapon='sword', stow=[('sword', 'hip')], armor='chain', cape=True, hair='2a1a10')), ('hammer', dict(weapon='warhammer', shirt='6a4a2a', beard='full', hair='2a1a10')),
+     ('drink', dict(held='goblet', armor='chain', cape=True, beard='short')), ('pray', dict(armor='plate', cape=True, hair='c8a060')),
      ('read', dict(shirt='2a3a6a', shirtStyle='robe', trim='c9a227', robeLegs=True, beard='long', hair='b8b4ac'))],
 ]
 ARMS = dict(chain=dict(pat='chain', base='7a7f88', light='9aa0a8', dark='5f666f'), scale=dict(pat='scale', base='7d848e', light='a9b1bb', dark='4f555d'),
@@ -222,9 +222,11 @@ def anims(k):
         if o.get('cape'): c[b'cape'] = lua.table_from({b'col': col('2a4aa8'), b'trim': col('d4af37')})
         if o.get('tabard') and 'armor' not in o: c[b'tabard'] = lua.table_from({b'p': col('2a4aa8'), b's': col('e8e2cc'), b'pat': b'pale'})
         if 'plume' in o: c[b'plume'] = o['plume'].encode()
+        if 'stow' in o: c[b'stow'] = lua.table_from([lua.table_from([a.encode(), b.encode()]) for a, b in o['stow']])
+        if o.get('held'): c[b'held'] = o['held'].encode()
         if o.get('shield'): c[b'shield'] = lua.table_from({b'p': col('2a4aa8'), b's': col('e8e2cc'), b'pat': b'chevron'})
         C.build(holder, lua.eval(f'CFrame.new({x * P}, 0, 0)'), lua.table_from(c))
-        rigs.append(dict(item=len(rigs) + 1, x=x * P, z=0, anim=name, hand=o.get('hand', 'right'), weapon=o.get('weapon', '')))
+        rigs.append(dict(item=len(rigs) + 1, x=x * P, z=0, anim=name, hand=o.get('hand', 'right'), weapon=o.get('weapon', o.get('held', ''))))
     # props for the poses that need furniture (separate items, not rigged)
     for r in rigs:
         F = R.frame(root, lua.eval(f'CFrame.new({r["x"]}, 0, 0)'), 0, 0, 0)
@@ -238,12 +240,50 @@ def anims(k):
     return dict(kind='anim', parts=parts, imgs=imgs, rigs=rigs, center=[0, 2.3, 0], dist=fit(n * gap * P * 1.2, 6.2, w, h), elev=0.22, yaw=0.18, w=w, h=h)
 
 
+GEAR = [
+    ('Sword at the hip, shield on the back', dict(armor='chain', stow=[('sword', 'hip')], shieldBack=True, head='helm')),
+    ('Hatchet at the belt, dagger in front', dict(armor='brig', stow=[('hatchet', 'belt'), ('dagger', 'front')], head='kettle')),
+    ('Claymore across the back', dict(armor='plate', stow=[('claymore', 'back')], head='greathelm', plume='c8263a')),
+    ('Longbow and quiver', dict(armor='leather', stow=[('longbow', 'bow')], head='cap')),
+    ('Halberd upright on the back', dict(armor='chain', stow=[('halberd', 'up')], head='barbute', plume='e8e2cc')),
+    ('Ready: sword and shield in hand', dict(armor='plate', weapon='sword', shield=True, head='sallet', plume='eac344')),
+]
+GEAR_ARMS = dict(chain=ARMS['chain'], plate=ARMS['plate'], brig=dict(pat='brig', base='8a2a2a', light='a83a3a', dark='5a1a1a', extra='eac344'),
+                 leather=dict(pat='leather', base='7a5232', light='9a7048', dark='4a2e1a'))
+
+
+def gear():
+    lua, m = runtime()
+    root = lua.eval('Instance.new("Model")')
+    col = lambda h: lua.eval(f'Color3.fromHex("{h}")')
+    blue = lambda: lua.table_from({b'p': col('2a4aa8'), b's': col('e8e2cc'), b'pat': b'chevron'})
+    n = len(GEAR)
+    for i, (name, o) in enumerate(GEAR):
+        holder = lua.eval('Instance.new("Model")'); holder.Parent = root
+        c = {b'skin': col('e0b48f'), b'hair': col('5a3a22'), b'hairStyle': b'short', b'eyes': col('3a5a8a'), b'shirt': col('5a5a60'),
+             b'pants': col('4a4a50'), b'boots': col('3a2a20')}
+        c[b'armor'] = lua.table_from({kk.encode(): (vv.encode() if isinstance(vv, str) else vv) for kk, vv in GEAR_ARMS[o['armor']].items()})
+        c[b'tabard'] = blue()
+        if 'stow' in o: c[b'stow'] = lua.table_from([lua.table_from([a.encode(), b.encode()]) for a, b in o['stow']])
+        if o.get('shieldBack'): c[b'shieldBack'] = blue()
+        if o.get('shield'): c[b'shield'] = blue()
+        if 'weapon' in o: c[b'weapon'] = o['weapon'].encode()
+        if 'head' in o: c[b'head'] = o['head'].encode()
+        if 'plume' in o: c[b'plume'] = o['plume'].encode()
+        x = -(i - (n - 1) / 2) * 22 * P
+        m['C'].build(holder, lua.eval(f'CFrame.new({x}, 0, 0)'), lua.table_from(c))
+    parts, imgs = export(lua, root)
+    return dict(kind='items', parts=parts, imgs=imgs, center=[0, 2.7, 0], dist=fit(n * 22 * P * 1.05, 6.2, 900, 400), elev=0.14, w=900, h=400)
+
+
 if __name__ == '__main__':
     mode, arg, out = sys.argv[1], sys.argv[2], sys.argv[3]
     if mode == 'room':
         sc = room(arg)
     elif mode == 'anims':
         sc = anims(int(arg))
+    elif mode == 'gear':
+        sc = gear()
     elif mode == 'armours':
         sc = armours(int(arg))
     else:

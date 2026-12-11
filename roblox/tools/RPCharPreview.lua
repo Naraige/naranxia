@@ -257,7 +257,7 @@ function M.build(parent, cf, c)
 	if ap == "work" then rRaise = CFrame.Angles(1.25, 0, 0.12); lRaise = CFrame.Angles(1.25, 0, -0.12)
 	elseif ap == "reach" then rRaise = CFrame.Angles(2.6, 0, 0.1)
 	elseif ap == "hammer" then rRaise = CFrame.Angles(2.2, 0, 0.15); lRaise = CFrame.Angles(1.1, 0, -0.1)
-	elseif ap == "pray" then rRaise = CFrame.Angles(1.0, 0, 0.42); lRaise = CFrame.Angles(1.0, 0, -0.42)
+	elseif ap == "pray" then rRaise = CFrame.Angles(1.0, 0, -0.42); lRaise = CFrame.Angles(1.0, 0, 0.42) -- hands joined in front
 	elseif ap == "rest" then rRaise = CFrame.Angles(0.75, 0, 0.1); lRaise = CFrame.Angles(0.75, 0, -0.1)
 	elseif ap == "point" then rRaise = CFrame.Angles(1.5, 0, 0.05)
 	elseif ap == "none" then rRaise = CFrame.Angles(0, 0, 0.04); lRaise = CFrame.Angles(0, 0, -0.04) end
@@ -730,8 +730,13 @@ function M.build(parent, cf, c)
 			return hc
 		end, true)
 	end
-	-- SHIELD (the Minecraft shield: planks, iron rim, rivets, clan pattern) on the left arm
-	if c.shield then
+	-- SHIELD: the single Minecraft shield, held by its bracket in the left fist, upright, its face turned a little outward;
+	-- or slung on the back (c.shieldBack), face out. Without the weapons module, the old 10 x 16 board on the arm.
+	if c.shield and M.W3 then
+		local hand = lArmCF * lRaise * CFrame.new(0, -10.5 * P, 0)
+		local shCF = CFrame.new(hand.Position) * (cf - cf.Position) * CFrame.Angles(0, 0.3, 0) * CFrame.new(0, -11 * P, -2.4 * P)
+		M.W3.shield(mdl, shCF, "mc", c.shield.p, c.shield.s, c.shield.pat)
+	elseif c.shield then
 		local sp, ss, pat = c.shield.p, c.shield.s, PAT[c.shield.pat or "pale"]
 		local wood, iron = hx("8a6a44"), hx("6b717c")
 		local shCF = lArmCF * lRaise * CFrame.new(-2.6 * P, -7 * P, -2.2 * P) * CFrame.Angles(0, -0.25, 0)
@@ -741,6 +746,65 @@ function M.build(parent, cf, c)
 			local px, py = math.floor((x - 1) * 8 / (fw - 2)), math.floor((y - 1) * 12 / (fh - 2))
 			return pat(px, py) and ss or sp
 		end)
+	end
+	if c.shieldBack and M.W3 then
+		local sb = M.W3.shield(mdl, at(0, 7, 5.2) * CFrame.Angles(0, math.pi, 0), "mc", c.shieldBack.p, c.shieldBack.s, c.shieldBack.pat)
+		sb.Name = "ShieldBack"
+		solid(mdl, "ShieldStrap", Vector3.new(1.2, 15, 0.6), at(0, 20, 2.6) * CFrame.Angles(0, 0, 0.75), hx("4a3020"))
+	end
+	-- STOWED WEAPONS (c.stow = { { kind, slot }, ... }): every slot is an attachment of the model, nothing floats.
+	--   hip: one-handed swords at the left hip, hilt forward, blade down and back in a leather scabbard with a gold chape
+	--   belt: axes, maces, hammers through the belt at the right hip, head up; front: a dagger across the belly
+	--   back: long and two-handed weapons across the back, hilt over the right shoulder, blade down to the left hip
+--   up: polearms upright on the back
+	--   bow: bow across the back with a quiver of fletched arrows over the right shoulder
+	local SHEATH = { dagger = { 3, 7, 2.4 }, shortsword = { 3, 11, 3 }, sword = { 4, 16, 3 }, falchion = { 4, 15, 4 }, crusader = { 5, 18, 3.4 },
+		longsword = { 7, 21, 3.2 }, bastard = { 6, 19, 3.2 }, claymore = { 8, 25, 4 } }
+	local leather, gold = hx("4a3020"), hx("c9a227")
+	local function scabbard(wcf, k)
+		local sh = SHEATH[k]
+		if not sh then return end
+		local y0 = 2.6 + sh[1] + 1.5
+		solid(mdl, "Scabbard", Vector3.new(sh[3] + 1.2, sh[2] + 0.6, 2.2), wcf * CFrame.new(0, (y0 + sh[2] / 2) * P, 0), leather)
+		solid(mdl, "Chape", Vector3.new(sh[3] + 1.6, 1.4, 2.6), wcf * CFrame.new(0, (y0 + sh[2] + 0.2) * P, 0), gold)
+		solid(mdl, "Locket", Vector3.new(sh[3] + 1.6, 1.2, 2.6), wcf * CFrame.new(0, (y0 + 0.8) * P, 0), gold)
+	end
+	if c.stow and M.W3 then
+		for _, st in ipairs(c.stow) do
+			local k = M.W3.ALIAS[st[1]] or st[1]
+			local slot, wcf = st[2], nil
+			if slot == "hip" then wcf = at(-4.9, 21, -1.6) * CFrame.Angles(-0.5, math.pi / 2, math.pi)
+			elseif slot == "front" then wcf = at(2.2, 16.5, -2.9) * CFrame.Angles(0, 0, math.pi + 0.3)
+			elseif slot == "belt" then wcf = at(4.9, 5, -0.6) * CFrame.Angles(0, math.pi / 2, -0.12)
+			elseif slot == "back" then wcf = at(5, 33, 3.6) * CFrame.Angles(0, 0, math.pi - 0.45)
+			elseif slot == "up" then wcf = at(2.6, 1, 3.4) * CFrame.Angles(0, 0, 0.12)
+			elseif slot == "bow" then wcf = at(-6, 4, 3.4) * CFrame.Angles(0, 0, -0.5) end
+			if wcf then
+				local wm = M.weapon(mdl, wcf, k)
+				if wm then wm.Name = "Sheathed" end
+				if slot == "hip" or slot == "back" or slot == "front" then scabbard(wcf, k) end
+				if slot == "bow" then
+					local q = at(3.2, 19, 3.6) * CFrame.Angles(0, 0, -0.35)
+					solid(mdl, "Quiver", Vector3.new(4, 13, 3.4), q, leather)
+					solid(mdl, "QuiverRim", Vector3.new(4.4, 1, 3.8), q * CFrame.new(0, 6 * P, 0), gold)
+					for i = 0, 3 do
+						solid(mdl, "Arrow", Vector3.new(0.6, 4, 0.6), q * CFrame.new((-1.2 + i * 0.8) * P, 8.5 * P, (i % 2 - 0.5) * P), hx("9a7044"))
+						solid(mdl, "Fletch", Vector3.new(1, 2, 0.4), q * CFrame.new((-1.2 + i * 0.8) * P, 10 * P, (i % 2 - 0.5) * P), (i % 2 == 0) and hx("eeeae0") or hx("c8263a"))
+					end
+				end
+			end
+		end
+		solid(mdl, "SwordBelt", Vector3.new(8.9, 1.4, 4.9), at(0, 12.7, 0), leather)
+	end
+	-- a goblet in the right hand (drinking)
+	if c.held == "goblet" then
+		local hand = rArmCF * rRaise * CFrame.new(0, -10.5 * P, -0.5 * P)
+		local g = Instance.new("Model"); g.Name = "goblet"; g.Parent = mdl
+		local gc = CFrame.new(hand.Position) * (cf - cf.Position) * CFrame.new(0, 0, -1.6 * P)
+		solid(g, "Cup", Vector3.new(2.4, 2.6, 2.4), gc * CFrame.new(0, 1.6 * P, 0), gold)
+		solid(g, "Stem", Vector3.new(0.8, 1.6, 0.8), gc * CFrame.new(0, -0.4 * P, 0), gold)
+		solid(g, "Foot", Vector3.new(2, 0.6, 2), gc * CFrame.new(0, -1.3 * P, 0), gold)
+		solid(g, "Wine", Vector3.new(1.8, 0.3, 1.8), gc * CFrame.new(0, 2.9 * P, 0), hx("6a1020"))
 	end
 	-- SWORD (voxel blade) in the right hand
 	if c.sword then
