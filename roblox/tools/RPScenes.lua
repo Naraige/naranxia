@@ -150,8 +150,8 @@ S.chapel = function(root, base, C, R)
 	FU.window(F, 10, 30, D - 1, 18, 36); FU.window(F, W - 28, 30, D - 1, 18, 36)
 	for row = 0, 2 do
 		local z = 26 + row * 26
-		FU.bench(F.sub(10, 0, z), W / 2 - 26, "darkoak", true)
-		FU.bench(F.sub(W / 2 + 16, 0, z), W / 2 - 26, "darkoak", true)
+		FU.bench(F.sub(18, 0, z), W / 2 - 34, "darkoak", true)
+		FU.bench(F.sub(W / 2 + 16, 0, z), W / 2 - 34, "darkoak", true)
 	end
 	stand(root, C, F, W / 2, D - 10, person({ shirt = "efe9dc", shirtStyle = "robe", trim = "d4af37", robeLegs = true, pants = "efe9dc", hairStyle = "tonsure", hair = "8a7a6a", arms = "pray" }), 0)
 	local k1 = P_.knight({ arms = "pray", legs = "kneel", head = "none" })
@@ -420,11 +420,11 @@ S.tavern = function(root, base, C, R)
 	local FU = R.FUR
 	local F, W, D, H = R.shell(root, base, 12, 9, 5, "oak", "stonebrick")
 	-- the bar: a counter at work height, the keeper behind it, barrels on the back wall
-	FU.table(F.sub(12, 0, D - 46), 72, 14, "darkoak", 16)
-	F.b(12, 16, D - 46, 72, 1, 14, "spruce")
-	mug(F, 24, 17, D - 42); mug(F, 44, 17, D - 40); mug(F, 66, 17, D - 43)
-	stand(root, C, F, 48, D - 22, P_.servant({ shirt = "6a4a2a", trim = "c8b890", beard = "full", hair = "6a4a2a", arms = "work", tabard = nil }), 0)
-	FU.barrel(F, 14, D - 16); FU.barrel(F, 30, D - 16); F.b(18, 16, D - 15, 14, 16, 14, { "barrel", "barreltop" })
+	FU.table(F.sub(26, 0, D - 34), 60, 14, "darkoak", 16)
+	F.b(26, 16, D - 34, 60, 1, 14, "spruce")
+	mug(F, 34, 17, D - 30); mug(F, 52, 17, D - 28); mug(F, 72, 17, D - 31)
+	stand(root, C, F, 56, D - 11, P_.servant({ shirt = "6a4a2a", trim = "c8b890", beard = "full", hair = "6a4a2a", arms = "work", tabard = nil }), 0)
+	FU.barrel(F, 102, D - 16); FU.barrel(F, 118, D - 16); F.b(106, 16, D - 15, 14, 16, 14, { "barrel", "barreltop" })
 	hearth(F, W - 64, D - 12, 52)
 	-- two tables with stools and drinkers
 	FU.table(F.sub(52, 0, 40), 26, 24, "spruce", 15); mug(F, 58, 15, 48); mug(F, 70, 15, 52)
@@ -444,7 +444,7 @@ S.market = function(root, base, C, R)
 	local FU = R.FUR
 	local F, W, D, H = R.shell(root, base, 14, 10, 5, "cobble", "stonebrick")
 	local goods = { { "c83a2a", "e8a030", "6a9a3a" }, { "e8e2cc", "2c4aa0", "a3232d" }, { "d4af37", "9a958c", "6a2c8a" } }
-	for i, x in ipairs({ 14, 96, 178 }) do
+	for i, x in ipairs({ 24, 96, 168 }) do
 		local z = D - 54
 		FU.table(F.sub(x, 0, z), 34, 14, "spruce", 16)
 		for _, q in ipairs({ { 0, 0 }, { 32, 0 }, { 0, 12 }, { 32, 12 } }) do F.b(x + q[1], 16, z + q[2], 2, 20, 2, "darkoak") end
@@ -491,7 +491,7 @@ S.training = function(root, base, C, R)
 	stand(root, C, F, W / 2 - 16, 64, P_.knight({ weapon = "sword", grip = 3.5, shield = { p = hx("2a4aa8"), s = hx("e8e2cc"), pat = "chevron" }, arms = "point" }), 3)
 	stand(root, C, F, W / 2 + 16, 64, P_.knight({ weapon = "longsword", grip = 6, tabard = { "a3202a", "2a2830", "pale" }, cape = { "a3202a", "2a2830" }, head = "barbute", plume = "2a2830" }), 1)
 	-- training dummies: a post, a hay body, a crossbar for arms
-	for _, x in ipairs({ 28, W - 36 }) do
+	for _, x in ipairs({ 44, W - 52 }) do
 		F.b(x, 0, D - 40, 4, 30, 4, "log"); F.b(x - 6, 16, D - 43, 16, 16, 10, "hay"); F.b(x - 3, 32, D - 41, 10, 8, 8, "hay"); F.b(x - 12, 26, D - 40, 28, 3, 3, "log")
 	end
 	-- archery target on the back wall
@@ -832,6 +832,140 @@ end
 
 S.MORE = { "tavern", "market", "armoury", "training", "infirmary", "baths", "carpentry", "tailorshop", "scriptorium", "alchemy",
 	"jeweler", "music", "ballroom", "royal", "wintergarden", "crypt", "cellar", "bakery", "antechamber", "trophies" }
+
+-- THE LAST ROOMS OF THE PLAN ----------------------------------------------------------------------------------------
+local function towerStair(F, W, D)
+	local n = 0
+	for i = 0, 7 do F.b(i * BL, 8 * i, D - BL, BL, 8, BL, "cobble") n = i end
+	for i = 0, 5 do F.b(W - BL, 8 * (n + 1 + i), D - 2 * BL - i * BL, BL, 8, BL, "cobble") end
+end
+local function glow(part, col, range, br)
+	local l = Instance.new("PointLight"); l.Color = hx(col); l.Range = range or 20; l.Brightness = br or 1.6; l.Parent = part
+end
+
+S.magetower = function(root, base, C, R)
+	local FU = R.FUR
+	local F, W, D, H = R.shell(root, base, 9, 9, 7, "deepslate", "stonebrick")
+	towerStair(F, W, D)
+	-- a star circle inlaid in the floor, the crystal on its pedestal, floating candles
+	F.b(W / 2 - 30, 0, 30, 60, 0.6, 60, "purple")
+	for _, q in ipairs({ { -22, -22 }, { 22, -22 }, { -22, 22 }, { 22, 22 }, { 0, -26 }, { 0, 26 }, { -26, 0 }, { 26, 0 } }) do F.b(W / 2 + q[1] - 1.5, 0.6, 60 + q[2] - 1.5, 3, 0.3, 3, "gold") end
+	F.b(W / 2 - 6, 0, 54, 12, 14, 12, "quartz"); F.b(W / 2 - 8, 14, 52, 16, 2, 16, "quartz")
+	local orb = F.b(W / 2 - 4, 16, 56, 8, 8, 8, nil, hx("7ad0ff")); orb.Name = "Flame"; glow(orb, "7ad0ff", 30, 2)
+	for i, q in ipairs({ { -30, 40, 42 }, { 28, 46, 50 }, { -18, 52, 80 }, { 20, 44, 84 } }) do FU.candle(F, W / 2 + q[1], q[2], q[3], i % 2 == 0) end
+	FU.shelf(F.sub(2 * BL, 0, D - BL), 3, 2)
+	stand(root, C, F, W / 2 + 22, 64, person({ shirt = "2a2a6a", shirtStyle = "robe", trim = "d4af37", robeLegs = true, pants = "2a2a6a", beard = "long", hair = "c8c4bc", beardCol = "e0dcd4", head = "hood", hoodCol = "2a2a6a", arms = "point", weapon = "staff", grip = 12 }), 1)
+	sit(root, C, F, 24, 6, 34, P_.scholar({ arms = "work", beard = "none", hair = "8a4a2a", shirt = "4a2a6a" }), 3)
+	FU.stool(F.sub(18, 0, 28)); F.b(32, 0, 26, 14, 15, 14, "darkoak"); F.b(34, 15, 28, 10, 1, 8, "parchment")
+	R.dress(root, base, W, D, H, "magetower", 35)
+	return cam(F, W, H, D, 58, 6)
+end
+
+S.archives = function(root, base, C, R)
+	local FU = R.FUR
+	local F, W, D, H = R.shell(root, base, 9, 9, 7, "spruce", "stonebrick")
+	towerStair(F, W, D)
+	-- scroll racks: pigeonholes of parchment rolls along the left wall, two storeys
+	for j = 0, 3 do for k = 0, 4 do
+		F.b(0, 4 + j * 12, 30 + k * 16, 12, 2, 14, "darkoak")
+		for r = 0, 2 do F.b(2 + r * 3.4, 6 + j * 12, 32 + k * 16, 3, 3, 10, "parchment") end
+	end end
+	F.b(0, 0, 28, 12, 52, 2, "darkoak"); F.b(0, 0, 108, 12, 52, 2, "darkoak")
+	-- a ladder against the racks, the archivist on it reaching up, a clerk at the ledger
+	F.b(14, 0, 60, 2, 40, 2, "oak"); F.b(14, 0, 72, 2, 40, 2, "oak")
+	for y = 4, 36, 6 do F.b(14, y, 60, 2, 1.4, 14, "oak") end
+	C.build(root, F.at(20, 12, 67) * CFrame.Angles(0, -math.pi / 2, 0), P_.scholar({ arms = "reach", beard = "long", hair = "b8b4ac" }))
+	FU.table(F.sub(W / 2 + 4, 0, 34), 30, 16, "darkoak", 15); F.b(W / 2 + 10, 15, 38, 14, 1.4, 8, "books"); FU.candle(F, W / 2 + 28, 15, 40)
+	FU.chair(F.sub(W / 2 + 13, 0, 52, 2), "darkoak", "red")
+	sit(root, C, F, W / 2 + 19, 6, 58, P_.noble({ arms = "work", armor = nil, cape = nil, shirt = "3a3a5a" }), 0)
+	FU.torch(F.sub(W / 2, 0, D - BL - 1), 0, 26, 0)
+	R.dress(root, base, W, D, H, "archives", 36)
+	return cam(F, W, H, D, 58, 6)
+end
+
+S.bannertower = function(root, base, C, R)
+	local FU = R.FUR
+	local F, W, D, H = R.shell(root, base, 9, 9, 7, "cobble", "stonebrick")
+	towerStair(F, W, D)
+	-- the standards of every faction, low on the back wall, and the castle's great standard above
+	local cols = { { "2a4aa8", "e8e2cc", "chevron" }, { "a3202a", "2a2830", "bend" }, { "2f7a3a", "eac344", "pale" }, { "6a2c8a", "e8e2cc", "chequy" } }
+	for i, c in ipairs(cols) do R.banner(F, 6 + (i - 1) * 24, 18, D - BL - 3, hx(c[1]), hx(c[2]), c[3], 1.0) end
+	R.banner(F, W / 2 - 14, 76, D - 4, hx("d4af37"), hx("a3202a"), "cross", 1.5)
+	-- a rack of standards on poles, a sewing frame with a half-made banner, the banner-keeper
+	F.b(16, 0, 40, 30, 4, 8, "darkoak")
+	for i = 0, 2 do F.b(20 + i * 10, 0, 43, 2, 48, 2, "darkoak"); F.b(16 + i * 10, 46, 43, 10, 1.4, 1.4, "gold") end
+	R.banner(F.sub(0, 0, 0), 18, 26, 42, hx("2a4aa8"), hx("e8e2cc"), "fess", 0.6)
+	F.b(W - 52, 0, 34, 3, 30, 3, "darkoak"); F.b(W - 22, 0, 34, 3, 30, 3, "darkoak"); F.b(W - 52, 28, 34, 33, 3, 3, "darkoak"); F.b(W - 52, 6, 34, 33, 2, 3, "darkoak")
+	F.b(W - 49, 8, 35, 27, 20, 1, "white"); F.b(W - 49, 8, 34.6, 27, 8, 1, "red")
+	stand(root, C, F, W - 36, 56, P_.lady({ shirt = "a3202a", arms = "work", hair = "2a1a10", head = nil }), 2)
+	stand(root, C, F, 60, 70, P_.knight({ head = "helm", weapon = "lance", grip = 12, arms = "none" }), 0)
+	FU.torch(F.sub(W - BL - 2, 0, 3 * BL), 0, 30, 0)
+	R.dress(root, base, W, D, H, "bannertower", 37)
+	return cam(F, W, H, D, 58, 6)
+end
+
+S.cistern = function(root, base, C, R)
+	local FU = R.FUR
+	local F, W, D, H = R.shell(root, base, 12, 9, 4, "cobble", "stonebrick", "stonebrick")
+	-- a walkway along the front and the left, the rest is dark water between vaulted pillars
+	local wx, wz = 40, 0
+	F.b(wx, -BL + 2, 36, W - wx, BL - 1.2, D - 36, nil, hx("16384f")).Name = "Water"; F.b(wx + 2, 0.4, 38, W - wx - 4, 0.4, D - 40, nil, hx("1f4a68"))
+	F.b(wx, 0, 34, W - wx, 2, 2, "stonebrick"); F.b(wx - 2, 0, 34, 2, 2, D - 34, "stonebrick")
+	for _, x in ipairs({ wx + 28, wx + 72, wx + 116 }) do for _, z in ipairs({ 62, 104 }) do F.b(x, -BL + 2, z, 10, H + BL - 2, 10, "stonebrick"); F.b(x - 2, H - 16, z - 2, 14, 4, 14, "cobble") end end
+	for i = 0, 5 do F.b(wx + 10 + i * 24, 0.8, 50 + (i % 3) * 22, 6, 0.2, 1, nil, hx("4a7a9a")) end
+	-- a wooden pier with a bucket on a rope, the well-keeper and his lantern
+	F.b(wx, 0, 70, 40, 2, 16, "spruce"); for _, x in ipairs({ wx + 4, wx + 34 }) do F.b(x, -BL + 2, 72, 2, BL, 2, "spruce") end
+	F.b(wx + 30, 2, 74, 3, 24, 3, "spruce"); F.b(wx + 30, 24, 74, 14, 2, 3, "spruce"); F.b(wx + 42, 8, 75, 0.6, 16, 0.6, nil, hx("8a7050"))
+	F.b(wx + 39, 2, 72.5, 6, 6, 6, "barrel")
+	C.build(root, F.at(wx + 22, 2, 80) * CFrame.Angles(0, math.pi / 2, 0), P_.servant({ arms = "work", shirt = "4a4a3a" }))
+	local lan = F.b(wx + 4, 2, 66, 3, 4, 3, nil, hx("ffc04a")); lan.Name = "Flame"; glow(lan, "ffb060", 26, 1.8)
+	FU.torch(F.sub(14, 0, D - 3), 0, 26, 0)
+	R.dress(root, base, W, D, H, "cistern", 38)
+	return cam(F, W, H, D, 40, 6)
+end
+
+S.secret = function(root, base, C, R)
+	local FU = R.FUR
+	local F, W, D, H = R.shell(root, base, 12, 6, 4, "cobble", "darkbrick", "darkbrick")
+	-- the way in: a bookcase swung open, a tapestry lifted aside, a narrow stair going down
+	for i = 0, 1 do for j = 0, 2 do F.b(20 + i * BL, j * BL, D - 18, BL, BL, BL, { "books", "oak" }) end end
+	F.b(52, 0, D - 2, 30, 48, 2, nil, hx("0c0b0d"))
+	for i = 0, 2 do F.b(40 + i * 2, 0, D - 16 - i * 10, BL, BL * 3, 2, { "books", "oak" }) end
+	F.b(W - 70, 4, D - 4, 36, 44, 1.4, "red"); F.b(W - 70, 4, D - 5, 14, 44, 1.6, "red"); F.b(W - 72, 46, D - 5, 40, 3, 3, "darkoak")
+	F.b(W - 58, 0, D - 2, 20, 36, 2, nil, hx("0c0b0d"))
+	for i = 0, 3 do F.b(W - 58, -2 - i * 2, D - 4 - i * 6, 20, 2, 6, "cobble") end
+	-- cobwebs in the corners, a hidden chest, the spy creeping with a dagger
+	for _, q in ipairs({ { 2, H - 14, D - 8 }, { W - 14, H - 14, D - 8 } }) do F.b(q[1], q[2], q[3], 12, 0.4, 6, nil, hx("e8e6e0")); F.b(q[1] + 4, q[2] - 6, q[3] + 2, 0.4, 6, 0.4, nil, hx("e8e6e0")) end
+	FU.chest(F, 8, 30)
+	local spy = person({ shirt = "1e1c22", pants = "1e1c22", boots = "141216", head = "hood", hoodCol = "1e1c22", arms = "work", weapon = "dagger", grip = 2, legs = "kneel" })
+	C.build(root, F.at(W / 2, -10, 46), spy)
+	FU.torch(F.sub(14, 0, D - 3), 0, 24, 0)
+	R.dress(root, base, W, D, H, "secret", 39)
+	return cam(F, W, H, D, 40, 6)
+end
+
+S.corridor = function(root, base, C, R)
+	local FU = R.FUR
+	local F, W, D, H = R.shell(root, base, 16, 6, 5, "oak", "stonebrick")
+	FU.rug(F, 8, 30, W - 16, 30, "blue", "yellow")
+	-- three bedroom doors, each with its owner's shield above and a little name plaque
+	local cols = { { "2a4aa8", "e8e2cc", "chevron" }, { "a3202a", "2a2830", "bend" }, { "2f7a3a", "eac344", "pale" } }
+	for i, x in ipairs({ 30, W / 2 - 16, W - 62 }) do
+		FU.door(F, x, D - 2)
+		local c = cols[i]
+		if R.W3 then R.W3.shield(F.root, F.at(x + 16, 52, D - 4) * CFrame.Angles(0, 0, 0) * CFrame.new(0, 0, 0), "mc", hx(c[1]), hx(c[2]), c[3]) end
+		F.b(x + 10, 46, D - 3, 12, 4, 1, "darkoak"); F.b(x + 11, 47, D - 3.4, 10, 2, 0.4, "parchment")
+		FU.torch(F.sub(x + 38, 0, D - 3), 0, 26, 0)
+	end
+	stand(root, C, F, 70, 48, P_.noble({ arms = "point" }), 1)
+	stand(root, C, F, 92, 48, P_.lady({ shirt = "2f6a4a", hair = "c8a060" }), 3)
+	stand(root, C, F, W - 40, 40, P_.servant({ arms = "work", shirt = "8a6a4a" }), 3)
+	F.b(W - 52, 13, 34, 10, 2, 8, "white")
+	R.dress(root, base, W, D, H, "corridor", 40)
+	return cam(F, W, H, D, 46, 8)
+end
+
+S.LAST = { "magetower", "archives", "bannertower", "cistern", "secret", "corridor" }
 
 S.ORDER = { "hall", "throne", "banquet", "chapel", "library", "council", "gallery", "kitchen", "dungeon", "tower", "salon", "bedroom", "treasury", "forge" }
 return S

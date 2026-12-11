@@ -596,7 +596,7 @@ local THEMES = {
 	tavern = { floor = { "barrels", "sacks", "crates", "barrel", "armourstand", "plant" }, wall = { "hams", "shield", "swords", "sconce", "shelfjars" } },
 	market = { floor = { "crates", "sacks", "barrels", "jars", "barrel", "hay", "bucket" }, wall = { "shield", "tapestry", "sconce", "hams" } },
 	armoury = { floor = { "armourstand", "weaponrack", "lancerack", "armourstand", "weaponrack", "chest" }, wall = { "shield", "swords", "shield", "swords" } },
-	training = { floor = { "weaponrack", "lancerack", "armourstand", "barrel", "weaponrack", "hay" }, wall = { "shield", "swords", "shield", "sconce" } },
+	training = { floor = { "weaponrack", "lancerack", "armourstand", "barrel", "weaponrack", "chest" }, wall = { "shield", "swords", "shield", "sconce" } },
 	infirmary = { floor = { "jars", "sidetable", "plant", "chest", "bucket", "candelabra" }, wall = { "shelfjars", "tapestry", "sconce", "shield" } },
 	baths = { floor = { "plant", "vase", "candelabra", "plant", "statue", "bucket" }, wall = { "tapestry", "sconce", "shield" } },
 	carpentry = { floor = { "firewood", "crates", "barrel", "chest", "weaponrack" }, wall = { "shelfjars", "shield", "sconce", "swords" } },
@@ -613,6 +613,12 @@ local THEMES = {
 	bakery = { floor = { "sacks", "firewood", "crates", "barrel", "jars" }, wall = { "shelfjars", "hams", "sconce" } },
 	antechamber = { floor = { "knightstatue", "armourstand", "candelabra", "plant", "lancerack" }, wall = { "shield", "swords", "tapestry", "painting" } },
 	trophies = { floor = { "trophy", "armourstand", "knightstatue", "lancerack", "trophy", "candelabra" }, wall = { "shield", "swords", "shield", "tapestry" } },
+	magetower = { floor = { "globe", "candelabra", "chest", "jars", "statue" }, wall = { "shelfjars", "painting", "sconce", "tapestry" } },
+	archives = { floor = { "chest", "globe", "candelabra", "crates" }, wall = { "shelfjars", "painting", "sconce" } },
+	bannertower = { floor = { "lancerack", "chest", "armourstand", "crates" }, wall = { "shield", "sconce", "swords" } },
+	cistern = { floor = { "bucket", "barrel", "crates" }, wall = { "chains", "sconce" } },
+	secret = { floor = { "barrel", "candelabra" }, wall = { "chains", "sconce" } },
+	corridor = { floor = { "plant", "armourstand", "candelabra", "vase", "knightstatue" }, wall = { "painting", "sconce", "tapestry" } },
 }
 DEC.PROPS, DEC.WALLS, DEC.THEMES = PROPS, WALLS, THEMES
 
@@ -628,7 +634,7 @@ local function boxes(root, base)
 				local v = { w.X / P, w.Y / P, w.Z / P }
 				for k = 1, 3 do mn[k] = math.min(mn[k], v[k]); mx[k] = math.max(mx[k], v[k]) end
 			end end end
-			out[#out + 1] = { mn, mx }
+			out[#out + 1] = { mn, mx, d.Name, d.Parent and d.Parent.Name or "" }
 		end
 	end
 	return out
@@ -648,7 +654,9 @@ local function reach(list, W, D)
 	local blocked = {}
 	for _, b in ipairs(list) do
 		local mn, mx = b[1], b[2]
-		if mx[2] > 1.6 and mn[2] < 30 then
+		-- wall-mounted pieces at shoulder height and above (sconces, shields, shelves) do not stop anyone walking by
+		local onWall = mn[2] >= 20 and (mx[1] <= 8 or mn[1] >= W - 8 or mn[3] >= D - 8)
+		if ((mx[2] > 1.6 and mn[2] < 30) and not onWall) or b[3] == "Water" then
 			for ix = math.max(0, math.floor((mn[1] - HALF) / CELL)), math.min(nx - 1, math.floor((mx[1] + HALF) / CELL)) do
 				for iz = math.max(0, math.floor((mn[3] - HALF) / CELL)), math.min(nz - 1, math.floor((mx[3] + HALF) / CELL)) do
 					blocked[iz * nx + ix] = true
@@ -656,6 +664,11 @@ local function reach(list, W, D)
 			end
 		end
 	end
+	-- the walls themselves: a person's centre stays half a body away from the side and back walls
+	for iz = 0, nz - 1 do for ix = 0, nx - 1 do
+		local cx, cz = ix * CELL + CELL / 2, iz * CELL + CELL / 2
+		if cx < HALF or cx > W - HALF or cz > D - HALF then blocked[iz * nx + ix] = true end
+	end end
 	local seen, queue, head, count = {}, {}, 1, 0
 	for ix = 0, nx - 1 do local k = ix if not blocked[k] then seen[k] = true; queue[#queue + 1] = k end end
 	while head <= #queue do
@@ -703,9 +716,9 @@ function M.dress(root, base, W, D, H, theme, seed)
 	-- The choice is mirrored about the room's axis (same prop at the same distance from the middle, same prop face to
 	-- face on the side walls), so the dressing reads as arranged, not scattered; nothing stands loose in the middle.
 	local slots = {}
-	local half = math.floor((W - 20) / 36)
+	local half = math.floor((W - 100) / 36) -- the corners stay clear
 	for k = -half, half do slots[#slots + 1] = { W / 2 + k * 18, D - 4, 0, math.abs(k) } end
-	for z = D - 22, math.max(26, D * 0.4), -18 do
+	for z = D - 32, math.max(26, D * 0.4), -18 do
 		local key = 40 + math.floor((D - z) / 18)
 		slots[#slots + 1] = { 4, z, 3, key }; slots[#slots + 1] = { W - 4, z, 1, key }
 	end
@@ -719,7 +732,13 @@ function M.dress(root, base, W, D, H, theme, seed)
 		if s[3] == 0 then cz = s[2] - fd / 2 elseif s[3] == 3 then cx = s[1] + fw / 2 - 4 else cx = s[1] - fw / 2 + 4 end
 		cx = math.max(fw / 2 + 1, math.min(W - fw / 2 - 1, cx))
 		local mn, mx = { cx - fw / 2 - 1.5, 0.5, cz - fd / 2 - 1.5 }, { cx + fw / 2 + 1.5, h, cz + fd / 2 + 1.5 }
-		if not hits(inner, mn, mx) and keepsReach(inner, mn, mx, W, D) then
+		-- a prop goes only where people can come and see it: the strip in front of it, towards the room, must be clear
+		-- (no decor wedged behind a counter, a stall or a loom)
+		local fmn, fmx
+		if s[3] == 0 then fmn, fmx = { mn[1], 1.6, mn[3] - 14 }, { mx[1], 30, mn[3] }
+		elseif s[3] == 3 then fmn, fmx = { mx[1], 1.6, mn[3] }, { mx[1] + 14, 30, mx[3] }
+		else fmn, fmx = { mn[1] - 14, 1.6, mn[3] }, { mn[1], 30, mx[3] } end
+		if not hits(inner, mn, mx) and not hits(inner, fmn, fmx) and keepsReach(inner, mn, mx, W, D) then
 			local P2 = propFrame(F, cx, cz, s[3])
 			P2.root = root
 			pr.f(P2, M)
@@ -775,7 +794,21 @@ function M.accessReport(root, base, W, D, H)
 	local lost = {}
 	local nx = math.floor(W / CELL)
 	for k = 0, nx * math.floor(D / CELL) - 1 do if not blocked[k] and not seen[k] then lost[#lost + 1] = (k % nx) * CELL .. "," .. math.floor(k / nx) * CELL end end
-	return count, free, table.concat(lost, " ")
+	-- for each lost cell, the nearest blocking boxes (name, parent, footprint) to find what closes the pocket
+	local near = {}
+	for _, c in ipairs(lost) do
+		local cx, cz = c:match("(%d+),(%d+)")
+		cx, cz = tonumber(cx), tonumber(cz)
+		for _, b in ipairs(inner) do
+			if b[2][2] > 1.6 and b[1][2] < 30 and b[1][1] - 12 < cx and b[2][1] + 12 > cx and b[1][3] - 12 < cz and b[2][3] + 12 > cz then
+				near[(b[4] or "") .. "/" .. (b[3] or "") .. string.format("[%.0f..%.0f x %.0f..%.0f]", b[1][1], b[2][1], b[1][3], b[2][3])] = true
+			end
+		end
+	end
+	local nl = {}
+	for k in pairs(near) do nl[#nl + 1] = k end
+	table.sort(nl)
+	return count, free, table.concat(lost, " "), table.concat(nl, " ; ")
 end
 -- decal helper and painting images
 function M.decal(part, face, key, w, h, fn)
