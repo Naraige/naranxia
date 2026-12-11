@@ -90,7 +90,7 @@ local PAT = {
 
 local M = {}
 -- helmet decoration styles (rows of the King's board)
-M.DECO = { plume = "panache", crest = "comb", crown = "fleurons", wings = "fan", visor = "snout" }
+M.DECO = { plume = "feather", crest = "none", crown = "closed", wings = "fan", visor = "snout" } -- the King: 1B 2C 3C 4A 5A
 -- c: skin, hair, hairStyle (short|long|braid|bald), eyes, beard (none|stubble|short|full), beardCol, shirt, shirtStyle (plain|doublet|chain|robe),
 --    trim, belt, sleeves, hands (nil = skin), pants, boots, tabard {p, s, pat}, cape {col, trim, ermine}, head (helm|crown|flowers|beret|hood),
 --    shield {p, s, pat}, sword, name, clan, clanCol
