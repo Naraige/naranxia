@@ -89,6 +89,8 @@ local PAT = {
 }
 
 local M = {}
+-- helmet decoration styles (rows of the King's board)
+M.DECO = { plume = "panache", crest = "comb", crown = "fleurons", wings = "fan", visor = "snout" }
 -- c: skin, hair, hairStyle (short|long|braid|bald), eyes, beard (none|stubble|short|full), beardCol, shirt, shirtStyle (plain|doublet|chain|robe),
 --    trim, belt, sleeves, hands (nil = skin), pants, boots, tabard {p, s, pat}, cape {col, trim, ermine}, head (helm|crown|flowers|beret|hood),
 --    shield {p, s, pat}, sword, name, clan, clanCol
@@ -464,6 +466,7 @@ function M.build(parent, cf, c)
 			if look == "bascinet" then
 				if f == "Front" then
 					if y <= 1 then return (y == 1) and HD or HB end
+					if (c.deco and c.deco.visor or M.DECO.visor) == "open" then return nil end
 					if y == 3 and x >= 1 and x <= 6 then return hx("15141a") end
 					return HB
 				end
@@ -523,14 +526,52 @@ function M.build(parent, cf, c)
 			pbox("Tail", -4.5, 25, 4, 9, 2, 1, function(f, x, y) return (y == 0) and HL or HB end)
 			pbox("Tail", -4.5, 24, 5, 9, 1, 1, function(f, x, y) return (f == "Top") and HB or HD end)
 		end
+		-- the decoration styles (chosen by the King on a board); c.deco overrides per character
+		local DS = setmetatable(c.deco or {}, { __index = M.DECO })
+		local function streak(col, i0)
+			-- horsehair / feather texture: vertical strands, light top row, dark bottom row
+			return function(f, x, y, fw, fh)
+				if f == "Top" then return lt(col, 0.3) end
+				if f == "Bottom" then return dk(col, 0.6) end
+				if y == 0 then return lt(col, 0.18) end
+				if y == fh - 1 then return dk(col, 0.72) end
+				return ((x + (i0 or 0)) % 2 == 0) and col or dk(col, 0.86)
+			end
+		end
+		local function goldPaint(f, x, y) return (f == "Top") and goldL or ((f == "Bottom") and goldD or gold) end
+		-- a flat feather in the y-z plane at x0 (one pixel thick): rows bottom to top, each { z from, z to, quill z }
+		local function feather(x0, y0, z0, rows, col)
+			for r, row in ipairs(rows) do
+				local a, b, q = row[1], row[2], row[3]
+				pbox("Feather", x0, y0 + r - 1, z0 + a, 1, 1, b - a + 1, function(f, x, y, fw)
+					if f == "Top" then return lt(col, 0.25) end
+					if f == "Bottom" then return dk(col, 0.7) end
+					if f == "Front" or f == "Back" then return dk(col, 0.8) end
+					local zz = (f == "Right") and (fw - 1 - x) or x
+					if a + zz == q then return lt(col, 0.45) end
+					if zz == 0 or zz == fw - 1 then return dk(col, 0.8) end
+					return ((r + zz) % 3 == 0) and dk(col, 0.9) or col
+				end)
+			end
+		end
+		local BIGF = { { 0, 0, 0 }, { -1, 1, 0 }, { -1, 1, 0 }, { -1, 2, 0 }, { -1, 2, 0 }, { 0, 2, 1 }, { 0, 3, 1 }, { 1, 3, 2 }, { 2, 3, 2 }, { 3, 3, 3 } }
+		local SMALLF = { { 0, 0, 0 }, { -1, 1, 0 }, { -1, 1, 0 }, { -1, 2, 0 }, { 0, 2, 1 }, { 0, 3, 1 }, { 1, 3, 2 }, { 3, 3, 3 } }
 		if hd == "greathelm" or hd == "barbute" then
-			-- comb: one pixel wide, front to back, riveted
-			crestH = 1
-			pbox("Crest", -0.5, TOP, -4, 1, 1, 8, function(f, x, y, fw)
-				if f == "Top" then return HL end
-				if (f == "Left" or f == "Right") and x % 2 == 1 then return HL end
-				return HD
-			end)
+			if DS.crest == "comb" then
+				crestH = 1
+				pbox("Crest", -0.5, TOP, -4, 1, 1, 8, function(f, x)
+					if f == "Top" then return HL end
+					if (f == "Left" or f == "Right") and x % 2 == 1 then return HL end
+					return HD
+				end)
+			elseif DS.crest == "fin" then
+				crestH = 1
+				pbox("Crest", -0.5, TOP, -4, 1, 1, 8, function(f) return (f == "Top") and HL or HB end)
+				if not c.plume then
+					pbox("Crest", -0.5, TOP + 1, -3, 1, 1, 6, function(f, x) return (f == "Top") and HL or ((x % 2 == 0) and HL or HB) end)
+					pbox("Crest", -0.5, TOP + 2, -1, 1, 1, 3, function(f) return (f == "Top") and HL or HD end)
+				end
+			end
 		end
 		if hd == "armet" then
 			-- tall stepped comb and a rondel at the back of the neck
@@ -543,24 +584,37 @@ function M.build(parent, cf, c)
 			end
 		end
 		if hd == "bascinet" then
-			-- pointed skull and the hounskull visor: a snout in two steps, breaths painted as dark pixels
 			crestH = 2
-			pbox("Point", -2, TOP, -1, 4, 1, 4, function(f, x, y) return (f == "Top") and HL or HB end)
+			pbox("Point", -2, TOP, -1, 4, 1, 4, function(f) return (f == "Top") and HL or HB end)
 			pbox("Point", -1, TOP + 1, 0, 2, 1, 2, function(f) return (f == "Top") and HL or HB end)
-			-- hounskull: a pointed visor in three steps, a row of breaths, the eye slit carried round
-			local snout = function(f, x, y, fw, fh)
-				if f == "Top" then return HL end
-				if f == "Bottom" then return HD end
-				if f == "Front" and y == fh - 2 and x % 2 == 1 then return slit end
-				if f == "Front" and y == 0 and fh >= 3 then return slit end
-				return (f == "Front") and HB or HD
+			if DS.visor == "snout" then
+				-- hounskull: a pointed visor in three steps, a row of breaths
+				local snout = function(f, x, y, fw, fh)
+					if f == "Top" then return HL end
+					if f == "Bottom" then return HD end
+					if f == "Front" and y == fh - 2 and x % 2 == 1 then return slit end
+					if f == "Front" and y == 0 and fh >= 3 then return slit end
+					return (f == "Front") and HB or HD
+				end
+				pbox("Snout", -3, 24, -5, 6, 5, 1, snout)
+				pbox("Snout", -2, 24.5, -6, 4, 3, 1, snout)
+				pbox("Snout", -1, 25, -7, 2, 1, 1, function(f) return (f == "Top") and HL or HB end)
+			elseif DS.visor == "grille" then
+				-- a flat visor plate: two eye slits, a grid of breaths, a lifting peg
+				pbox("Visor", -4.5, 24, -5, 9, 6, 1, function(f, x, y, fw, fh)
+					if f ~= "Front" then return (f == "Top") and HL or HD end
+					if y == 0 then return HL end
+					if y == 2 and x ~= 4 and x >= 1 and x <= 7 then return slit end
+					if y >= 4 and x % 2 == 1 and x >= 1 and x <= 7 then return slit end
+					return HB
+				end)
+				pbox("VisorPeg", 3.5, 26, -6, 1, 1, 1, function() return HL end)
+			else
+				-- open bascinet: the face shows, a mail aventail falls on the shoulders
+				pbox("Aventail", -4.5, 22.5, -4.5, 9, 2, 9, function(f, x, y) return ((x + y) % 2 == 0) and HL or HD end)
 			end
-			pbox("Snout", -3, 24, -5, 6, 5, 1, snout)
-			pbox("Snout", -2, 24.5, -6, 4, 3, 1, snout)
-			pbox("Snout", -1, 25, -7, 2, 1, 1, function(f) return (f == "Top") and HL or HB end)
 		end
 		if hd == "crowned" then
-			-- a gold crown ringing the top of the great helm: band with gems, fleurons at the middles, points at the corners
 			local band = function(gem)
 				return function(f, x, y, fw)
 					if f == "Top" or f == "Bottom" then return goldD end
@@ -573,23 +627,53 @@ function M.build(parent, cf, c)
 			pbox("Crown", -5, TOP - 1, 4, 10, 2, 1, band(hx("2a52be")))
 			pbox("Crown", -5, TOP - 1, -4, 1, 2, 8, band(hx("2fa45a")))
 			pbox("Crown", 4, TOP - 1, -4, 1, 2, 8, band(hx("2fa45a")))
-			local fleur = function(f, x, y) return (y == 0) and goldL or gold end
-			for _, q in ipairs({ { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
-				local cx, cz = q[1] * 4.5, q[2] * 4.5
-				pbox("Fleuron", cx - 0.5, TOP + 1, cz - 0.5, 1, 2, 1, fleur)
-				pbox("Fleuron", cx - 0.5 - ((q[1] == 0) and 1 or 0), TOP + 1, cz - 0.5 - ((q[2] == 0) and 1 or 0), (q[1] == 0) and 3 or 1, 1, (q[2] == 0) and 3 or 1, fleur)
-			end
-			for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
-				pbox("Point", q[1] * 4.5 - 0.5, TOP + 1, q[2] * 4.5 - 0.5, 1, 1, 1, fleur)
+			if DS.crown == "fleurons" then
+				for _, q in ipairs({ { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
+					local cx, cz = q[1] * 4.5, q[2] * 4.5
+					pbox("Fleuron", cx - 0.5, TOP + 1, cz - 0.5, 1, 2, 1, goldPaint)
+					pbox("Fleuron", cx - 0.5 - ((q[1] == 0) and 1 or 0), TOP + 1, cz - 0.5 - ((q[2] == 0) and 1 or 0), (q[1] == 0) and 3 or 1, 1, (q[2] == 0) and 3 or 1, goldPaint)
+				end
+				for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+					pbox("Point", q[1] * 4.5 - 0.5, TOP + 1, q[2] * 4.5 - 0.5, 1, 1, 1, goldPaint)
+				end
+			elseif DS.crown == "points" then
+				-- a ring of points, tall and short in turn
+				for i = 0, 9 do
+					local h = (i % 2 == 0) and 2 or 1
+					pbox("Point", -5 + i, TOP + 1, -5, 1, h, 1, goldPaint)
+					pbox("Point", -5 + i, TOP + 1, 4, 1, h, 1, goldPaint)
+				end
+				for i = 1, 8 do
+					local h = (i % 2 == 0) and 2 or 1
+					pbox("Point", -5, TOP + 1, -5 + i, 1, h, 1, goldPaint)
+					pbox("Point", 4, TOP + 1, -5 + i, 1, h, 1, goldPaint)
+				end
+			else
+				-- closed imperial crown: two arches over the helm, an orb and a cross
+				for _, ax in ipairs({ "x", "z" }) do
+					local function arch(a0, y0, len, h)
+						if ax == "x" then pbox("Arch", a0, y0, -0.5, len, h, 1, goldPaint) else pbox("Arch", -0.5, y0, a0, 1, h, len, goldPaint) end
+					end
+					arch(-5, TOP + 1, 1, 2); arch(4, TOP + 1, 1, 2)
+					arch(-4, TOP + 2, 1, 2); arch(3, TOP + 2, 1, 2)
+					arch(-3, TOP + 3, 6, 1)
+				end
+				pbox("Orb", -1, TOP + 4, -1, 2, 2, 2, function(f, x, y) return (y == 1) and hx("b0202a") or gold end)
+				pbox("Cross", -0.5, TOP + 6, -0.5, 1, 3, 1, goldPaint)
+				pbox("Cross", -1.5, TOP + 7, -0.5, 3, 1, 1, goldPaint)
 			end
 		end
 		if hd == "winged" then
-			-- swept wings of stacked feathers on both sides, a mount at the temple
 			local wc = c.wingCol and hx(c.wingCol) or hx("eeeae0")
-			-- each wing: columns of feathers front to back, { bottom, top }: a fan that rises and sweeps back
-			local fan = { { 29, 31 }, { 29, 33 }, { 30, 35 }, { 30, 36 }, { 31, 37 }, { 32, 37 }, { 33, 36 } }
+			local FAN = {
+				fan = { { 29, 31 }, { 29, 33 }, { 30, 35 }, { 30, 36 }, { 31, 37 }, { 32, 37 }, { 33, 36 } },
+				great = { { 28, 31 }, { 28, 33 }, { 29, 35 }, { 29, 37 }, { 30, 39 }, { 31, 40 }, { 32, 41 }, { 34, 40 }, { 36, 39 } },
+				small = { { 29, 31 }, { 29, 32 }, { 30, 33 }, { 31, 33 } },
+			}
+			local fan = FAN[DS.wings] or FAN.fan
 			for s2 = -1, 1, 2 do
 				local x0 = (s2 < 0) and -5.2 or 4.2
+				local xo = x0 + s2
 				pbox("WingMount", x0, 28, -2, 1, 2, 2, function(f, x, y) return (y == 0) and goldL or gold end)
 				for j2, cl in ipairs(fan) do
 					local fh0 = cl[2] - cl[1] + 1
@@ -600,36 +684,39 @@ function M.build(parent, cf, c)
 						if y == fh - 1 then return dk(wc, 0.72) end
 						return (j2 % 2 == 0) and dk(wc, 0.88) or wc
 					end)
+					-- the great wings carry a second row of short covert feathers, one pixel further out
+					if DS.wings == "great" and j2 <= #fan - 2 and fh0 >= 4 then
+						pbox("WingCovert", xo, cl[1], -2 + j2, 1, math.floor(fh0 / 2), 1, function(f, x, y, fw, fh)
+							if f == "Top" then return lt(wc, 0.15) end
+							return (y == fh - 1) and dk(wc, 0.66) or dk(wc, 0.82)
+						end)
+					end
 				end
 			end
 		end
-		if c.plume then
-			-- the horsehair plume: a gold holder, then a pixel arc that rises and sweeps back over the helm.
-			-- columns front to back, each { bottom, top } in pixels above the holder; side tufts on the middle columns
+		if c.plume and DS.plume ~= "none" then
 			local pc = hx(c.plume)
 			local base = TOP + crestH
-			pbox("PlumeHolder", -1, base, -2, 2, 1, 2, function(f, x, y) return (f == "Top") and goldL or gold end)
-			local cols = { { 0, 4 }, { 0, 6 }, { 1, 7 }, { 3, 7 }, { 4, 7 }, { 4, 6 }, { 3, 5 }, { 2, 4 }, { 1, 2 } }
-			for i, cl in ipairs(cols) do
-				local lo, hi = cl[1], cl[2]
-				local h = hi - lo + 1
-				local z0 = -2 + (i - 1)
-				local paint = function(f, x, y, fw, fh)
-					if f == "Top" then return lt(pc, 0.3) end
-					if f == "Bottom" then return dk(pc, 0.6) end
-					if y == 0 then return lt(pc, 0.2) end
-					if y == fh - 1 then return dk(pc, 0.7) end
-					return ((y + i) % 3 == 0) and dk(pc, 0.84) or pc
-				end
-				pbox("Plume", -1, base + 1 + lo, z0, 2, h, 1, paint)
-				if i >= 2 and i <= #cols - 1 and h >= 3 then
-					local tuft = function(f, x, y, fw, fh)
-						if f == "Top" then return lt(pc, 0.1) end
-						return ((y + i) % 2 == 0) and dk(pc, 0.8) or dk(pc, 0.9)
-					end
-					pbox("PlumeTuft", -2, base + 2 + lo, z0, 1, h - 2, 1, tuft)
-					pbox("PlumeTuft", 1, base + 2 + lo, z0, 1, h - 2, 1, tuft)
-				end
+			pbox("PlumeHolder", -1, base, -1, 2, 1, 2, goldPaint)
+			if DS.plume == "tuft" then
+				-- an upright tuft of horsehair, leaning a pixel back at the top
+				pbox("Plume", -1, base + 1, -1, 2, 1, 2, function() return dk(pc, 0.7) end)
+				pbox("Plume", -2, base + 2, -2, 4, 3, 4, streak(pc))
+				pbox("Plume", -1.5, base + 5, -1, 3, 1, 3, streak(pc, 1))
+				pbox("Plume", -1, base + 6, 0, 2, 1, 2, streak(lt(pc, 0.1)))
+			elseif DS.plume == "roman" then
+				-- a crest of horsehair running front to back, like a brush
+				pbox("PlumeHolder", -0.5, base, -4, 1, 1, 8, goldPaint)
+				pbox("Plume", -1, base + 1, -4, 2, 3, 9, streak(pc))
+				pbox("Plume", -1, base + 1, -5, 2, 2, 1, streak(dk(pc, 0.9)))
+			elseif DS.plume == "feather" then
+				-- one tall ostrich feather, flat, its tip bending back
+				feather(-0.5, base + 1, -1, BIGF, pc)
+			else
+				-- a panache: three feathers, the middle one tallest, the side ones a shade apart
+				feather(-1.5, base + 1, 0, SMALLF, dk(pc, 0.85))
+				feather(0.5, base + 1, 0, SMALLF, lt(pc, 0.15))
+				feather(-0.5, base + 1, -1, BIGF, pc)
 			end
 		end
 	elseif hd == "hood" then
