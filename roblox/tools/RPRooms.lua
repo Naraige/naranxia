@@ -604,6 +604,51 @@ local function hits(list, mn, mx)
 	return false
 end
 
+-- ACCESS: flood fill on a 4 px grid from the room's open front; an obstacle is anything between the ankle and the head
+-- (rugs and carpets do not count), widened by the half-width of a character, so a cell is free only if a person fits.
+local CELL, HALF = 4, 5
+local function reach(list, W, D)
+	local nx, nz = math.floor(W / CELL), math.floor(D / CELL)
+	local blocked = {}
+	for _, b in ipairs(list) do
+		local mn, mx = b[1], b[2]
+		if mx[2] > 1.6 and mn[2] < 30 then
+			for ix = math.max(0, math.floor((mn[1] - HALF) / CELL)), math.min(nx - 1, math.floor((mx[1] + HALF) / CELL)) do
+				for iz = math.max(0, math.floor((mn[3] - HALF) / CELL)), math.min(nz - 1, math.floor((mx[3] + HALF) / CELL)) do
+					blocked[iz * nx + ix] = true
+				end
+			end
+		end
+	end
+	local seen, queue, head, count = {}, {}, 1, 0
+	for ix = 0, nx - 1 do local k = ix if not blocked[k] then seen[k] = true; queue[#queue + 1] = k end end
+	while head <= #queue do
+		local k = queue[head]; head = head + 1; count = count + 1
+		local ix, iz = k % nx, math.floor(k / nx)
+		for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+			local jx, jz = ix + d[1], iz + d[2]
+			if jx >= 0 and jx < nx and jz >= 0 and jz < nz then
+				local j = jz * nx + jx
+				if not blocked[j] and not seen[j] then seen[j] = true; queue[#queue + 1] = j end
+			end
+		end
+	end
+	local free = 0
+	for k = 0, nx * nz - 1 do if not blocked[k] then free = free + 1 end end
+	return count, free, seen, blocked
+end
+M.reach = reach
+-- a new box keeps the room accessible if every cell reachable before is still reachable, except the ones it covers
+local function keepsReach(inner, mn, mx, W, D)
+	local before, _, seenB = reach(inner, W, D)
+	inner[#inner + 1] = { mn, mx }
+	local after, _, _, blockedA = reach(inner, W, D)
+	inner[#inner] = nil
+	local covered = 0
+	for k in pairs(seenB) do if blockedA[k] then covered = covered + 1 end end
+	return after >= before - covered
+end
+
 function M.dress(root, base, W, D, H, theme, seed)
 	local th = THEMES[theme]
 	if not th then return end
@@ -633,7 +678,7 @@ function M.dress(root, base, W, D, H, theme, seed)
 		if s[3] == 0 then cz = s[2] - fd / 2 elseif s[3] == 3 then cx = s[1] + fw / 2 - 4 else cx = s[1] - fw / 2 + 4 end
 		cx = math.max(fw / 2 + 1, math.min(W - fw / 2 - 1, cx))
 		local mn, mx = { cx - fw / 2 - 1.5, 0.5, cz - fd / 2 - 1.5 }, { cx + fw / 2 + 1.5, h, cz + fd / 2 + 1.5 }
-		if not hits(inner, mn, mx) then
+		if not hits(inner, mn, mx) and keepsReach(inner, mn, mx, W, D) then
 			local P2 = propFrame(F, cx, cz, s[3])
 			P2.root = root
 			pr.f(P2, M)
@@ -651,7 +696,7 @@ function M.dress(root, base, W, D, H, theme, seed)
 				local pr = PROPS[name]
 				local w, h, d = pr.size[1], pr.size[2], pr.size[3]
 				local mn, mx = { x - w / 2 - 5, 0.5, z - d / 2 - 5 }, { x + w / 2 + 5, h, z + d / 2 + 5 }
-				if not hits(inner, mn, mx) then
+				if not hits(inner, mn, mx) and keepsReach(inner, mn, mx, W, D) then
 					pr.f(propFrame(F, x, z, (x < W / 2) and 3 or 1), M)
 					inner[#inner + 1] = { mn, mx }
 					placed = placed + 1
@@ -696,6 +741,20 @@ function M.dress(root, base, W, D, H, theme, seed)
 	end
 end
 
+function M.accessReport(root, base, W, D, H)
+	local list = boxes(root, base)
+	local inner = {}
+	for _, b in ipairs(list) do
+		local mn, mx = b[1], b[2]
+		local isShell = (mx[2] <= 0.01) or (mn[1] <= -15.9 and mx[1] <= 0.01) or (mn[1] >= W - 0.01) or (mn[3] >= D - 2.01) or (mn[2] >= H - 6.01)
+		if not isShell then inner[#inner + 1] = b end
+	end
+	local count, free, seen, blocked = reach(inner, W, D)
+	local lost = {}
+	local nx = math.floor(W / CELL)
+	for k = 0, nx * math.floor(D / CELL) - 1 do if not blocked[k] and not seen[k] then lost[#lost + 1] = (k % nx) * CELL .. "," .. math.floor(k / nx) * CELL end end
+	return count, free, table.concat(lost, " ")
+end
 -- decal helper and painting images
 function M.decal(part, face, key, w, h, fn)
 	local d = Instance.new("Decal")

@@ -85,6 +85,7 @@ window.RP = function (sc, opt) {
     m.matrix.set(r[0], r[1], r[2], p.p[0], r[3], r[4], r[5], py, r[6], r[7], r[8], p.p[2], 0, 0, 0, 1);
     m.castShadow = !glow && (!p.cut && p.t < 1 || p.faces.length > 0);
     m.receiveShadow = !glow;
+    m.userData = { name: p.name, par: p.par };
     const grp = groups[p.item] || (groups[p.item] = new THREE.Group());
     grp.add(m);
     if (p.name === 'fire' || p.name === 'Flame') {
@@ -103,7 +104,7 @@ window.RP = function (sc, opt) {
   const pivots = [];
   for (const k in groups) {
     const grp = groups[k];
-    if (!room) {
+    if (sc.kind === 'items') {
       const box = new THREE.Box3();
       grp.children.forEach(c => { c.geometry.computeBoundingBox(); box.union(c.geometry.boundingBox.clone().applyMatrix4(c.matrix)); });
       const c = box.getCenter(new THREE.Vector3());
@@ -165,6 +166,86 @@ window.RP = function (sc, opt) {
     });
   }
 
+
+  // ANIMATION RIGS: the character's parts follow joints (hips, neck, shoulders), poses are functions of t that loop
+  const P = 0.16, TAU = Math.PI * 2;
+  const HEAD = new Set(['Head', 'Braid', 'Tail', 'Bun', 'Curls', 'BeardLong', 'Helmet', 'Helm', 'Crown', 'Prong', 'Flowers', 'Circlet', 'Hood', 'Beret', 'BeretBand', 'Feather', 'Toque', 'ToqueBand', 'Brim', 'Crest', 'Plume', 'PlumeTip']);
+  const LIMB = { RightArm: 'ra', ArmorRArm: 'ra', LeftArm: 'la', ArmorLArm: 'la', Shield: 'la', RightLeg: 'rl', ArmorRLeg: 'rl', LeftLeg: 'll', ArmorLLeg: 'll' };
+  const ease = (a, b, u) => a + (b - a) * (0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, Math.max(0, u))));
+  const seg = (t, keys) => { // keys: [[t, value], ...] smooth between keys, looping
+    for (let i = 0; i < keys.length - 1; i++) if (t >= keys[i][0] && t <= keys[i + 1][0]) return ease(keys[i][1], keys[i + 1][1], (t - keys[i][0]) / (keys[i + 1][0] - keys[i][0]));
+    return keys[keys.length - 1][1];
+  };
+  const ANIM = {
+    idle: t => { const s = Math.sin(TAU * t); return { torso: [0.02 * s, 0, 0], head: [0, 0.3 * Math.sin(TAU * t), 0], ra: [0.05 * s, 0, 0.06 + 0.03 * s], la: [-0.05 * s, 0, -0.06 - 0.03 * s], root: { y: 0.25 * P * s } }; },
+    walk: t => { const s = Math.sin(TAU * 2 * t); return { rl: [0.6 * s, 0, 0], ll: [-0.6 * s, 0, 0], ra: [-0.5 * s, 0, 0.05], la: [0.5 * s, 0, -0.05], head: [0, 0, 0], root: { y: 0.5 * P * Math.abs(s) } }; },
+    run: t => { const s = Math.sin(TAU * 3 * t); return { rl: [1.0 * s, 0, 0], ll: [-1.0 * s, 0, 0], ra: [-0.9 * s, 0, 0.1], la: [0.9 * s, 0, -0.1], torso: [-0.18, 0, 0], root: { y: 1.0 * P * Math.abs(s) } }; },
+    sit: t => { const s = Math.sin(TAU * t); return { rl: [Math.PI / 2, 0, 0.05], ll: [Math.PI / 2, 0, -0.05], ra: [0.7, 0, 0.1], la: [0.7, 0, -0.1], torso: [0.02 * s, 0, 0], head: [0, 0.4 * s, 0], root: { y: -4 * P } }; },
+    sleep: t => { const s = Math.sin(TAU * t); return { torso: [0, 0, 0], ra: [0, 0, 0.08 + 0.02 * s], la: [0, 0, -0.08 - 0.02 * s], head: [0, 0.15, 0], root: { y: 11.5 * P, z: 0, rx: Math.PI / 2, lie: true, breathe: s } }; },
+    wave: t => { const w = Math.sin(TAU * 3 * t); return { ra: [Math.PI - 0.35, 0, -0.35 + 0.35 * w], head: [0, -0.2, 0.08], la: [0, 0, -0.06] }; },
+    bow: t => { const b = seg(t, [[0, 0], [0.2, 0], [0.45, 1], [0.7, 1], [0.95, 0], [1, 0]]); return { torso: [-0.75 * b, 0, 0], head: [-0.3 * b, 0, 0], ra: [0.9 * b, 0, 0.5 * b], la: [-0.2 * b, 0, -0.15 - 0.2 * b], rl: [0.35 * b, 0, 0], ll: [-0.1 * b, 0, 0] }; },
+    applaud: t => { const c = Math.abs(Math.sin(TAU * 4 * t)); return { ra: [1.25, 0, 0.15 + 0.35 * c], la: [1.25, 0, -0.15 - 0.35 * c], head: [0.1, 0, 0] }; },
+    laugh: t => { const b = Math.abs(Math.sin(TAU * 5 * t)); return { torso: [0.12 + 0.08 * b, 0, 0], head: [0.35, 0, 0], ra: [0.6, 0, 0.35], la: [0.6, 0, -0.35], root: { y: 0.6 * P * b } }; },
+    point: t => { const s = Math.sin(TAU * t); return { ra: [1.55, 0.05 * s, 0.0], head: [0, 0.1, 0], torso: [0, 0.1, 0], la: [0, 0, -0.06] }; },
+    slash: t => { const up = seg(t, [[0, 0.4], [0.3, 2.7], [0.42, 0.2], [0.6, 0.2], [1, 0.4]]); const tw = seg(t, [[0, 0], [0.3, 0.35], [0.42, -0.4], [0.7, -0.1], [1, 0]]); const l = seg(t, [[0, 0], [0.32, 0], [0.42, 1], [0.7, 0], [1, 0]]);
+      return { ra: [up, 0, 0.1 + 0.2 * l], la: [0.9, 0.2, -0.1], torso: [-0.15 * l, tw, 0], rl: [0.3 * l, 0, 0], ll: [-0.3 * l, 0, 0], root: { z: -2.5 * P * l } }; },
+    chop: t => { const up = seg(t, [[0, 0.6], [0.35, 3.0], [0.48, 0.6], [0.7, 0.5], [1, 0.6]]); const l = seg(t, [[0, 0], [0.38, 0], [0.48, 1], [0.75, 0], [1, 0]]);
+      return { ra: [up, 0, 0.25], la: [up, 0, -0.35], torso: [-0.3 * l, 0, 0], head: [0.15 * l, 0, 0], rl: [0.35 * l, 0, 0], ll: [-0.25 * l, 0, 0], root: { y: -0.8 * P * l, z: -1.5 * P * l } }; },
+    thrust: t => { const f = seg(t, [[0, 0], [0.3, -0.4], [0.42, 1], [0.6, 1], [1, 0]]);
+      return { ra: [1.45, 0, 0.05], la: [1.2, 0, 0.25], torso: [-0.1 * f, -0.35 + 0.35 * f, 0], rl: [0.5 * f, 0, 0], ll: [-0.35 * f, 0, 0], root: { z: -4 * P * f } }; },
+    shoot: t => { const d = seg(t, [[0, 0], [0.45, 1], [0.6, 1], [0.62, 0], [1, 0]]);
+      return { la: [1.55, 0.25, 0], ra: [1.5, -0.2 - 0.9 * d, 0], torso: [0, 0.35, 0], head: [0, -0.35, 0] }; },
+    block: t => { const b = seg(t, [[0, 0], [0.25, 1], [0.75, 1], [1, 0]]);
+      return { la: [0.2 + 1.2 * b, -0.4 * b, -0.1], ra: [0.5 + 0.5 * b, 0, 0.1], torso: [-0.1 * b, -0.2 * b, 0], rl: [0.2 * b, 0, 0], ll: [-0.2 * b, 0, 0], root: { y: -1.2 * P * b } }; },
+    equip: t => { const reach = seg(t, [[0, 0], [0.2, 1], [0.3, 1], [0.45, 0], [0.7, 0], [0.82, 1], [0.92, 1], [1, 0]]); const out = seg(t, [[0, 0], [0.3, 0], [0.45, 1], [0.7, 1], [0.82, 0], [1, 0]]);
+      return { ra: [0.3 + 0.2 * reach + 1.1 * out, -0.5 * reach, 0.7 * reach], la: [0, 0, -0.06], torso: [0, 0.15 * reach, 0], wvis: t > 0.28 && t < 0.84 }; },
+    hammer: t => { const up = seg(t, [[0, 0.7], [0.3, 2.3], [0.45, 0.6], [0.55, 0.7], [0.8, 2.3], [0.95, 0.6], [1, 0.7]]);
+      return { ra: [up, 0, 0.1], la: [0.9, 0, -0.15], torso: [-0.12, 0, 0], head: [-0.25, 0, 0] }; },
+    drink: t => { const u = seg(t, [[0, 0], [0.3, 1], [0.6, 1], [0.85, 0], [1, 0]]);
+      return { ra: [0.5 + 1.9 * u, 0, -0.45 * u], head: [0.3 * u, 0, 0], la: [0, 0, -0.06] }; },
+    pray: t => { const s = Math.sin(TAU * t); return { rl: [-Math.PI / 2, 0, 0], ll: [-Math.PI / 2, 0, 0], ra: [1.0, 0, 0.42], la: [1.0, 0, -0.42], head: [-0.3 - 0.08 * s, 0, 0], torso: [-0.05 * s, 0, 0], root: { y: -10 * P } }; },
+    read: t => { const s = Math.sin(TAU * t), turn = seg(t, [[0, 0], [0.6, 0], [0.7, 1], [0.8, 0], [1, 0]]); return { ra: [1.1, 0.1 + 0.5 * turn, 0.15], la: [1.1, 0, -0.15], head: [-0.35, 0.08 * s, 0], torso: [-0.05, 0, 0] }; },
+  };
+  const rigs = [];
+  if (sc.kind === 'anim') {
+    for (const rg of sc.rigs) {
+      const grp = groups[rg.item];
+      if (!grp) continue;
+      const parts = [];
+      grp.children.forEach(mesh => {
+        const nm = mesh.userData.name, par = mesh.userData.par;
+        let g = HEAD.has(nm) ? 'head' : (LIMB[nm] || 'torso');
+        if (rg.weapon && (par === rg.weapon || par === 'battleaxe' || par === 'longbow' || par === 'warhammer' || par === 'spear' || par === 'sword')) g = rg.hand === 'left' ? 'lw' : 'rw';
+        parts.push({ mesh, g, base: mesh.matrix.clone() });
+      });
+      rigs.push({ rg, parts });
+    }
+  }
+  const M4 = () => new THREE.Matrix4();
+  function about(px, py, pz, e) {
+    return M4().makeTranslation(px, py, pz).multiply(M4().makeRotationFromEuler(new THREE.Euler(e[0], e[1], e[2], 'XYZ'))).multiply(M4().makeTranslation(-px, -py, -pz));
+  }
+  function poseRigs(t) {
+    rigs.forEach(({ rg, parts }) => {
+      const a = ANIM[rg.anim] ? ANIM[rg.anim](t) : {};
+      const z0 = [0, 0, 0], x = rg.x, zz = rg.z;
+      const r = a.root || {};
+      let root = M4().makeTranslation(0, r.y || 0, r.z || 0);
+      if (r.rx) root = M4().makeTranslation(x, r.y || 0, zz + (r.z || 0)).multiply(M4().makeRotationX(r.rx)).multiply(M4().makeTranslation(-x, 0, -zz));
+      const torso = root.clone().multiply(about(x, 12 * P, zz, a.torso || z0));
+      const head = torso.clone().multiply(about(x, 24 * P, zz, a.head || z0));
+      const ra = torso.clone().multiply(about(x + 6 * P, 22 * P, zz, a.ra || z0));
+      const la = torso.clone().multiply(about(x - 6 * P, 22 * P, zz, a.la || z0));
+      const rl = root.clone().multiply(about(x + 2 * P, 12 * P, zz, a.rl || z0));
+      const ll = root.clone().multiply(about(x - 2 * P, 12 * P, zz, a.ll || z0));
+      const G = { torso, head, ra, la, rl, ll, rw: ra, lw: la };
+      parts.forEach(pt => {
+        pt.mesh.matrix.copy(G[pt.g]).multiply(pt.base);
+        if (pt.g === 'rw' || pt.g === 'lw') pt.mesh.visible = a.wvis === undefined ? true : a.wvis;
+      });
+    });
+  }
+
   // POST: ambient occlusion, bloom, vignette
   const composer = new THREE.EffectComposer(renderer);
   const ssao = new THREE.SSAOPass(scene, camera, W, H);
@@ -201,6 +282,10 @@ window.RP = function (sc, opt) {
       const yaw = Math.sin(t * Math.PI * 2) * 0.6;
       const el = 0.62;
       camera.position.set(C.x + Math.sin(yaw) * R * Math.cos(el), C.y + R * Math.sin(el), C.z - Math.cos(yaw) * R * Math.cos(el));
+    } else if (sc.kind === 'anim') {
+      poseRigs(t);
+      const yw = sc.yaw || 0;
+      camera.position.set(C.x + Math.sin(yw) * sc.dist * Math.cos(sc.elev), C.y + sc.dist * Math.sin(sc.elev), C.z - Math.cos(yw) * sc.dist * Math.cos(sc.elev));
     } else {
       pivots.forEach(pv => { pv.rotation.y = t * Math.PI * 2; });
       camera.position.set(C.x, C.y + sc.dist * Math.sin(sc.elev), C.z - sc.dist * Math.cos(sc.elev));

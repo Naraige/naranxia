@@ -259,9 +259,10 @@ S.dungeon = function(root, base, C, R)
 	for x = 0, W - 2, 6 do
 		if not (x > 36 and x < 66) and not (x > W - 66 and x < W - 36) then F.b(x, 0, bz, 1.4, H, 1.4, "darkiron") end
 	end
-	F.b(0, H - 4, bz, W, 2, 2, "darkiron"); F.b(0, 20, bz, W, 1.4, 1.4, "darkiron")
+	F.b(0, H - 4, bz, W, 2, 2, "darkiron")
+	for _, sg in ipairs({ { 0, 36 }, { 66, W - 66 }, { W - 36, W } }) do F.b(sg[1], 20, bz, sg[2] - sg[1], 1.4, 1.4, "darkiron") end
 	F.b(W / 2 - 4, 0, bz, 8, H, 46, "darkbrick")
-	F.b(38, 0, bz, 26, 52, 2, "darkiron"); F.b(W - 64, 0, bz, 26, 52, 2, "darkiron")
+	F.b(38, 0, bz - 24, 2, 52, 24, "darkiron"); F.b(W - 64, 0, bz - 24, 2, 52, 24, "darkiron") -- cell doors stand open
 	F.b(6, 0, D - 26, 34, 2, 22, "hay"); F.b(W - 44, 0, D - 26, 34, 2, 22, "hay")
 	FU.stool(F.sub(70, 0, D - 26))
 	sit(root, C, F, 76, 6, D - 18, person({ shirt = "7a7468", pants = "5a5448", hairStyle = "bald", beard = "stubble", belt = false }), 0)
@@ -316,12 +317,12 @@ S.salon = function(root, base, C, R)
 	R.banner(F, W / 2 - 64, 24, D - 4, hx("2a4aa8"), hx("eac344"), "pale", 1.5); R.banner(F, W / 2 + 34, 24, D - 4, hx("2a4aa8"), hx("eac344"), "pale", 1.5)
 	-- sofas (benches with backs and cushions) facing each other, low table between
 	local function sofa(Fs) FU.bench(Fs, 40, "darkoak", true); Fs.b(1, 6, 1, 38, 2, 8, "blue"); Fs.b(-2, 0, 0, 2, 12, 10, "darkoak"); Fs.b(40, 0, 0, 2, 12, 10, "darkoak") end
-	sofa(F.sub(36, 0, 44, 1)); sofa(F.sub(W - 36, 0, 84, 3))
+	sofa(F.sub(36, 0, 44, 3)); sofa(F.sub(W - 36, 0, 84, 1))
 	FU.table(F.sub(W / 2 - 14, 0, 50), 28, 22, "darkoak", 10)
 	F.b(W / 2 - 6, 10, 56, 2, 4, 2, "gold"); F.b(W / 2 + 4, 10, 60, 2, 4, 2, "gold")
-	sit(root, C, F, 30, 6, 52, person({ tabard = { "2a4aa8", "eac344", "pale" }, shirt = "3a3a44", arms = "rest" }), 1)
-	sit(root, C, F, 30, 6, 74, P_.lady({ shirt = "2a4aa8", trim = "eac344", head = nil }), 1)
-	sit(root, C, F, W - 30, 6, 62, P_.guard({ tabard = { "2a4aa8", "eac344", "pale" }, head = nil, arms = "rest" }), 3)
+	sit(root, C, F, 31, 6, 52, person({ tabard = { "2a4aa8", "eac344", "pale" }, shirt = "3a3a44", arms = "rest" }), 3)
+	sit(root, C, F, 31, 6, 74, P_.lady({ shirt = "2a4aa8", trim = "eac344", head = nil }), 3)
+	sit(root, C, F, W - 31, 6, 62, P_.guard({ tabard = { "2a4aa8", "eac344", "pale" }, head = nil, arms = "rest" }), 1)
 	stand(root, C, F, W / 2 + 26, D - 26, P_.noble({ shirt = "2a4aa8", trim = "eac344", arms = "point" }), 0)
 	R.dress(root, base, W, D, H, "salon", 11)
 	return cam(F, W, H, D, 44, 8)

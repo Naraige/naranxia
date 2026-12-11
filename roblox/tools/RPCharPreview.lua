@@ -257,7 +257,8 @@ function M.build(parent, cf, c)
 	elseif ap == "hammer" then rRaise = CFrame.Angles(2.2, 0, 0.15); lRaise = CFrame.Angles(1.1, 0, -0.1)
 	elseif ap == "pray" then rRaise = CFrame.Angles(1.0, 0, 0.42); lRaise = CFrame.Angles(1.0, 0, -0.42)
 	elseif ap == "rest" then rRaise = CFrame.Angles(0.75, 0, 0.1); lRaise = CFrame.Angles(0.75, 0, -0.1)
-	elseif ap == "point" then rRaise = CFrame.Angles(1.5, 0, 0.05) end
+	elseif ap == "point" then rRaise = CFrame.Angles(1.5, 0, 0.05)
+	elseif ap == "none" then rRaise = CFrame.Angles(0, 0, 0.04); lRaise = CFrame.Angles(0, 0, -0.04) end
 	local legR, legL = at(2, 6, 0), at(-2, 6, 0)
 	if c.legs == "sit" then
 		legR = at(2, 12, 0) * CFrame.Angles(math.pi / 2, 0, 0) * CFrame.new(0, -6 * P, 0)
@@ -498,10 +499,19 @@ function M.build(parent, cf, c)
 	end
 	-- a voxel weapon in the right hand, held upright
 	if c.weapon and M.weapon then
-		local hand = rArmCF * rRaise * CFrame.new(0, -11 * P, 0)
 		local g = c.weaponGrip or 4
 		if M.W3 then g = M.W3.GRIP[M.W3.ALIAS[c.weapon] or c.weapon] or g end
-		M.weapon(mdl, CFrame.new(hand.Position) * (cf - cf.Position) * CFrame.new(0, -g * P, -1.4 * P), c.weapon)
+		if c.rig then
+			-- animation rig: the weapon sits in the closed hand pointing forward along the arm's local -Z, edge up
+			local armCF = (c.weaponHand == "left") and (lArmCF * lRaise) or (rArmCF * rRaise)
+			local hand = armCF * CFrame.new(0, -10.5 * P, -0.5 * P)
+			local tilt = CFrame.Angles(0, math.pi / 2, 0)
+			local dir = c.weaponAlong and CFrame.Angles(math.pi, 0, 0) or CFrame.Angles(-math.pi / 2, 0, 0)
+			M.weapon(mdl, hand * dir * tilt * CFrame.new(0, -g * P, 0), c.weapon)
+		else
+			local hand = rArmCF * rRaise * CFrame.new(0, -11 * P, 0)
+			M.weapon(mdl, CFrame.new(hand.Position) * (cf - cf.Position) * CFrame.new(0, -g * P, -1.4 * P), c.weapon)
+		end
 	end
 	-- NAME over the head: RP name, clan tag, rank
 	if c.name then
