@@ -38,7 +38,7 @@ def export(lua, root):
         for j in range(1, len(p.lights) + 1):
             l = p.lights[j]
             lights.append(dict(c=[l.r, l.g, l.b], range=l.range, br=l.br, kind=l.kind.decode()))
-        out.append(dict(item=int(p.item), p=[p.p[1], p.p[2], p.p[3]], r=[p.r[k] for k in range(1, 10)], s=[p.s[1], p.s[2], p.s[3]],
+        out.append(dict(name=(p.name.decode() if isinstance(p.name, bytes) else str(p.name)), item=int(p.item), p=[p.p[1], p.p[2], p.p[3]], r=[p.r[k] for k in range(1, 10)], s=[p.s[1], p.s[2], p.s[3]],
                         c=[p.c[1], p.c[2], p.c[3]], t=p.t, faces=faces, lights=lights))
     imgs = {}
     for i in used:
@@ -68,7 +68,7 @@ def room(name):
     H = max(p['s'][1] for p in parts if abs(p['s'][0] - 16 * P) < 1e-3 and p['s'][2] > D * 0.9)
     for p in parts:
         bottom = p['p'][1] - p['s'][1] / 2
-        p['hide'] = bottom >= H - 6 * P - 1e-3
+        p['hide'] = bottom >= H - 6 * P - 1e-3 or p.get('name') == 'SideTrim'
         # side walls: thin in x, full height, long in z -> cut down to one block (cutaway view)
         if abs(p['s'][0] - 16 * P) < 1e-3 and abs(p['s'][1] - H) < 1e-3 and p['s'][2] > D * 0.9:
             p['cut'] = 16 * P

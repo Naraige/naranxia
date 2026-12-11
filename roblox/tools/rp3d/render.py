@@ -17,7 +17,15 @@ def main():
         pg = b.new_page(viewport={'width': 800, 'height': 500})
         pg.set_content('<html><body style="margin:0;background:#000"></body></html>')
         pg.add_script_tag(path=THREE)
+        EX = '/home/claude/naranxia/node_modules/three/examples/js/'
+        for f in ['math/SimplexNoise.js', 'shaders/CopyShader.js', 'shaders/SSAOShader.js', 'shaders/LuminosityHighPassShader.js', 'shaders/VignetteShader.js',
+                  'postprocessing/EffectComposer.js', 'postprocessing/Pass.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/MaskPass.js',
+                  'postprocessing/SSAOPass.js', 'postprocessing/UnrealBloomPass.js']:
+            if os.path.exists(EX + f):
+                pg.add_script_tag(path=EX + f)
         pg.add_script_tag(path=os.path.join(D, 'render.js'))
+        pg.on('console', lambda m: print('JS', m.text) if m.type == 'error' else None)
+        pg.on('pageerror', lambda e: print('PAGEERR', e))
         pg.evaluate('sc => { window.F = RP(sc, {}); }', sc)
         for i in range(n):
             url = pg.evaluate(f'F({i / n})')
@@ -27,7 +35,7 @@ def main():
         subprocess.run(['cp', f'{tmp}/f000.png', still])
     fps = 12
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', str(fps), '-i', f'{tmp}/f%03d.png', '-vf',
-                    'split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];[b][p]paletteuse=dither=none', '-loop', '0', out], check=True)
+                    'split[a][b];[a]palettegen=max_colors=192:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=4', '-loop', '0', out], check=True)
     subprocess.run(['rm', '-rf', tmp])
     print(out, os.path.getsize(out) // 1024, 'KB')
 

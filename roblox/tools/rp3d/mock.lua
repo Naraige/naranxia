@@ -94,6 +94,9 @@ local AssetService = {
 		return e
 	end,
 }
+NumberSequence = { new = function(a, b) return { a, b } end }
+ColorSequence = { new = function(a, b) return { a, b } end }
+NumberRange = { new = function(a, b) return { a, b } end }
 Content = { fromObject = function(o) return o end }
 
 local IM = {}
@@ -150,7 +153,7 @@ function EXPORT(root)
 						lights[#lights + 1] = { r = ch.Color.R, g = ch.Color.G, b = ch.Color.B, range = ch.Range or 10, br = ch.Brightness or 1, kind = ch.ClassName }
 					end
 				end
-				parts[#parts + 1] = { item = item, p = { cf.p.X, cf.p.Y, cf.p.Z }, r = cf.r, s = { s.X, s.Y, s.Z }, c = { c.R, c.G, c.B }, t = p.Transparency or 0, faces = faces, lights = lights }
+				parts[#parts + 1] = { name = p.Name, item = item, p = { cf.p.X, cf.p.Y, cf.p.Z }, r = cf.r, s = { s.X, s.Y, s.Z }, c = { c.R, c.G, c.B }, t = p.Transparency or 0, faces = faces, lights = lights }
 			end
 		end
 	end

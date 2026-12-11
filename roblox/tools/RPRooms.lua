@@ -192,6 +192,36 @@ TEX.globe = function(x, y, r)
 	return land and nz(hx("4a8a3a"), r) or nz(hx("2f62a8"), r, 0.08)
 end
 TEX.leaves = function(x, y, r) return nz(hx("3e7a34"), r, 0.3) end
+local function rugTex(base, accent)
+	return function(x, y, r)
+		local dx, dy = math.abs(x - 7.5), math.abs(y - 7.5)
+		local d = dx + dy
+		if d >= 6 and d < 7.2 then return nz(accent, r, 0.05) end
+		if d < 2.2 then return nz(accent, r, 0.05) end
+		if (x + y) % 2 == 0 and d > 7.2 then return dk(base, 0.88) end
+		return nz(base, r, 0.06)
+	end
+end
+TEX.rugred = rugTex(hx("a3232d"), hx("d8a92a"))
+TEX.rugblue = rugTex(hx("2c4aa0"), hx("e8d8a0"))
+TEX.rugpurple = rugTex(hx("6a2c8a"), hx("d8a92a"))
+TEX.rugblack = rugTex(hx("26242a"), hx("a3232d"))
+-- EFFECTS (in game): embers over fires, dust and a light beam from the stained glass; all visual, nothing collides
+local function embers(p, rate)
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "Embers"
+	e.Color = ColorSequence.new(Color3.fromHex("ffb040"), Color3.fromHex("ff4a10"))
+	e.LightEmission = 1
+	e.Size = NumberSequence.new(0.09, 0)
+	e.Transparency = NumberSequence.new(0, 1)
+	e.Lifetime = NumberRange.new(0.8, 1.8)
+	e.Speed = NumberRange.new(0.6, 1.6)
+	e.SpreadAngle = Vector2.new(18, 18)
+	e.Acceleration = Vector3.new(0, 0.6, 0)
+	e.Rate = rate
+	e.Parent = p
+end
+M.embers = embers
 -- PARTS
 local FACES = { "Front", "Back", "Left", "Right", "Top", "Bottom" }
 local function part(parent, cf, size, mat, col)
@@ -203,6 +233,8 @@ local function part(parent, cf, size, mat, col)
 	p.Color = col or Color3.new(1, 1, 1)
 	if mat then
 		local side, top = mat, mat
+		p.Name = (type(mat) == "table") and mat[1] or mat
+		if p.Name == "fire" then embers(p, math.clamp(size.X * size.Z * 6, 2, 14)) end
 		if type(mat) == "table" then side, top = mat[1], mat[2] end
 		for _, f in ipairs(FACES) do
 			local m = (f == "Top" or f == "Bottom") and top or side
@@ -273,8 +305,9 @@ function FUR.bed(F, sheet) -- 18 x 34, mattress top at 9, head at +z
 end
 function FUR.candle(F, x, y, z, light)
 	F.b(x, y, z, 1.4, 4, 1.4, nil, hx("efe6cc"))
-	local f = F.b(x + 0.2, y + 4, z + 0.2, 1, 1.4, 1, nil, hx("ffc04a"))
-	f.Material = Enum.Material.SmoothPlastic
+	F.b(x + 0.6, y + 4, z + 0.6, 0.2, 0.6, 0.2, nil, hx("2a2622"))
+	local f = F.b(x + 0.2, y + 4.4, z + 0.2, 1, 1.6, 1, nil, hx("ffc04a"))
+	f.Name = "Flame"
 	if light ~= false then
 		local l = Instance.new("PointLight")
 		l.Color = hx("ffc27a"); l.Range = 14; l.Brightness = 1.4; l.Shadows = false
@@ -283,7 +316,9 @@ function FUR.candle(F, x, y, z, light)
 end
 function FUR.torch(F, x, y, z) -- on a wall facing -z
 	F.b(x, y, z, 2, 8, 2, "darkoak")
+	F.b(x - 0.5, y + 6, z - 0.5, 3, 2, 3, "darkiron"); F.b(x + 0.5, y + 3, z + 1.5, 1, 1, 2.5, "darkiron")
 	local f = F.b(x - 0.5, y + 8, z - 0.5, 3, 3, 3, "fire")
+	F.b(x, y + 11, z, 2, 2, 2, "fire")
 	local l = Instance.new("PointLight")
 	l.Color = hx("ffb060"); l.Range = 22; l.Brightness = 1.8; l.Shadows = true
 	l.Parent = f
@@ -306,22 +341,56 @@ function FUR.chest(F, x, z, gold)
 end
 function FUR.rug(F, x, z, w, d, mat, trim)
 	F.b(x, 0, z, w, 1, d, trim or mat)
-	if trim then F.b(x + 2, 0.1, z + 2, w - 4, 1, d - 4, mat) end
+	if trim then
+		F.b(x + 2, 0.1, z + 2, w - 4, 1, d - 4, TEX["rug" .. mat] and ("rug" .. mat) or mat)
+		-- tassels on the short ends
+		for i = x + 2, x + w - 3, 3 do F.b(i, 0, z - 1, 1, 0.6, 1, trim); F.b(i, 0, z + d, 1, 0.6, 1, trim) end
+	end
 end
 function FUR.door(F, x, z) -- a 2 x 3 block arch in the back wall plane, closed, wood with iron bands
 	F.b(x - 2, 0, z, 36, 52, 2, "stonebrick")
 	F.b(x, 0, z - 1, 32, 48, 2, "darkoak")
 	F.b(x, 10, z - 1.6, 32, 2, 1, "darkiron"); F.b(x, 34, z - 1.6, 32, 2, 1, "darkiron")
 	F.b(x + 22, 22, z - 2, 3, 3, 1, nil, hx("c9a227"))
+	for i = 0, 3 do F.b(x - 4 + i * 2, 48 + i * 2, z - 2, 40 - i * 4, 2, 3, "stonebrick") end
+	F.b(x + 14, 56, z - 2.6, 4, 4, 1, "stonebrick")
+	for _, yy in ipairs({ 10, 34 }) do F.b(x + 1, yy - 0.5, z - 2.2, 6, 3, 1, "darkiron") end
+	F.b(x - 4, 0, z - 2, 4, 50, 3, "stonebrick"); F.b(x + 32, 0, z - 2, 4, 50, 3, "stonebrick")
 end
 function FUR.window(F, x, y, z, w, h) -- stained glass set in the back wall, opaque
 	F.b(x - 2, y - 2, z, w + 4, h + 4, 2, "stonebrick")
 	F.b(x, y, z - 0.6, w, h, 2, "glass")
+	F.b(x - 4, y - 4, z - 3, w + 8, 2, 4, "stonebrick")
+	F.b(x - 3, y - 2, z - 2, 2, h + 2, 2.4, "stonebrick"); F.b(x + w + 1, y - 2, z - 2, 2, h + 2, 2.4, "stonebrick")
+	for i = 0, 2 do F.b(x - 3 + i * 2, y + h + i * 2, z - 2, w + 6 - i * 4, 2, 2.4, "stonebrick") end
+	F.b(x + w / 2 - 0.5, y, z - 0.9, 1, h, 0.6, "darkiron"); F.b(x, y + h * 0.55, z - 0.9, w, 1, 0.6, "darkiron")
 	local l = Instance.new("SurfaceLight")
 	l.Face = Enum.NormalId.Front; l.Range = 18; l.Brightness = 0.8; l.Color = hx("ffe0b0"); l.Angle = 80
 	local lp = F.b(x, y, z - 0.8, w, h, 0.4, nil, hx("e8c890"))
 	lp.Transparency = 1
+	lp.Name = "WindowGlow"
 	l.Parent = lp
+	-- light beam falling into the room and dust floating in it
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0, -0.2)
+	a1.Position = Vector3.new(0, -h * P * 0.9, -h * P * 1.3)
+	a0.Parent, a1.Parent = lp, lp
+	local bm = Instance.new("Beam")
+	bm.Attachment0, bm.Attachment1 = a0, a1
+	bm.Width0, bm.Width1 = w * P, w * P * 1.2
+	bm.Color = ColorSequence.new(Color3.fromHex("ffe0a8"))
+	bm.Transparency = NumberSequence.new(0.82, 1)
+	bm.LightEmission, bm.FaceCamera, bm.Segments = 1, true, 1
+	bm.Parent = lp
+	local d = Instance.new("ParticleEmitter")
+	d.Name = "Dust"
+	d.Color = ColorSequence.new(Color3.fromHex("fff0d0"))
+	d.LightEmission, d.Size = 1, NumberSequence.new(0.04)
+	d.Transparency = NumberSequence.new(0.3, 1)
+	d.Lifetime, d.Speed = NumberRange.new(3, 5), NumberRange.new(0.05, 0.15)
+	d.SpreadAngle, d.Rate = Vector2.new(180, 180), 3
+	d.EmissionDirection = Enum.NormalId.Front
+	d.Parent = lp
 end
 function FUR.pillar(F, x, z, h)
 	F.b(x, 0, z, B + 4, 4, B + 4, "stonebrick")
@@ -370,6 +439,10 @@ function M.shell(root, base, wB, dB, hB, floor, wall, ceil)
 	for i = 0, wB - 1, 3 do F.b(i * B, H - 6, -B, 8, 6, D + B, "log") end
 	-- skirting row
 	F.b(0, 0, D - 2, W, 4, 2, wall == "stonebrick" and "cobble" or wall)
+	local trim = (wall == "stonebrick") and "cobble" or ((wall == "bricks") and "stonebrick" or wall)
+	F.b(0, H - 12, D - 3, W, 3, 3, trim); F.b(0, H - 9, D - 4, W, 2, 4, trim)
+	F.b(0, H - 12, -B, 3, 3, D + B - 3, trim).Name = "SideTrim"; F.b(W - 3, H - 12, -B, 3, 3, D + B - 3, trim).Name = "SideTrim"
+	for _, cx in ipairs({ 0, W - 8 }) do F.b(cx, 0, D - 8, 8, H - 12, 8, trim); F.b(cx - 1, 0, D - 9, 10, 4, 10, trim) end
 	return F, W, D, H
 end
 M.img = img
