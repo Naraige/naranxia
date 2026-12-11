@@ -427,7 +427,12 @@ function M.build(parent, cf, c)
 		local bc = c.hatCol or hx("2b2440")
 		solid(mdl, "Beret", Vector3.new(9.6, 1.4, 9.6), at(0.6, 32.6, 0.3) * CFrame.Angles(0, 0, -0.08), bc)
 		solid(mdl, "BeretBand", Vector3.new(9.2, 0.6, 9.2), at(0.3, 31.9, 0.3), c.trim or dk(bc, 0.6))
-		if c.feather ~= false then solid(mdl, "Feather", Vector3.new(0.6, 6, 1.2), at(4.4, 35, 1.5) * CFrame.Angles(0, 0, -0.45), c.featherCol or hx("f0eee6")) end
+		if c.feather ~= false then
+			local fc = c.featherCol or hx("f0eee6")
+			for i, q in ipairs({ { 3.6, 33, 2 }, { 4.6, 35, 2 }, { 5.6, 37, 2 } }) do
+				solid(mdl, "Feather", Vector3.new(1, q[3], 1), at(q[1], q[2], 1.5), (i == 3) and lt(fc, 0.3) or ((i == 2) and fc or dk(fc, 0.85)))
+			end
+		end
 	elseif hd == "toque" then
 		solid(mdl, "Toque", Vector3.new(8.6, 5, 8.6), at(0, 34.6, 0), hx("f4f2ec"))
 		solid(mdl, "ToqueBand", Vector3.new(8.9, 1.2, 8.9), at(0, 32.6, 0), hx("dcd8cc"))
@@ -496,60 +501,134 @@ function M.build(parent, cf, c)
 			end
 			return (y == 0) and HL or HB
 		end, true)
-		if hd == "kettle" then solid(mdl, "Brim", Vector3.new(11, 0.8, 11), at(0, 30.6, 0), HD, Enum.Material.SmoothPlastic) end
-		if hd == "sallet" then solid(mdl, "Tail", Vector3.new(8.6, 1.4, 2.4), at(0, 24.6, 4.6) * CFrame.Angles(-0.35, 0, 0), HB, Enum.Material.SmoothPlastic) end
-		if hd == "greathelm" or hd == "barbute" then solid(mdl, "Crest", Vector3.new(1, 1, 7), at(0, 32.6, 0), HD, Enum.Material.SmoothPlastic) end
-		if hd == "bascinet" then
-			solid(mdl, "Snout", Vector3.new(4.2, 3.6, 3), at(0, 26.4, -5.3), HB)
-			solid(mdl, "SnoutVents", Vector3.new(2.6, 0.6, 0.3), at(0, 26.0, -6.85), hx("15141a"))
-			solid(mdl, "Crest", Vector3.new(2.4, 1.6, 2.4), at(0, 32.6, 1.2), HB)
+		-- HELMET DECORATIONS: Blockbench cubes on the pixel grid (no rotated parts), the detail in pixel textures.
+		-- pbox: a cube given by its low corner in head pixels (x right, y up, z back; the helmet shell spans x/z -4.2..4.2, top 32.2)
+		local function pbox(name, x0, y0, z0, w, h, d, paint)
+			return box(mdl, name, w, h, d, at(x0 + w / 2, y0 + h / 2, z0 + d / 2), paint)
+		end
+		local TOP = 32.2
+		local gold, goldL, goldD = hx("d4af37"), hx("f0d878"), hx("9a7a20")
+		local slit = hx("15141a")
+		local crestH = 0
+		if hd == "kettle" then
+			-- wide brim: a ring of light rim pixels around a darker band
+			pbox("Brim", -5.5, 30, -5.5, 11, 1, 11, function(f, x, y, fw)
+				if f == "Top" then return (x == 0 or x == fw - 1 or y == 0 or y == 10) and HL or HB end
+				if f == "Bottom" then return HD end
+				return HD
+			end)
+		end
+		if hd == "sallet" then
+			-- the long tail of the sallet, flaring back in two steps
+			pbox("Tail", -4.5, 25, 4, 9, 2, 1, function(f, x, y) return (y == 0) and HL or HB end)
+			pbox("Tail", -4.5, 24, 5, 9, 1, 1, function(f, x, y) return (f == "Top") and HB or HD end)
+		end
+		if hd == "greathelm" or hd == "barbute" then
+			-- comb: one pixel wide, front to back, riveted
+			crestH = 1
+			pbox("Crest", -0.5, TOP, -4, 1, 1, 8, function(f, x, y, fw)
+				if f == "Top" then return HL end
+				if (f == "Left" or f == "Right") and x % 2 == 1 then return HL end
+				return HD
+			end)
 		end
 		if hd == "armet" then
-			solid(mdl, "Rondel", Vector3.new(0.6, 3, 3), at(-4.5, 25.6, 2.6), HL)
-			solid(mdl, "Crest", Vector3.new(1, 1.2, 7), at(0, 32.6, 0), HL)
+			-- tall stepped comb and a rondel at the back of the neck
+			crestH = 2
+			pbox("Crest", -0.5, TOP, -3, 1, 1, 7, function(f, x) return (f == "Top") and HL or HB end)
+			pbox("Crest", -0.5, TOP + 1, -2, 1, 1, 5, function(f, x) return (f == "Top") and HL or ((x % 2 == 0) and HL or HD) end)
+			for s2 = -1, 1, 2 do
+				pbox("Rondel", s2 * 4.2 + ((s2 < 0) and -1 or 0), 25, 2, 1, 3, 1, function() return HL end)
+				pbox("Rondel", s2 * 4.2 + ((s2 < 0) and -1 or 0), 26, 1, 1, 1, 3, function(f, x) return (x == 1) and HD or HL end)
+			end
+		end
+		if hd == "bascinet" then
+			-- pointed skull and the hounskull visor: a snout in two steps, breaths painted as dark pixels
+			crestH = 2
+			pbox("Point", -2, TOP, -1, 4, 1, 4, function(f, x, y) return (f == "Top") and HL or HB end)
+			pbox("Point", -1, TOP + 1, 0, 2, 1, 2, function(f) return (f == "Top") and HL or HB end)
+			-- hounskull: a pointed visor in three steps, a row of breaths, the eye slit carried round
+			local snout = function(f, x, y, fw, fh)
+				if f == "Top" then return HL end
+				if f == "Bottom" then return HD end
+				if f == "Front" and y == fh - 2 and x % 2 == 1 then return slit end
+				if f == "Front" and y == 0 and fh >= 3 then return slit end
+				return (f == "Front") and HB or HD
+			end
+			pbox("Snout", -3, 24, -5, 6, 5, 1, snout)
+			pbox("Snout", -2, 24.5, -6, 4, 3, 1, snout)
+			pbox("Snout", -1, 25, -7, 2, 1, 1, function(f) return (f == "Top") and HL or HB end)
 		end
 		if hd == "crowned" then
-			local gold = hx("d4af37")
-			solid(mdl, "Crown", Vector3.new(8.8, 1.4, 8.8), at(0, 32.7, 0), gold)
-			for _, q in ipairs({ { -3.6, -3.6 }, { 3.6, -3.6 }, { -3.6, 3.6 }, { 3.6, 3.6 }, { 0, -3.6 }, { 0, 3.6 }, { -3.6, 0 }, { 3.6, 0 } }) do
-				solid(mdl, "Prong", Vector3.new(1, 1.4, 1), at(q[1], 34.1, q[2]), gold)
+			-- a gold crown ringing the top of the great helm: band with gems, fleurons at the middles, points at the corners
+			local band = function(gem)
+				return function(f, x, y, fw)
+					if f == "Top" or f == "Bottom" then return goldD end
+					if y == 0 then return goldL end
+					if y == 1 and x == math.floor(fw / 2) then return gem end
+					return gold
+				end
+			end
+			pbox("Crown", -5, TOP - 1, -5, 10, 2, 1, band(hx("b0202a")))
+			pbox("Crown", -5, TOP - 1, 4, 10, 2, 1, band(hx("2a52be")))
+			pbox("Crown", -5, TOP - 1, -4, 1, 2, 8, band(hx("2fa45a")))
+			pbox("Crown", 4, TOP - 1, -4, 1, 2, 8, band(hx("2fa45a")))
+			local fleur = function(f, x, y) return (y == 0) and goldL or gold end
+			for _, q in ipairs({ { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
+				local cx, cz = q[1] * 4.5, q[2] * 4.5
+				pbox("Fleuron", cx - 0.5, TOP + 1, cz - 0.5, 1, 2, 1, fleur)
+				pbox("Fleuron", cx - 0.5 - ((q[1] == 0) and 1 or 0), TOP + 1, cz - 0.5 - ((q[2] == 0) and 1 or 0), (q[1] == 0) and 3 or 1, 1, (q[2] == 0) and 3 or 1, fleur)
+			end
+			for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+				pbox("Point", q[1] * 4.5 - 0.5, TOP + 1, q[2] * 4.5 - 0.5, 1, 1, 1, fleur)
 			end
 		end
 		if hd == "winged" then
+			-- swept wings of stacked feathers on both sides, a mount at the temple
 			local wc = c.wingCol and hx(c.wingCol) or hx("eeeae0")
+			-- each wing: columns of feathers front to back, { bottom, top }: a fan that rises and sweeps back
+			local fan = { { 29, 31 }, { 29, 33 }, { 30, 35 }, { 30, 36 }, { 31, 37 }, { 32, 37 }, { 33, 36 } }
 			for s2 = -1, 1, 2 do
-				solid(mdl, "Wing", Vector3.new(0.8, 5, 3.2), at(s2 * 4.6, 31.5, 1) * CFrame.Angles(0, 0, s2 * -0.35), wc)
-				solid(mdl, "WingTip", Vector3.new(0.8, 2.4, 2.2), at(s2 * 5.6, 34.4, 1.8) * CFrame.Angles(0, 0, s2 * -0.6), wc)
+				local x0 = (s2 < 0) and -5.2 or 4.2
+				pbox("WingMount", x0, 28, -2, 1, 2, 2, function(f, x, y) return (y == 0) and goldL or gold end)
+				for j2, cl in ipairs(fan) do
+					local fh0 = cl[2] - cl[1] + 1
+					pbox("Wing", x0, cl[1], -2 + j2, 1, fh0, 1, function(f, x, y, fw, fh)
+						if f == "Top" then return lt(wc, 0.3) end
+						if f == "Bottom" then return dk(wc, 0.6) end
+						if y == 0 then return lt(wc, 0.2) end
+						if y == fh - 1 then return dk(wc, 0.72) end
+						return (j2 % 2 == 0) and dk(wc, 0.88) or wc
+					end)
+				end
 			end
 		end
 		if c.plume then
-			-- a knight's plume: a gold socket, then a full feather that rises and arcs back over the helm, banded,
-			-- with a light rib on top and soft side barbs, tapering into a tail that falls behind
+			-- the horsehair plume: a gold holder, then a pixel arc that rises and sweeps back over the helm.
+			-- columns front to back, each { bottom, top } in pixels above the holder; side tufts on the middle columns
 			local pc = hx(c.plume)
-			local base = (hd == "bascinet") and 33.4 or 33.1
-			local z0 = (hd == "bascinet") and 1.2 or 0.4
-			local gold = hx("d4af37")
-			solid(mdl, "PlumeSocket", Vector3.new(1.8, 0.6, 1.8), at(0, base + 0.3, z0), dk(gold, 0.75))
-			solid(mdl, "PlumeSocket", Vector3.new(1.2, 1.2, 1.2), at(0, base + 1.2, z0), gold)
-			-- three feathers fanned from the socket (a panache): full from the front, a clean arc from the side
-			for _, f in ipairs({ -1, 1, 0 }) do
-				local fan = at(0, base + 1.7, z0) * CFrame.Angles(0, 0, f * 0.32)
-				local N = (f == 0) and 9 or 7
-				local L = 1.05
-				local col = (f == 0) and pc or dk(pc, 0.84)
-				local tones = { col, dk(col, 0.9), lt(col, 0.12) }
-				local y, z = 0, 0
-				for i = 0, N - 1 do
-					local t = (i + 0.5) / N
-					local th = 0.3 + ((f == 0) and 2.5 or 2.1) * t ^ 1.4
-					local w = ((f == 0) and 2.2 or 1.7) - 1.0 * t
-					local d = 2.2 - 1.1 * t
-					local dy, dz = math.cos(th) * L, math.sin(th) * L
-					local rot = fan * CFrame.new(0, (y + dy / 2) * P, (z + dz / 2) * P) * CFrame.Angles(th, 0, 0)
-					solid(mdl, "Plume", Vector3.new(w, L + 0.2, d), rot, tones[i % 3 + 1])
-					solid(mdl, "PlumeUnder", Vector3.new(w * 0.86, L + 0.2, d * 0.5), rot * CFrame.new(0, 0, (d * 0.42) * P), dk(col, 0.74))
-					if f == 0 then solid(mdl, "PlumeRib", Vector3.new(w * 0.34, L + 0.2, 0.3), rot * CFrame.new(0, 0, -(d / 2 + 0.05) * P), lt(col, 0.35)) end
-					y, z = y + dy, z + dz
+			local base = TOP + crestH
+			pbox("PlumeHolder", -1, base, -2, 2, 1, 2, function(f, x, y) return (f == "Top") and goldL or gold end)
+			local cols = { { 0, 4 }, { 0, 6 }, { 1, 7 }, { 3, 7 }, { 4, 7 }, { 4, 6 }, { 3, 5 }, { 2, 4 }, { 1, 2 } }
+			for i, cl in ipairs(cols) do
+				local lo, hi = cl[1], cl[2]
+				local h = hi - lo + 1
+				local z0 = -2 + (i - 1)
+				local paint = function(f, x, y, fw, fh)
+					if f == "Top" then return lt(pc, 0.3) end
+					if f == "Bottom" then return dk(pc, 0.6) end
+					if y == 0 then return lt(pc, 0.2) end
+					if y == fh - 1 then return dk(pc, 0.7) end
+					return ((y + i) % 3 == 0) and dk(pc, 0.84) or pc
+				end
+				pbox("Plume", -1, base + 1 + lo, z0, 2, h, 1, paint)
+				if i >= 2 and i <= #cols - 1 and h >= 3 then
+					local tuft = function(f, x, y, fw, fh)
+						if f == "Top" then return lt(pc, 0.1) end
+						return ((y + i) % 2 == 0) and dk(pc, 0.8) or dk(pc, 0.9)
+					end
+					pbox("PlumeTuft", -2, base + 2 + lo, z0, 1, h - 2, 1, tuft)
+					pbox("PlumeTuft", 1, base + 2 + lo, z0, 1, h - 2, 1, tuft)
 				end
 			end
 		end
