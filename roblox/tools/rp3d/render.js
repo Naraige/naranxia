@@ -4,14 +4,32 @@ window.RP = function (sc, opt) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(W, H);
   renderer.setPixelRatio(1);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(sc.kind === 'room' ? 0x1c1a18 : 0xece2cc);
   const camera = new THREE.PerspectiveCamera(sc.kind === 'room' ? 40 : 30, W / H, 0.1, 2000);
-  scene.add(new THREE.AmbientLight(0xffffff, sc.kind === 'room' ? 0.42 : 0.7));
-  const sun = new THREE.DirectionalLight(0xfff2e0, sc.kind === 'room' ? 0.45 : 0.55);
+  scene.add(new THREE.AmbientLight(0xffffff, sc.kind === 'room' ? 0.36 : 0.62));
+  const sun = new THREE.DirectionalLight(0xfff2e0, sc.kind === 'room' ? 0.6 : 0.6);
   sun.position.set(-0.5, 1, -0.8);
   scene.add(sun);
+  scene.add(sun.target);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.0008;
+  sun.shadow.normalBias = 0.02;
+  const SS = sc.kind === 'room' ? Math.max(sc.W, sc.D) * 0.75 : 30;
+  sun.shadow.camera.left = -SS; sun.shadow.camera.right = SS; sun.shadow.camera.top = SS; sun.shadow.camera.bottom = -SS;
+  sun.shadow.camera.near = 0.5; sun.shadow.camera.far = 400;
+  const SC = sc.center;
+  sun.target.position.set(SC[0], 0, SC[2]);
+  sun.position.set(SC[0] - 0.35 * 120, 120, SC[2] - 0.55 * 120);
+  if (sc.kind === 'items') {
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: 0.18 }));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -0.01; ground.receiveShadow = true;
+    scene.add(ground);
+  }
   const hemi = new THREE.HemisphereLight(0xfff4e6, 0x4a4036, 0.25);
   scene.add(hemi);
 
@@ -56,6 +74,8 @@ window.RP = function (sc, opt) {
     for (let i = 0; i < 6; i++) { if (!mats[i]) mats[i] = new THREE.MeshBasicMaterial({ visible: false }); else any = true; }
     if (!any) continue;
     const m = new THREE.Mesh(g, mats);
+    m.castShadow = !p.cut && p.t < 1 || p.faces.length > 0;
+    m.receiveShadow = true;
     const r = p.r;
     const mx = new THREE.Matrix4().set(r[0], r[1], r[2], p.p[0], r[3], r[4], r[5], py, r[6], r[7], r[8], p.p[2], 0, 0, 0, 1);
     m.matrixAutoUpdate = false;
