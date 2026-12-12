@@ -66,7 +66,7 @@ workspace.DescendantAdded:Connect(heroName)
 -- over a plain Roblox character (places where the player walks his own avatar)
 local function character(char: Model)
 	local head = char:WaitForChild("Head", 10)
-	if head and head:IsA("BasePart") then plate(head, Vector3.new(0, 3.6, 0), 0) end
+	if head and head:IsA("BasePart") then plate(head, Vector3.new(0, head.Size.Y / 2 + 1.1, 0), 0) end -- just over the head (the castle's heads are 1.28 studs)
 end
 
 local function joined(plr: Player)

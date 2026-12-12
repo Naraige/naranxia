@@ -10,6 +10,8 @@ local HttpService = game:GetService("HttpService")
 local RP = RS:WaitForChild("RP")
 local Castle = require(RP:WaitForChild("RPCastle"))
 local JOBS = require(RP:WaitForChild("RPJobs"))
+local Looks = require(RP:WaitForChild("RPLooks"))
+local TextService = game:GetService("TextService")
 
 Players.CharacterAutoLoads = true
 
@@ -46,7 +48,7 @@ end
 local LOCK_TTL = 150 -- seconds: a lock older than this belongs to a server that died
 local START_CROWNS = 150
 
-type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, renown: number, created: number, settings: { [string]: any } }
+type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, renown: number, created: number, settings: { [string]: any }, look: any?, first: string?, last: string? }
 local function fresh(): Profile
 	return { v = 1, crowns = START_CROWNS, job = nil, jobDay = -1, levels = {}, renown = 0, created = os.time(), settings = {} }
 end
@@ -57,7 +59,23 @@ local saving: { [Player]: boolean } = {}
 
 local function today(): number return math.floor(os.time() / 86400) end -- UTC days: one change per calendar day
 
+-- the character: the RP name over the head (the clients dress the invisible rig with the look)
+local function dressRig(plr: Player, p: Profile)
+	local char = plr.Character
+	if not char then return end
+	local hum = char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.DisplayName = (p.first and p.last) and (p.first .. " " .. p.last) or plr.DisplayName
+		hum.NameDisplayDistance = 40
+	end
+end
 local function publish(plr: Player, p: Profile)
+	local look = p.look or Looks.default()
+	plr:SetAttribute("Look", HttpService:JSONEncode(look))
+	plr:SetAttribute("NeedsLook", p.look == nil)
+	plr:SetAttribute("RPName", (p.first and p.last) and (p.first .. " " .. p.last) or "")
+	plr:SetAttribute("Origin", p.look and Looks.originTitle(p.look.origin) or "")
+	dressRig(plr, p)
 	plr:SetAttribute("Crowns", p.crowns)
 	plr:SetAttribute("Job", p.job or "")
 	plr:SetAttribute("JobLevel", p.job and (p.levels[p.job] or 1) or 0)
@@ -115,8 +133,16 @@ local function save(plr: Player, release: boolean)
 	saving[plr] = nil
 end
 
-Players.PlayerAdded:Connect(load)
-for _, plr in ipairs(Players:GetPlayers()) do task.spawn(load, plr) end
+local function joined(plr: Player)
+	plr.CharacterAdded:Connect(function()
+		task.wait()
+		local p = profiles[plr]
+		if p then dressRig(plr, p) end
+	end)
+	load(plr)
+end
+Players.PlayerAdded:Connect(joined)
+for _, plr in ipairs(Players:GetPlayers()) do task.spawn(joined, plr) end
 Players.PlayerRemoving:Connect(function(plr)
 	save(plr, true)
 	profiles[plr] = nil
@@ -165,6 +191,46 @@ function ACT.chooseJob(plr: Player, p: Profile, job: any)
 	local r = ACT.profile(plr, p)
 	r.msg = "You are now a " .. JOBS.byId[job].name .. ". Your level in each job is kept."
 	return r
+end
+-- the first arrival: name (filtered, one owner per name) and look (only what the creator offers)
+local NAMES_STORE: DataStore? = nil
+do
+	local ok, s2 = pcall(function() return DSS:GetDataStore("NaranxiaRP_Names_1") end)
+	if ok then NAMES_STORE = s2 end
+end
+local function cleanName(s: any): string?
+	if type(s) ~= "string" then return nil end
+	s = s:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
+	if #s < 2 or #s > 14 or not s:match("^%a[%a'%- ]*%a$") then return nil end
+	return s:sub(1, 1):upper() .. s:sub(2)
+end
+function ACT.createCharacter(plr: Player, p: Profile, arg: any)
+	if p.look then return { ok = false, msg = "Your character already exists. The barber and the tailor change your looks." } end
+	if type(arg) ~= "table" then return { ok = false, msg = "Something went wrong." } end
+	local first, last = cleanName(arg.first), cleanName(arg.last)
+	if not first or not last then return { ok = false, field = "name", msg = "Each name needs 2 to 14 letters (no digits)." } end
+	local full = first .. " " .. last
+	local ok, filtered = pcall(function()
+		return TextService:FilterStringAsync(full, plr.UserId, Enum.TextFilterContext.PublicChat):GetNonChatStringForBroadcastAsync()
+	end)
+	if not ok then return { ok = false, field = "name", msg = "The name could not be checked. Try again." } end
+	if filtered ~= full then return { ok = false, field = "name", msg = "That name is not allowed. Choose another." } end
+	if NAMES_STORE and plr:GetAttribute("Saving") then
+		local key = string.lower(full):gsub("[^%a]", "")
+		local okc, owner = pcall(function()
+			return (NAMES_STORE :: DataStore):UpdateAsync(key, function(old)
+				if old and old ~= plr.UserId then return nil end
+				return plr.UserId
+			end)
+		end)
+		if not okc then return { ok = false, field = "name", msg = "The name could not be checked. Try again." } end
+		if owner ~= plr.UserId then return { ok = false, field = "name", msg = "Someone in the castle already bears that name." } end
+	end
+	p.first, p.last = first, last
+	p.look = Looks.clean(arg.look)
+	publish(plr, p)
+	task.spawn(save, plr, false)
+	return { ok = true, msg = "Welcome to the castle, " .. full .. "." }
 end
 function ACT.foundFaction(plr: Player, p: Profile)
 	return { ok = false, msg = "Factions open in the next update. Founding one will cost 400 crowns." }

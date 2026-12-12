@@ -14,8 +14,8 @@ local ok, err = pcall(Castle.build, folder)
 if not ok then warn("castle build: " .. tostring(err)) end
 -- the renders' lights are for a cutaway view; in a closed room 30 warm torches wash the pale stone to sand: softer, whiter, shorter
 for _, d in ipairs(folder:GetDescendants()) do
-	if d:IsA("PointLight") then d.Brightness *= 0.4; d.Range = math.min(d.Range, 16); d.Color = d.Color:Lerp(Color3.new(1, 1, 1), 0.4)
-	elseif d:IsA("SurfaceLight") then d.Brightness *= 0.5 end
+	if d:IsA("PointLight") then d.Brightness = 0.45; d.Range = math.min(d.Range, 12); d.Color = d.Color:Lerp(Color3.new(1, 1, 1), 0.55)
+	elseif d:IsA("SurfaceLight") then d.Brightness = 0.3 end
 end
 
 -- the fade used by the doors

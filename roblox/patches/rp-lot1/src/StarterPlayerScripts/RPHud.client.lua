@@ -37,6 +37,10 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "RPHud"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 5
 gui.Parent = lp:WaitForChild("PlayerGui")
 local root = K.root(gui)
+-- nothing of the HUD while the character is being created (RPCreator)
+local function vis() gui.Enabled = lp:GetAttribute("Creating") ~= true end
+lp:GetAttributeChangedSignal("Creating"):Connect(vis)
+vis()
 local layer
 
 local openMenu -- set below
@@ -53,7 +57,8 @@ local function draw()
 	local UW = K.UW(root)
 	-- identity
 	K.panFrame(layer, 8, 8, 172, 46)
-	K.px(layer, lp.DisplayName, 16, 18, 9, KC.gold, { max = 156 })
+	local rpn = lp:GetAttribute("RPName")
+	K.px(layer, (rpn and rpn ~= "") and rpn or lp.DisplayName, 16, 18, 9, KC.gold, { max = 156 })
 	local fac = lp:GetAttribute("Faction"); fac = (fac and fac ~= "") and fac or "No faction"
 	local j = jobName()
 	K.T(layer, fac .. "  ·  " .. (j and (j .. "  Lv " .. (lp:GetAttribute("JobLevel") or 1)) or "No job"), 16, 30, 0.78, KC.txt, { w = 156, trunc = true })
@@ -95,7 +100,7 @@ local function crier(text, secs)
 	task.delay(secs or 6, function() if crierId == my then crierText = nil; draw() end end)
 end
 root:GetAttributeChangedSignal("UW"):Connect(draw)
-for _, a in ipairs({ "Crowns", "Job", "JobLevel", "Faction", "Room" }) do lp:GetAttributeChangedSignal(a):Connect(draw) end
+for _, a in ipairs({ "Crowns", "Job", "JobLevel", "Faction", "Room", "RPName" }) do lp:GetAttributeChangedSignal(a):Connect(draw) end
 draw()
 
 -- the clock: the throne hour is the first 10 minutes of every hour (decision 2), on the server's clock
@@ -273,7 +278,7 @@ end
 
 local KEYS = { [Enum.KeyCode.I] = "bag", [Enum.KeyCode.F] = "faction", [Enum.KeyCode.J] = "job", [Enum.KeyCode.M] = "map", [Enum.KeyCode.P] = "pass", [Enum.KeyCode.L] = "ranking" }
 UIS.InputBegan:Connect(function(io, done)
-	if done or UIS:GetFocusedTextBox() then return end
+	if done or UIS:GetFocusedTextBox() or lp:GetAttribute("Creating") then return end
 	if KEYS[io.KeyCode] then openMenu(KEYS[io.KeyCode])
 	elseif io.KeyCode == Enum.KeyCode.Backspace and current then closeMenu()
 	elseif io.KeyCode == Enum.KeyCode.LeftShift then
@@ -291,7 +296,12 @@ task.spawn(function()
 	for _ = 1, 20 do if lp:GetAttribute("Crowns") ~= nil then break end task.wait(0.5) end
 	refreshProfile()
 	for k in pairs(DEFAULTS) do applySetting(k, setting(k)) end
+	-- a new player first creates a character (RPCreator): greet him once he walks in
+	for _ = 1, 20 do if lp:GetAttribute("NeedsLook") ~= nil then break end task.wait(0.25) end
+	task.wait(0.5)
+	while lp:GetAttribute("Creating") == true or lp:GetAttribute("NeedsLook") == true do task.wait(0.5) end
 	task.wait(1)
-	crier("Welcome to the castle of Naranxia, " .. lp.DisplayName .. "!", 7)
+	local rpn = lp:GetAttribute("RPName")
+	crier("Welcome to the castle of Naranxia, " .. ((rpn and rpn ~= "") and rpn or lp.DisplayName) .. "!", 7)
 	if not lp:GetAttribute("Job") or lp:GetAttribute("Job") == "" then task.wait(8); crier("Press J to choose your job.", 7) end
 end)
