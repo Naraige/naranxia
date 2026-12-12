@@ -94,6 +94,20 @@ local ww = math.max(0.6, w * (1 - i / len))
 B.box(0, y + i + 0.5, 0, ww, 1, ww, (i == len - 1) and COL.steelL or COL.steel)
 end
 end
+local function ball(B, cx, cy, cz, r, col, colL)
+local n = math.ceil(r)
+for yy = -n, n do for zz = -n, n do
+local x0
+for xx = -n, n + 1 do
+local inside = xx <= n and (xx * xx + yy * yy + zz * zz) <= r * r + 0.4
+if inside and not x0 then x0 = xx end
+if (not inside) and x0 then
+B.box(cx + (x0 + xx - 1) / 2, cy + yy, cz + zz, xx - x0, 1, 1, (yy > 0 and zz < 0) and colL or col)
+x0 = nil
+end
+end
+end end
+end
 local W = {}
 local function sword(o)
 return function(B)
@@ -103,6 +117,39 @@ local gy = 2.6 + o.grip
 guard(B, gy, o.guard, { gem = o.gem, drop = o.drop, curve = o.curve, langet = o.langet })
 blade(B, gy + 1.5, o.len, o.w, { fuller = o.fuller })
 end
+end
+W.dagger = sword({ grip = 3, guard = 2.5, len = 7, w = 2.4, pommel = "ball" })
+W.sword = sword({ grip = 4, guard = 4, len = 16, w = 3, gem = COL.ruby, fuller = true })
+W.hatchet = function(B)
+shaft(B, 0, 16, 1.6); grip(B, 1.2, 5, 1.9)
+B.box(0, 14, 0, 2.6, 4, 2.8, COL.ironD)
+axeHead(B, 14.5, -1, 4, 3, 5)
+B.box(1.9, 14.5, 0, 1.4, 2, 1.6, COL.ironD)
+end
+W.mace = function(B)
+shaft(B, 0, 17, 1.7, 4, COL.iron, COL.ironD); grip(B, 1.2, 5, 2.0)
+ball(B, 0, 19.5, 0, 2.4, COL.iron, COL.steelD)
+for _, q in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+B.box(q[1] * 2.9, 19.5, q[2] * 2.9, (q[1] ~= 0) and 1.6 or 1, 5, (q[2] ~= 0) and 1.6 or 1, COL.steel)
+B.box(q[1] * 3.6, 19.5, q[2] * 3.6, (q[1] ~= 0) and 0.6 or 0.8, 3.6, (q[2] ~= 0) and 0.6 or 0.8, COL.steelL)
+end
+upSpike(B, 22, 2, 1.4)
+end
+W.warhammer = function(B)
+shaft(B, 0, 26, 1.8, 6); grip(B, 1.2, 7, 2.1)
+B.box(0, 23.5, 0, 3, 6, 3, COL.ironD)
+B.box(2.5, 23.5, 0, 3, 3.4, 3.4, COL.iron)
+B.box(4.4, 23.5, 0, 0.8, 3.8, 3.8, COL.steel)
+for _, q in ipairs({ { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }) do B.box(5, 23.5 + q[1] * 0.9, q[2] * 0.9, 0.6, 0.8, 0.8, COL.steelL) end
+spike(B, -1.5, 23.5, -1, 5, 2.4)
+upSpike(B, 26.5, 3, 1.6)
+end
+W.staff = function(B)
+shaft(B, 0, 30, 1.6, 6, COL.woodD, COL.gold)
+B.box(0, 30.5, 0, 2.6, 1, 2.6, COL.gold)
+for _, q in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do B.box(q[1] * 1.6, 32.5, q[2] * 1.6, 0.8, 4, 0.8, COL.gold, q[1] * -0.3, q[2] * 0.3) end
+local rows = { { 1, 31.5 }, { 2.4, 32.5 }, { 3.2, 33.5 }, { 3.2, 34.5 }, { 2.4, 35.5 }, { 1.4, 36.5 }, { 0.6, 37.3 } }
+for i, r in ipairs(rows) do B.box(0, r[2], 0, r[1], 1, r[1], (i >= 4) and COL.crystalL or COL.crystal) end
 end
 W.longsword = sword({ grip = 7, guard = 5, len = 21, w = 3.2, fuller = true, pommel = "wheel", curve = 1 })
 W.battleaxe = function(B)

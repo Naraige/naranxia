@@ -84,8 +84,8 @@ FU.window(F, W / 2 - 22, 36, D - 1, 44, 46)
 FU.window(F, 10, 30, D - 1, 18, 36); FU.window(F, W - 28, 30, D - 1, 18, 36)
 for row = 0, 2 do
 local z = 26 + row * 26
-FU.bench(F.sub(18, 0, z), W / 2 - 34, "darkoak", true)
-FU.bench(F.sub(W / 2 + 16, 0, z), W / 2 - 34, "darkoak", true)
+FU.bench(F.sub(18 + W / 2 - 34, 0, z + 10, 2), W / 2 - 34, "darkoak", true) -- the pews face the altar
+FU.bench(F.sub(W / 2 + 16 + W / 2 - 34, 0, z + 10, 2), W / 2 - 34, "darkoak", true)
 end
 R.dress(root, base, W, D, H, "chapel", 4)
 end
@@ -93,7 +93,7 @@ S.library = function(root, base, C, R)
 local FU = R.FUR
 local F, W, D, H = R.shell(root, base, 12, 9, 5, "spruce", "stonebrick")
 FU.shelf(F.sub(0, 0, D - BL), 5, 3); FU.shelf(F.sub(7 * BL, 0, D - BL), 5, 3)
-FU.shelf(F.sub(0, 0, 2 * BL, 1), 4, 3)
+FU.shelf(F.sub(0, 0, 6 * BL, 1), 4, 3)
 F.b(5 * BL + 4, 0, D - 4, 2 * BL - 8, 3 * BL, 4, "darkoak")
 F.b(2 * BL, 0, D - BL - 3, 1.5, 3 * BL, 1.5, "oak"); F.b(2 * BL + 12, 0, D - BL - 3, 1.5, 3 * BL, 1.5, "oak")
 for i = 1, 11 do F.b(2 * BL, i * 4, D - BL - 3, 13.5, 1, 1.5, "oak") end
@@ -326,7 +326,7 @@ F.b(x, 0, D - 40, 4, 30, 4, "log"); F.b(x - 6, 16, D - 43, 16, 16, 10, "hay"); F
 end
 local tx = W / 2 - 12
 F.b(tx, 28, D - 3, 24, 24, 2, "white"); F.b(tx + 3, 31, D - 3.6, 18, 18, 1, "red"); F.b(tx + 7, 35, D - 4.2, 10, 10, 1, "white"); F.b(tx + 10, 38, D - 4.8, 4, 4, 1, "yellow")
-FU.bench(F.sub(8, 0, 22, 1), 44, "darkoak", true)
+FU.bench(F.sub(18, 0, 22, 3), 44, "darkoak", true)
 FU.torch(F.sub(40, 0, D - 3), 0, 34, 0); FU.torch(F.sub(W - 42, 0, D - 3), 0, 34, 0)
 R.dress(root, base, W, D, H, "training", 18)
 end
@@ -437,7 +437,7 @@ F.b(hx0, 0, D - 46, 6, 3, 6, "gold"); F.b(hx0 + 1, 3, D - 45, 3, 36, 3, "gold");
 for s = 0, 5 do F.b(hx0 + 5 + s * 2.6, 6 + s * 1.6, D - 44, 0.4, 30 - s * 3, 0.4, nil, hx("efe6cc")) end
 FU.stool(F.sub(W / 2 + 14, 0, D - 46))
 F.b(W / 2 + 22, 10, D - 46, 8, 10, 2, "oak"); F.b(W / 2 + 25, 20, D - 46, 2, 10, 1.4, "darkoak")
-FU.bench(F.sub(30, 0, 24), 52, "darkoak", true); FU.bench(F.sub(W - 82, 0, 24), 52, "darkoak", true)
+FU.bench(F.sub(82, 0, 34, 2), 52, "darkoak", true); FU.bench(F.sub(W - 30, 0, 34, 2), 52, "darkoak", true) -- the audience faces the players
 FU.chandelier(F, W / 2, H - 26, 72, 14)
 R.dress(root, base, W, D, H, "music", 26)
 end
@@ -460,7 +460,7 @@ F.b(bx, 0, D - 42, 24, 3, 38, "darkoak"); F.b(bx + 1, 3, D - 41, 22, 6, 36, "whi
 for _, q in ipairs({ { 0, 0 }, { 22, 0 }, { 0, 36 }, { 22, 36 } }) do F.b(bx + q[1], 0, D - 42 + q[2], 2, 50, 2, "gold") end
 F.b(bx - 1, 50, D - 43, 26, 3, 40, "red"); F.b(bx - 1, 30, D - 6, 26, 20, 2, "red")
 FU.table(F.sub(20, 0, 50), 34, 16, "darkoak", 15); F.b(26, 15, 54, 12, 0.6, 8, "parchment"); FU.candle(F, 46, 15, 56)
-FU.highchair(F.sub(30, 0, 68, 2), "darkoak", "purple")
+FU.highchair(F.sub(18, 0, 56), "darkoak", "purple")
 F.b(W - 36, 0, D - 24, 28, 40, 18, "darkoak"); F.b(W - 22.5, 2, D - 25, 1, 36, 1, nil, hx("2a1a10"))
 FU.window(F, 20, 28, D - 1, 20, 36)
 R.dress(root, base, W, D, H, "royal", 28)
@@ -525,7 +525,7 @@ local FU = R.FUR
 local F, W, D, H = R.shell(root, base, 12, 7, 5, "tile", "stonebrick")
 FU.rug(F, W / 2 - 16, 0, 32, D, "red", "yellow")
 FU.door(F, W / 2 - 16, D - 2)
-FU.bench(F.sub(8, 0, 30, 1), 44, "darkoak", true)
+FU.bench(F.sub(18, 0, 30, 3), 44, "darkoak", true)
 FU.table(F.sub(W - 52, 0, 34), 30, 16, "darkoak", 15); F.b(W - 46, 15, 38, 12, 1, 8, "parchment"); FU.candle(F, W - 28, 15, 40)
 FU.chair(F.sub(W - 40, 0, 52, 2), "darkoak", "red")
 R.banner(F, 14, 26, D - 4, hx("2a4aa8"), hx("e8e2cc"), "chevron", 1.3); R.banner(F, W - 40, 26, D - 4, hx("2a4aa8"), hx("e8e2cc"), "chevron", 1.3)

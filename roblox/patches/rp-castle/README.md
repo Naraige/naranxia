@@ -88,3 +88,16 @@ Merchant, gear, crowns over time, names:
   Tested: buying (crowns taken, refused when short or already owned), steel armour with shield and sword seen front and back.
 - Crowns over time: 10 crowns every 5 minutes to players who moved in the last 10 minutes (`RPItems.INCOME`), the crier says it.
 - Names: a first name belongs to one player; family names may be shared (data store `NaranxiaRP_FirstNames_1`).
+
+Coherence pass (seats, old models):
+- Every chair, high chair, stool, bench (galleries, hall, courts, rooms) and the throne leaves a SitSpot; `RPSit.client.lua` gives each a
+  prompt "Sit" (E): the character sits facing the way the seat faces, jump to stand up, a taken seat stays taken. 272 places. Tested on a
+  hall bench: seated, stays seated, stands up on jump.
+- Seats that faced the wrong way: chairs now have their backrest away from their table (sitters face the table, chairs tucked under it);
+  the royal apartments' high chair faces its desk; the chapel pews face the altar; the music room's benches face the players.
+- Things through a wall: the benches of the Training Hall and the Antechamber, and a library bookcase, stood half outside their rooms
+  (checked: no visible part of any room lies outside its walls now).
+- Old models out: the plain block suits of armour (plinths, armour stands, the fountain knight, the merchant's stand) are now built like
+  the players' armour (`FUR.suit`: plates, belt, pauldrons, gauntlets, knee cops, sabatons, mail rows, visored helm, plume); the weapons
+  the racks name (sword, dagger, mace, staff, hatchet, war hammer) come from the full set instead of stand-ins. The merchant sells them too.
+- Stair leftovers removed from RPCastle and RPAmbience.

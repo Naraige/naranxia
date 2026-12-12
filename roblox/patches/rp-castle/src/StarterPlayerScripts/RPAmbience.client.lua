@@ -123,7 +123,6 @@ local function bedTargets()
 		t.fire = FIRE[key] or 0
 		t.water = WATER[key] or 0
 	elseif place == "Grand Hall" then t.walla = 0.34
-	elseif place == "Great Stair" then t.walla = 0.06
 	else t.walla = 0.12 end
 	if lvk == "guard" then t.rain = math.max(t.rain, 0.22) end
 	if lvk == "towers" then t.rain = math.max(t.rain, 0.3) end

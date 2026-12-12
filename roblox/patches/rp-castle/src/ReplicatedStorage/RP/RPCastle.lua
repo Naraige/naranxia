@@ -9,14 +9,12 @@
 local C = {}
 local P, B = 0.16, 16
 C.P, C.B = P, B
-local STEP = 150 -- px from one level to the next (24 studs)
-local CD = 128 -- gallery width (20.5 studs)
-local CH = 80 -- gallery height (12.8 studs)
+local CD = 128 -- default passage width (20.5 studs)
+local CH = 80 -- passage height (12.8 studs); courts are 112
 local GAP = 32 -- wall between two rooms (a torch hangs there)
 local LL, LH = 640, 128 -- the Grand Hall: 102 studs square, 20.5 studs high
-local LAND, RUN = 40, 150 -- stair landing and flight length; the stair hall runs west from x = 0 to x = -(LAND + RUN + LAND)
 local GROW = { w = 1.4, d = 1.4, h = 1 }
-C.STEP, C.CD, C.CH, C.GROW = STEP, CD, CH, GROW
+C.CD, C.CH, C.GROW = CD, CH, GROW
 local function hx(h) return Color3.fromHex(h) end
 
 -- every room: name and size in blocks of its render (before GROW), wall
@@ -208,26 +206,14 @@ function C.walk()
 	return list
 end
 
--- the painted people stay out; a suit of armour on a plinth is kept as a plain voxel suit
+-- the painted people stay out; a suit of armour on a plinth is drawn like the players' armour (RPRooms FUR.suit)
 local function suit(root, cf, c)
 	if not c.armor then return end
-	local A = c.armor
-	local function blk(w, h, d, x, y, col)
-		local p = Instance.new("Part")
-		p.Anchored, p.CanCollide, p.CanQuery = true, false, false
-		p.Material = Enum.Material.SmoothPlastic
-		p.Size = Vector3.new(w, h, d) * P
-		p.CFrame = cf * CFrame.new(x * P, y * P, 0)
-		p.Color = hx(col)
-		p.Parent = root
-	end
-	blk(8.6, 8.6, 8.6, 0, 28, A.light); blk(6, 1, 1, 0, 28, "15141a")
-	blk(8.6, 12.4, 4.6, 0, 18, A.base); blk(8.8, 1.4, 4.8, 0, 14, A.dark)
-	blk(4.4, 12.2, 4.4, 6.2, 18, A.base); blk(4.4, 12.2, 4.4, -6.2, 18, A.base)
-	blk(4.4, 12.2, 4.4, 2.1, 6, A.dark); blk(4.4, 12.2, 4.4, -2.1, 6, A.dark)
+	local R = C.kit()
+	R.FUR.suit(root, cf, c.armor, c.head, c.plume)
 end
--- the racks of the renders name a few weapons the lite set does not have: the nearest one stands in
-local ALIAS = { sword = "longsword", axe = "battleaxe", staff = "spear", mace = "battleaxe", dagger = "longsword" }
+-- the racks of the renders say "axe" for the battle axe
+local ALIAS = { axe = "battleaxe" }
 local W3
 local PEOPLE = {
 	build = function(root, cf, c) if type(c) == "table" then suit(root, cf, c) end end,
@@ -357,19 +343,6 @@ local function blade(F, x, y, title, sub)
 	boardText(p, Enum.NormalId.Left, title, sub)
 	boardText(p, Enum.NormalId.Right, title, sub)
 	F.b(x - 1.3, y - 0.8, -L + 0.6, 2.6, 0.8, L - 4.2, "log"); F.b(x - 1.3, y + 10, -L + 0.6, 2.6, 0.8, L - 4.2, "log")
-	return p
-end
--- a straight bar between two points of a frame (the stone undersides of the flights)
-local function rod(parent, cf, a, b, t)
-	local p = Instance.new("Part")
-	p.Name = "Rail"
-	p.Anchored, p.CanCollide, p.CanQuery = true, false, false
-	p.Material = Enum.Material.SmoothPlastic
-	p.Color = hx("3b2817")
-	local A, Bv = a * P, b * P
-	p.Size = Vector3.new(t * P, t * P, (Bv - A).Magnitude)
-	p.CFrame = cf * CFrame.lookAt((A + Bv) / 2, Bv)
-	p.Parent = parent
 	return p
 end
 -- a potted shrub (the renders' plant, a little bigger)
@@ -727,12 +700,8 @@ function C.build(key, parent)
 	local F = R.frame(mdl, room.base, 0, 0, 0)
 	local W, D, H = C.size(key)
 	front(R, F, W, H, room.wall, room.name, THEME[room.level.key].trim, SUB[key])
-	if key == "throne" then -- the throne can be sat on (the capture itself comes with lot 5)
-		local seat = Instance.new("Seat")
-		seat.Name = "ThroneSeat"; seat.Anchored = true; seat.Transparency = 1; seat.CanCollide = false
-		seat.Size = Vector3.new(16 * P, 1 * P, 12 * P)
-		seat.CFrame = at(key, W / 2, 23, D - 15)
-		seat.Parent = mdl
+	if key == "throne" then -- the throne can be sat on (E, RPSit); its capture comes with lot 5
+		R.FUR.sitSpot(F, W / 2, 23, D - 15, 0)
 	end
 	collide(mdl)
 	soften(mdl)

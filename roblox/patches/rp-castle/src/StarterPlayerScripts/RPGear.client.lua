@@ -41,7 +41,7 @@ local function place(model, s, cf)
 	model:PivotTo(cf)
 end
 
-local POLE = { spear = true, halberd = true, lance = true }
+local POLE = { spear = true, halberd = true, lance = true, staff = true, warhammer = true }
 local function weapon(root, char, it)
 	local torso = char:FindFirstChild("Torso")
 	if not torso then return end

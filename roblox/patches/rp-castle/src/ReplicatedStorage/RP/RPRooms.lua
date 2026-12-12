@@ -255,20 +255,38 @@ return F
 end
 M.frame = frame
 local FUR = {}
-function FUR.chair(F, wood, cloth)
+-- a place to sit (RPSit gives it its prompt): the seat's top at y, the sitter facing the spot's -z
+local function sitSpot(F, x, y, z, turn)
+local p = Instance.new("Part")
+p.Name = "SitSpot"
+p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency, p.CastShadow = true, false, false, false, 1, false
+p.Size = Vector3.new(0.8, 0.2, 0.8)
+p.CFrame = F.at(x, y, z) * CFrame.Angles(0, turn or 0, 0)
+p.Parent = F.root
+end
+FUR.sitSpot = sitSpot
+local function chairBase(F, wood, cloth, backZ)
 for _, q in ipairs({ { 0, 0 }, { 10, 0 }, { 0, 10 }, { 10, 10 } }) do F.b(q[1], 0, q[2], 2, 4, 2, wood) end
 F.b(0, 4, 0, 12, 2, 12, wood)
 if cloth then F.b(1, 6, 1, 10, 1, 10, cloth) end
-F.b(0, 6, 10, 12, 14, 2, wood)
+F.b(0, 6, backZ, 12, 14, 2, wood)
 end
+-- a chair: the backrest at z = 0, the sitter faces +z (the scenes tuck their chairs under the tables)
+function FUR.chair(F, wood, cloth)
+chairBase(F, wood, cloth, 0)
+sitSpot(F, 6, 6, 6.5, math.pi)
+end
+-- a high-backed chair: the backrest at z = 10, the sitter faces -z
 function FUR.highchair(F, wood, cloth)
-FUR.chair(F, wood, cloth)
+chairBase(F, wood, cloth, 10)
 F.b(0, 20, 10, 12, 10, 2, wood)
 if cloth then F.b(2, 9, 9.5, 8, 18, 0.6, cloth) end
+sitSpot(F, 6, 6, 5.5, 0)
 end
 function FUR.stool(F, wood)
 F.b(1, 0, 1, 2, 4, 2, wood); F.b(9, 0, 9, 2, 4, 2, wood); F.b(1, 0, 9, 2, 4, 2, wood); F.b(9, 0, 1, 2, 4, 2, wood)
 F.b(0, 4, 0, 12, 2, 12, wood)
+sitSpot(F, 6, 6, 6, 0)
 end
 function FUR.table(F, w, d, wood, h)
 h = h or 15
@@ -276,10 +294,61 @@ F.b(0, h - 2, 0, w, 2, d, wood)
 for _, q in ipairs({ { 1, 1 }, { w - 3, 1 }, { 1, d - 3 }, { w - 3, d - 3 } }) do F.b(q[1], 0, q[2], 2, h - 2, 2, wood) end
 if w > 40 then F.b(w / 2 - 1, 0, 1, 2, h - 2, 2, wood); F.b(w / 2 - 1, 0, d - 3, 2, h - 2, 2, wood) end
 end
+-- a bench: the backrest (if any) at z = 8, the sitters face -z, one place every 16 px
 function FUR.bench(F, w, wood, back)
 F.b(0, 4, 0, w, 2, 10, wood)
 F.b(1, 0, 1, 2, 4, 8, wood); F.b(w - 3, 0, 1, 2, 4, 8, wood)
 if back then F.b(0, 6, 8, w, 12, 2, wood) end
+local n = math.max(1, math.floor(w / 16))
+for i = 1, n do sitSpot(F, w * (i - 0.5) / n, 6, back and 4 or 5, 0) end
+end
+-- a suit of armour on its stand, worn the way the players wear theirs (RPGear): plates over the Minecraft body, a belt,
+-- pauldrons, gauntlets, knee cops and sabatons, mail rows on a hauberk, a helm with its visor and an optional plume.
+-- cf: the feet, the suit faces -z. A: { pat = "plate" | "chain", base, light, dark } (hex)
+function FUR.suit(root, cf, A, head, plume)
+local function c(h) return Color3.fromHex(h) end
+local base, light, dark = c(A.base), c(A.light or A.base), c(A.dark or A.base)
+local mail = A.pat == "chain"
+local function blk(w, h, d, x, y, z, col)
+local p = Instance.new("Part")
+p.Anchored, p.CanCollide, p.CanQuery = true, false, false
+p.Material = Enum.Material.SmoothPlastic
+p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+p.Size = Vector3.new(w, h, d) * P
+p.CFrame = cf * CFrame.new(x * P, y * P, (z or 0) * P)
+p.Color = col
+p.Parent = root
+end
+for _, x in ipairs({ -2.1, 2.1 }) do
+blk(4.4, 12, 4.4, x, 6, 0, base)
+blk(4.8, 1.8, 4.8, x, 6.5, -0.1, light)
+blk(4.8, 2.2, 5.6, x, 1.1, -0.5, dark)
+end
+blk(8.8, 12.4, 4.8, 0, 18, 0, base)
+if mail then
+for y = 13, 23, 2 do blk(8.9, 0.5, 4.9, 0, y, 0, dark) end
+else
+blk(8.2, 5, 0.6, 0, 21, -2.6, light)
+blk(1, 8, 0.7, 0, 18.5, -2.7, light)
+end
+blk(9.2, 1.4, 5.2, 0, 13, 0, dark)
+blk(1.6, 1.6, 0.6, 0, 13, -2.8, c("e2b43c"))
+for _, x in ipairs({ -6.2, 6.2 }) do
+blk(4.4, 12.2, 4.4, x, 18, 0, base)
+blk(5.6, 3.6, 5.6, x * 1.04, 22.6, 0, mail and base or light)
+blk(4.8, 3, 4.8, x, 13.4, 0, dark)
+end
+if head == "bascinet" then
+blk(9, 7, 9, 0, 27.5, 0, base); blk(5, 2.4, 5, 0, 32, 0, base)
+blk(5.6, 4, 3, 0, 27, -5.6, light); blk(4, 0.6, 0.4, 0, 28, -7.2, c("15141a"))
+else
+blk(9, 9, 9, 0, 28, 0, base)
+blk(7, 0.9, 0.6, 0, 29, -4.6, c("15141a"))
+blk(0.9, 6, 0.6, 0, 26.5, -4.6, light)
+for _, x in ipairs({ -2.4, -1.2, 1.2, 2.4 }) do blk(0.5, 0.5, 0.6, x, 26.4, -4.6, c("15141a")) end
+blk(9.2, 0.8, 9.2, 0, 31.2, 0, dark)
+end
+if plume then blk(1.6, 5, 6, 0, 35, 1, c((type(plume) == "string" and #plume == 6) and plume or "a3202a")) end
 end
 function FUR.bed(F, sheet)
 F.b(0, 0, 0, 18, 3, 34, "darkoak")
@@ -478,10 +547,8 @@ F.b(-4, 21, -2, 8, 12, 4, "quartz"); F.b(-8, 22, -2, 4, 11, 4, "quartz"); F.b(4,
 F.b(-4, 33, -4, 8, 8, 8, "quartz"); F.b(5, 22, -8, 1.4, 22, 1.4, "quartz")
 end }
 PROPS.armourstand = { size = { 12, 34, 10 }, f = function(F)
-F.b(-6, 0, -5, 12, 2, 10, "darkoak"); F.b(-1, 2, -1, 2, 14, 2, "darkoak")
-F.b(-4, 12, -2, 3.6, 6, 4, "iron"); F.b(0.4, 12, -2, 3.6, 6, 4, "iron")
-F.b(-4.5, 17, -2.5, 9, 11, 5, "iron"); F.b(-7.5, 22, -2.5, 3, 6, 5, "iron"); F.b(4.5, 22, -2.5, 3, 6, 5, "iron")
-F.b(-4, 28, -4, 8, 6, 8, "iron"); F.b(-3, 30, -4.4, 6, 1, 1, nil, Color3.fromHex("15141a"))
+F.b(-6, 0, -5, 12, 2, 10, "darkoak")
+FUR.suit(F.root, F.at(0, 2, 0), { pat = "plate", base = "a8b0ba", light = "dfe5ec", dark = "6f7781" }, "greathelm")
 end }
 PROPS.sidetable = { size = { 14, 20, 12 }, f = function(F, R)
 R.FUR.table(F.sub(-7, 0, -6), 14, 12, "spruce", 14)
