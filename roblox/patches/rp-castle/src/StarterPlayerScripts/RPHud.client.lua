@@ -6,6 +6,7 @@ local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local TCS = game:GetService("TextChatService")
 local Lighting = game:GetService("Lighting")
+local HttpService = game:GetService("HttpService")
 local SG = game:GetService("StarterGui")
 local lp = Players.LocalPlayer
 local K = require(RS:WaitForChild("NaranxiaUI"))
@@ -94,12 +95,15 @@ local function draw()
 		K.T(layer, "No job yet", 16, UH - 33, 0.82, KC.txt, { w = 156 })
 		K.T(layer, "Press J to choose one", 16, UH - 22, 0.68, KC.gold, { w = 156 })
 	end
-	-- item bar: three slots (1, 2, 3); weapons and shields come with the throne update
-	for i = 1, 3 do
+	-- item bar: what you wear (weapon, shield, armour, from the attribute Gear); drawing a weapon comes with the throne update
+	local ok, gear = pcall(HttpService.JSONDecode, HttpService, lp:GetAttribute("Gear") or "{}")
+	if not ok or type(gear) ~= "table" then gear = {} end
+	for i, slot in ipairs(ITEMS.SLOTS) do
 		local x = UW / 2 - 52 + (i - 1) * 36
+		local it = ITEMS.byId[gear[slot] or ""]
 		K.panFrame(layer, x, UH - 40, 32, 32)
 		K.keyChip(layer, x + 2, UH - 38, tostring(i))
-		K.T(layer, "Empty", x + 16, UH - 22, 0.62, KC.dim, { al = "center", w = 30 })
+		K.T(layer, it and it.name or "Empty", x + 16, UH - 22, 0.62, it and KC.txt or KC.dim, { al = "center", w = 30, fit = true })
 	end
 	if crierText then K.tipBanner(layer, UW, UH - 64, 8, crierText) end
 end
@@ -112,8 +116,16 @@ local function crier(text, secs)
 	task.delay(secs or 6, function() if crierId == my then crierText = nil; draw() end end)
 end
 root:GetAttributeChangedSignal("UW"):Connect(draw)
-for _, a in ipairs({ "Crowns", "Job", "JobLevel", "JobXP", "Faction", "Room", "RPName" }) do lp:GetAttributeChangedSignal(a):Connect(draw) end
+for _, a in ipairs({ "Crowns", "Job", "JobLevel", "JobXP", "Faction", "Room", "RPName", "Gear" }) do lp:GetAttributeChangedSignal(a):Connect(draw) end
 draw()
+-- a newcomer without a job hears what to do first (after the character creator, if it is open)
+local function welcome()
+	task.delay(3, function()
+		if not jobName() and lp:GetAttribute("Creating") ~= true then crier("Welcome! Press J to choose a job, then E at a station in its room.", 12) end
+	end)
+end
+lp:GetAttributeChangedSignal("Creating"):Connect(function() if lp:GetAttribute("Creating") ~= true then welcome() end end)
+welcome()
 
 -- the clock: the throne hour is the first 10 minutes of every hour (decision 2), on the server's clock
 local wasOpen
@@ -224,7 +236,11 @@ function BUILD.job(p, c)
 			pendingJob = nil
 			local r = ask("chooseJob", jb.id)
 			status = r.msg or ""
-			if r.ok and r.crowns then profile = r end
+			if r.ok and r.crowns then
+				profile = r
+				local way = table.concat(CASTLE.route(jb.key), " > ")
+				crier("Your workshop, the " .. jb.room .. ": Grand Hall" .. (way ~= "" and (" > " .. way) or "") .. ".", 10) -- the way to it
+			end
 			openMenu("job", true)
 		end })
 	end
@@ -296,6 +312,17 @@ function BUILD.ranking(p, c)
 	K.section(p, c.x, c.y, c.w, "Hours of reign  ·  Season 1")
 	for i = 1, 3 do K.kitRow(p, c.x, c.y + 18 + (i - 1) * 25, c.w, 22, { label = "#" .. i, value = "-", dis = true }) end
 	K.para(p, "No faction has reigned yet. Each throne hour won adds one hour of reign; the first faction at the end of the season hangs its banner in the Trophy Room for good.", c.x, c.y + 98, c.w, 40, 0.8, KC.dim)
+	-- the craftsmen in this castle now, highest job level first
+	K.section(p, c.x, c.y + 146, c.w, "Craftsmen in this castle")
+	local rows = {}
+	for _, pl in ipairs(Players:GetPlayers()) do
+		local jb = JOBS.byId[pl:GetAttribute("Job") or ""]
+		if jb then rows[#rows + 1] = { n = pl:GetAttribute("RPName") or pl.DisplayName, j = jb.name, l = pl:GetAttribute("JobLevel") or 1 } end
+	end
+	table.sort(rows, function(a, b) if a.l ~= b.l then return a.l > b.l end return a.n < b.n end)
+	local sf = list(p, { x = c.x, y = c.y + 164, w = c.w, h = math.max(50, c.h - 164) }, #rows * 25)
+	for i, r in ipairs(rows) do K.kitRow(sf, 0, (i - 1) * 25, c.w - 4, 22, { label = "#" .. i .. "  " .. r.n, value = r.j .. "  ·  level " .. r.l }) end
+	if #rows == 0 then K.para(p, "Nobody has chosen a job yet.", c.x, c.y + 164, c.w, 14, 0.8, KC.dim) end
 end
 function BUILD.settings(p, c)
 	local function row(y, label, k, opts)
