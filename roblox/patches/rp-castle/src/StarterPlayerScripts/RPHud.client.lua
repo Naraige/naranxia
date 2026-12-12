@@ -201,25 +201,27 @@ function BUILD.job(p, c)
 		end })
 	end
 end
--- the castle map: every room of the castle, level by level (RPCastle); a click walks you through its door
+-- the castle map: every level from the towers down to the cellars, and how far each room is from here (on foot)
 function BUILD.map(p, c)
 	local here = lp:GetAttribute("RoomKey") or ""
 	local hereName = lp:GetAttribute("Room") or ""
-	K.T(p, hereName ~= "" and ("You are in the " .. hereName .. ". Pick a room to go there.") or "Pick a room to go there.", c.x, c.y + 4, 0.8, KC.gold, { w = c.w })
+	local myLevel = lp:GetAttribute("Level") or 2
+	K.T(p, hereName ~= "" and ("You are in the " .. hereName .. ". The Great Stair is at the west end of every gallery.") or "The Great Stair is at the west end of every gallery.", c.x, c.y + 4, 0.8, KC.gold, { w = c.w })
 	local n = 0
 	for _, lv in ipairs(CASTLE.LEVELS) do n += 1 + #lv.rooms end
 	local sf = list(p, { x = c.x, y = c.y + 14, w = c.w, h = c.h - 14 }, n * 23 + 10)
 	local y = 0
-	for _, lv in ipairs(CASTLE.LEVELS) do
+	for li = #CASTLE.LEVELS, 1, -1 do
+		local lv = CASTLE.LEVELS[li]
 		K.section(sf, 0, y, c.w - 4, lv.name); y += 20
 		for _, room in ipairs(lv.rooms) do
-			local key = room.key
-			K.kitRow(sf, 0, y, c.w - 4, 20, { label = room.name, value = (key == here) and "You are here" or "Go", on = key == here, fn = function()
-				if key == here then return end
-				closeMenu()
-				local ev = RP:FindFirstChild("Travel")
-				if ev then ev:Fire(key) end
-			end })
+			local d = li - myLevel
+			local value
+			if room.key == here then value = "You are here"
+			elseif d == 0 then value = (room.side == "north" and "North side" or "South side") .. ", this floor"
+			elseif d > 0 then value = d .. (d == 1 and " floor up" or " floors up")
+			else value = -d .. (d == -1 and " floor down" or " floors down") end
+			K.kitRow(sf, 0, y, c.w - 4, 20, { label = room.name, value = value, on = room.key == here })
 			y += 23
 		end
 	end
@@ -304,8 +306,3 @@ task.spawn(function()
 	if not lp:GetAttribute("Job") or lp:GetAttribute("Job") == "" then task.wait(8); crier("Press J to choose your job.", 7) end
 end)
 
--- the gate of the Grand Hall opens the castle map
-task.spawn(function()
-	local ev = RP:WaitForChild("OpenMap", 60)
-	if ev then ev.Event:Connect(function() if current ~= "map" then openMenu("map") end end) end
-end)
