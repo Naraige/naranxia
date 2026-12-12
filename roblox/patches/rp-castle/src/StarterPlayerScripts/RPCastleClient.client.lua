@@ -1,39 +1,38 @@
--- RPCastleClient: the castle on this client, walked on foot (no doors that carry you anywhere). The Grand Hall, the galleries and
--- the Great Stair are drawn first, then every room, nearest levels first, one per frame (pixel textures are EditableImages).
--- It tells the HUD where the player is: attributes Room (name shown under the clock), RoomKey and Level on the local player.
+-- RPCastleClient: the castle on this client, walked on foot, all on one level (no doors that carry you anywhere). The Grand Hall
+-- and the passages are drawn first, then every room, nearest first, one per frame (pixel textures are EditableImages).
+-- It tells the HUD where the player is: attributes Room (name shown under the clock), RoomKey and Level (the quarter's index).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local lp = Players.LocalPlayer
 local RP = RS:WaitForChild("RP")
 local Castle = require(RP:WaitForChild("RPCastle"))
 
--- the lights of each level: only the player's level and the levels next to it are lit (the rest is behind walls), which keeps
--- the frame rate up with 200 players and some 800 torches and chandeliers in the castle
-local lightsByLevel = {}
-local function addLights(model, li)
-	local t = lightsByLevel[li] or {}
-	lightsByLevel[li] = t
-	for _, d in ipairs(model:GetDescendants()) do if d:IsA("Light") then t[#t + 1] = d end end
+-- the lights near the camera only: lights farther than LIT studs are off (walls hide them), which keeps the frame rate up with
+-- 200 players and some 900 torches and chandeliers in the castle
+local LIT = 150
+local lights = {}
+local function addLights(model)
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("Light") and d.Parent and d.Parent:IsA("BasePart") then lights[#lights + 1] = { l = d, p = d.Parent.Position } end
+	end
 end
-local litLevel
-local function lightLevels(li)
-	if not li or li == litLevel then return end
-	litLevel = li
-	for L, list in pairs(lightsByLevel) do
-		local on = math.abs(L - li) <= 1
-		for _, l in ipairs(list) do if l.Parent then l.Enabled = on end end
+local function lightNear()
+	local cam = workspace.CurrentCamera
+	if not cam then return end
+	local here = cam.CFrame.Position
+	for _, t in ipairs(lights) do
+		local on = (t.p - here).Magnitude < LIT
+		if t.l.Enabled ~= on and t.l.Parent then t.l.Enabled = on end
 	end
 end
 local folder = Instance.new("Folder")
 folder.Name = "Castle"
 folder.Parent = workspace
 
-local function levelOf()
+local function here()
 	local ch = lp.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart")
-	if not root then return 2 end
-	local _, li = Castle.where(root.Position)
-	return li or 2
+	return root and root.Position or Castle.spawnCF().Position
 end
 
 -- the reign: banners and shields wear the colours of the faction that holds the throne, and change with it
@@ -57,22 +56,21 @@ end
 
 task.spawn(function()
 	local R = Castle.kit()
-	-- the passages first (the Grand Hall is where everyone arrives), then the rooms by distance in levels
-	for li, m in ipairs(Castle.buildPassages(R)) do Castle.soften(m); addLights(m, li); m.Parent = folder; task.wait() end
-	local here = levelOf()
+	-- the passages first (the Grand Hall is where everyone arrives), then the rooms, nearest first
+	for _, m in ipairs(Castle.buildPassages(R)) do Castle.soften(m); addLights(m); m.Parent = folder; lightNear(); task.wait() end
+	local from = here()
 	local order = {}
-	for i, key in ipairs(Castle.ORDER) do order[#order + 1] = { key = key, d = math.abs(Castle.ROOMS[key].level.index - here), i = i } end
+	for i, key in ipairs(Castle.ORDER) do order[#order + 1] = { key = key, d = (Castle.at(key, 0, 0, 0).Position - from).Magnitude, i = i } end
 	table.sort(order, function(a, b) if a.d ~= b.d then return a.d < b.d end return a.i < b.i end)
 	for _, o in ipairs(order) do
 		local ok, err = pcall(Castle.build, o.key, folder)
-		if ok then addLights(err, Castle.ROOMS[o.key].level.index) end
+		if ok then addLights(err); lightNear() end
 		if not ok then warn("castle build " .. o.key .. ": " .. tostring(err)) end
 		task.wait()
 	end
-	litLevel = nil
-	lightLevels(levelOf())
 	lp:SetAttribute("CastleReady", true)
 end)
+task.spawn(function() while true do task.wait(0.5); lightNear() end end)
 
 -- where the player is
 task.spawn(function()
@@ -85,7 +83,6 @@ task.spawn(function()
 		if lp:GetAttribute("Room") ~= name then lp:SetAttribute("Room", name) end
 		if lp:GetAttribute("RoomKey") ~= (key or "") then lp:SetAttribute("RoomKey", key or "") end
 		if li and lp:GetAttribute("Level") ~= li then lp:SetAttribute("Level", li) end
-		if li and lp:GetAttribute("CastleReady") then lightLevels(li) end
 		task.wait(0.3)
 	end
 end)

@@ -60,6 +60,41 @@ for i, cf in ipairs(Castle.spawns()) do
 	spawn.Parent = world
 end
 
+-- the work stations: four in each job room, each with a prompt (E). The client plays the job's mini-game there (RPWork),
+-- the server pays the task (ACT.finishWork)
+local stations = Instance.new("Folder")
+stations.Name = "Stations"
+stations.Parent = world
+local STATION_AT = { { 0.3, 0.55 }, { 0.7, 0.55 }, { 0.3, 0.8 }, { 0.7, 0.8 } }
+local stationRoom: { [Instance]: string } = {}
+do
+	local done = {}
+	for _, jb in ipairs(JOBS.list) do
+		if not done[jb.key] and Castle.ROOMS[jb.key] then
+			done[jb.key] = true
+			local W, D = Castle.size(jb.key)
+			for i, f in ipairs(STATION_AT) do
+				local part = Instance.new("Part")
+				part.Name = jb.key .. "Station" .. i
+				part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Transparency = true, false, false, false, 1
+				part.Size = Vector3.new(2, 4, 2)
+				part.CFrame = Castle.at(jb.key, W * f[1], 0, D * f[2]) * CFrame.new(0, 2.5, 0)
+				part:SetAttribute("Station", jb.key)
+				local pr = Instance.new("ProximityPrompt")
+				pr.ActionText = "Work"
+				pr.ObjectText = Castle.ROOMS[jb.key].name
+				pr.KeyboardKeyCode = Enum.KeyCode.E
+				pr.MaxActivationDistance = 9
+				pr.RequiresLineOfSight = false
+				pr.HoldDuration = 0
+				pr.Parent = part
+				part.Parent = stations
+				stationRoom[part] = jb.key
+			end
+		end
+	end
+end
+
 -- ===== profiles =====
 local STORE_NAME = "NaranxiaRP_Profile_1"
 local store: DataStore? = nil
@@ -69,10 +104,11 @@ do
 end
 local LOCK_TTL = 150 -- seconds: a lock older than this belongs to a server that died
 local START_CROWNS = 150
+local CAP = 1000000 -- most crowns a player may hold (doc: Plafond)
 
-type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, renown: number, created: number, settings: { [string]: any }, look: any?, first: string?, last: string? }
+type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, xp: { [string]: number }, renown: number, created: number, settings: { [string]: any }, look: any?, first: string?, last: string? }
 local function fresh(): Profile
-	return { v = 1, crowns = START_CROWNS, job = nil, jobDay = -1, levels = {}, renown = 0, created = os.time(), settings = {} }
+	return { v = 1, crowns = START_CROWNS, job = nil, jobDay = -1, levels = {}, xp = {}, renown = 0, created = os.time(), settings = {} }
 end
 -- the settings a player may keep (menu Settings): name -> allowed values
 local SETTINGS = { ui = { 0.8, 1, 1.25 }, bubble = { 14, 16, 20 }, particles = { true, false }, glare = { true, false }, music = { 0, 0.5, 1 }, ambience = { 0, 0.5, 1 } }
@@ -82,7 +118,7 @@ local saving: { [Player]: boolean } = {}
 local function today(): number return math.floor(os.time() / 86400) end -- UTC days: one change per calendar day
 
 -- the name tag over every character: the RP name, then the faction and the job. It keeps the same size on screen at any
--- distance (its size is in pixels), everyone sees it but its owner, walls hide it, and it fades out past 90 studs.
+-- distance (its size is in pixels), everyone sees it, its owner too, and it fades out past 90 studs.
 local function nameTag(plr: Player)
 	local char = plr.Character
 	local head = char and char:FindFirstChild("Head")
@@ -97,7 +133,6 @@ local function nameTag(plr: Player)
 		g.LightInfluence = 0
 		g.MaxDistance = 90
 		g.ResetOnSpawn = false
-		g.PlayerToHideFrom = plr
 		local name = Instance.new("TextLabel")
 		name.Name = "Name"
 		name.BackgroundTransparency = 1
@@ -158,7 +193,10 @@ local function publish(plr: Player, p: Profile)
 	dressRig(plr, p)
 	plr:SetAttribute("Crowns", p.crowns)
 	plr:SetAttribute("Job", p.job or "")
-	plr:SetAttribute("JobLevel", p.job and (p.levels[p.job] or 1) or 0)
+	local lvl = p.job and (p.levels[p.job] or 1) or 0
+	plr:SetAttribute("JobLevel", lvl)
+	plr:SetAttribute("JobXP", p.job and (p.xp[p.job] or 0) or 0)
+	plr:SetAttribute("JobXPNext", (p.job and lvl < JOBS.MAX) and JOBS.TIERS[JOBS.tier(lvl)].need or 0)
 	plr:SetAttribute("JobDay", p.jobDay)
 	plr:SetAttribute("Today", today())
 	plr:SetAttribute("Renown", p.renown)
@@ -192,6 +230,7 @@ local function load(plr: Player)
 	if type(data) == "table" then
 		for k, v in pairs(data) do (p :: any)[k] = v end
 	end
+	p.xp = p.xp or {}
 	profiles[plr] = p
 	plr:SetAttribute("Saving", saved) -- false in Studio without API access, or when the store is down: progress stays for the session
 	publish(plr, p)
@@ -312,6 +351,57 @@ function ACT.createCharacter(plr: Player, p: Profile, arg: any)
 	task.spawn(save, plr, false)
 	return { ok = true, msg = "Welcome to the castle, " .. full .. "." }
 end
+-- a task at a work station: the server starts it (right job, right room, standing at the station) and pays it when the
+-- client sends the result (a score from 0 to 1), refusing a finish faster than the gesture allows or long forgotten
+local work: { [Player]: any } = {}
+function ACT.startWork(plr: Player, p: Profile, arg: any)
+	if not p.job then return { ok = false, msg = "Choose a job first: press J." } end
+	local jb = JOBS.byId[p.job]
+	local st = type(arg) == "table" and arg.station
+	if typeof(st) ~= "Instance" or not stationRoom[st] then return { ok = false, msg = "That is not a work station." } end
+	local here = stationRoom[st]
+	if here ~= jb.key then return { ok = false, msg = "This is the " .. Castle.ROOMS[here].name .. ". A " .. jb.name .. " works in the " .. jb.room .. "." } end
+	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not root or ((root :: BasePart).Position - (st :: BasePart).Position).Magnitude > 16 then return { ok = false, msg = "Stand at the station." } end
+	local lvl = p.levels[p.job] or 1
+	local id = HttpService:GenerateGUID(false)
+	work[plr] = { id = id, job = p.job, t0 = os.clock() }
+	return { ok = true, id = id, gesture = jb.gesture, tier = JOBS.tier(lvl), level = lvl, seed = math.random(1, 1000000000) }
+end
+function ACT.finishWork(plr: Player, p: Profile, arg: any)
+	local w = work[plr]
+	work[plr] = nil
+	if not w or type(arg) ~= "table" or arg.id ~= w.id or w.job ~= p.job then return { ok = false, msg = "That task was not started here." } end
+	local jb = JOBS.byId[p.job]
+	local dt = os.clock() - w.t0
+	local score = tonumber(arg.score)
+	if not score or score ~= score then return { ok = false, msg = "That task does not count." } end
+	score = math.clamp(score, 0, 1)
+	if dt < (JOBS.MIN_TIME[jb.gesture] or 2) or dt > 120 then
+		warn(string.format("RP work refused: %s %s in %.2f s", plr.Name, jb.gesture, dt))
+		return { ok = false, msg = "That task does not count." }
+	end
+	if score < 0.5 then return { ok = true, success = false, gold = 0, xp = 0, msg = "Not good enough this time. Try again." } end
+	local lvl = p.levels[p.job] or 1
+	local T = JOBS.TIERS[JOBS.tier(lvl)]
+	local base = T.gold[1] + (T.gold[2] - T.gold[1]) * ((lvl - 1) % 10) / 9
+	local gold = math.max(1, math.floor(base * (0.6 + 0.4 * score) + 0.5))
+	local xp = math.floor(T.xp * (0.6 + 0.4 * score) + 0.5)
+	p.crowns = math.min(CAP, p.crowns + gold)
+	p.xp[p.job] = (p.xp[p.job] or 0) + xp
+	local leveled = false
+	while lvl < JOBS.MAX and p.xp[p.job] >= JOBS.TIERS[JOBS.tier(lvl)].need do
+		p.xp[p.job] -= JOBS.TIERS[JOBS.tier(lvl)].need
+		lvl += 1
+		leveled = true
+	end
+	if lvl >= JOBS.MAX then p.xp[p.job] = 0 end
+	p.levels[p.job] = lvl
+	publish(plr, p)
+	return { ok = true, success = true, gold = gold, xp = xp, level = lvl, leveled = leveled,
+		msg = "+" .. gold .. " crowns  ·  +" .. xp .. " XP" .. (leveled and ("  ·  " .. jb.name .. " level " .. lvl .. "!") or "") }
+end
+Players.PlayerRemoving:Connect(function(plr) work[plr] = nil end)
 function ACT.foundFaction(plr: Player, p: Profile)
 	return { ok = false, msg = "Factions open in the next update. Founding one will cost 400 crowns." }
 end

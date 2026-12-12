@@ -22,9 +22,10 @@ end
 local MUSIC, AMB, FX = group("RPMusic"), group("RPAmbience"), group("RPEffects")
 local function volumes()
 	local m, a = lp:GetAttribute("P_music"), lp:GetAttribute("P_ambience")
-	MUSIC.Volume = (type(m) == "number" and m or 1) * 0.55
-	AMB.Volume = (type(a) == "number" and a or 1)
-	FX.Volume = (type(a) == "number" and a or 1)
+	-- soft by default: the castle is a place to talk in
+	MUSIC.Volume = (type(m) == "number" and m or 1) * 0.22
+	AMB.Volume = (type(a) == "number" and a or 1) * 0.4
+	FX.Volume = (type(a) == "number" and a or 1) * 0.35
 end
 volumes()
 lp:GetAttributeChangedSignal("P_music"):Connect(volumes)
@@ -44,9 +45,9 @@ end
 local function context()
 	local key = lp:GetAttribute("RoomKey") or ""
 	local place = lp:GetAttribute("Room") or ""
-	local li = lp:GetAttribute("Level") or 2
+	local li = lp:GetAttribute("Level") or 1
 	local lv = Castle.LEVELS[li]
-	return key, place, lv and lv.key or "ground"
+	return key, place, lv and lv.key or "hall"
 end
 local function throneOpen() return workspace:GetServerTimeNow() % 3600 < 600 end
 
@@ -124,7 +125,7 @@ local function bedTargets()
 	elseif place == "Grand Hall" then t.walla = 0.34
 	elseif place == "Great Stair" then t.walla = 0.06
 	else t.walla = 0.12 end
-	if lvk == "cellars" then t.rain = math.max(t.rain, 0.22) end
+	if lvk == "guard" then t.rain = math.max(t.rain, 0.22) end
 	if lvk == "towers" then t.rain = math.max(t.rain, 0.3) end
 	return t
 end
@@ -139,9 +140,9 @@ local REVERB = {
 local function reverb()
 	local key, place, lvk = context()
 	if REVERB[key] then return REVERB[key] end
-	if key ~= "" then return lvk == "cellars" and Enum.ReverbType.Cave or Enum.ReverbType.StoneRoom end
+	if key ~= "" then return lvk == "guard" and Enum.ReverbType.Cave or Enum.ReverbType.StoneRoom end
 	if place == "Grand Hall" then return Enum.ReverbType.Auditorium end
-	if lvk == "cellars" then return Enum.ReverbType.Cave end
+	if lvk == "guard" then return Enum.ReverbType.Cave end
 	return Enum.ReverbType.StoneCorridor
 end
 
@@ -150,18 +151,21 @@ local cc = Lighting:FindFirstChild("RPLevelCC") or Instance.new("ColorCorrection
 cc.Name = "RPLevelCC"
 cc.Parent = Lighting
 local GRADE = {
-	cellars = { -0.03, 0.08, -0.22, Color3.fromRGB(208, 216, 236) },
-	ground = { 0, 0.04, 0, Color3.fromRGB(255, 247, 238) },
-	commons = { 0.01, 0.05, 0.06, Color3.fromRGB(255, 240, 224) },
+	hall = { 0, 0.04, 0, Color3.fromRGB(255, 247, 238) },
+	smiths = { 0, 0.06, -0.04, Color3.fromRGB(255, 236, 220) },
 	noble = { 0.02, 0.06, 0.1, Color3.fromRGB(255, 244, 228) },
-	bedrooms = { 0, 0.03, 0.02, Color3.fromRGB(255, 238, 226) },
+	residence = { 0, 0.03, 0.02, Color3.fromRGB(255, 238, 226) },
+	market = { 0.01, 0.05, 0.06, Color3.fromRGB(255, 240, 224) },
+	kitchens = { 0.01, 0.04, 0.04, Color3.fromRGB(255, 236, 216) },
+	guard = { -0.03, 0.08, -0.22, Color3.fromRGB(208, 216, 236) },
+	scholars = { 0, 0.04, -0.02, Color3.fromRGB(246, 242, 236) },
 	towers = { 0.02, 0.06, -0.06, Color3.fromRGB(234, 241, 255) },
 }
 local gradeKey
 local function grade(lvk)
 	if lvk == gradeKey then return end
 	gradeKey = lvk
-	local g = GRADE[lvk] or GRADE.ground
+	local g = GRADE[lvk] or GRADE.hall
 	TweenService:Create(cc, TweenInfo.new(2), { Brightness = g[1], Contrast = g[2], Saturation = g[3], TintColor = g[4] }):Play()
 end
 
@@ -224,7 +228,7 @@ task.spawn(function()
 	if not castle then return end
 	for _, d in ipairs(castle:GetDescendants()) do
 		if d:IsA("BasePart") and d.Name == "FountainSound" then
-			local s = sound(9120552550, d, AMB, 0.55, true)
+			local s = sound(9120552550, d, AMB, 0.35, true)
 			s.RollOffMode = Enum.RollOffMode.InverseTapered
 			s.RollOffMinDistance, s.RollOffMaxDistance = 8, 70
 			s:Play()

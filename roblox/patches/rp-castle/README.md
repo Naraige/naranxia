@@ -1,4 +1,4 @@
-# RP castle: the whole map, walked on foot, sized for 200 players (applied in Studio, place not saved)
+# RP castle: the whole map, walked on foot, sized for 200 players, all on one level (applied in Studio, place not saved)
 
 The 40 rooms of the doc are built like the renders of `roblox/tools/RPScenes.lua`, at fixed places, with no randomness
 (decor seeds fixed, textures hashed). They are grown 1.4 times in width and depth and made one block taller (`GROW`,
@@ -65,3 +65,15 @@ Map, signs and sound pass:
   hymn in the chapel, dark music in the crypts; hall murmur, fires, water, rain on the stones; the fountain heard where it stands;
   anvils in the forge and armoury, blades in the Training Hall; the bell at :55 and at the hour; reverb by place.
   Every sound was checked to load (length above 0).
+
+One level, quarters and job mini-games:
+- No floors and no stairs. The Grand Hall (fountain in the middle) opens on four passages; eight quarters grow from them like a town:
+  lanes widen into yards, courts and squares (wider and higher, with shrubs and benches), side passages branch off with jambs, a lintel
+  and a blade sign naming where they lead. Each quarter has its own look. `C.WINGS` holds the whole plan; `C.route(key)` gives the
+  passages from the hall to a room (the map shows it). Walked: all 39 rooms reached on foot from the hall.
+- Lights are on within 150 studs of the camera only (RPCastleClient); rooms build nearest first.
+- Job mini-games (`RPWork.client.lua`): four stations per job room (prompt E), eight gestures (timing, order, trace, colour, puzzle,
+  memory, gauge, rhythm), harder per tier. The server (`ACT.startWork`, `ACT.finishWork`) checks job, room, distance and time,
+  then pays crowns and XP from `RPJobs.TIERS` (doc tables) and levels the job up. Tested: timing and trace through the real prompt,
+  the pay flow, a too-fast finish refused, the wrong room refused.
+- Own name tag visible; sound much softer by default (music 0.22, ambience 0.4, effects 0.35 of full).

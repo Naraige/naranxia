@@ -77,7 +77,8 @@ local function draw()
 	K.px(layer, "JOB", 16, UH - 43, 7, KC.dim, { sh = false })
 	if j then
 		K.T(layer, j .. "  ·  level " .. (lp:GetAttribute("JobLevel") or 1), 16, UH - 33, 0.82, KC.txt, { w = 156 })
-		K.T(layer, "Mini-games open with the jobs update", 16, UH - 22, 0.68, KC.dim, { w = 156 })
+		local xp, nx = lp:GetAttribute("JobXP") or 0, lp:GetAttribute("JobXPNext") or 0
+		K.T(layer, (nx > 0 and (xp .. " / " .. nx .. " XP") or "Top level") .. "  ·  work at a station: E", 16, UH - 22, 0.68, KC.dim, { w = 156 })
 	else
 		K.T(layer, "No job yet", 16, UH - 33, 0.82, KC.txt, { w = 156 })
 		K.T(layer, "Press J to choose one", 16, UH - 22, 0.68, KC.gold, { w = 156 })
@@ -100,7 +101,7 @@ local function crier(text, secs)
 	task.delay(secs or 6, function() if crierId == my then crierText = nil; draw() end end)
 end
 root:GetAttributeChangedSignal("UW"):Connect(draw)
-for _, a in ipairs({ "Crowns", "Job", "JobLevel", "Faction", "Room", "RPName" }) do lp:GetAttributeChangedSignal(a):Connect(draw) end
+for _, a in ipairs({ "Crowns", "Job", "JobLevel", "JobXP", "Faction", "Room", "RPName" }) do lp:GetAttributeChangedSignal(a):Connect(draw) end
 draw()
 
 -- the clock: the throne hour is the first 10 minutes of every hour (decision 2), on the server's clock
@@ -204,33 +205,29 @@ function BUILD.job(p, c)
 		end })
 	end
 end
--- the castle map: every level from the towers down to the cellars, and how far each room is from here (on foot)
+-- the castle map: every quarter round the Grand Hall, its rooms, and the passages from the hall to each room
 function BUILD.map(p, c)
 	local here = lp:GetAttribute("RoomKey") or ""
 	local hereName = lp:GetAttribute("Room") or ""
-	local myLevel = lp:GetAttribute("Level") or 2
-	local stair = (myLevel == 2) and "Great Stair: the tower in the middle of the Grand Hall." or "Great Stair: at the head of this gallery."
-	K.T(p, (hereName == "Great Stair" and "You are on the Great Stair.  " or hereName ~= "" and ("You are in the " .. hereName .. ".  ") or "") .. stair, c.x, c.y + 4, 0.8, KC.gold, { w = c.w })
+	local myQ = lp:GetAttribute("Level") or 1
+	K.T(p, (hereName ~= "" and ("You are in the " .. hereName .. ".  ") or "") .. "Every passage starts at the Grand Hall.", c.x, c.y + 4, 0.8, KC.gold, { w = c.w })
 	local n = 0
-	for _, lv in ipairs(CASTLE.LEVELS) do n += 1 + #lv.rooms end
+	for _, lv in ipairs(CASTLE.LEVELS) do if #lv.rooms > 0 then n += 1 + #lv.rooms end end
 	local sf = list(p, { x = c.x, y = c.y + 14, w = c.w, h = c.h - 14 }, n * 23 + 10)
 	local y = 0
 	local myJobRoom, yHere
 	for _, jb in ipairs(JOBS.list) do if jb.id == profile.job then myJobRoom = jb.room end end
-	for li = #CASTLE.LEVELS, 1, -1 do
-		local lv = CASTLE.LEVELS[li]
-		if li == myLevel then yHere = y end
-		K.section(sf, 0, y, c.w - 4, lv.name); y += 20
-		for _, room in ipairs(lv.rooms) do
-			local d = li - myLevel
-			local value
-			if room.key == here then value = "You are here"
-			elseif d == 0 then value = room.area .. ", this floor"
-			elseif d > 0 then value = d .. (d == 1 and " floor up" or " floors up")
-			else value = -d .. (d == -1 and " floor down" or " floors down") end
-			if room.name == myJobRoom then value = value .. "  ·  your job" end
-			K.kitRow(sf, 0, y, c.w - 4, 20, { label = room.name, value = value, on = room.key == here })
-			y += 23
+	for li, lv in ipairs(CASTLE.LEVELS) do
+		if #lv.rooms > 0 then
+			if li == myQ then yHere = y end
+			K.section(sf, 0, y, c.w - 4, lv.name .. "  ·  " .. lv.dir); y += 20
+			for _, room in ipairs(lv.rooms) do
+				local route = CASTLE.route(room.key)
+				local value = (room.key == here) and "You are here" or table.concat(route, " > ")
+				if room.name == myJobRoom then value = value .. "  ·  your job" end
+				K.kitRow(sf, 0, y, c.w - 4, 20, { label = room.name, value = value, on = room.key == here })
+				y += 23
+			end
 		end
 	end
 	if yHere then sf.CanvasPosition = Vector2.new(0, K.U2(0, yHere).Y.Offset) end
