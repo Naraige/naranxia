@@ -6,7 +6,6 @@ local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local PPS = game:GetService("ProximityPromptService")
-local GuiService = game:GetService("GuiService")
 local SoundService = game:GetService("SoundService")
 local lp = Players.LocalPlayer
 local RP = RS:WaitForChild("RP")
@@ -58,8 +57,8 @@ local function notice(text, col)
 end
 
 local ding = new("Sound", { SoundId = "rbxassetid://9113447467", Volume = 0.12, PlaybackSpeed = 1.5 }, SoundService)
-local tick = new("Sound", { SoundId = "rbxassetid://9113445305", Volume = 0.06, PlaybackSpeed = 1.8 }, SoundService)
-local function blip(ok) local s = ok and ding or tick; s.TimePosition = 0; s:Play() end
+local miss = new("Sound", { SoundId = "rbxassetid://9113445305", Volume = 0.06, PlaybackSpeed = 1.8 }, SoundService)
+local function blip(ok) local s = ok and ding or miss; s.TimePosition = 0; s:Play() end
 
 -- ===== the panel =====
 local W, H, AW, AH = 460, 330, 420, 196
@@ -74,6 +73,7 @@ local function cleanup()
 	table.clear(conns)
 	if panel then panel:Destroy(); panel = nil end
 	busy = false
+	lp:SetAttribute("Working", nil)
 	local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
 	if hum then hum.WalkSpeed = 16 end
 end
@@ -451,6 +451,7 @@ local function open(r, jb)
 	info = label(panel, "", 16, H - 52, W - 32, 40, 17, INK, Enum.Font.GothamBold)
 	local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
 	if hum then hum.WalkSpeed = 0 end
+	lp:SetAttribute("Working", true) -- the HUD's run key leaves the speed alone meanwhile
 	local rng = Random.new(r.seed)
 	GAMES[r.gesture](r.tier, rng, jb.id)
 end
@@ -471,4 +472,5 @@ PPS.PromptTriggered:Connect(function(prompt, who)
 	open(r, jb)
 end)
 lp.CharacterAdded:Connect(function() session = nil; cleanup() end)
+
 

@@ -1,6 +1,6 @@
--- RPHud (lot 1): the RP screen and its menus, no classes anywhere. Layout from the doc (Interface et commandes):
+-- RPHud: the RP screen and its menus, no classes anywhere. Layout from the doc (Interface et commandes):
 -- identity top left, throne clock top centre, menu buttons top right, job bottom left, item bar bottom centre, the crier above it.
--- Menus: Bag (I), Faction (F), Job (J), Map (M), Pass (P), Ranking (L), Settings. Drawn with NaranxiaUI (the game's glass buttons).
+-- Menus: Bag (I), Faction (F), Job (J), Map (M), Pass (P), Ranking (L), Settings, and the merchant's shop (E at his counter). Drawn with NaranxiaUI (the game's glass buttons).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
@@ -357,12 +357,12 @@ UIS.InputBegan:Connect(function(io, done)
 	if done or UIS:GetFocusedTextBox() or lp:GetAttribute("Creating") then return end
 	if KEYS[io.KeyCode] then openMenu(KEYS[io.KeyCode])
 	elseif io.KeyCode == Enum.KeyCode.Backspace and current then closeMenu()
-	elseif io.KeyCode == Enum.KeyCode.LeftShift then
+	elseif io.KeyCode == Enum.KeyCode.LeftShift and not lp:GetAttribute("Working") then
 		local h = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed = 24 end
 	end
 end)
 UIS.InputEnded:Connect(function(io)
-	if io.KeyCode == Enum.KeyCode.LeftShift then
+	if io.KeyCode == Enum.KeyCode.LeftShift and not lp:GetAttribute("Working") then
 		local h = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed = 16 end
 	end
 end)
@@ -381,4 +381,5 @@ task.spawn(function()
 	crier("Welcome to the castle of Naranxia, " .. ((rpn and rpn ~= "") and rpn or lp.DisplayName) .. "!", 7)
 	if not lp:GetAttribute("Job") or lp:GetAttribute("Job") == "" then task.wait(8); crier("Press J to choose your job.", 7) end
 end)
+
 

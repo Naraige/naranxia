@@ -101,3 +101,11 @@ Coherence pass (seats, old models):
   the players' armour (`FUR.suit`: plates, belt, pauldrons, gauntlets, knee cops, sabatons, mail rows, visored helm, plume); the weapons
   the racks name (sword, dagger, mace, staff, hatchet, war hammer) come from the full set instead of stand-ins. The merchant sells them too.
 - Stair leftovers removed from RPCastle and RPAmbience.
+
+Code cleanup:
+- RPRooms, RPScenes and RPWeapons were flat (no indentation): re-indented by block structure (checked: same code once whitespace is
+  removed, compiles, every block closes).
+- Unused names and leftovers removed (RunService and a second HttpService in RPServer, GuiService in RPWork, an unused helper in
+  RPCastle, an unused armour table in RPScenes, the stair's rod helper), headers brought up to date (no more "lot 1").
+- Fixes: the run key (Shift) no longer frees a player from a work station mid-task; a seat is freed when its sitter dies.
+- `roblox/tools/lualint.py` checks the sources (unused locals, undeclared names); it reports nothing left but typed parameters.

@@ -429,12 +429,6 @@ local function quartersOf(g, seen, out)
 	if g.next then quartersOf(g.next, seen, out) end
 	return out
 end
-local function roomsOf(g)
-	local t = {}
-	for _, side in ipairs({ "left", "right" }) do for _, r in ipairs(g.rows[side]) do t[#t + 1] = r.name end end
-	if type(g.finish) == "string" then t[#t + 1] = DATA[g.finish][1] end
-	return table.concat(t, ", ")
-end
 
 -- a passage: floor with its border, runner, beams on corbels, cornices, the walls between its rooms and openings, a blade sign
 -- at every arch and every opening so they read from down the passage, a wall where it widens or narrows, courts furnished
@@ -711,3 +705,4 @@ function C.build(key, parent)
 end
 C.soften = function(m) soften(m) end
 return C
+

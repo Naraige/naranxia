@@ -9,7 +9,6 @@ local CS = game:GetService("CollectionService")
 local RP = RS:WaitForChild("RP")
 local ITEMS = require(RP:WaitForChild("RPItems"))
 local W3 = require(RP:WaitForChild("RPWeapons"))
-local P = 0.16
 local NEAR, FAR = 110, 140
 local worn = {} -- character -> { json, model }
 
@@ -71,7 +70,7 @@ local function armour(root, char, it)
 	local c, d, l = hx(it.c), hx(it.d), hx(it.l)
 	local trim = it.trim and hx(it.trim) or d
 	local metal = it.id ~= "leather"
-	local mat = metal and Enum.Material.SmoothPlastic or Enum.Material.SmoothPlastic
+	local mat = Enum.Material.SmoothPlastic
 	local head, torso = char:FindFirstChild("Head"), char:FindFirstChild("Torso")
 	local parts = {}
 	local function add(part, size, off, col)
@@ -181,3 +180,4 @@ local function hook(plr)
 end
 for _, plr in ipairs(Players:GetPlayers()) do hook(plr) end
 Players.PlayerAdded:Connect(hook)
+

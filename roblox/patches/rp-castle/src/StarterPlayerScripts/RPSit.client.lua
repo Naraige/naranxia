@@ -43,12 +43,14 @@ PPS.PromptTriggered:Connect(function(pr, who)
 	w.Parent = root
 	sitting = w
 	pr.Enabled = false
-	local conn
-	conn = hum:GetPropertyChangedSignal("Sit"):Connect(function()
-		if hum.Sit then return end
-		conn:Disconnect()
+	local conn, died
+	local function stand()
+		conn:Disconnect(); died:Disconnect()
 		if w.Parent then w:Destroy() end
 		if sitting == w then sitting = nil end
 		pr.Enabled = true
-	end)
+	end
+	conn = hum:GetPropertyChangedSignal("Sit"):Connect(function() if not hum.Sit then stand() end end)
+	died = hum.Died:Connect(stand) -- a respawn frees the seat too
 end)
+

@@ -1,10 +1,10 @@
 --!strict
--- RPServer (lot 1, foundations): one castle server, the player's profile saved with a session lock, the job (once a day),
--- the spawn in the grand hall and the safety floors under the rooms the clients build (RPCastle). Texts in English.
+-- RPServer: one castle server. The safety floors under the castle the clients draw (RPCastle), the 16 spawns of the Grand Hall,
+-- the work stations and the merchant's counter; the player's profile saved with a session lock (crowns, job and its levels, items,
+-- settings, name and look); the menus' requests (job, work, shop, gear, character); crowns for time spent in the castle. Texts in English.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local DSS = game:GetService("DataStoreService")
-local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 
 local RP = RS:WaitForChild("RP")
@@ -29,7 +29,7 @@ for _, room in pairs(Castle.ROOMS) do
 	floor.CFrame = room.base * CFrame.new(W / 2, -1, D / 2)
 	floor.Parent = world
 end
--- the galleries and the Great Stair: invisible floors and ramps (the clients draw the stone and the steps)
+-- the passages and the Grand Hall: invisible floors (the clients draw the stone)
 for i, w in ipairs(Castle.walk()) do
 	local p = Instance.new("Part")
 	p.Name = "Walk" .. i
@@ -40,7 +40,6 @@ for i, w in ipairs(Castle.walk()) do
 end
 -- the reign: the faction that holds the throne. Every banner and shield of the castle wears its colours and pattern
 -- (the clients repaint them when this changes). Until a faction takes the throne (capture, lot 5) the Crown reigns.
-local HttpService = game:GetService("HttpService")
 local CROWN = { name = "The Crown", c1 = "2a3f8f", c2 = "e2b43c", pat = "chevron" }
 local function setReign(t) RP:SetAttribute("Reign", HttpService:JSONEncode({ name = t.name, c1 = t.c1, c2 = t.c2, pat = t.pat })) end
 if not RP:GetAttribute("Reign") then setReign(CROWN) end
@@ -503,3 +502,4 @@ call.OnServerInvoke = function(plr: Player, action: any, arg: any)
 	return f(plr, p, arg)
 end
 Players.PlayerRemoving:Connect(function(plr) last[plr] = nil end)
+

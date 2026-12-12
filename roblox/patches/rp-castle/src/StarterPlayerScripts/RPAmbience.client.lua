@@ -1,7 +1,7 @@
 --!strict
 -- RPAmbience (client): the castle's sound and mood. Music by place and by the throne hour, ambience beds by room (the murmur
 -- of the hall, fires, water, rain on the stones), the fountain heard where it stands, hammer strokes in the smithies, blades in the Training Hall, the
--- bell before and at the throne hour, reverb by place, flickering fires near the player, a colour grade per floor and dust
+-- bell before and at the throne hour, reverb by place, flickering fires near the player, a colour grade per quarter and dust
 -- in the light of the Grand Hall. Volumes follow the Music and Ambience settings (player attributes P_music, P_ambience).
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
@@ -310,3 +310,4 @@ task.spawn(function()
 		task.wait(0.25)
 	end
 end)
+
