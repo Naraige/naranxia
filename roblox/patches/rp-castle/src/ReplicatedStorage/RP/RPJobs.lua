@@ -26,6 +26,7 @@ J.TIERS = {
 	{ name = "Grand Master", gold = { 33, 45 }, xp = 18, need = 3240 },
 }
 J.MAX = 50
+function J.an(word) return (word:find("^[AEIOU]") and "an " or "a ") .. word end -- "an Armourer", "a Dyer"
 function J.tier(level) return math.clamp(math.ceil(level / 10), 1, #J.TIERS) end
 -- the shortest time a task can take, per gesture, in seconds: a faster finish is refused (doc: Modération)
 J.MIN_TIME = { timing = 1.5, order = 2, trace = 1.5, colour = 2, puzzle = 2, memory = 2.5, gauge = 2, rhythm = 4 }

@@ -71,11 +71,11 @@ local function on(sig, fn) conns[#conns + 1] = sig:Connect(fn) end
 local function cleanup()
 	for _, c in ipairs(conns) do c:Disconnect() end
 	table.clear(conns)
-	if panel then panel:Destroy(); panel = nil end
+	if panel then scale.Parent = nil; panel:Destroy(); panel = nil end -- the scale is kept for the next panel
 	busy = false
 	lp:SetAttribute("Working", nil)
 	local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
-	if hum then hum.WalkSpeed = 16 end
+	if hum then hum.WalkSpeed = 16; hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true) end
 end
 local function ask(action, arg)
 	local ok, r = pcall(call.InvokeServer, call, action, arg)
@@ -390,7 +390,7 @@ function GAMES.gauge(T, rng)
 	on(UIS.InputBegan, function(io, gp) if not finishing and isPress(io) and not (gp and io.KeyCode ~= Enum.KeyCode.Space) and n < 3 then holding = true end end)
 	on(UIS.InputEnded, function(io) if isPress(io) then release() end end)
 end
--- rhythm: notes fall in four lanes; press D F J K (or tap the lane) as they cross the line
+-- rhythm: notes fall in four lanes; press D F J K (or tap the lane) as they cross the line; a press on an empty lane costs half a note
 function GAMES.rhythm(T, rng)
 	hintL.Text = "Press D, F, J, K (or tap the lane) when a note crosses the gold line."
 	local KEYS = { Enum.KeyCode.D, Enum.KeyCode.F, Enum.KeyCode.J, Enum.KeyCode.K }
@@ -408,14 +408,14 @@ function GAMES.rhythm(T, rng)
 		notes.btn = notes.btn or {}
 		notes.btn[i] = b
 	end
-	local hits, done = 0, 0
+	local hits, done, wrong = 0, 0, 0
 	local function press(lane)
 		local now = os.clock() - t0
 		local best
 		for _, nt in ipairs(notes) do
 			if not nt.hit and not nt.gone and nt.lane == lane and math.abs(nt.t + fall - now) <= win then best = nt; break end
 		end
-		if best then best.hit = true; hits += 1; blip(true); if best.f then best.f.BackgroundColor3 = GOOD end else blip(false) end
+		if best then best.hit = true; hits += 1; blip(true); if best.f then best.f.BackgroundColor3 = GOOD end else wrong += 1; blip(false) end
 	end
 	for i = 1, 4 do notes.btn[i].Activated:Connect(function() if not finishing then press(i) end end) end
 	on(UIS.InputBegan, function(io, gp) if finishing then return end; for i, k in ipairs(KEYS) do if io.KeyCode == k then press(i) end end end)
@@ -431,7 +431,7 @@ function GAMES.rhythm(T, rng)
 				alive = true
 			end
 		end
-		if not alive and not finishing then finish(hits / count) end
+		if not alive and not finishing then finish(math.max(0, hits - wrong * 0.5) / count) end -- pressing every key at once does not pay
 	end)
 end
 
@@ -450,7 +450,7 @@ local function open(r, jb)
 	area.ClipsDescendants = true
 	info = label(panel, "", 16, H - 52, W - 32, 40, 17, INK, Enum.Font.GothamBold)
 	local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
-	if hum then hum.WalkSpeed = 0 end
+	if hum then hum.WalkSpeed = 0; hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, false) end
 	lp:SetAttribute("Working", true) -- the HUD's run key leaves the speed alone meanwhile
 	local rng = Random.new(r.seed)
 	GAMES[r.gesture](r.tier, rng, jb.id)
@@ -463,7 +463,7 @@ PPS.PromptTriggered:Connect(function(prompt, who)
 	local jb = JOBS.byId[lp:GetAttribute("Job") or ""]
 	if not jb then notice("Choose a job first: press J.") return end
 	if st:GetAttribute("Station") ~= jb.key then
-		notice("This station is not for your job. A " .. jb.name .. " works in the " .. jb.room .. ".")
+		notice("This station is not for your job. Yours is in the " .. jb.room .. ".")
 		return
 	end
 	busy = true

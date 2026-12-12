@@ -51,6 +51,13 @@ local MENUS = { { id = "bag", label = "Bag", key = "I" }, { id = "faction", labe
 
 local function jobName() local j = JOBS.byId[lp:GetAttribute("Job") or ""] return j and j.name end
 local clockLabel, clockSub
+local jobHint, jobXp -- the job panel's last line: XP, then where to work or how long until the next task
+local function hint()
+	if not (jobHint and jobHint.Parent) then return end
+	local jb = JOBS.byId[lp:GetAttribute("Job") or ""]
+	local left = math.ceil((lp:GetAttribute("RestUntil") or 0) - workspace:GetServerTimeNow())
+	jobHint.Text = jobXp .. "  ·  " .. (left > 0 and ("next task in " .. left .. " s") or ((jb and jb.room or "a station") .. ": E"))
+end
 local crierText = nil
 local function draw()
 	if layer then layer:Destroy() end
@@ -68,7 +75,8 @@ local function draw()
 	K.panFrame(layer, UW / 2 - 82, 8, 164, 32)
 	K.px(layer, "THRONE HOUR", UW / 2, 16, 7, KC.dim, { al = "center", max = 150, sh = false })
 	clockLabel = K.T(layer, "", UW / 2, 28, 0.95, KC.txt, { al = "center", w = 156 })
-	clockSub = K.T(layer, lp:GetAttribute("Room") or "", UW / 2, 47, 0.72, KC.sec, { al = "center", w = 200 })
+	clockSub = K.T(layer, lp:GetAttribute("Room") or "", UW / 2, 47, 0.72, KC.txt, { al = "center", w = 200 })
+	clockSub.TextStrokeTransparency = 0.3 -- readable over bright walls
 	-- menu buttons
 	for i, m in ipairs(MENUS) do
 		K.bevelBtn(layer, UW - 94, 8 + (i - 1) * 21, 86, 18, m.label, "dark", function() openMenu(m.id) end, { sc = 0.85, key = m.key })
@@ -79,7 +87,9 @@ local function draw()
 	if j then
 		K.T(layer, j .. "  ·  level " .. (lp:GetAttribute("JobLevel") or 1), 16, UH - 33, 0.82, KC.txt, { w = 156 })
 		local xp, nx = lp:GetAttribute("JobXP") or 0, lp:GetAttribute("JobXPNext") or 0
-		K.T(layer, (nx > 0 and (xp .. " / " .. nx .. " XP") or "Top level") .. "  ·  work at a station: E", 16, UH - 22, 0.68, KC.dim, { w = 156 })
+		jobXp = nx > 0 and (xp .. " / " .. nx .. " XP") or "Top level"
+		jobHint = K.T(layer, "", 16, UH - 22, 0.68, KC.dim, { w = 156, trunc = true })
+		hint()
 	else
 		K.T(layer, "No job yet", 16, UH - 33, 0.82, KC.txt, { w = 156 })
 		K.T(layer, "Press J to choose one", 16, UH - 22, 0.68, KC.gold, { w = 156 })
@@ -119,6 +129,7 @@ task.spawn(function()
 		end
 		if not open and math.floor(left) == 300 then crier("The bell rings three times: the throne hour starts in 5 minutes.", 8) end
 		wasOpen = open
+		hint()
 		task.wait(1)
 	end
 end)

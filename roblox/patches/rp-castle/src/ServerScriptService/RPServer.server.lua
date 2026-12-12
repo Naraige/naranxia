@@ -13,6 +13,7 @@ local JOBS = require(RP:WaitForChild("RPJobs"))
 local Looks = require(RP:WaitForChild("RPLooks"))
 local ITEMS = require(RP:WaitForChild("RPItems"))
 local TextService = game:GetService("TextService")
+local STUDIO = game:GetService("RunService"):IsStudio() -- tests in Studio may change job at will
 
 Players.CharacterAutoLoads = true
 
@@ -323,14 +324,14 @@ function ACT.setting(plr: Player, p: Profile, arg: any)
 end
 function ACT.chooseJob(plr: Player, p: Profile, job: any)
 	if type(job) ~= "string" or not JOBS.byId[job] then return { ok = false, msg = "Unknown job." } end
-	if p.job == job then return { ok = true, msg = "You are already a " .. JOBS.byId[job].name .. "." } end
-	if p.job and p.jobDay == today() then return { ok = false, msg = "You can change your job again tomorrow." } end
+	if p.job == job then return { ok = true, msg = "You are already " .. JOBS.an(JOBS.byId[job].name) .. "." } end
+	if p.job and p.jobDay == today() and not STUDIO then return { ok = false, msg = "You can change your job again tomorrow." } end
 	if p.job then p.jobDay = today() end -- the first job is free; a change uses the day's change (decision 5)
 	p.job = job
 	p.levels[job] = p.levels[job] or 1
 	publish(plr, p)
 	local r = ACT.profile(plr, p)
-	r.msg = "You are now a " .. JOBS.byId[job].name .. ". Your level in each job is kept."
+	r.msg = "You are now " .. JOBS.an(JOBS.byId[job].name) .. ". Your level in each job is kept."
 	return r
 end
 -- the first arrival: name (filtered, one player per first name, family names shared) and look (only what the creator offers)
@@ -383,7 +384,7 @@ function ACT.startWork(plr: Player, p: Profile, arg: any)
 	local st = type(arg) == "table" and arg.station
 	if typeof(st) ~= "Instance" or not stationRoom[st] then return { ok = false, msg = "That is not a work station." } end
 	local here = stationRoom[st]
-	if here ~= jb.key then return { ok = false, msg = "This is the " .. Castle.ROOMS[here].name .. ". A " .. jb.name .. " works in the " .. jb.room .. "." } end
+	if here ~= jb.key then return { ok = false, msg = "This is the " .. Castle.ROOMS[here].name .. ". Your job is done in the " .. jb.room .. "." } end
 	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	if not root or ((root :: BasePart).Position - (st :: BasePart).Position).Magnitude > 16 then return { ok = false, msg = "Stand at the station." } end
 	local left = math.ceil(JOBS.REST - (os.clock() - (rested[plr] or -math.huge)))
@@ -423,6 +424,7 @@ function ACT.finishWork(plr: Player, p: Profile, arg: any)
 	if lvl >= JOBS.MAX then p.xp[p.job] = 0 end
 	p.levels[p.job] = lvl
 	rested[plr] = os.clock()
+	plr:SetAttribute("RestUntil", workspace:GetServerTimeNow() + JOBS.REST) -- the HUD counts down to the next task
 	publish(plr, p)
 	return { ok = true, success = true, gold = gold, xp = xp, level = lvl, leveled = leveled,
 		msg = "+" .. gold .. " crowns  ·  +" .. xp .. " XP" .. (leveled and ("  ·  " .. jb.name .. " level " .. lvl .. "!") or "") .. "  ·  next task in " .. JOBS.REST .. " s" }
@@ -438,7 +440,7 @@ function ACT.buy(plr: Player, p: Profile, id: any)
 	local it = type(id) == "string" and ITEMS.byId[id]
 	if not it then return { ok = false, msg = "The merchant does not sell that." } end
 	if not nearMerchant(plr) then return { ok = false, msg = "Stand at the merchant's counter." } end
-	if p.inv[id] then return { ok = false, msg = "You already have a " .. it.name .. "." } end
+	if p.inv[id] then return { ok = false, msg = "You already have the " .. it.name .. "." } end
 	if p.crowns < it.price then return { ok = false, msg = "Not enough crowns: the " .. it.name .. " costs " .. it.price .. "." } end
 	p.crowns -= it.price
 	p.inv[id] = true
