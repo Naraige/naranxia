@@ -115,7 +115,7 @@ task.spawn(function()
 		if wasOpen ~= nil and open ~= wasOpen then
 			crier(open and "The throne hour begins! The capture itself comes with the throne update." or "The throne hour is over. The next one starts at the full hour.", 8)
 		end
-		if not open and math.floor(left) == 180 then crier("The bell rings: the throne hour starts in 3 minutes.", 8) end
+		if not open and math.floor(left) == 300 then crier("The bell rings three times: the throne hour starts in 5 minutes.", 8) end
 		wasOpen = open
 		task.wait(1)
 	end
@@ -178,7 +178,7 @@ function BUILD.faction(p, c)
 		openMenu("faction", true)
 	end, { sc = 0.85 })
 	K.section(p, c.x, c.y + 116, c.w, "Join a faction")
-	K.para(p, "No faction is open yet. Their banners will hang in the grand hall; walk up to one to apply.", c.x, c.y + 134, c.w, 26, 0.8, KC.dim)
+	K.para(p, "No faction is open yet. Founding opens soon: the faction board will stand in the Grand Hall.", c.x, c.y + 134, c.w, 26, 0.8, KC.dim)
 end
 function BUILD.job(p, c)
 	local cur = profile.job
@@ -206,13 +206,17 @@ function BUILD.map(p, c)
 	local here = lp:GetAttribute("RoomKey") or ""
 	local hereName = lp:GetAttribute("Room") or ""
 	local myLevel = lp:GetAttribute("Level") or 2
-	K.T(p, hereName ~= "" and ("You are in the " .. hereName .. ". The Great Stair is at the west end of every gallery.") or "The Great Stair is at the west end of every gallery.", c.x, c.y + 4, 0.8, KC.gold, { w = c.w })
+	local stair = (myLevel == 2) and "Great Stair: end of the Scholars' wing." or "Great Stair: west end of this gallery."
+	K.T(p, (hereName == "Great Stair" and "You are on the Great Stair.  " or hereName ~= "" and ("You are in the " .. hereName .. ".  ") or "") .. stair, c.x, c.y + 4, 0.8, KC.gold, { w = c.w })
 	local n = 0
 	for _, lv in ipairs(CASTLE.LEVELS) do n += 1 + #lv.rooms end
 	local sf = list(p, { x = c.x, y = c.y + 14, w = c.w, h = c.h - 14 }, n * 23 + 10)
 	local y = 0
+	local myJobRoom, yHere
+	for _, jb in ipairs(JOBS.list) do if jb.id == profile.job then myJobRoom = jb.room end end
 	for li = #CASTLE.LEVELS, 1, -1 do
 		local lv = CASTLE.LEVELS[li]
+		if li == myLevel then yHere = y end
 		K.section(sf, 0, y, c.w - 4, lv.name); y += 20
 		for _, room in ipairs(lv.rooms) do
 			local d = li - myLevel
@@ -221,10 +225,12 @@ function BUILD.map(p, c)
 			elseif d == 0 then value = room.area .. ", this floor"
 			elseif d > 0 then value = d .. (d == 1 and " floor up" or " floors up")
 			else value = -d .. (d == -1 and " floor down" or " floors down") end
+			if room.name == myJobRoom then value = value .. "  ·  your job" end
 			K.kitRow(sf, 0, y, c.w - 4, 20, { label = room.name, value = value, on = room.key == here })
 			y += 23
 		end
 	end
+	if yHere then sf.CanvasPosition = Vector2.new(0, K.U2(0, yHere).Y.Offset) end
 end
 function BUILD.pass(p, c)
 	K.section(p, c.x, c.y, c.w, "Season 1")
@@ -268,7 +274,7 @@ openMenu = function(id, keep)
 	current = id
 	for _, ch in ipairs(mroot:GetChildren()) do if not ch:IsA("UIScale") then ch:Destroy() end end
 	local UW = K.UW(mroot)
-	local c, f = K.screen(mroot, UW, UH, { title = TITLES[id], close = closeMenu, maxW = 440, ver = "Lot 1" })
+	local c, f = K.screen(mroot, UW, UH, { title = TITLES[id], close = closeMenu, maxW = 440, ver = "Alpha" })
 	-- the status line always keeps its place, so a click never lands on a row that moved
 	K.T(f, status, c.x, c.y + 4, 0.8, hex("ffd86b"), { w = c.w })
 	c = { x = c.x, y = c.y + 16, w = c.w, h = c.h - 16 }

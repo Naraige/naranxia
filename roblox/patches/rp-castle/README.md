@@ -44,3 +44,10 @@ Heraldry: the server keeps the reign in the `RP` attribute `Reign` (JSON `name`,
 The Crown (blue and gold, chevron) reigns until a faction takes the throne. The capture (lot 5) fires
 `ServerStorage.SetReign`. Every client then repaints all banners and rebuilds all shields in the new colours.
 This was tested with a red and white cross.
+
+Coherence pass:
+- The dyer's room is the Tailor's Workshop (the dyehouse is part of it).
+- The map opens on your floor. It marks your job room and says where the Great Stair is.
+- Only the lights of your floor and the floors next to it are on (about 500 of 836).
+- The bell warning comes 5 minutes before the throne hour, as in the doc.
+- The menus show "Alpha" instead of "Lot 1".
