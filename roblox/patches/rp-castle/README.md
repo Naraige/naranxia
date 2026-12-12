@@ -122,3 +122,22 @@ Playtest pass (all 8 gestures played in Studio, 120 simulated player reviews):
 - In Studio only, the job may be changed at will (tests); live servers keep one change a day.
 - Played and paid in Studio: order, colour, puzzle, memory, gauge, trace, timing; rhythm opens, runs and ends; refusal during the rest;
   income +10 crowns after 5 minutes.
+
+Throne update (factions, capture, fights, emotes, try-on):
+- `ServerScriptService/RPFactions.lua` (ModuleScript, required by RPServer): factions in one saved record (`NaranxiaRP_Factions_1`,
+  key `world`, written only once it has been read). Found one for 400 crowns (name filtered and unique, tag of 2 to 4 letters,
+  two of 8 colours, one of 6 banner patterns drawn the same on banners and shields); the leader invites players present without a
+  faction and removes members; leaving hands the lead to another member; the last one out dissolves it. The tag shows on the name tag.
+- The throne hour (:00 to :10 of the server's clock): a gold circle lights on the carpet before the throne; each second the faction
+  with the most members standing in it fills its gauge (a tie fills none). At :10 the highest gauge reigns: attribute `Reign` on RP
+  repaints every banner and wall shield (RPCastleClient), its leader wears a crown (RPGear), each member present gets 20 crowns,
+  and its hours of reign count in Ranking.
+- Fights (`RP.Fight` RemoteEvent): only during those ten minutes, only in the Throne Room and the antechamber, only between members
+  of different factions. One-handed 25 damage every 0.6 s, two-handed 34 every 0.9 s, polearms 25 with more reach (`RPItems.BLOW`);
+  an empty hand fights like a one-handed weapon, armour protects no better. The shield (right button) takes 80 % of a blow from the
+  front and halves the walking speed. A fallen player rises in the bedrooms 3 s later, safe for 5 s. Weapons are drawn in hand and
+  the shield goes on the arm while in the zone; health shows above the item bar; a blow flashes the one hit.
+- `StarterPlayerScripts/RPFight.client.lua`: strike and shield input (and buttons on touch screens), the gauges, health, hit flashes,
+  emotes in the chat: /wave /point /cheer /laugh (Roblox's R6 animations) and /bow /kneel (posed on every client).
+- Merchant: the first click on an item tries it on for 10 seconds (only on your screen); the second click buys it.
+- In Studio only, RP attributes `TestShift` (seconds added to the throne clock) and `TestCost` (founding cost) help testing.
