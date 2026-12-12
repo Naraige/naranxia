@@ -126,7 +126,7 @@ local LOCK_TTL = 150 -- seconds: a lock older than this belongs to a server that
 local START_CROWNS = 150
 local CAP = 1000000 -- most crowns a player may hold (doc: Plafond)
 
-type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, xp: { [string]: number }, inv: { [string]: boolean }, gear: { [string]: string }, renown: number, created: number, settings: { [string]: any }, look: any?, first: string?, last: string? }
+type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, xp: { [string]: number }, inv: { [string]: boolean }, gear: { [string]: string }, renown: number, workDay: number?, streak: number?, created: number, settings: { [string]: any }, look: any?, first: string?, last: string? }
 local function fresh(): Profile
 	return { v = 1, crowns = START_CROWNS, job = nil, jobDay = -1, levels = {}, xp = {}, inv = {}, gear = {}, renown = 0, created = os.time(), settings = {} }
 end
@@ -313,7 +313,7 @@ local last: { [Player]: number } = {}
 
 local ACT = {}
 function ACT.profile(plr: Player, p: Profile)
-	return { ok = true, crowns = p.crowns, job = p.job, jobDay = p.jobDay, today = today(), levels = p.levels, renown = p.renown, settings = p.settings or {}, saving = plr:GetAttribute("Saving"), inv = p.inv, gear = p.gear }
+	return { ok = true, crowns = p.crowns, job = p.job, jobDay = p.jobDay, today = today(), levels = p.levels, renown = p.renown, streak = (p.workDay or -1) >= today() - 1 and (p.streak or 0) or 0, settings = p.settings or {}, saving = plr:GetAttribute("Saving"), inv = p.inv, gear = p.gear }
 end
 function ACT.setting(plr: Player, p: Profile, arg: any)
 	if type(arg) ~= "table" or type(arg.k) ~= "string" or not SETTINGS[arg.k] then return { ok = false } end
@@ -412,6 +412,14 @@ function ACT.finishWork(plr: Player, p: Profile, arg: any)
 	local T = JOBS.TIERS[JOBS.tier(lvl)]
 	local base = T.gold[1] + (T.gold[2] - T.gold[1]) * ((lvl - 1) % 10) / 9
 	local gold = math.max(1, math.floor(base * (0.6 + 0.4 * score) + 0.5))
+	-- the first paid task of each day pays three times and keeps the daily streak (one more day if yesterday counted)
+	local d, first = today(), false
+	if p.workDay ~= d then
+		p.streak = (p.workDay == d - 1) and (p.streak or 0) + 1 or 1
+		p.workDay = d
+		gold *= 3
+		first = true
+	end
 	local xp = math.floor(T.xp * (0.6 + 0.4 * score) + 0.5)
 	p.crowns = math.min(CAP, p.crowns + gold)
 	p.xp[p.job] = (p.xp[p.job] or 0) + xp
@@ -427,7 +435,7 @@ function ACT.finishWork(plr: Player, p: Profile, arg: any)
 	plr:SetAttribute("RestUntil", workspace:GetServerTimeNow() + JOBS.REST) -- the HUD counts down to the next task
 	publish(plr, p)
 	return { ok = true, success = true, gold = gold, xp = xp, level = lvl, leveled = leveled,
-		msg = "+" .. gold .. " crowns  ·  +" .. xp .. " XP" .. (leveled and ("  ·  " .. jb.name .. " level " .. lvl .. "!") or "") .. "  ·  next task in " .. JOBS.REST .. " s" }
+		msg = "+" .. gold .. " crowns" .. (first and (" (first task today, x3, streak " .. p.streak .. ")") or "") .. "  ·  +" .. xp .. " XP" .. (leveled and ("  ·  " .. jb.name .. " level " .. lvl .. "!") or "") .. "  ·  next task in " .. JOBS.REST .. " s" }
 end
 Players.PlayerRemoving:Connect(function(plr) work[plr] = nil; rested[plr] = nil end)
 

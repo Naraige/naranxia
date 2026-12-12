@@ -109,3 +109,16 @@ Code cleanup:
   RPCastle, an unused armour table in RPScenes, the stair's rod helper), headers brought up to date (no more "lot 1").
 - Fixes: the run key (Shift) no longer frees a player from a work station mid-task; a seat is freed when its sitter dies.
 - `roblox/tools/lualint.py` checks the sources (unused locals, undeclared names); it reports nothing left but typed parameters.
+
+Playtest pass (all 8 gestures played in Studio, 120 simulated player reviews):
+- Fixed: the second mini-game of a session opened as an empty black panel (the shared UIScale was destroyed with the first panel).
+- Economy: after a paid task the next one waits 40 s (`RPJobs.REST`), about 400 crowns an hour for an Apprentice as the doc asks;
+  the job panel counts down ("next task in 23 s"). The first paid task of each day pays x3 and keeps a daily streak (Pass menu).
+- Rhythm: a press on an empty lane costs half a note (pressing every key at once no longer pays); lanes are wide for fingers.
+- No jumping during a mini-game (Space is a key of two of them).
+- HUD: the item bar shows the worn weapon, shield and armour; the room name has an outline; a newcomer hears "press J" once;
+  choosing a job shows the way to its workshop; Ranking lists the craftsmen in the castle by job level.
+- Texts: "an Armourer", "an Alchemist"; the wrong-room message names your own workshop.
+- In Studio only, the job may be changed at will (tests); live servers keep one change a day.
+- Played and paid in Studio: order, colour, puzzle, memory, gauge, trace, timing; rhythm opens, runs and ends; refusal during the rest;
+  income +10 crowns after 5 minutes.

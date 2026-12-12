@@ -305,7 +305,7 @@ function BUILD.pass(p, c)
 	K.kitRow(p, c.x, c.y + 18, c.w, 22, { label = "Pass tier", value = "0 / 50" })
 	K.bar(p, c.x, c.y + 46, c.w, 6, 0, hex("e9b93c"))
 	K.kitRow(p, c.x, c.y + 60, c.w, 22, { label = "Renown", value = "Level " .. (profile.renown or 0) })
-	K.kitRow(p, c.x, c.y + 86, c.w, 22, { label = "Daily streak", value = "0 days" })
+	K.kitRow(p, c.x, c.y + 86, c.w, 22, { label = "Daily streak", value = (profile.streak or 0) .. " days  ·  first task of the day pays x3" })
 	K.para(p, "Titles, cosmetics, decor and crowns come with the launch. Nothing here ever gives an edge in the throne capture.", c.x, c.y + 116, c.w, 28, 0.8, KC.dim)
 end
 function BUILD.ranking(p, c)

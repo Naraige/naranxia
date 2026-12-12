@@ -403,7 +403,7 @@ function GAMES.rhythm(T, rng)
 	local t0 = os.clock() + 0.8
 	for i = 1, count do notes[i] = { lane = rng:NextInteger(1, 4), t = (i - 1) * gap, hit = false, gone = false } end
 	for i, x in ipairs(lanesX) do
-		local b = button(area, NAMES[i], x - 20, lineY + 10, 40, 30, function() end)
+		local b = button(area, NAMES[i], x - 40, lineY + 8, 80, 38, function() end) -- wide lanes for fingers
 		b.Activated:Connect(function() end)
 		notes.btn = notes.btn or {}
 		notes.btn[i] = b
