@@ -1,0 +1,311 @@
+-- RPHud (lot 1): the RP screen and its menus, no classes anywhere. Layout from the doc (Interface et commandes):
+-- identity top left, throne clock top centre, menu buttons top right, job bottom left, item bar bottom centre, the crier above it.
+-- Menus: Bag (I), Faction (F), Job (J), Map (M), Pass (P), Ranking (L), Settings. Drawn with NaranxiaUI (the game's glass buttons).
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local UIS = game:GetService("UserInputService")
+local TCS = game:GetService("TextChatService")
+local Lighting = game:GetService("Lighting")
+local SG = game:GetService("StarterGui")
+local lp = Players.LocalPlayer
+local K = require(RS:WaitForChild("NaranxiaUI"))
+local RP = RS:WaitForChild("RP")
+local JOBS = require(RP:WaitForChild("RPJobs"))
+local CASTLE = require(RP:WaitForChild("RPCastle"))
+local call = RP:WaitForChild("Call")
+local KC = K.KC
+local hex = K.hex
+local UH = 360
+
+for _, t in ipairs({ Enum.CoreGuiType.Backpack, Enum.CoreGuiType.Health }) do pcall(function() SG:SetCoreGuiEnabled(t, false) end) end
+
+local function ask(action, arg)
+	local ok, r = pcall(call.InvokeServer, call, action, arg)
+	if ok and type(r) == "table" then return r end
+	return { ok = false, msg = "The castle did not answer. Try again." }
+end
+
+local profile = { crowns = 0, levels = {}, settings = {} }
+local function refreshProfile()
+	local r = ask("profile")
+	if r.ok then profile = r end
+	return profile
+end
+
+-- ===== the screen =====
+local gui = Instance.new("ScreenGui")
+gui.Name = "RPHud"; gui.ResetOnSpawn = false; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; gui.DisplayOrder = 5
+gui.Parent = lp:WaitForChild("PlayerGui")
+local root = K.root(gui)
+-- nothing of the HUD while the character is being created (RPCreator)
+local function vis() gui.Enabled = lp:GetAttribute("Creating") ~= true end
+lp:GetAttributeChangedSignal("Creating"):Connect(vis)
+vis()
+local layer
+
+local openMenu -- set below
+local MENUS = { { id = "bag", label = "Bag", key = "I" }, { id = "faction", label = "Faction", key = "F" }, { id = "job", label = "Job", key = "J" },
+	{ id = "map", label = "Map", key = "M" }, { id = "pass", label = "Pass", key = "P" }, { id = "ranking", label = "Ranking", key = "L" },
+	{ id = "settings", label = "Settings" } }
+
+local function jobName() local j = JOBS.byId[lp:GetAttribute("Job") or ""] return j and j.name end
+local clockLabel, clockSub
+local crierText = nil
+local function draw()
+	if layer then layer:Destroy() end
+	layer = K.box(root, 0, 0, 0, 0)
+	local UW = K.UW(root)
+	-- identity
+	K.panFrame(layer, 8, 8, 172, 46)
+	local rpn = lp:GetAttribute("RPName")
+	K.px(layer, (rpn and rpn ~= "") and rpn or lp.DisplayName, 16, 18, 9, KC.gold, { max = 156 })
+	local fac = lp:GetAttribute("Faction"); fac = (fac and fac ~= "") and fac or "No faction"
+	local j = jobName()
+	K.T(layer, fac .. "  ·  " .. (j and (j .. "  Lv " .. (lp:GetAttribute("JobLevel") or 1)) or "No job"), 16, 30, 0.78, KC.txt, { w = 156, trunc = true })
+	K.T(layer, (lp:GetAttribute("Crowns") or 0) .. " crowns", 16, 41, 0.78, hex("f0cd73"), { w = 156 })
+	-- throne clock
+	K.panFrame(layer, UW / 2 - 82, 8, 164, 32)
+	K.px(layer, "THRONE HOUR", UW / 2, 16, 7, KC.dim, { al = "center", max = 150, sh = false })
+	clockLabel = K.T(layer, "", UW / 2, 28, 0.95, KC.txt, { al = "center", w = 156 })
+	clockSub = K.T(layer, lp:GetAttribute("Room") or "", UW / 2, 47, 0.72, KC.sec, { al = "center", w = 200 })
+	-- menu buttons
+	for i, m in ipairs(MENUS) do
+		K.bevelBtn(layer, UW - 94, 8 + (i - 1) * 21, 86, 18, m.label, "dark", function() openMenu(m.id) end, { sc = 0.85, key = m.key })
+	end
+	-- job
+	K.panFrame(layer, 8, UH - 52, 172, 44)
+	K.px(layer, "JOB", 16, UH - 43, 7, KC.dim, { sh = false })
+	if j then
+		K.T(layer, j .. "  ·  level " .. (lp:GetAttribute("JobLevel") or 1), 16, UH - 33, 0.82, KC.txt, { w = 156 })
+		K.T(layer, "Mini-games open with the jobs update", 16, UH - 22, 0.68, KC.dim, { w = 156 })
+	else
+		K.T(layer, "No job yet", 16, UH - 33, 0.82, KC.txt, { w = 156 })
+		K.T(layer, "Press J to choose one", 16, UH - 22, 0.68, KC.gold, { w = 156 })
+	end
+	-- item bar: three slots (1, 2, 3); weapons and shields come with the throne update
+	for i = 1, 3 do
+		local x = UW / 2 - 52 + (i - 1) * 36
+		K.panFrame(layer, x, UH - 40, 32, 32)
+		K.keyChip(layer, x + 2, UH - 38, tostring(i))
+		K.T(layer, "Empty", x + 16, UH - 22, 0.62, KC.dim, { al = "center", w = 30 })
+	end
+	if crierText then K.tipBanner(layer, UW, UH - 64, 8, crierText) end
+end
+local crierId = 0
+local function crier(text, secs)
+	crierId += 1
+	local my = crierId
+	crierText = text
+	draw()
+	task.delay(secs or 6, function() if crierId == my then crierText = nil; draw() end end)
+end
+root:GetAttributeChangedSignal("UW"):Connect(draw)
+for _, a in ipairs({ "Crowns", "Job", "JobLevel", "Faction", "Room", "RPName" }) do lp:GetAttributeChangedSignal(a):Connect(draw) end
+draw()
+
+-- the clock: the throne hour is the first 10 minutes of every hour (decision 2), on the server's clock
+local wasOpen
+task.spawn(function()
+	while true do
+		local t = workspace:GetServerTimeNow() % 3600
+		local open = t < 600
+		local left = open and (600 - t) or (3600 - t)
+		local txt = string.format("%s %02d:%02d", open and "Open  ·" or "Opens in", math.floor(left / 60), math.floor(left % 60))
+		if clockLabel and clockLabel.Parent then clockLabel.Text = txt; clockLabel.TextColor3 = open and hex("ffd86b") or KC.txt end
+		if wasOpen ~= nil and open ~= wasOpen then
+			crier(open and "The throne hour begins! The capture itself comes with the throne update." or "The throne hour is over. The next one starts at the full hour.", 8)
+		end
+		if not open and math.floor(left) == 180 then crier("The bell rings: the throne hour starts in 3 minutes.", 8) end
+		wasOpen = open
+		task.wait(1)
+	end
+end)
+
+-- ===== settings (kept in the profile) =====
+local function applySetting(k, v)
+	if k == "ui" then lp:SetAttribute("P_ui", v)
+	elseif k == "bubble" then local b = TCS:FindFirstChildOfClass("BubbleChatConfiguration") if b then b.TextSize = v end
+	elseif k == "particles" then
+		local c = workspace:FindFirstChild("Castle")
+		if c then for _, d in ipairs(c:GetDescendants()) do if d:IsA("ParticleEmitter") or d:IsA("Beam") then d.Enabled = v end end end
+	elseif k == "glare" then for _, e in ipairs(Lighting:GetChildren()) do if e:IsA("BloomEffect") or e:IsA("SunRaysEffect") then e.Enabled = v end end
+	end
+end
+local DEFAULTS = { ui = 1, bubble = 16, particles = true, glare = true }
+local function setting(k) local v = profile.settings and profile.settings[k] if v == nil then return DEFAULTS[k] end return v end
+
+-- ===== menus =====
+local mgui = Instance.new("ScreenGui")
+mgui.Name = "RPMenu"; mgui.ResetOnSpawn = false; mgui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; mgui.DisplayOrder = 20
+mgui.Parent = lp.PlayerGui
+local mroot = K.root(mgui)
+local current, status = nil, ""
+local pendingJob = nil
+
+local function closeMenu() current = nil; pendingJob = nil; for _, c in ipairs(mroot:GetChildren()) do if not c:IsA("UIScale") then c:Destroy() end end end
+
+-- a scrolling list inside the content box; rows are laid in its own design units
+local function list(p, c, rows)
+	local sf = Instance.new("ScrollingFrame")
+	sf.Position = K.U2(c.x, c.y); sf.Size = K.U2(c.w + 6, c.h)
+	sf.BackgroundTransparency = 1; sf.BorderSizePixel = 0; sf.ScrollBarThickness = 4; sf.ScrollBarImageColor3 = KC.goldD
+	sf.CanvasSize = K.U2(0, rows); sf.ScrollingDirection = Enum.ScrollingDirection.Y
+	sf.Parent = p
+	return sf
+end
+
+local BUILD = {}
+function BUILD.bag(p, c)
+	K.section(p, c.x, c.y, c.w, "Items")
+	for i = 0, 11 do
+		local col, row = i % 6, math.floor(i / 6)
+		K.panFrame(p, c.x + col * 38, c.y + 18 + row * 38, 34, 34)
+	end
+	K.para(p, "Your bag is empty. What you make in your job, buy at the market or win in a season lands here.", c.x, c.y + 98, c.w, 24, 0.8, KC.dim)
+	K.section(p, c.x, c.y + 128, c.w, "Outfits")
+	K.para(p, "Saved outfits come with the character update: the barber and the tailor dress you, you keep up to five looks.", c.x, c.y + 146, c.w, 24, 0.8, KC.dim)
+	K.section(p, c.x, c.y + 176, c.w, "Decor")
+	K.para(p, "Decor to place in your room arrives with the castle update.", c.x, c.y + 194, c.w, 14, 0.8, KC.dim)
+end
+function BUILD.faction(p, c)
+	local fac = lp:GetAttribute("Faction")
+	K.kitRow(p, c.x, c.y, c.w, 22, { label = "Your faction", value = (fac and fac ~= "") and fac or "None" })
+	K.section(p, c.x, c.y + 32, c.w, "Found a faction")
+	K.para(p, "Pick a name, a tag of 2 to 4 letters, two colours and a banner pattern. Your faction invents its own ranks and has no member limit. Founding costs 400 crowns, about an hour of play.", c.x, c.y + 50, c.w, 40, 0.8, KC.txt)
+	K.bevelBtn(p, c.x, c.y + 82, 170, 22, "Found a faction  ·  400 crowns", "gold", function()
+		local r = ask("foundFaction")
+		status = r.msg or ""
+		openMenu("faction", true)
+	end, { sc = 0.85 })
+	K.section(p, c.x, c.y + 116, c.w, "Join a faction")
+	K.para(p, "No faction is open yet. Their banners will hang in the grand hall; walk up to one to apply.", c.x, c.y + 134, c.w, 26, 0.8, KC.dim)
+end
+function BUILD.job(p, c)
+	local cur = profile.job
+	local canChange = (not cur) or profile.jobDay ~= profile.today
+	K.T(p, cur and (canChange and "You can change your job today." or "You changed job today: next change tomorrow.") or "Choose your first job: it is free.", c.x, c.y + 4, 0.8, canChange and KC.gold or KC.dim, { w = c.w })
+	local box = { x = c.x, y = c.y + 14, w = c.w, h = c.h - 14 }
+	local sf = list(p, box, #JOBS.list * 25)
+	for i, jb in ipairs(JOBS.list) do
+		local lvl = profile.levels and profile.levels[jb.id]
+		local value = jb.room .. (lvl and ("  ·  Lv " .. lvl) or "")
+		if pendingJob == jb.id then value = "Click again to confirm" end
+		K.kitRow(sf, 0, (i - 1) * 25, c.w - 4, 22, { label = jb.name, value = value, on = cur == jb.id, fn = function()
+			if cur == jb.id then return end
+			if pendingJob ~= jb.id then pendingJob = jb.id; status = jb.name .. ": " .. jb.game .. ". Makes " .. string.lower(jb.makes) .. "."; openMenu("job", true) return end
+			pendingJob = nil
+			local r = ask("chooseJob", jb.id)
+			status = r.msg or ""
+			if r.ok and r.crowns then profile = r end
+			openMenu("job", true)
+		end })
+	end
+end
+-- the castle map: every room of the castle, level by level (RPCastle); a click walks you through its door
+function BUILD.map(p, c)
+	local here = lp:GetAttribute("RoomKey") or ""
+	local hereName = lp:GetAttribute("Room") or ""
+	K.T(p, hereName ~= "" and ("You are in the " .. hereName .. ". Pick a room to go there.") or "Pick a room to go there.", c.x, c.y + 4, 0.8, KC.gold, { w = c.w })
+	local n = 0
+	for _, lv in ipairs(CASTLE.LEVELS) do n += 1 + #lv.rooms end
+	local sf = list(p, { x = c.x, y = c.y + 14, w = c.w, h = c.h - 14 }, n * 23 + 10)
+	local y = 0
+	for _, lv in ipairs(CASTLE.LEVELS) do
+		K.section(sf, 0, y, c.w - 4, lv.name); y += 20
+		for _, room in ipairs(lv.rooms) do
+			local key = room.key
+			K.kitRow(sf, 0, y, c.w - 4, 20, { label = room.name, value = (key == here) and "You are here" or "Go", on = key == here, fn = function()
+				if key == here then return end
+				closeMenu()
+				local ev = RP:FindFirstChild("Travel")
+				if ev then ev:Fire(key) end
+			end })
+			y += 23
+		end
+	end
+end
+function BUILD.pass(p, c)
+	K.section(p, c.x, c.y, c.w, "Season 1")
+	K.kitRow(p, c.x, c.y + 18, c.w, 22, { label = "Pass tier", value = "0 / 50" })
+	K.bar(p, c.x, c.y + 46, c.w, 6, 0, hex("e9b93c"))
+	K.kitRow(p, c.x, c.y + 60, c.w, 22, { label = "Renown", value = "Level " .. (profile.renown or 0) })
+	K.kitRow(p, c.x, c.y + 86, c.w, 22, { label = "Daily streak", value = "0 days" })
+	K.para(p, "Titles, cosmetics, decor and crowns come with the launch. Nothing here ever gives an edge in the throne capture.", c.x, c.y + 116, c.w, 28, 0.8, KC.dim)
+end
+function BUILD.ranking(p, c)
+	K.section(p, c.x, c.y, c.w, "Hours of reign  ·  Season 1")
+	for i = 1, 3 do K.kitRow(p, c.x, c.y + 18 + (i - 1) * 25, c.w, 22, { label = "#" .. i, value = "-", dis = true }) end
+	K.para(p, "No faction has reigned yet. Each throne hour won adds one hour of reign; the first faction at the end of the season hangs its banner in the Trophy Room for good.", c.x, c.y + 98, c.w, 40, 0.8, KC.dim)
+end
+function BUILD.settings(p, c)
+	local function row(y, label, k, opts)
+		local o = {}
+		for _, q in ipairs(opts) do
+			o[#o + 1] = { q[1], setting(k) == q[2], function()
+				profile.settings = profile.settings or {}
+				profile.settings[k] = q[2]
+				applySetting(k, q[2])
+				task.spawn(ask, "setting", { k = k, v = q[2] })
+				openMenu("settings", true)
+			end }
+		end
+		K.kitRow(p, c.x, y, c.w, 22, { label = label, opts = o })
+	end
+	row(c.y, "Interface size", "ui", { { "Small", 0.8 }, { "Normal", 1 }, { "Large", 1.25 } })
+	row(c.y + 26, "Bubble text", "bubble", { { "Small", 14 }, { "Normal", 16 }, { "Large", 20 } })
+	row(c.y + 52, "Particles", "particles", { { "On", true }, { "Off", false } })
+	row(c.y + 78, "Glare", "glare", { { "On", true }, { "Off", false } })
+	K.para(p, "Sound sliders arrive with the music of the castle. Keys: I bag, F faction, J job, M map, P pass, L ranking, Shift to run, E to use.", c.x, c.y + 112, c.w, 28, 0.78, KC.dim)
+	if profile.saving == false then K.T(p, "Settings are kept for this visit only (saving is off on this server).", c.x, c.y + 146, 0.72, hex("e0a060"), { w = c.w }) end
+end
+local TITLES = { bag = "Bag", faction = "Faction", job = "Job", map = "Castle Map", pass = "Pass and Renown", ranking = "Ranking", settings = "Settings" }
+
+openMenu = function(id, keep)
+	if current == id and not keep then closeMenu() return end
+	if not keep then status = ""; pendingJob = nil; task.spawn(refreshProfile) end
+	current = id
+	for _, ch in ipairs(mroot:GetChildren()) do if not ch:IsA("UIScale") then ch:Destroy() end end
+	local UW = K.UW(mroot)
+	local c, f = K.screen(mroot, UW, UH, { title = TITLES[id], close = closeMenu, maxW = 440, ver = "Lot 1" })
+	-- the status line always keeps its place, so a click never lands on a row that moved
+	K.T(f, status, c.x, c.y + 4, 0.8, hex("ffd86b"), { w = c.w })
+	c = { x = c.x, y = c.y + 16, w = c.w, h = c.h - 16 }
+	BUILD[id](f, c)
+	if not keep then K.slideIn(f) end
+end
+
+local KEYS = { [Enum.KeyCode.I] = "bag", [Enum.KeyCode.F] = "faction", [Enum.KeyCode.J] = "job", [Enum.KeyCode.M] = "map", [Enum.KeyCode.P] = "pass", [Enum.KeyCode.L] = "ranking" }
+UIS.InputBegan:Connect(function(io, done)
+	if done or UIS:GetFocusedTextBox() or lp:GetAttribute("Creating") then return end
+	if KEYS[io.KeyCode] then openMenu(KEYS[io.KeyCode])
+	elseif io.KeyCode == Enum.KeyCode.Backspace and current then closeMenu()
+	elseif io.KeyCode == Enum.KeyCode.LeftShift then
+		local h = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed = 24 end
+	end
+end)
+UIS.InputEnded:Connect(function(io)
+	if io.KeyCode == Enum.KeyCode.LeftShift then
+		local h = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid"); if h then h.WalkSpeed = 16 end
+	end
+end)
+
+-- first contact: load the profile, apply its settings, greet
+task.spawn(function()
+	for _ = 1, 20 do if lp:GetAttribute("Crowns") ~= nil then break end task.wait(0.5) end
+	refreshProfile()
+	for k in pairs(DEFAULTS) do applySetting(k, setting(k)) end
+	-- a new player first creates a character (RPCreator): greet him once he walks in
+	for _ = 1, 20 do if lp:GetAttribute("NeedsLook") ~= nil then break end task.wait(0.25) end
+	task.wait(0.5)
+	while lp:GetAttribute("Creating") == true or lp:GetAttribute("NeedsLook") == true do task.wait(0.5) end
+	task.wait(1)
+	local rpn = lp:GetAttribute("RPName")
+	crier("Welcome to the castle of Naranxia, " .. ((rpn and rpn ~= "") and rpn or lp.DisplayName) .. "!", 7)
+	if not lp:GetAttribute("Job") or lp:GetAttribute("Job") == "" then task.wait(8); crier("Press J to choose your job.", 7) end
+end)
+
+-- the gate of the Grand Hall opens the castle map
+task.spawn(function()
+	local ev = RP:WaitForChild("OpenMap", 60)
+	if ev then ev.Event:Connect(function() if current ~= "map" then openMenu("map") end end) end
+end)
