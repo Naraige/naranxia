@@ -1,7 +1,7 @@
--- RPCastle: the whole castle of the doc, walked on foot, sized for 200 players, all on one level (no floors, no stairs).
--- The Grand Hall, a 102-stud square where everyone arrives (16 spawn points), stands in the middle. From each of its four walls a
--- passage leads off into a quarter, and the quarters grow like a town: lanes widen into yards, courts and squares, passages branch
--- off at their sides, rooms open on both sides and at the ends. Every quarter has its own look.
+-- RPCastle: the castle, walked on foot, sized for 200 players, all on one level (no floors, no stairs), kept to what the game
+-- needs (the King's choice): the Grand Hall, a 102-stud square where everyone arrives (16 spawn points, the merchant), and three
+-- passages: the Smiths' Lane (Armoury, Forge, Training Hall: the two jobs, weapons and armour), the Royal Way (Antechamber,
+-- Throne Room: the throne hour) and the Commons (Bedroom, where the fallen rise, and the Tavern). Every quarter has its own look.
 -- Each room opens on its passage through an arch (no door); rooms are built like their renders (roblox/tools/RPScenes.lua),
 -- grown 1.4 times in width and depth and one block taller (GROW), at fixed places: no randomness anywhere.
 -- The server reads the tables (safety floors, spawns); the clients draw everything (pixel textures live there).
@@ -19,27 +19,10 @@ local function hx(h) return Color3.fromHex(h) end
 
 -- every room: name and size in blocks of its render (before GROW), wall
 local DATA = {
-	banquet = { "Banquet Hall", 14, 10, 5, "stonebrick" }, tavern = { "Tavern", 12, 9, 5, "stonebrick" },
-	market = { "Covered Market", 14, 10, 5, "stonebrick" }, chapel = { "Chapel", 12, 12, 6, "stonebrick" },
-	infirmary = { "Infirmary", 12, 9, 5, "stonebrick" }, baths = { "Baths", 12, 10, 5, "stonebrick" },
 	forge = { "Forge", 12, 9, 5, "stonebrick" }, armoury = { "Armoury", 12, 9, 5, "stonebrick" },
-	carpentry = { "Carpentry", 12, 9, 5, "stonebrick" }, tailorshop = { "Tailor's Workshop", 12, 9, 5, "stonebrick" },
 	training = { "Training Hall", 14, 10, 6, "stonebrick" },
 	throne = { "Throne Room", 14, 11, 6, "stonebrick" }, antechamber = { "Antechamber", 12, 7, 5, "stonebrick" },
-	gallery = { "Banner Gallery", 16, 6, 5, "stonebrick" }, council = { "Council Room", 12, 9, 5, "stonebrick" },
-	ballroom = { "Ballroom", 16, 11, 6, "stonebrick" }, trophies = { "Trophy Room", 12, 9, 5, "stonebrick" },
-	royal = { "Royal Apartments", 12, 10, 5, "stonebrick" }, wintergarden = { "Winter Garden", 12, 10, 6, "stonebrick" },
-	library = { "Library", 12, 9, 5, "stonebrick" }, scriptorium = { "Scriptorium", 12, 9, 5, "stonebrick" },
-	alchemy = { "Alchemy Lab", 11, 9, 5, "darkbrick" }, jeweler = { "Jeweller's Workshop", 10, 8, 4, "stonebrick" },
-	music = { "Music Room", 12, 9, 5, "stonebrick" },
-	tower = { "Bell Tower", 9, 9, 7, "stonebrick" }, magetower = { "Mage Tower", 9, 9, 7, "stonebrick" },
-	archives = { "Archive Tower", 9, 9, 7, "stonebrick" }, bannertower = { "Banner Tower", 9, 9, 7, "stonebrick" },
-	kitchen = { "Kitchens", 12, 9, 5, "bricks" }, bakery = { "Bakery", 10, 8, 4, "stonebrick" },
-	cellar = { "Cellar", 12, 9, 4, "stonebrick" }, cistern = { "Cistern", 12, 9, 4, "stonebrick" },
-	dungeon = { "Dungeon", 12, 8, 4, "darkbrick" }, crypt = { "Crypts", 12, 9, 4, "darkbrick" },
-	treasury = { "Treasury", 10, 8, 4, "stonebrick" }, secret = { "Secret Passages", 12, 6, 4, "darkbrick" },
-	corridor = { "Bedroom Corridor", 16, 6, 5, "stonebrick" }, bedroom = { "Bedroom", 10, 8, 5, "stonebrick" },
-	salon = { "Faction Salon", 12, 9, 5, "stonebrick" },
+	tavern = { "Tavern", 12, 9, 5, "stonebrick" }, bedroom = { "Bedroom", 10, 8, 5, "stonebrick" },
 }
 local function grown(w, d, h) return math.floor(w * GROW.w + 0.5), math.floor(d * GROW.d + 0.5), h + GROW.h end
 
@@ -47,13 +30,8 @@ local function grown(w, d, h) return math.floor(w * GROW.w + 0.5), math.floor(d 
 C.LEVELS = {
 	{ key = "hall", name = "Grand Hall", floor = "checker", lobby = true, dir = "the middle" },
 	{ key = "smiths", name = "Smiths' quarter", floor = "cobble", dir = "north" },
-	{ key = "noble", name = "Noble quarter", floor = "checker", dir = "north-east" },
-	{ key = "residence", name = "Residence", floor = "oak", dir = "far north-east" },
-	{ key = "market", name = "Market quarter", floor = "spruce", dir = "east" },
-	{ key = "kitchens", name = "Kitchens quarter", floor = "tile", dir = "south" },
-	{ key = "guard", name = "Guard quarter", floor = "cobble", dir = "south-west" },
-	{ key = "scholars", name = "Scholars' quarter", floor = "spruce", dir = "west" },
-	{ key = "towers", name = "Towers", floor = "cobble", dir = "north-west" },
+	{ key = "noble", name = "Royal quarter", floor = "checker", dir = "east" },
+	{ key = "residence", name = "Commons", floor = "oak", dir = "west" },
 }
 local Q = {}
 for i, lv in ipairs(C.LEVELS) do lv.index = i; lv.y = 44; lv.rooms = {}; Q[lv.key] = lv end
@@ -62,20 +40,9 @@ for i, lv in ipairs(C.LEVELS) do lv.index = i; lv.y = 44; lv.rooms = {}; Q[lv.ke
 -- wider or narrower one (finish = a passage), and may open at a side on a branch (a passage at a right angle). A number in a
 -- side list is a stretch of plain wall. cd: width in px (wide ones are courts, 112 px high); q: the quarter, kept by branches.
 C.WINGS = {
-	{ side = "north", q = "smiths", name = "Smiths' Lane", cd = 112, minL = 560, left = { 24, "armoury" }, right = { 180, "carpentry" },
-		finish = { name = "Smiths' Yard", cd = 272, left = { "training" }, right = { "jeweler",
-			{ name = "Royal Way", q = "noble", cd = 128, left = { 200, "antechamber" }, right = { 260 },
-				finish = { name = "Court of Honour", cd = 320, left = { "council",
-					{ name = "Residence", q = "residence", cd = 112, left = { 272, "royal", "corridor" }, right = { 272, "wintergarden", "bedroom" }, finish = "salon" },
-					"trophies" }, right = { "gallery" }, finish = "throne" } } }, finish = "forge" } },
-	{ side = "east", q = "market", name = "Merchants' Row", cd = 128, left = { "tailorshop" }, right = { 60, "alchemy" },
-		finish = { name = "Market Square", cd = 320, left = { "market", "tavern" }, right = { "banquet", "ballroom" }, finish = "magetower" } },
-	{ side = "south", q = "kitchens", name = "Kitchen Passage", cd = 112, minL = 300, left = { "bakery" }, right = { 60, "cellar" },
-		finish = { name = "Kitchen Court", cd = 256, left = { "cistern" }, right = {
-			{ name = "Guard Passage", q = "guard", cd = 96, left = { 40, "treasury", "dungeon" }, right = {}, finish = "secret" } }, finish = "kitchen" } },
-	{ side = "west", q = "scholars", name = "Scholars' Walk", cd = 112, minL = 260, left = { "scriptorium" }, right = { 40, "music" },
-		finish = { name = "Cloister", cd = 288, left = { "library", "chapel" }, right = { "infirmary",
-			{ name = "Tower Walk", q = "towers", cd = 96, left = { 272, "bannertower" }, right = { 272, "archives" }, finish = "tower" }, "baths" }, finish = "crypt" } },
+	{ side = "north", q = "smiths", name = "Smiths' Lane", cd = 128, minL = 300, left = { 24, "armoury" }, right = { 24, "forge" }, finish = "training" },
+	{ side = "east", q = "noble", name = "Royal Way", cd = 144, minL = 260, left = { 40, "antechamber" }, right = {}, finish = "throne" },
+	{ side = "west", q = "residence", name = "Commons", cd = 112, minL = 240, left = { 24, "bedroom" }, right = {}, finish = "tavern" },
 }
 
 C.ROOMS, C.ORDER, C.GALLERIES = {}, {}, {}
@@ -263,17 +230,8 @@ local BAN = { hx("2a3f8f"), hx("e2b43c"), "chevron" }
 
 -- what each room is for, written small under its name on its boards
 local SUB = {
-	forge = "Blacksmith", armoury = "Armourer", carpentry = "Carpenter", tailorshop = "Tailor and Dyer", jeweler = "Jeweller",
-	alchemy = "Alchemist", kitchen = "Cook", bakery = "Baker", cellar = "Brewer", scriptorium = "Scribe", music = "Minstrel",
-	crypt = "Stonemason", tavern = "Drinks and songs", banquet = "Feasts of the reign", market = "Stalls and trade",
-	chapel = "Vows and weddings", infirmary = "Rest and care", baths = "Baths and barber", training = "Duels and jousts",
-	library = "Books and study", throne = "Seat of the reign", antechamber = "Waiting hall of the throne",
-	gallery = "Banners of the realm", council = "Council of the reign", ballroom = "Dances and balls",
-	trophies = "Champions of the seasons", royal = "For the reigning faction", wintergarden = "Fountain and gardens",
-	treasury = "The royal gold", dungeon = "Cells for roleplay", cistern = "The castle's water", secret = "Hidden ways",
-	corridor = "Rooms of the castle", bedroom = "A bedroom of the castle", salon = "Faction salons",
-	tower = "The bell of the hour", magetower = "The mage's study", archives = "Records of the factions",
-	bannertower = "Standards of the factions",
+	forge = "Blacksmith: weapons", armoury = "Armourer: armour and shields", training = "Duels and jousts",
+	throne = "Seat of the reign", antechamber = "Waiting hall of the throne", tavern = "Drinks and songs", bedroom = "Rest, and rise after a fall",
 }
 C.SUB = SUB
 
@@ -422,11 +380,14 @@ local function wallPiece(R, S, a, b, th, ch)
 end
 
 -- the quarters a passage leads to (itself, its branches and what follows it), for the signs
-local function quartersOf(g, seen, out)
-	seen, out = seen or {}, out or {}
-	if not seen[g.level.key] then seen[g.level.key] = true; out[#out + 1] = g.level.name end
-	for _, side in ipairs({ "left", "right" }) do for _, br in ipairs(g.branches[side]) do quartersOf(br.g, seen, out) end end
-	if g.next then quartersOf(g.next, seen, out) end
+-- the rooms a passage leads to (its own, its branches', the one at its end), for the plaque over its opening in the Grand Hall
+local function roomsOf(g, out)
+	out = out or {}
+	for _, side in ipairs({ "left", "right" }) do
+		for _, r in ipairs(g.rows[side]) do out[#out + 1] = r.name end
+		for _, br in ipairs(g.branches[side]) do roomsOf(br.g, out) end
+	end
+	if g.next then roomsOf(g.next, out) elseif type(g.finish) == "string" then out[#out + 1] = C.ROOMS[g.finish].name end
 	return out
 end
 
@@ -483,7 +444,7 @@ local function drawGallery(R, mdl, g)
 			S.b(s0 + B - 6, 0, -3, 6, c.ch, 3, th.trim); S.b(s1 - B, 0, -3, 6, c.ch, 3, th.trim)
 			S.b(s0 + B - 6, c.ch - 6, -3, s1 - s0 - 2 * B + 12, 6, 3, th.trim)
 			if ch > c.ch then S.b(s0, c.ch, 0, s1 - s0, ch + 8 - c.ch, B, th.wall) end
-			blade(S, s1 + 14, 54, c.name, table.concat(quartersOf(c), " · "))
+			blade(S, s1 + 14, 54, c.name, table.concat(roomsOf(c), " · "))
 		end
 		table.sort(busy, function(u, v) return u[1] < v[1] end)
 		local cuts, from = {}, 0
@@ -567,15 +528,27 @@ local function drawLobby(R, mdl, lv)
 		local wg = wingOf[side]
 		local cw = wg and wg.cd or CD
 		local o0, o1 = LL / 2 - cw / 2, LL / 2 + cw / 2
-		S.b(-B, 0, 0, o0 + B, LH, B, wall)
-		S.b(o1, 0, 0, LL - o1 + B, LH, B, wall)
-		S.b(o0, CH, 0, cw, LH - CH, B, wall)
-		S.b(o0, -B, 0, cw, B, B, "checker")
-		S.b(o0 - 8, 0, -2, 9, CH, B + 4, trim); S.b(o1 - 1, 0, -2, 9, CH, B + 4, trim)
-		S.b(o0 - 8, CH - 1, -2, cw + 16, 7, B + 4, trim)
-		S.b(o0 + 6, CH - 7, -2.5, cw - 12, 6, B + 5, trim)
-		S.b(LL / 2 - 6, CH - 5, -3.5, 12, 12, B + 7, "gold")
-		if wg then plaque(S, LL / 2 - 110, CH + 10, -2.2, 220, 24, wg.name, table.concat(quartersOf(wg), "  ·  ")) end
+		if wg then
+			S.b(-B, 0, 0, o0 + B, LH, B, wall)
+			S.b(o1, 0, 0, LL - o1 + B, LH, B, wall)
+			S.b(o0, CH, 0, cw, LH - CH, B, wall)
+			S.b(o0, -B, 0, cw, B, B, "checker")
+			S.b(o0 - 8, 0, -2, 9, CH, B + 4, trim); S.b(o1 - 1, 0, -2, 9, CH, B + 4, trim)
+			S.b(o0 - 8, CH - 1, -2, cw + 16, 7, B + 4, trim)
+			S.b(o0 + 6, CH - 7, -2.5, cw - 12, 6, B + 5, trim)
+			S.b(LL / 2 - 6, CH - 5, -3.5, 12, 12, B + 7, "gold")
+			plaque(S, LL / 2 - 110, CH + 10, -2.2, 220, 24, wg.name, table.concat(roomsOf(wg), "  ·  "))
+		else
+			-- no passage on this side: a whole wall with a great hearth in its middle
+			S.b(-B, 0, 0, LL + 2 * B, LH, B, wall)
+			S.b(LL / 2 - 56, 0, -14, 112, 6, 14, trim); S.b(LL / 2 - 48, 6, -12, 8, 54, 12, trim); S.b(LL / 2 + 40, 6, -12, 8, 54, 12, trim)
+			S.b(LL / 2 - 56, 60, -16, 112, 10, 16, trim); S.b(LL / 2 - 40, 6, -3, 80, 54, 3, "darkbrick")
+			S.b(LL / 2 - 30, 6, -10, 60, 3, 7, "darkiron")
+			local fire = S.b(LL / 2 - 20, 9, -9, 40, 10, 5, nil, hx("ff8a2a")); fire.Name = "fire"; fire.Material = Enum.Material.Neon
+			local glow = Instance.new("PointLight"); glow.Color = hx("ffb060"); glow.Range = 22; glow.Brightness = 1.4; glow.Parent = fire
+			S.b(LL / 2 - 44, 70, -10, 88, LH - 80, 10, trim)
+			if R.W3 then R.W3.shield(mdl, S.at(LL / 2, 92, -11.5), "heater", BAN[1], BAN[2], BAN[3]) end
+		end
 		S.b(0, 0, -3, o0 - 8, 6, 3, trim); S.b(o1 + 8, 0, -3, LL - o1 - 8, 6, 3, trim)
 		S.b(0, LH - 10, -5, LL, 8, 5, trim)
 		for _, x in ipairs({ 150, LL - 150 }) do

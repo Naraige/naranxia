@@ -257,6 +257,7 @@ local function load(plr: Player)
 	p.xp = p.xp or {}
 	p.inv = p.inv or {}
 	p.gear = p.gear or {}
+	if p.job and not JOBS.byId[p.job] then p.job, p.jobDay = nil, -1 end -- a job the castle no longer has: choose again, for free
 	profiles[plr] = p
 	plr:SetAttribute("Saving", saved) -- false in Studio without API access, or when the store is down: progress stays for the session
 	publish(plr, p)

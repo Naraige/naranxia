@@ -57,17 +57,15 @@ local TRACKS = {
 	calm = { 93176902923482, 86731472483471, 1846124410, 124599571588768, 94766055718561 },
 	tavern = { 137023744071437, 116079409060113, 138384771239589, 118107681971739, 112148206676703, 93280438567176 },
 	battle = { 1848097296, 9048541013 },
-	chapel = { 1848113591 },
-	crypt = { 1836707211 },
 }
-local ROOM_MOOD = { tavern = "tavern", banquet = "tavern", market = "tavern", chapel = "chapel", crypt = "crypt", dungeon = "crypt", secret = "crypt", cistern = "crypt" }
+local ROOM_MOOD = { tavern = "tavern" }
 local function moodNow()
 	local key = context()
 	if ROOM_MOOD[key] then return ROOM_MOOD[key] end
 	if throneOpen() then return "battle" end
 	return "calm"
 end
-local MUSIC_VOL = { calm = 0.45, tavern = 0.5, battle = 0.4, chapel = 0.45, crypt = 0.5 }
+local MUSIC_VOL = { calm = 0.45, tavern = 0.5, battle = 0.4 }
 local musicFolder = Instance.new("Folder"); musicFolder.Name = "RPMusicTracks"; musicFolder.Parent = SoundService
 local playing: Sound? = nil
 local curMood = nil
@@ -112,11 +110,11 @@ local beds = {
 	rain = sound(9112852918, SoundService, AMB, 0, true),
 }
 for _, s in pairs(beds) do s:Play() end
-local WALLA = { tavern = 0.4, market = 0.42, banquet = 0.3, ballroom = 0.22, training = 0.2, kitchen = 0.16, bakery = 0.12 }
-local FIRE = { forge = 0.55, kitchen = 0.45, bakery = 0.45, tavern = 0.32, banquet = 0.25, armoury = 0.22, alchemy = 0.2, throne = 0.12, salon = 0.18, bedroom = 0.18, library = 0.14 }
-local WATER = { baths = 0.42, cistern = 0.5, wintergarden = 0.3 }
+local WALLA = { tavern = 0.4, training = 0.2, antechamber = 0.14 }
+local FIRE = { forge = 0.55, tavern = 0.32, armoury = 0.22, throne = 0.12, bedroom = 0.18 }
+local WATER = {}
 local function bedTargets()
-	local key, place, lvk = context()
+	local key, place = context()
 	local t = { walla = 0, fire = 0, water = 0, rain = 0 }
 	if key ~= "" then
 		t.walla = WALLA[key] or 0
@@ -124,24 +122,16 @@ local function bedTargets()
 		t.water = WATER[key] or 0
 	elseif place == "Grand Hall" then t.walla = 0.34
 	else t.walla = 0.12 end
-	if lvk == "guard" then t.rain = math.max(t.rain, 0.22) end
-	if lvk == "towers" then t.rain = math.max(t.rain, 0.3) end
 	return t
 end
 
 -- ===== reverb by place =====
-local REVERB = {
-	chapel = Enum.ReverbType.ConcertHall, throne = Enum.ReverbType.Auditorium, ballroom = Enum.ReverbType.Auditorium,
-	banquet = Enum.ReverbType.Auditorium, library = Enum.ReverbType.LivingRoom, bedroom = Enum.ReverbType.LivingRoom,
-	salon = Enum.ReverbType.LivingRoom, corridor = Enum.ReverbType.Hallway, baths = Enum.ReverbType.Bathroom,
-	cistern = Enum.ReverbType.SewerPipe, crypt = Enum.ReverbType.Cave, dungeon = Enum.ReverbType.Cave, secret = Enum.ReverbType.Cave,
-}
+local REVERB = { throne = Enum.ReverbType.Auditorium, training = Enum.ReverbType.Auditorium, bedroom = Enum.ReverbType.LivingRoom, tavern = Enum.ReverbType.LivingRoom }
 local function reverb()
-	local key, place, lvk = context()
+	local key, place = context()
 	if REVERB[key] then return REVERB[key] end
-	if key ~= "" then return lvk == "guard" and Enum.ReverbType.Cave or Enum.ReverbType.StoneRoom end
+	if key ~= "" then return Enum.ReverbType.StoneRoom end
 	if place == "Grand Hall" then return Enum.ReverbType.Auditorium end
-	if lvk == "guard" then return Enum.ReverbType.Cave end
 	return Enum.ReverbType.StoneCorridor
 end
 
@@ -154,11 +144,6 @@ local GRADE = {
 	smiths = { 0, 0.06, -0.04, Color3.fromRGB(255, 236, 220) },
 	noble = { 0.02, 0.06, 0.1, Color3.fromRGB(255, 244, 228) },
 	residence = { 0, 0.03, 0.02, Color3.fromRGB(255, 238, 226) },
-	market = { 0.01, 0.05, 0.06, Color3.fromRGB(255, 240, 224) },
-	kitchens = { 0.01, 0.04, 0.04, Color3.fromRGB(255, 236, 216) },
-	guard = { -0.03, 0.08, -0.22, Color3.fromRGB(208, 216, 236) },
-	scholars = { 0, 0.04, -0.02, Color3.fromRGB(246, 242, 236) },
-	towers = { 0.02, 0.06, -0.06, Color3.fromRGB(234, 241, 255) },
 }
 local gradeKey
 local function grade(lvk)
