@@ -37,6 +37,16 @@ for i, w in ipairs(Castle.walk()) do
 	p.CFrame = w.cf
 	p.Parent = world
 end
+-- the reign: the faction that holds the throne. Every banner and shield of the castle wears its colours and pattern
+-- (the clients repaint them when this changes). Until a faction takes the throne (capture, lot 5) the Crown reigns.
+local HttpService = game:GetService("HttpService")
+local CROWN = { name = "The Crown", c1 = "2a3f8f", c2 = "e2b43c", pat = "chevron" }
+local function setReign(t) RP:SetAttribute("Reign", HttpService:JSONEncode({ name = t.name, c1 = t.c1, c2 = t.c2, pat = t.pat })) end
+if not RP:GetAttribute("Reign") then setReign(CROWN) end
+local reignEvent = Instance.new("BindableEvent") -- the capture (lot 5) fires it with { name, c1, c2, pat }
+reignEvent.Name = "SetReign"
+reignEvent.Event:Connect(setReign)
+reignEvent.Parent = game:GetService("ServerStorage")
 -- sixteen spawn points spread over the Grand Hall, so 200 players arrive with room around them
 for i, cf in ipairs(Castle.spawns()) do
 	local spawn = Instance.new("SpawnLocation")

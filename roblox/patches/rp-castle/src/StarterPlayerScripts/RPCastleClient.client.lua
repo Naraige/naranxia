@@ -19,6 +19,25 @@ local function levelOf()
 	return li or 2
 end
 
+-- the reign: banners and shields wear the colours of the faction that holds the throne, and change with it
+local HttpService = game:GetService("HttpService")
+local function reign()
+	local ok, t = pcall(HttpService.JSONDecode, HttpService, RP:GetAttribute("Reign") or "")
+	if not ok or type(t) ~= "table" or not t.c1 then t = { name = "The Crown", c1 = "2a3f8f", c2 = "e2b43c", pat = "chevron" } end
+	return { name = t.name, c1 = Color3.fromHex(t.c1), c2 = Color3.fromHex(t.c2), pat = t.pat or "pale" }
+end
+do
+	local R = Castle.kit()
+	local H = reign()
+	R.HERALD, R.W3.HERALD = H, H
+	RP:GetAttributeChangedSignal("Reign"):Connect(function()
+		local H2 = reign()
+		R.HERALD, R.W3.HERALD = H2, H2
+		R.repaint(H2)
+		R.W3.repaint(H2)
+	end)
+end
+
 task.spawn(function()
 	local R = Castle.kit()
 	-- the passages first (the Grand Hall is where everyone arrives), then the rooms by distance in levels

@@ -392,22 +392,39 @@ chequy = function(x, y) return (math.floor(x / 5) + math.floor(y / 5)) % 2 == 0 
 bordure = function(x, y) return x <= 1 or x >= 18 or y >= 38 end,
 stripes = function(x, y) return math.floor(x / 4) % 2 == 0 end,
 }
-function M.banner(F, x, y, z, c1, c2, pat, scale)
-local s = scale or 1
-local key = "ban_" .. c1:ToHex() .. c2:ToHex() .. pat
-local ct = img(key, 20, 40, function(px, py, r)
-local hit = BPAT[pat](px, py)
-if py == 39 and px % 2 == 1 then return false end
-return nz(hit and c2 or c1, r, 0.06)
-end)
-F.b(x - 2 * s, y + 40 * s, z, 24 * s, 2 * s, 2 * s, "darkoak")
-local cloth = F.b(x, y, z + 0.5 * s, 20 * s, 40 * s, 1 * s, nil, c1)
-cloth.Transparency = 1
-for _, f in ipairs({ "Front", "Back" }) do
-local d = Instance.new("Decal")
-d.Face = Enum.NormalId[f]; d.TextureContent = ct
-d.Parent = cloth
+-- every banner wears the colours and pattern of the faction that holds the throne (M.HERALD, set by RPCastleClient)
+local CS = game:GetService("CollectionService")
+local function bannerTex(c1, c2, pat)
+	if not BPAT[pat] then pat = "pale" end
+	return img("ban_" .. c1:ToHex() .. c2:ToHex() .. pat, 20, 40, function(px, py, r)
+		local hit = BPAT[pat](px, py)
+		if py == 39 and px % 2 == 1 then return false end
+		return nz(hit and c2 or c1, r, 0.06)
+	end)
 end
+function M.banner(F, x, y, z, c1, c2, pat, scale)
+	if M.HERALD then c1, c2, pat = M.HERALD.c1, M.HERALD.c2, M.HERALD.pat end
+	local s = scale or 1
+	local ct = bannerTex(c1, c2, pat)
+	F.b(x - 2 * s, y + 40 * s, z, 24 * s, 2 * s, 2 * s, "darkoak")
+	local cloth = F.b(x, y, z + 0.5 * s, 20 * s, 40 * s, 1 * s, nil, c1)
+	cloth.Name = "BannerCloth"
+	cloth.Transparency = 1
+	for _, f in ipairs({ "Front", "Back" }) do
+		local d = Instance.new("Decal")
+		d.Face = Enum.NormalId[f]; d.TextureContent = ct
+		d.Parent = cloth
+	end
+	CS:AddTag(cloth, "Heraldry")
+	return cloth
+end
+-- the reign changed: every banner already built takes the new colours
+function M.repaint(H)
+	local ct = bannerTex(H.c1, H.c2, H.pat)
+	for _, cloth in ipairs(CS:GetTagged("Heraldry")) do
+		cloth.Color = H.c1
+		for _, d in ipairs(cloth:GetChildren()) do if d:IsA("Decal") then d.TextureContent = ct end end
+	end
 end
 function M.shell(root, base, wB, dB, hB, floor, wall, ceil)
 if M.GROW then wB, dB, hB = math.floor(wB * M.GROW.w + 0.5), math.floor(dB * M.GROW.d + 0.5), hB + M.GROW.h end
