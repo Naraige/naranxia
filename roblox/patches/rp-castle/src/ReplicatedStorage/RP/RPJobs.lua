@@ -29,4 +29,7 @@ J.MAX = 50
 function J.tier(level) return math.clamp(math.ceil(level / 10), 1, #J.TIERS) end
 -- the shortest time a task can take, per gesture, in seconds: a faster finish is refused (doc: Modération)
 J.MIN_TIME = { timing = 1.5, order = 2, trace = 1.5, colour = 2, puzzle = 2, memory = 2.5, gauge = 2, rhythm = 4 }
+-- after a paid task the piece is finished at the bench before the next one starts, in seconds: about one paid task a minute,
+-- so an active player earns about 400 crowns an hour as an Apprentice (doc: Économie)
+J.REST = 40
 return J

@@ -376,6 +376,7 @@ end
 -- a task at a work station: the server starts it (right job, right room, standing at the station) and pays it when the
 -- client sends the result (a score from 0 to 1), refusing a finish faster than the gesture allows or long forgotten
 local work: { [Player]: any } = {}
+local rested: { [Player]: number } = {} -- when the last paid task ended
 function ACT.startWork(plr: Player, p: Profile, arg: any)
 	if not p.job then return { ok = false, msg = "Choose a job first: press J." } end
 	local jb = JOBS.byId[p.job]
@@ -385,6 +386,8 @@ function ACT.startWork(plr: Player, p: Profile, arg: any)
 	if here ~= jb.key then return { ok = false, msg = "This is the " .. Castle.ROOMS[here].name .. ". A " .. jb.name .. " works in the " .. jb.room .. "." } end
 	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
 	if not root or ((root :: BasePart).Position - (st :: BasePart).Position).Magnitude > 16 then return { ok = false, msg = "Stand at the station." } end
+	local left = math.ceil(JOBS.REST - (os.clock() - (rested[plr] or -math.huge)))
+	if left > 0 then return { ok = false, msg = "Your last piece is still being finished. Next task in " .. left .. " s." } end
 	local lvl = p.levels[p.job] or 1
 	local id = HttpService:GenerateGUID(false)
 	work[plr] = { id = id, job = p.job, t0 = os.clock() }
@@ -419,11 +422,12 @@ function ACT.finishWork(plr: Player, p: Profile, arg: any)
 	end
 	if lvl >= JOBS.MAX then p.xp[p.job] = 0 end
 	p.levels[p.job] = lvl
+	rested[plr] = os.clock()
 	publish(plr, p)
 	return { ok = true, success = true, gold = gold, xp = xp, level = lvl, leveled = leveled,
-		msg = "+" .. gold .. " crowns  ·  +" .. xp .. " XP" .. (leveled and ("  ·  " .. jb.name .. " level " .. lvl .. "!") or "") }
+		msg = "+" .. gold .. " crowns  ·  +" .. xp .. " XP" .. (leveled and ("  ·  " .. jb.name .. " level " .. lvl .. "!") or "") .. "  ·  next task in " .. JOBS.REST .. " s" }
 end
-Players.PlayerRemoving:Connect(function(plr) work[plr] = nil end)
+Players.PlayerRemoving:Connect(function(plr) work[plr] = nil; rested[plr] = nil end)
 
 -- the merchant: buy an item (one of each), standing at his counter; a new item goes on at once if its slot is free
 local function nearMerchant(plr: Player): boolean
