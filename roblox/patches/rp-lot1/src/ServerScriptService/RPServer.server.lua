@@ -1,0 +1,183 @@
+--!strict
+-- RPServer (lot 1, foundations): one castle server, the player's profile saved with a session lock, the job (once a day),
+-- the spawn in the grand hall and the safety floors under the rooms the clients build (RPCastle). Texts in English.
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local DSS = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+
+local RP = RS:WaitForChild("RP")
+local Castle = require(RP:WaitForChild("RPCastle"))
+local JOBS = require(RP:WaitForChild("RPJobs"))
+
+Players.CharacterAutoLoads = true
+
+-- ===== the castle: invisible floors under every room (the clients draw them) and the spawn =====
+local world = Instance.new("Folder")
+world.Name = "CastleServer"
+world.Parent = workspace
+for _, room in pairs(Castle.ROOMS) do
+	local W, D = room.w * Castle.B * Castle.P, room.d * Castle.B * Castle.P
+	local floor = Instance.new("Part")
+	floor.Name = room.name .. " floor"
+	floor.Anchored, floor.CanCollide, floor.Transparency = true, true, 1
+	floor.Size = Vector3.new(W + 4, 2, D + 4)
+	floor.CFrame = room.base * CFrame.new(W / 2, -1, D / 2)
+	floor.Parent = world
+end
+local spawn = Instance.new("SpawnLocation")
+spawn.Name = "HallSpawn"
+spawn.Anchored, spawn.CanCollide, spawn.CanQuery, spawn.Transparency = true, false, false, 1
+spawn.Size = Vector3.new(4, 0.2, 4)
+spawn.CFrame = Castle.spawnCF() * CFrame.new(0, 0.1, 0)
+spawn.Neutral, spawn.Duration = true, 0
+local decal = spawn:FindFirstChildOfClass("Decal")
+if decal then decal:Destroy() end
+spawn.Parent = world
+
+-- ===== profiles =====
+local STORE_NAME = "NaranxiaRP_Profile_1"
+local store: DataStore? = nil
+do
+	local ok, s = pcall(function() return DSS:GetDataStore(STORE_NAME) end)
+	if ok then store = s end
+end
+local LOCK_TTL = 150 -- seconds: a lock older than this belongs to a server that died
+local START_CROWNS = 150
+
+type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, renown: number, created: number, settings: { [string]: any } }
+local function fresh(): Profile
+	return { v = 1, crowns = START_CROWNS, job = nil, jobDay = -1, levels = {}, renown = 0, created = os.time(), settings = {} }
+end
+-- the settings a player may keep (menu Settings): name -> allowed values
+local SETTINGS = { ui = { 0.8, 1, 1.25 }, bubble = { 14, 16, 20 }, particles = { true, false }, glare = { true, false } }
+local profiles: { [Player]: Profile } = {}
+local saving: { [Player]: boolean } = {}
+
+local function today(): number return math.floor(os.time() / 86400) end -- UTC days: one change per calendar day
+
+local function publish(plr: Player, p: Profile)
+	plr:SetAttribute("Crowns", p.crowns)
+	plr:SetAttribute("Job", p.job or "")
+	plr:SetAttribute("JobLevel", p.job and (p.levels[p.job] or 1) or 0)
+	plr:SetAttribute("JobDay", p.jobDay)
+	plr:SetAttribute("Today", today())
+	plr:SetAttribute("Renown", p.renown)
+	plr:SetAttribute("Faction", plr:GetAttribute("Faction") or "")
+end
+
+local function load(plr: Player)
+	local key = "u" .. plr.UserId
+	local data: any = nil
+	local saved = false
+	if store then
+		for attempt = 1, 6 do
+			local ok, res = pcall(function()
+				return (store :: DataStore):UpdateAsync(key, function(old)
+					old = old or { profile = nil, lock = nil }
+					local lk = old.lock
+					if lk and lk.job ~= game.JobId and os.time() - (lk.t or 0) < LOCK_TTL then return nil end -- still held elsewhere
+					old.lock = { job = game.JobId, t = os.time() }
+					return old
+				end)
+			end)
+			if ok and res and res.lock and res.lock.job == game.JobId then
+				data, saved = res.profile, true
+				break
+			end
+			task.wait(attempt < 6 and 3 or 0)
+		end
+	end
+	if not plr.Parent then return end
+	local p: Profile = fresh()
+	if type(data) == "table" then
+		for k, v in pairs(data) do (p :: any)[k] = v end
+	end
+	profiles[plr] = p
+	plr:SetAttribute("Saving", saved) -- false in Studio without API access, or when the store is down: progress stays for the session
+	publish(plr, p)
+end
+
+local function save(plr: Player, release: boolean)
+	local p = profiles[plr]
+	if not (store and p and plr:GetAttribute("Saving")) or saving[plr] then return end
+	saving[plr] = true
+	pcall(function()
+		(store :: DataStore):UpdateAsync("u" .. plr.UserId, function(old)
+			old = old or {}
+			if old.lock and old.lock.job ~= game.JobId then return nil end -- another server took over: do not overwrite it
+			old.profile = p
+			old.lock = (not release) and { job = game.JobId, t = os.time() } or nil
+			return old
+		end)
+	end)
+	saving[plr] = nil
+end
+
+Players.PlayerAdded:Connect(load)
+for _, plr in ipairs(Players:GetPlayers()) do task.spawn(load, plr) end
+Players.PlayerRemoving:Connect(function(plr)
+	save(plr, true)
+	profiles[plr] = nil
+end)
+game:BindToClose(function()
+	local left = 0
+	for plr in pairs(profiles) do
+		left += 1
+		task.spawn(function() save(plr, true); left -= 1 end)
+	end
+	local t0 = os.clock()
+	while left > 0 and os.clock() - t0 < 25 do task.wait(0.2) end
+end)
+task.spawn(function()
+	while true do
+		task.wait(90)
+		for plr in pairs(profiles) do task.spawn(save, plr, false) end
+	end
+end)
+
+-- ===== requests from the menus =====
+local call = Instance.new("RemoteFunction")
+call.Name = "Call"
+call.Parent = RP
+local last: { [Player]: number } = {}
+
+local ACT = {}
+function ACT.profile(plr: Player, p: Profile)
+	return { ok = true, crowns = p.crowns, job = p.job, jobDay = p.jobDay, today = today(), levels = p.levels, renown = p.renown, settings = p.settings or {}, saving = plr:GetAttribute("Saving") }
+end
+function ACT.setting(plr: Player, p: Profile, arg: any)
+	if type(arg) ~= "table" or type(arg.k) ~= "string" or not SETTINGS[arg.k] then return { ok = false } end
+	if not table.find(SETTINGS[arg.k], arg.v) then return { ok = false } end
+	p.settings = p.settings or {}
+	p.settings[arg.k] = arg.v
+	return { ok = true }
+end
+function ACT.chooseJob(plr: Player, p: Profile, job: any)
+	if type(job) ~= "string" or not JOBS.byId[job] then return { ok = false, msg = "Unknown job." } end
+	if p.job == job then return { ok = true, msg = "You are already a " .. JOBS.byId[job].name .. "." } end
+	if p.job and p.jobDay == today() then return { ok = false, msg = "You can change your job again tomorrow." } end
+	if p.job then p.jobDay = today() end -- the first job is free; a change uses the day's change (decision 5)
+	p.job = job
+	p.levels[job] = p.levels[job] or 1
+	publish(plr, p)
+	local r = ACT.profile(plr, p)
+	r.msg = "You are now a " .. JOBS.byId[job].name .. ". Your level in each job is kept."
+	return r
+end
+function ACT.foundFaction(plr: Player, p: Profile)
+	return { ok = false, msg = "Factions open in the next update. Founding one will cost 400 crowns." }
+end
+
+call.OnServerInvoke = function(plr: Player, action: any, arg: any)
+	local now = os.clock()
+	if now - (last[plr] or 0) < (action == "setting" and 0.05 or 0.25) then return { ok = false, msg = "Slow down." } end
+	last[plr] = now
+	local p = profiles[plr]
+	if not p then return { ok = false, msg = "Your profile is still loading." } end
+	local f = type(action) == "string" and ACT[action]
+	if not f then return { ok = false, msg = "Unknown request." } end
+	return f(plr, p, arg)
+end
+Players.PlayerRemoving:Connect(function(plr) last[plr] = nil end)
