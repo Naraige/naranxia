@@ -14,6 +14,7 @@ local RP = RS:WaitForChild("RP")
 local Castle = require(RP:WaitForChild("RPCastle"))
 local ITEMS = require(RP:WaitForChild("RPItems"))
 
+local STUDIO = game:GetService("RunService"):IsStudio()
 local F = {}
 F.COST = 400
 F.REWARD = 20
@@ -121,7 +122,8 @@ end
 function ACT.found(plr: Player, p: any, arg: any)
 	if plr:GetAttribute("FactionId") then return { ok = false, msg = "Leave your faction before founding another." } end
 	if type(arg) ~= "table" then return { ok = false, msg = "Fill in the name and the tag." } end
-	if p.crowns < F.COST then return { ok = false, msg = "Founding a faction costs " .. F.COST .. " crowns." } end
+	local cost = STUDIO and RP:GetAttribute("TestCost") or F.COST -- Studio tests may found for less
+	if p.crowns < cost then return { ok = false, msg = "Founding a faction costs " .. F.COST .. " crowns." } end
 	local name = clean(plr, arg.name, 3, 24)
 	if not name then return { ok = false, msg = "That name is not allowed: 3 to 24 letters, nothing the filter hides." } end
 	local tag = type(arg.tag) == "string" and arg.tag:upper() or ""
@@ -135,7 +137,7 @@ function ACT.found(plr: Player, p: any, arg: any)
 	local id = HttpService:GenerateGUID(false):sub(1, 8)
 	local uid = uidOf(plr)
 	W.list[id] = { name = name, tag = tag, c1 = arg.c1, c2 = arg.c2, pat = arg.pat, leader = uid, members = { [uid] = nameOf(plr) }, hours = 0, created = os.time() }
-	p.crowns -= F.COST
+	p.crowns -= cost
 	p.faction = id
 	invites[plr] = nil
 	changed()
@@ -226,8 +228,8 @@ local function inZone(pos: Vector3) return roomHas("throne", pos) or roomHas("an
 local TW, TD = Castle.size("throne")
 local CENTRE = Castle.at("throne", TW / 2, 0, TD - 82).Position -- the gold ring on the carpet (RPScenes.throne)
 local RADIUS = 22 * P + 1.5
-F.SHIFT = 0 -- seconds added to the clock, for tests only (the throne hour is :00 to :10 of the server's clock)
-local function openNow() return (workspace:GetServerTimeNow() + F.SHIFT) % 3600 < 600 end
+-- the throne hour is :00 to :10 of the server's clock; in Studio tests the attribute TestShift on RP moves that clock
+local function openNow() return (workspace:GetServerTimeNow() + (STUDIO and RP:GetAttribute("TestShift") or 0)) % 3600 < 600 end
 
 local function alive(plr: Player)
 	local char = plr.Character
