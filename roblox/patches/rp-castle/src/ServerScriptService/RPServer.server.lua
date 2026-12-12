@@ -11,6 +11,7 @@ local RP = RS:WaitForChild("RP")
 local Castle = require(RP:WaitForChild("RPCastle"))
 local JOBS = require(RP:WaitForChild("RPJobs"))
 local Looks = require(RP:WaitForChild("RPLooks"))
+local ITEMS = require(RP:WaitForChild("RPItems"))
 local TextService = game:GetService("TextService")
 
 Players.CharacterAutoLoads = true
@@ -95,6 +96,25 @@ do
 	end
 end
 
+-- the merchant of the Grand Hall: a prompt at his counter (the clients draw the stall and the merchant, RPCastle)
+do
+	local part = Instance.new("Part")
+	part.Name = "MerchantCounter"
+	part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Transparency = true, false, false, false, 1
+	part.Size = Vector3.new(4, 4, 2)
+	part.CFrame = Castle.MERCHANT * CFrame.new(0, 2.5, -30 * Castle.P)
+	part:SetAttribute("Merchant", true)
+	local pr = Instance.new("ProximityPrompt")
+	pr.ActionText = "Trade"
+	pr.ObjectText = "Merchant"
+	pr.KeyboardKeyCode = Enum.KeyCode.E
+	pr.MaxActivationDistance = 10
+	pr.RequiresLineOfSight = false
+	pr.HoldDuration = 0
+	pr.Parent = part
+	part.Parent = world
+end
+
 -- ===== profiles =====
 local STORE_NAME = "NaranxiaRP_Profile_1"
 local store: DataStore? = nil
@@ -106,9 +126,9 @@ local LOCK_TTL = 150 -- seconds: a lock older than this belongs to a server that
 local START_CROWNS = 150
 local CAP = 1000000 -- most crowns a player may hold (doc: Plafond)
 
-type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, xp: { [string]: number }, renown: number, created: number, settings: { [string]: any }, look: any?, first: string?, last: string? }
+type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, xp: { [string]: number }, inv: { [string]: boolean }, gear: { [string]: string }, renown: number, created: number, settings: { [string]: any }, look: any?, first: string?, last: string? }
 local function fresh(): Profile
-	return { v = 1, crowns = START_CROWNS, job = nil, jobDay = -1, levels = {}, xp = {}, renown = 0, created = os.time(), settings = {} }
+	return { v = 1, crowns = START_CROWNS, job = nil, jobDay = -1, levels = {}, xp = {}, inv = {}, gear = {}, renown = 0, created = os.time(), settings = {} }
 end
 -- the settings a player may keep (menu Settings): name -> allowed values
 local SETTINGS = { ui = { 0.8, 1, 1.25 }, bubble = { 14, 16, 20 }, particles = { true, false }, glare = { true, false }, music = { 0, 0.5, 1 }, ambience = { 0, 0.5, 1 } }
@@ -201,6 +221,7 @@ local function publish(plr: Player, p: Profile)
 	plr:SetAttribute("Today", today())
 	plr:SetAttribute("Renown", p.renown)
 	plr:SetAttribute("Faction", plr:GetAttribute("Faction") or "")
+	plr:SetAttribute("Gear", HttpService:JSONEncode(p.gear or {}))
 end
 
 local function load(plr: Player)
@@ -231,6 +252,8 @@ local function load(plr: Player)
 		for k, v in pairs(data) do (p :: any)[k] = v end
 	end
 	p.xp = p.xp or {}
+	p.inv = p.inv or {}
+	p.gear = p.gear or {}
 	profiles[plr] = p
 	plr:SetAttribute("Saving", saved) -- false in Studio without API access, or when the store is down: progress stays for the session
 	publish(plr, p)
@@ -290,7 +313,7 @@ local last: { [Player]: number } = {}
 
 local ACT = {}
 function ACT.profile(plr: Player, p: Profile)
-	return { ok = true, crowns = p.crowns, job = p.job, jobDay = p.jobDay, today = today(), levels = p.levels, renown = p.renown, settings = p.settings or {}, saving = plr:GetAttribute("Saving") }
+	return { ok = true, crowns = p.crowns, job = p.job, jobDay = p.jobDay, today = today(), levels = p.levels, renown = p.renown, settings = p.settings or {}, saving = plr:GetAttribute("Saving"), inv = p.inv, gear = p.gear }
 end
 function ACT.setting(plr: Player, p: Profile, arg: any)
 	if type(arg) ~= "table" or type(arg.k) ~= "string" or not SETTINGS[arg.k] then return { ok = false } end
@@ -311,10 +334,10 @@ function ACT.chooseJob(plr: Player, p: Profile, job: any)
 	r.msg = "You are now a " .. JOBS.byId[job].name .. ". Your level in each job is kept."
 	return r
 end
--- the first arrival: name (filtered, one owner per name) and look (only what the creator offers)
+-- the first arrival: name (filtered, one player per first name, family names shared) and look (only what the creator offers)
 local NAMES_STORE: DataStore? = nil
 do
-	local ok, s2 = pcall(function() return DSS:GetDataStore("NaranxiaRP_Names_1") end)
+	local ok, s2 = pcall(function() return DSS:GetDataStore("NaranxiaRP_FirstNames_1") end)
 	if ok then NAMES_STORE = s2 end
 end
 local function cleanName(s: any): string?
@@ -335,7 +358,7 @@ function ACT.createCharacter(plr: Player, p: Profile, arg: any)
 	if not ok then return { ok = false, field = "name", msg = "The name could not be checked. Try again." } end
 	if filtered ~= full then return { ok = false, field = "name", msg = "That name is not allowed. Choose another." } end
 	if NAMES_STORE and plr:GetAttribute("Saving") then
-		local key = string.lower(full):gsub("[^%a]", "")
+		local key = string.lower(first):gsub("[^%a]", "") -- the first name is one player's; family names may be shared
 		local okc, owner = pcall(function()
 			return (NAMES_STORE :: DataStore):UpdateAsync(key, function(old)
 				if old and old ~= plr.UserId then return nil end
@@ -343,7 +366,7 @@ function ACT.createCharacter(plr: Player, p: Profile, arg: any)
 			end)
 		end)
 		if not okc then return { ok = false, field = "name", msg = "The name could not be checked. Try again." } end
-		if owner ~= plr.UserId then return { ok = false, field = "name", msg = "Someone in the castle already bears that name." } end
+		if owner ~= plr.UserId then return { ok = false, field = "name", msg = "Someone in the castle already bears that first name. Family names may be shared." } end
 	end
 	p.first, p.last = first, last
 	p.look = Looks.clean(arg.look)
@@ -402,6 +425,69 @@ function ACT.finishWork(plr: Player, p: Profile, arg: any)
 		msg = "+" .. gold .. " crowns  ·  +" .. xp .. " XP" .. (leveled and ("  ·  " .. jb.name .. " level " .. lvl .. "!") or "") }
 end
 Players.PlayerRemoving:Connect(function(plr) work[plr] = nil end)
+
+-- the merchant: buy an item (one of each), standing at his counter; a new item goes on at once if its slot is free
+local function nearMerchant(plr: Player): boolean
+	local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	return root ~= nil and ((root :: BasePart).Position - Castle.MERCHANT.Position).Magnitude < 24
+end
+function ACT.buy(plr: Player, p: Profile, id: any)
+	local it = type(id) == "string" and ITEMS.byId[id]
+	if not it then return { ok = false, msg = "The merchant does not sell that." } end
+	if not nearMerchant(plr) then return { ok = false, msg = "Stand at the merchant's counter." } end
+	if p.inv[id] then return { ok = false, msg = "You already have a " .. it.name .. "." } end
+	if p.crowns < it.price then return { ok = false, msg = "Not enough crowns: the " .. it.name .. " costs " .. it.price .. "." } end
+	p.crowns -= it.price
+	p.inv[id] = true
+	local worn = false
+	if not p.gear[it.kind] then p.gear[it.kind] = id; worn = true end
+	publish(plr, p)
+	task.spawn(save, plr, false)
+	local r = ACT.profile(plr, p)
+	r.msg = "You bought the " .. it.name .. " for " .. it.price .. " crowns." .. (worn and " You wear it now." or " Wear it from your bag (I).")
+	return r
+end
+-- wear or take off an item you own
+function ACT.equip(plr: Player, p: Profile, id: any)
+	local it = type(id) == "string" and ITEMS.byId[id]
+	if not it or not p.inv[id] then return { ok = false, msg = "You do not have that." } end
+	local off = p.gear[it.kind] == id
+	p.gear[it.kind] = (not off) and id or nil
+	publish(plr, p)
+	local r = ACT.profile(plr, p)
+	r.msg = off and ("You took off the " .. it.name .. ".") or ("You wear the " .. it.name .. ".")
+	return r
+end
+
+-- crowns for time in the castle: every few minutes, to players who moved in the last 10 minutes
+task.spawn(function()
+	local lastPos: { [Player]: Vector3 } = {}
+	local lastMove: { [Player]: number } = {}
+	local acc = 0
+	while true do
+		task.wait(15)
+		acc += 15
+		local now = os.clock()
+		for plr, p in pairs(profiles) do
+			local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+			if root then
+				local pos = (root :: BasePart).Position
+				if not lastPos[plr] or (pos - lastPos[plr]).Magnitude > 3 then lastPos[plr] = pos; lastMove[plr] = now end
+			end
+		end
+		if acc >= ITEMS.INCOME.every then
+			acc = 0
+			for plr, p in pairs(profiles) do
+				if lastMove[plr] and now - lastMove[plr] < 600 then
+					p.crowns = math.min(CAP, p.crowns + ITEMS.INCOME.crowns)
+					plr:SetAttribute("Crowns", p.crowns)
+					plr:SetAttribute("Income", ITEMS.INCOME.crowns .. "@" .. math.floor(now))
+				end
+			end
+		end
+		for plr in pairs(lastPos) do if not plr.Parent then lastPos[plr] = nil; lastMove[plr] = nil end end
+	end
+end)
 function ACT.foundFaction(plr: Player, p: Profile)
 	return { ok = false, msg = "Factions open in the next update. Founding one will cost 400 crowns." }
 end

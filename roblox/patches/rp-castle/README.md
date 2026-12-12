@@ -77,3 +77,14 @@ One level, quarters and job mini-games:
   then pays crowns and XP from `RPJobs.TIERS` (doc tables) and levels the job up. Tested: timing and trace through the real prompt,
   the pay flow, a too-fast finish refused, the wrong room refused.
 - Own name tag visible; sound much softer by default (music 0.22, ambience 0.4, effects 0.35 of full).
+
+Merchant, gear, crowns over time, names:
+- A merchant's stall in the north-east of the Grand Hall (counter, striped awning, weapon rack, shield, armour stand, sign, the merchant
+  built with RPChar). Prompt E opens his shop (HUD menu "Merchant"): 5 weapons, a shield, 5 armours (`RPItems.lua`), one of each.
+  The server (`ACT.buy`) checks distance, crowns and ownership; a new item is worn at once if its slot is free. The bag (I) lists what
+  you own; click to wear or take off (`ACT.equip`). Attribute `Gear` carries what is worn.
+- `RPGear.client.lua` draws every character's gear near the camera: sword or axe at the left hip, polearms on the back, the shield on the
+  back in its own colours, armour as Minecraft-style plates over the limbs (helm types: cap, coif, great helm, crowned helm).
+  Tested: buying (crowns taken, refused when short or already owned), steel armour with shield and sword seen front and back.
+- Crowns over time: 10 crowns every 5 minutes to players who moved in the last 10 minutes (`RPItems.INCOME`), the crier says it.
+- Names: a first name belongs to one player; family names may be shared (data store `NaranxiaRP_FirstNames_1`).

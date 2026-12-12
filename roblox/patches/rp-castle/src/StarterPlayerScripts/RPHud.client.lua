@@ -12,6 +12,7 @@ local K = require(RS:WaitForChild("NaranxiaUI"))
 local RP = RS:WaitForChild("RP")
 local JOBS = require(RP:WaitForChild("RPJobs"))
 local CASTLE = require(RP:WaitForChild("RPCastle"))
+local ITEMS = require(RP:WaitForChild("RPItems"))
 local call = RP:WaitForChild("Call")
 local KC = K.KC
 local hex = K.hex
@@ -159,13 +160,25 @@ local function list(p, c, rows)
 end
 
 local BUILD = {}
+-- the bag: what you own; click an item to wear it or take it off (one weapon, one shield, one armour)
 function BUILD.bag(p, c)
-	K.section(p, c.x, c.y, c.w, "Items")
-	for i = 0, 11 do
-		local col, row = i % 6, math.floor(i / 6)
-		K.panFrame(p, c.x + col * 38, c.y + 18 + row * 38, 34, 34)
+	K.section(p, c.x, c.y, c.w, "Weapons, shields and armour")
+	local inv, gear = profile.inv or {}, profile.gear or {}
+	local owned = {}
+	for _, it in ipairs(ITEMS.LIST) do if inv[it.id] then owned[#owned + 1] = it end end
+	if #owned == 0 then
+		K.para(p, "Nothing yet. The merchant in the Grand Hall sells weapons, shields and armour.", c.x, c.y + 18, c.w, 24, 0.8, KC.dim)
 	end
-	K.para(p, "Your bag is empty. What you make in your job, buy at the market or win in a season lands here.", c.x, c.y + 98, c.w, 24, 0.8, KC.dim)
+	local sf = list(p, { x = c.x, y = c.y + 18, w = c.w, h = 104 }, #owned * 25)
+	for i, it in ipairs(owned) do
+		local on = gear[it.kind] == it.id
+		K.kitRow(sf, 0, (i - 1) * 25, c.w - 4, 22, { label = it.name, value = on and "Worn  ·  click to take off" or "Click to wear", on = on, fn = function()
+			local r = ask("equip", it.id)
+			status = r.msg or ""
+			if r.ok and r.crowns then profile = r end
+			openMenu("bag", true)
+		end })
+	end
 	K.section(p, c.x, c.y + 128, c.w, "Outfits")
 	K.para(p, "Saved outfits come with the character update: the barber and the tailor dress you, you keep up to five looks.", c.x, c.y + 146, c.w, 24, 0.8, KC.dim)
 	K.section(p, c.x, c.y + 176, c.w, "Decor")
@@ -232,6 +245,34 @@ function BUILD.map(p, c)
 	end
 	if yHere then sf.CanvasPosition = Vector2.new(0, K.U2(0, yHere).Y.Offset) end
 end
+-- the merchant: everything he sells, its price; click once to see it, again to buy
+local pendingBuy = nil
+function BUILD.shop(p, c)
+	K.T(p, (lp:GetAttribute("Crowns") or 0) .. " crowns in your purse.  One of each item; new gear is worn at once if its place is free.", c.x, c.y + 4, 0.8, KC.gold, { w = c.w })
+	local sf = list(p, { x = c.x, y = c.y + 14, w = c.w, h = c.h - 14 }, #ITEMS.LIST * 25 + 40)
+	local y, last = 0, nil
+	local HEAD = { weapon = "Weapons", shield = "Shields", armour = "Armour" }
+	for _, it in ipairs(ITEMS.LIST) do
+		if it.kind ~= last then
+			if last then y += 6 end
+			K.section(sf, 0, y, c.w - 4, HEAD[it.kind]); y += 20
+			last = it.kind
+		end
+		local own = profile.inv and profile.inv[it.id]
+		local value = own and "Owned" or (it.price .. " crowns")
+		if pendingBuy == it.id then value = "Click again to buy" end
+		K.kitRow(sf, 0, y, c.w - 4, 22, { label = it.name, value = value, on = own, dis = (not own) and (lp:GetAttribute("Crowns") or 0) < it.price, fn = function()
+			if own then status = it.name .. ": " .. it.text .. " You own it: wear it from your bag (I)."; openMenu("shop", true) return end
+			if pendingBuy ~= it.id then pendingBuy = it.id; status = it.name .. ": " .. it.text; openMenu("shop", true) return end
+			pendingBuy = nil
+			local r = ask("buy", it.id)
+			status = r.msg or ""
+			if r.ok and r.crowns then profile = r end
+			openMenu("shop", true)
+		end })
+		y += 25
+	end
+end
 function BUILD.pass(p, c)
 	K.section(p, c.x, c.y, c.w, "Season 1")
 	K.kitRow(p, c.x, c.y + 18, c.w, 22, { label = "Pass tier", value = "0 / 50" })
@@ -268,7 +309,7 @@ function BUILD.settings(p, c)
 	K.para(p, "Keys: I bag, F faction, J job, M map, P pass, L ranking, Shift to run, E to use.", c.x, c.y + 164, c.w, 20, 0.78, KC.dim)
 	if profile.saving == false then K.T(p, "Settings are kept for this visit only (saving is off on this server).", c.x, c.y + 190, 0.72, hex("e0a060"), { w = c.w }) end
 end
-local TITLES = { bag = "Bag", faction = "Faction", job = "Job", map = "Castle Map", pass = "Pass and Renown", ranking = "Ranking", settings = "Settings" }
+local TITLES = { shop = "Merchant", bag = "Bag", faction = "Faction", job = "Job", map = "Castle Map", pass = "Pass and Renown", ranking = "Ranking", settings = "Settings" }
 
 -- the height of Roblox's top bar, in the menu's design units
 local GuiService = game:GetService("GuiService")
@@ -280,7 +321,11 @@ local function topInset()
 end
 openMenu = function(id, keep)
 	if current == id and not keep then closeMenu() return end
-	if not keep then status = ""; pendingJob = nil; task.spawn(refreshProfile) end
+	if not keep then
+		status = ""; pendingJob = nil
+		-- the profile may have changed (a purchase, a task): fetch it and redraw the open menu
+		task.spawn(function() refreshProfile(); if current == id then openMenu(id, true) end end)
+	end
 	current = id
 	for _, ch in ipairs(mroot:GetChildren()) do if not ch:IsA("UIScale") then ch:Destroy() end end
 	local UW = K.UW(mroot)
@@ -298,6 +343,15 @@ openMenu = function(id, keep)
 	if not keep then K.slideIn(f) end
 end
 
+-- the merchant's counter (prompt E) opens his shop
+game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
+	if who == lp and prompt.Parent and prompt.Parent:GetAttribute("Merchant") then pendingBuy = nil; openMenu("shop") end
+end)
+-- crowns for time in the castle: the crier says so
+lp:GetAttributeChangedSignal("Income"):Connect(function()
+	local v = tostring(lp:GetAttribute("Income") or ""):match("^(%d+)@")
+	if v then crier("+" .. v .. " crowns for your time in the castle.", 5) end
+end)
 local KEYS = { [Enum.KeyCode.I] = "bag", [Enum.KeyCode.F] = "faction", [Enum.KeyCode.J] = "job", [Enum.KeyCode.M] = "map", [Enum.KeyCode.P] = "pass", [Enum.KeyCode.L] = "ranking" }
 UIS.InputBegan:Connect(function(io, done)
 	if done or UIS:GetFocusedTextBox() or lp:GetAttribute("Creating") then return end

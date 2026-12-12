@@ -139,6 +139,8 @@ local function layGallery(g, cf, q, parent)
 end
 -- the Grand Hall: inner square x 0..LL, z -LL/2..LL/2 in its frame; a wing opens in the middle of each wall
 C.HALL = CFrame.new(0, 44, 0)
+-- the merchant's stall, in the north-east of the Grand Hall, its counter facing south (local -z)
+C.MERCHANT = C.HALL * CFrame.new(560 * P, 0, 232 * P)
 Q.hall.lobbyCF = C.HALL
 Q.hall.wings = C.WINGS
 do
@@ -170,6 +172,7 @@ function C.spawns()
 	local list = {}
 	for _, x in ipairs({ 56, 232, 416, 584 }) do
 		for _, z in ipairs({ -232, -112, 112, 232 }) do
+			if x == 584 and z == 232 then x, z = 470, 252 end -- the merchant's stall stands there
 			list[#list + 1] = C.HALL * CFrame.new(x * P, 0, z * P) * CFrame.Angles(0, -math.pi / 2, 0)
 		end
 	end
@@ -642,6 +645,32 @@ local function drawLobby(R, mdl, lv)
 	spout.CFrame = F.at(fx, 20, 0)
 	spout.Parent = mdl
 	for _, q in ipairs({ { -100, -100 }, { -100, 96 }, { 100, -100 }, { 100, 96 } }) do FUR.bench(F.sub(fx + q[1] - 26, 0, q[2], 0), 52, "darkoak", false) end
+	-- the merchant's stall: counter, posts, a striped awning in the reign's gold and red, a rack of the weapons he sells, a shield,
+	-- a suit of armour on its stand, his sign, and the merchant himself behind the counter
+	local M = R.frame(mdl, C.MERCHANT, 0, 0, 0)
+	M.b(-44, 0, -24, 88, 15, 12, "spruce"); M.b(-46, 15, -26, 92, 2, 16, "darkoak")
+	M.b(-46, 0, -26, 92, 3, 16, "darkoak")
+	for _, q in ipairs({ { -48, -28 }, { 44, -28 }, { -48, 24 }, { 44, 24 } }) do M.b(q[1], 0, q[2], 4, 58, 4, "log") end
+	for i = 0, 10 do M.b(-50 + i * 9.2, 58, -32, 9.2, 2, 62, (i % 2 == 0) and "red" or "yellow") end
+	M.b(-50, 54, -33, 101, 4, 2, "darkoak")
+	M.b(-48, 0, 26, 96, 50, 4, "darkoak"); M.b(-48, 22, 22, 96, 2, 4, "log")
+	local kinds = { "longsword", "battleaxe", "spear", "halberd", "lance" }
+	for i, k in ipairs(kinds) do PEOPLE.weapon(mdl, M.at(-40 + (i - 1) * 13, 3, 20) * CFrame.Angles(0, 0, math.rad(-6)), k) end
+	if R.W3 then R.W3.shield(mdl, M.at(30, 24, 21.5) * CFrame.Angles(0, math.pi, 0), "heater", BAN[1], BAN[2], BAN[3]) end
+	PEOPLE.build(mdl, M.at(36, 0.6, 6) * CFrame.Angles(0, math.pi, 0), { armor = { light = "eef2f6", base = "c4cbd3", dark = "7c8590" } })
+	M.b(32, 0, 2, 8, 1, 8, "darkoak")
+	plaque(M, -32, 38, -28.4, 64, 12, "Merchant", "Weapons, shields, armour")
+	-- the merchant, drawn with the character builder (clients only)
+	pcall(function()
+		local RPChar = require(script.Parent:WaitForChild("RPChar", 2))
+		local Looks = require(script.Parent:WaitForChild("RPLooks", 2))
+		local look = Looks.default()
+		look.beard, look.hairStyle, look.hair, look.outfit, look.shirt = "full", "short", Looks.HAIR[2], "squire", "8a2a2a"
+		local npc = RPChar.build(mdl, CFrame.new(), Looks.toChar(Looks.clean(look) or look))
+		npc.Name = "MerchantNPC"
+		npc.PrimaryPart = npc:FindFirstChild("Torso")
+		npc:PivotTo(M.at(-6, 0, 4) * CFrame.new(0, 18 * P, 0))
+	end)
 end
 
 -- collisions of the passages: walls and floors stop players; steps (the ramps carry them), rails, water and small things do not
