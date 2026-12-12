@@ -126,17 +126,20 @@ local function applySetting(k, v)
 	if k == "ui" then lp:SetAttribute("P_ui", v)
 	elseif k == "bubble" then local b = TCS:FindFirstChildOfClass("BubbleChatConfiguration") if b then b.TextSize = v end
 	elseif k == "particles" then
+		lp:SetAttribute("P_particles", v)
 		local c = workspace:FindFirstChild("Castle")
 		if c then for _, d in ipairs(c:GetDescendants()) do if d:IsA("ParticleEmitter") or d:IsA("Beam") then d.Enabled = v end end end
 	elseif k == "glare" then for _, e in ipairs(Lighting:GetChildren()) do if e:IsA("BloomEffect") or e:IsA("SunRaysEffect") then e.Enabled = v end end
+	elseif k == "music" or k == "ambience" then lp:SetAttribute("P_" .. k, v) -- RPAmbience sets its sound groups from these
 	end
 end
-local DEFAULTS = { ui = 1, bubble = 16, particles = true, glare = true }
+local DEFAULTS = { ui = 1, bubble = 16, particles = true, glare = true, music = 1, ambience = 1 }
 local function setting(k) local v = profile.settings and profile.settings[k] if v == nil then return DEFAULTS[k] end return v end
 
 -- ===== menus =====
 local mgui = Instance.new("ScreenGui")
 mgui.Name = "RPMenu"; mgui.ResetOnSpawn = false; mgui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling; mgui.DisplayOrder = 20
+mgui.IgnoreGuiInset = true -- the menus cover the whole screen; their frame starts under Roblox's own buttons (see topInset)
 mgui.Parent = lp.PlayerGui
 local mroot = K.root(mgui)
 local current, status = nil, ""
@@ -206,7 +209,7 @@ function BUILD.map(p, c)
 	local here = lp:GetAttribute("RoomKey") or ""
 	local hereName = lp:GetAttribute("Room") or ""
 	local myLevel = lp:GetAttribute("Level") or 2
-	local stair = (myLevel == 2) and "Great Stair: end of the Scholars' wing." or "Great Stair: west end of this gallery."
+	local stair = (myLevel == 2) and "Great Stair: the tower in the middle of the Grand Hall." or "Great Stair: at the head of this gallery."
 	K.T(p, (hereName == "Great Stair" and "You are on the Great Stair.  " or hereName ~= "" and ("You are in the " .. hereName .. ".  ") or "") .. stair, c.x, c.y + 4, 0.8, KC.gold, { w = c.w })
 	local n = 0
 	for _, lv in ipairs(CASTLE.LEVELS) do n += 1 + #lv.rooms end
@@ -263,18 +266,34 @@ function BUILD.settings(p, c)
 	row(c.y + 26, "Bubble text", "bubble", { { "Small", 14 }, { "Normal", 16 }, { "Large", 20 } })
 	row(c.y + 52, "Particles", "particles", { { "On", true }, { "Off", false } })
 	row(c.y + 78, "Glare", "glare", { { "On", true }, { "Off", false } })
-	K.para(p, "Sound sliders arrive with the music of the castle. Keys: I bag, F faction, J job, M map, P pass, L ranking, Shift to run, E to use.", c.x, c.y + 112, c.w, 28, 0.78, KC.dim)
-	if profile.saving == false then K.T(p, "Settings are kept for this visit only (saving is off on this server).", c.x, c.y + 146, 0.72, hex("e0a060"), { w = c.w }) end
+	row(c.y + 104, "Music", "music", { { "Off", 0 }, { "Low", 0.5 }, { "Normal", 1 } })
+	row(c.y + 130, "Ambience", "ambience", { { "Off", 0 }, { "Low", 0.5 }, { "Normal", 1 } })
+	K.para(p, "Keys: I bag, F faction, J job, M map, P pass, L ranking, Shift to run, E to use.", c.x, c.y + 164, c.w, 20, 0.78, KC.dim)
+	if profile.saving == false then K.T(p, "Settings are kept for this visit only (saving is off on this server).", c.x, c.y + 190, 0.72, hex("e0a060"), { w = c.w }) end
 end
 local TITLES = { bag = "Bag", faction = "Faction", job = "Job", map = "Castle Map", pass = "Pass and Renown", ranking = "Ranking", settings = "Settings" }
 
+-- the height of Roblox's top bar, in the menu's design units
+local GuiService = game:GetService("GuiService")
+local function topInset()
+	local ins = GuiService:GetGuiInset()
+	local sc = mroot:FindFirstChildOfClass("UIScale")
+	local z = K.U2(1, 0).X.Offset
+	return math.ceil(ins.Y / ((sc and sc.Scale) or 1) / z)
+end
 openMenu = function(id, keep)
 	if current == id and not keep then closeMenu() return end
 	if not keep then status = ""; pendingJob = nil; task.spawn(refreshProfile) end
 	current = id
 	for _, ch in ipairs(mroot:GetChildren()) do if not ch:IsA("UIScale") then ch:Destroy() end end
 	local UW = K.UW(mroot)
-	local c, f = K.screen(mroot, UW, UH, { title = TITLES[id], close = closeMenu, maxW = 440, ver = "Alpha" })
+	-- the backdrop fills the whole screen, Roblox's buttons (menu, chat, voice) included; the frame and its content start below them
+	local top = topInset()
+	local strip = Instance.new("Frame")
+	strip.BorderSizePixel = 0; strip.BackgroundColor3 = KC.bg; strip.Size = K.U2(UW, top + 1); strip.Parent = mroot
+	local holder = Instance.new("Frame")
+	holder.BackgroundTransparency = 1; holder.BorderSizePixel = 0; holder.Position = K.U2(0, top); holder.Size = K.U2(UW, UH - top); holder.Parent = mroot
+	local c, f = K.screen(holder, UW, UH - top, { title = TITLES[id], close = closeMenu, maxW = 440, ver = "Alpha" })
 	-- the status line always keeps its place, so a click never lands on a row that moved
 	K.T(f, status, c.x, c.y + 4, 0.8, hex("ffd86b"), { w = c.w })
 	c = { x = c.x, y = c.y + 16, w = c.w, h = c.h - 16 }

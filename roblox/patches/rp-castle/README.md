@@ -11,9 +11,9 @@ The plan is also in the design doc, under "Plan de la carte".
   - Smiths' wing (north): Forge, Armoury, Carpentry.
   - Crafts wing (east): Tailor's Workshop, Jeweller, Alchemy.
   - Kitchens wing (south): Kitchens, Bakery, Cellar.
-  - Scholars' wing (west): Scriptorium, Music Room, Crypts. The Great Stair is at its far end.
-- **Other levels:** one gallery each, 20 studs wide, starting at the Great Stair, with rooms on both sides.
-- **Great Stair:** two straight flights per level and a landing between them. The steps are visual; invisible ramps carry the players.
+  - Scholars' wing (west): Scriptorium, Music Room, Crypts.
+- **Great Stair:** a stone tower in the middle of the Grand Hall, entered from the east. Two straight flights per level and a landing between them. The steps are visual; invisible ramps carry the players.
+- **Other levels:** one gallery each, 20 studs wide, starting at the stair's landing, with rooms on both sides.
 
 | file | what |
 |---|---|
@@ -23,7 +23,9 @@ The plan is also in the design doc, under "Plan de la carte".
 | `ReplicatedStorage/RP/RPWeapons.lua` | lite weapons and the Minecraft shield; shields wear `M.HERALD`, `M.repaint` rebuilds them |
 | `ServerScriptService/RPServer.server.lua` | floors under rooms, walk parts, 16 spawns, profiles |
 | `StarterPlayerScripts/RPCastleClient.client.lua` | draws the passages, then every room by distance; sets `Room`, `RoomKey`, `Level` |
-| `StarterPlayerScripts/RPHud.client.lua` | castle map (M): every room, with its wing or how many floors up or down |
+| `StarterPlayerScripts/RPHud.client.lua` | HUD and menus (full screen, content under Roblox's buttons); castle map (M); settings incl. Music and Ambience |
+| `StarterPlayerScripts/RPAmbience.client.lua` | medieval music by place and throne hour, ambience beds, fountain, anvils, blades, bell, reverb, fire flicker, grade per floor, hall dust |
+| `ServerScriptService/NaranxiaOwnerTag.server.lua` | the gold OWNER plate, stacked over the name tag |
 
 Checked in play:
 - the whole castle builds in about 5 s on the client (about 33 000 parts, no error);
@@ -37,7 +39,7 @@ Build pass ("100/100"):
   long walls get stained glass, benches and banners, and gallery ends get a window, banners and plants;
 - the Grand Hall gets quartz trims, pilasters, a floor border with a gold line, plants, benches, hanging banners,
   a great chandelier and a two-tier fountain;
-- the stair gets stone nosings, handrails, soffits under the flights and a window with banners on each landing;
+- the stair gets stone nosings (no handrails: not medieval), soffits under the flights and a window with banners on each landing;
 - torches cast no shadows.
 
 Heraldry: the server keeps the reign in the `RP` attribute `Reign` (JSON `name`, `c1`, `c2`, `pat`).
@@ -51,3 +53,15 @@ Coherence pass:
 - Only the lights of your floor and the floors next to it are on (about 500 of 836).
 - The bell warning comes 5 minutes before the throne hour, as in the doc.
 - The menus show "Alpha" instead of "Lot 1".
+
+Map, signs and sound pass:
+- The Great Stair moved into a stone tower in the middle of the Grand Hall; the Scholars' wing is the fourth wing (Crypts at its end).
+  Walked: hall into the tower, up from the ground floor to the towers, down to the cellars; every ground-floor room from the hall.
+- Signs: a framed plaque over every arch (name and trade), a double-sided blade sign at every arch along the galleries,
+  a floor plaque ("Up / Down") and a directory on every landing, wing plaques with their rooms, the floors on the tower.
+- Rooms: inside front wall with cornice, torches and banners; a soft fill light under each ceiling.
+- Name tags: RP name, faction and job, constant size on screen, seen up to 90 studs, hidden from their owner; the OWNER plate sits above.
+- Sound (RPAmbience): lute, lyre and a dance of about 1400 between the halls, lutes in the tavern, drums for the throne hour,
+  hymn in the chapel, dark music in the crypts; hall murmur, fires, water, rain on the stones; the fountain heard where it stands;
+  anvils in the forge and armoury, blades in the Training Hall; the bell at :55 and at the hour; reverb by place.
+  Every sound was checked to load (length above 0).

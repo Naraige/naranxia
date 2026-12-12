@@ -1,7 +1,7 @@
 -- RPCastle: the whole castle of the doc, walked on foot, sized for 200 players. Six levels stacked 24 studs apart.
 -- Ground floor: the Grand Hall, a 102-stud square lobby where everyone arrives (16 spawn points), with the twelve job rooms
--- grouped around it in four wings (smiths north, crafts east, kitchens south, scholars west, the Great Stair at the end of
--- the scholars' wing). The other levels: one gallery each, rooms on both sides, starting from the Great Stair.
+-- grouped around it in four wings (smiths north, crafts east, kitchens south, scholars west); the Great Stair rises in a stone
+-- tower in the middle of the hall. The other levels: one gallery each, rooms on both sides, starting from the stair's landing.
 -- Each room opens on its gallery through an arch (no door); rooms are built like their renders (roblox/tools/RPScenes.lua),
 -- grown 1.4 times in width and depth and one block taller (GROW), at fixed places: no randomness anywhere.
 -- The server reads the tables (safety floors, ramps, spawns); the clients draw everything (pixel textures live there).
@@ -46,13 +46,13 @@ local DATA = {
 local function grown(w, d, h) return math.floor(w * GROW.w + 0.5), math.floor(d * GROW.d + 0.5), h + GROW.h end
 
 -- the six levels, bottom to top. A gallery: rooms on its left (north) and right (south) sides from its start, west to east.
--- The ground floor's first gallery is the scholars' wing; it ends in the Grand Hall, whose three other walls open on wings.
+-- The ground floor is the Grand Hall, whose four walls open on the four wings.
 C.LEVELS = {
 	{ key = "cellars", name = "Cellars", y = 20, floor = "cobble",
 		left = { "cistern", "dungeon" }, right = { "treasury", "secret" } },
-	{ key = "ground", name = "Ground floor", y = 44, floor = "tile", lobby = true, gname = "Scholars' wing",
-		left = { "scriptorium", "music" }, right = { "crypt" },
+	{ key = "ground", name = "Ground floor", y = 44, floor = "tile", lobby = true,
 		wings = {
+			{ side = "west", name = "Scholars' wing", left = { "scriptorium" }, right = { "music" }, finish = "crypt" },
 			{ side = "north", name = "Smiths' wing", left = { "armoury" }, right = { "carpentry" }, finish = "forge" },
 			{ side = "east", name = "Crafts wing", left = { "jeweler" }, right = { "alchemy" }, finish = "tailorshop" },
 			{ side = "south", name = "Kitchens wing", left = { "bakery" }, right = { "cellar" }, finish = "kitchen" },
@@ -109,25 +109,31 @@ local function layGallery(lv, g)
 	end
 	C.GALLERIES[#C.GALLERIES + 1] = g
 end
+-- the Great Stair rises in a stone tower standing in the middle of the Grand Hall, entered from the east: every level's stair
+-- is in that tower, and every other level's gallery starts at its landing. TX: the tower's entrance in the hall's frame
+local TX = LL / 2 + (2 * LAND + RUN + B) / 2
+C.TX = TX
 for li, lv in ipairs(C.LEVELS) do
 	lv.index = li
-	lv.base = CFrame.new(0, lv.y, 0)
+	lv.base = CFrame.new(TX * P, lv.y, 0)
 	lv.rooms = {}
-	local main = { name = lv.gname or (lv.name .. " gallery"), cf = lv.base, left = lv.left, right = lv.right, main = true, open = lv.lobby }
-	layGallery(lv, main)
-	lv.gallery = main
 	if lv.lobby then
-		-- the Grand Hall: inner square x 0..LL, z -LL/2..LL/2 in its own frame, west wall against the end of the scholars' wing
-		lv.lobbyCF = lv.base * CFrame.new((main.L + B) * P, 0, 0)
+		-- the Grand Hall: inner square x 0..LL, z -LL/2..LL/2 in its own frame; a wing opens in the middle of each wall
+		lv.lobbyCF = lv.base * CFrame.new(-TX * P, 0, 0)
 		local where = {
 			north = CFrame.new((LL / 2) * P, 0, (LL / 2 + B) * P) * CFrame.Angles(0, -math.pi / 2, 0),
 			east = CFrame.new((LL + B) * P, 0, 0),
 			south = CFrame.new((LL / 2) * P, 0, (-LL / 2 - B) * P) * CFrame.Angles(0, math.pi / 2, 0),
+			west = CFrame.new(-B * P, 0, 0) * CFrame.Angles(0, math.pi, 0),
 		}
 		for _, wg in ipairs(lv.wings) do
 			wg.cf = lv.lobbyCF * where[wg.side]
 			layGallery(lv, wg)
 		end
+	else
+		local main = { name = lv.name .. " gallery", cf = lv.base, left = lv.left, right = lv.right, main = true }
+		layGallery(lv, main)
+		lv.gallery = main
 	end
 end
 
@@ -139,12 +145,12 @@ function C.arrive(key)
 	local W = C.size(key)
 	return at(key, W / 2, 6, 26) * CFrame.Angles(0, math.pi, 0)
 end
--- the Grand Hall's spawn points: a 4 x 4 grid clear of the fountain and the pillars
+-- the Grand Hall's spawn points: a 4 x 4 grid clear of the stair tower, the fountain, its benches and the pillars
 function C.spawns()
 	local lv = C.LEVELS[2]
 	local list = {}
-	for _, x in ipairs({ 96, 224, 416, 544 }) do
-		for _, z in ipairs({ -224, -96, 96, 224 }) do
+	for _, x in ipairs({ 56, 232, 416, 584 }) do
+		for _, z in ipairs({ -232, -112, 112, 232 }) do
 			list[#list + 1] = lv.lobbyCF * CFrame.new(x * P, 0, z * P) * CFrame.Angles(0, -math.pi / 2, 0)
 		end
 	end
@@ -195,7 +201,13 @@ function C.walk()
 	for li, lv in ipairs(C.LEVELS) do
 		local cf = lv.base
 		list[#list + 1] = box(cf, -LAND - 5, -32, -CD / 2, LAND + 5, 32, CD)
-		if lv.lobbyCF then list[#list + 1] = box(lv.lobbyCF, -B, -32, -LL / 2 - B, LL + 2 * B, 32, LL + 2 * B) end
+		if lv.lobbyCF then -- the hall's floor round the stair tower
+			local L, x0, x1, tz = lv.lobbyCF, TX - (2 * LAND + RUN) - B, TX, CD / 2 + B
+			list[#list + 1] = box(L, -B, -32, -LL / 2 - B, x0 + B, 32, LL + 2 * B)
+			list[#list + 1] = box(L, x1, -32, -LL / 2 - B, LL + B - x1, 32, LL + 2 * B)
+			list[#list + 1] = box(L, x0, -32, -LL / 2 - B, x1 - x0, 32, LL / 2 + B - tz)
+			list[#list + 1] = box(L, x0, -32, tz, x1 - x0, 32, LL / 2 + B - tz)
+		end
 		if li < TOP then
 			list[#list + 1] = ramp(cf, -LAND + 5, 0, -LAND - RUN + 5, STEP / 2, LS0, LS1)
 			list[#list + 1] = box(cf, -2 * LAND - RUN - 5, STEP / 2 - 32, -CD / 2, LAND + 10, 32, CD)
@@ -274,32 +286,91 @@ C.THEME = THEME
 -- banners and shields take the colours of the reigning faction (RPRooms / RPWeapons HERALD); these are only placeholders
 local BAN = { hx("2a3f8f"), hx("e2b43c"), "chevron" }
 
--- a carved name board (rooms over their arch, wings over their opening, levels at the stair landings)
-local function sign(F, x, y, z, w, h, text)
-	local p = F.b(x, y, z, w, h, 2, "darkoak")
-	p.Name = "Sign"
+-- what each room is for, written small under its name on its boards
+local SUB = {
+	forge = "Blacksmith", armoury = "Armourer", carpentry = "Carpenter", tailorshop = "Tailor and Dyer", jeweler = "Jeweller",
+	alchemy = "Alchemist", kitchen = "Cook", bakery = "Baker", cellar = "Brewer", scriptorium = "Scribe", music = "Minstrel",
+	crypt = "Stonemason", tavern = "Drinks and songs", banquet = "Feasts of the reign", market = "Stalls and trade",
+	chapel = "Vows and weddings", infirmary = "Rest and care", baths = "Baths and barber", training = "Duels and jousts",
+	library = "Books and study", throne = "Seat of the reign", antechamber = "Waiting hall of the throne",
+	gallery = "Banners of the realm", council = "Council of the reign", ballroom = "Dances and balls",
+	trophies = "Champions of the seasons", royal = "For the reigning faction", wintergarden = "Fountain and gardens",
+	treasury = "The royal gold", dungeon = "Cells for roleplay", cistern = "The castle's water", secret = "Hidden ways",
+	corridor = "Rooms of the castle", bedroom = "A bedroom of the castle", salon = "Faction salons",
+	tower = "The bell of the hour", magetower = "The mage's study", archives = "Records of the factions",
+	bannertower = "Standards of the factions",
+}
+C.SUB = SUB
+
+-- a board's text: a title in gold and, under it, a smaller line (or several, for directories)
+local function boardText(part, face, title, sub, lines)
 	local g = Instance.new("SurfaceGui")
-	g.Face = Enum.NormalId.Front
+	g.Face = face
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	g.PixelsPerStud = 40
-	g.LightInfluence = 0.6
+	g.PixelsPerStud = 48
+	g.LightInfluence = 0.5
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0.1, 0), UDim.new(0.1, 0)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0.05, 0), UDim.new(0.05, 0)
+	pad.Parent = g
 	local t = Instance.new("TextLabel")
+	t.Name = "Title"
 	t.BackgroundTransparency = 1
-	t.Size = UDim2.fromScale(1, 1)
 	t.Font = Enum.Font.Antique
 	t.TextScaled = true
-	t.TextColor3 = hx("f2d58a")
-	t.TextStrokeTransparency = 0.5
-	t.Text = text
-	local pad = Instance.new("UIPadding")
-	pad.PaddingTop, pad.PaddingBottom = UDim.new(0.14, 0), UDim.new(0.1, 0)
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0.05, 0), UDim.new(0.05, 0)
-	pad.Parent = t
+	t.TextColor3 = hx("f4d27a")
+	t.TextStrokeTransparency = 0.45
+	t.TextStrokeColor3 = hx("1a0f06")
+	t.Text = title
 	t.Parent = g
-	g.Parent = p
+	local hs = (sub and (lines and 0.24 or 0.6)) or 1
+	t.Size = UDim2.fromScale(1, hs)
+	if sub then
+		local s = Instance.new("TextLabel")
+		s.Name = "Sub"
+		s.BackgroundTransparency = 1
+		s.Position = UDim2.fromScale(0, hs + 0.02)
+		s.Size = UDim2.fromScale(1, 0.98 - hs)
+		s.Font = lines and Enum.Font.Gotham or Enum.Font.Antique
+		s.TextScaled = true
+		s.TextWrapped = true
+		s.TextYAlignment = lines and Enum.TextYAlignment.Top or Enum.TextYAlignment.Center
+		s.TextColor3 = hx("eadfc4")
+		s.TextStrokeTransparency = 0.6
+		s.TextStrokeColor3 = hx("1a0f06")
+		s.Text = sub
+		local lim = Instance.new("UITextSizeConstraint"); lim.MaxTextSize = 40; lim.Parent = s
+		s.Parent = g
+	end
+	g.Parent = part
+end
+-- a framed plaque on a wall (the frame faces -z): dark oak board, log frame, gold corner studs, two iron hooks
+local function plaque(F, x, y, z, w, h, title, sub, lines)
+	local p = F.b(x, y, z, w, h, 2, "darkoak")
+	p.Name = "Sign"
+	boardText(p, Enum.NormalId.Front, title, sub, lines)
+	F.b(x - 1.2, y + h, z - 0.6, w + 2.4, 1.2, 2.6, "log"); F.b(x - 1.2, y - 1.2, z - 0.6, w + 2.4, 1.2, 2.6, "log")
+	F.b(x - 1.2, y, z - 0.6, 1.2, h, 2.6, "log"); F.b(x + w, y, z - 0.6, 1.2, h, 2.6, "log")
+	for _, q in ipairs({ { x - 1.6, y - 1.6 }, { x + w - 0.4, y - 1.6 }, { x - 1.6, y + h - 0.4 }, { x + w - 0.4, y + h - 0.4 } }) do
+		F.b(q[1], q[2], z - 1, 2, 2, 1, "gold")
+	end
+	F.b(x + w * 0.2, y + h + 1.2, z + 0.6, 1, 2.4, 1, "darkiron"); F.b(x + w * 0.8 - 1, y + h + 1.2, z + 0.6, 1, 2.4, 1, "darkiron")
 	return p
 end
--- a straight dark oak rod between two points of a frame (stair handrails)
+-- a hanging blade sign at right angles to a wall (wall face at z = 0, the gallery at -z), readable from both ways
+local function blade(F, x, y, title, sub)
+	local L = 22
+	F.b(x - 0.6, y + 11.6, -L, 1.2, 1.2, L, "darkiron")
+	F.b(x - 1.2, y + 9, -0.8, 2.4, 4, 0.8, "darkiron")
+	F.b(x - 0.3, y + 10, -L + 2, 0.6, 1.6, 0.6, "darkiron"); F.b(x - 0.3, y + 10, -5, 0.6, 1.6, 0.6, "darkiron")
+	local p = F.b(x - 1, y, -L + 1, 2, 10, L - 5, "darkoak")
+	p.Name = "Sign"
+	boardText(p, Enum.NormalId.Left, title, sub)
+	boardText(p, Enum.NormalId.Right, title, sub)
+	F.b(x - 1.3, y - 0.8, -L + 0.6, 2.6, 0.8, L - 4.2, "log"); F.b(x - 1.3, y + 10, -L + 0.6, 2.6, 0.8, L - 4.2, "log")
+	return p
+end
+-- a straight bar between two points of a frame (the stone undersides of the flights)
 local function rod(parent, cf, a, b, t)
 	local p = Instance.new("Part")
 	p.Name = "Rail"
@@ -320,9 +391,11 @@ local function plant(F, x, z)
 	end
 end
 
--- the front wall of a room: an open stone arch (7.7 x 9 studs) with jambs, a stepped head, a keystone and the room's name
+-- the front wall of a room: an open stone arch (7.7 x 9 studs) with jambs, a stepped head, a keystone and a plaque with the
+-- room's name and what it is for; inside, the same wall gets its cornice, two torches by the arch and two banners
 local AW, AH = 48, 60
-local function front(R, F, W, H, wall, name, trim)
+local function front(R, F, W, H, wall, name, trim, sub)
+	local FUR = R.FUR
 	local o0, o1 = W / 2 - AW / 2, W / 2 + AW / 2
 	F.b(-B, 0, -B, o0 + B, H, B, wall)
 	F.b(o1, 0, -B, W + B - o1, H, B, wall)
@@ -330,10 +403,31 @@ local function front(R, F, W, H, wall, name, trim)
 	F.b(o0 - 6, 0, -B - 2, 7, AH, B + 4, trim); F.b(o1 - 1, 0, -B - 2, 7, AH, B + 4, trim)
 	F.b(o0 - 6, AH - 1, -B - 2, AW + 12, 5, B + 4, trim)
 	F.b(o0 + 4, AH - 5, -B - 2.5, AW - 8, 4, B + 5, trim)
-	F.b(W / 2 - 4, AH - 3, -B - 3, 8, 9, B + 6, "quartz")
+	F.b(W / 2 - 4, AH - 3, -B - 3, 8, 7, B + 6, "quartz")
 	F.b(-B, 0, -B - 3, o0 - 6 + B, 6, 3, trim); F.b(o1 + 6, 0, -B - 3, W + B - o1 - 6, 6, 3, trim)
 	F.b(0, 0, 0, o0 - 6, 4, 2, trim); F.b(o1 + 6, 0, 0, W - o1 - 6, 4, 2, trim)
-	sign(F, W / 2 - 30, AH + 6, -B - 2.2, 60, 9, name)
+	plaque(F, W / 2 - 34, AH + 5.4, -B - 2.2, 68, 10, name, sub)
+	-- inside
+	F.b(3, H - 12, 0, W - 6, 3, 3, trim); F.b(3, H - 9, 0, W - 6, 2, 4, trim)
+	FUR.torch(F.sub(o0 - 14, 0, 3, 2), 0, 36, 0); FUR.torch(F.sub(o1 + 16, 0, 3, 2), 0, 36, 0)
+	R.banner(F.sub(o0 - 40, 0, 0, 2), 0, 22, -4, BAN[1], BAN[2], BAN[3], 1.2)
+	R.banner(F.sub(o1 + 64, 0, 0, 2), 0, 22, -4, BAN[1], BAN[2], BAN[3], 1.2)
+end
+-- a soft warm fill light under the ceiling of a room, so the grown rooms are lit to their corners (no shadows)
+local function fill(mdl, room)
+	local W, D, H = room.w * B, room.d * B, room.h * B
+	local p = Instance.new("Part")
+	p.Name = "Fill"
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Transparency, p.CastShadow = true, false, false, false, 1, false
+	p.Size = Vector3.new(1, 1, 1)
+	p.CFrame = room.base * CFrame.new(W / 2 * P, (H - 20) * P, D / 2 * P)
+	local l = Instance.new("PointLight")
+	l.Range = math.clamp(math.max(W, D) * P * 0.75, 24, 52)
+	l.Brightness = 0.42
+	l.Color = Color3.fromRGB(255, 220, 178)
+	l.Shadows = false
+	l.Parent = p
+	p.Parent = mdl
 end
 
 -- one wall of a gallery between two rooms (or to the gallery's end), seen from the gallery: x along it, wall face at z = 0
@@ -365,7 +459,8 @@ local function wallPiece(R, S, a, b, th)
 	end
 end
 
--- a gallery: floor with its border, runner, beams on corbels, cornices, the walls between its rooms, its end
+-- a gallery: floor with its border, runner, beams on corbels, cornices, the walls between its rooms, a blade sign at every
+-- arch so the rooms read from down the gallery, its end
 local function drawGallery(R, mdl, g)
 	local FUR = R.FUR
 	local th = THEME[g.level.key]
@@ -378,7 +473,6 @@ local function drawGallery(R, mdl, g)
 		F.b(0, 0, -14, L, 1, 2, th.edge); F.b(0, 0, 12, L, 1, 2, th.edge)
 	end
 	F.b(0, CH, -CD / 2, L, B / 2, CD, "darkoak")
-	-- the two side walls in their own frames (left: as is; right: turned round, x runs back from L)
 	local sides = { left = F.sub(0, 0, CD / 2, 0), right = F.sub(L, 0, -CD / 2, 2) }
 	for side, S in pairs(sides) do
 		local flip = side == "right"
@@ -388,9 +482,10 @@ local function drawGallery(R, mdl, g)
 		for _, r in ipairs(g.rows[side]) do arches[#arches + 1] = (r.x0 + r.x1) / 2 end
 		for x = 24, L - 8, 64 do
 			local clear = true
-			for _, ac in ipairs(arches) do if math.abs(x + 4 - ac) < 42 then clear = false end end
+			for _, ac in ipairs(arches) do if math.abs(x + 4 - ac) < 42 or math.abs(x + 4 - (ac + 40)) < 10 then clear = false end end
 			if clear then S.b(flip and (L - x - 8) or x, CH - 14, -5, 8, 10, 5, th.trim) end
 		end
+		for _, r in ipairs(g.rows[side]) do blade(S, lx((r.x0 + r.x1) / 2) + 40, 54, r.name, SUB[r.key]) end
 		local cuts, from = {}, 0
 		for _, r in ipairs(g.rows[side]) do cuts[#cuts + 1] = { from, r.x0 }; from = r.x1 end
 		cuts[#cuts + 1] = { from, L }
@@ -414,7 +509,25 @@ local function drawGallery(R, mdl, g)
 	for x = 96, L - 48, 192 do FUR.chandelier(F, x, CH - 26, 0, 14) end
 end
 
--- the Great Stair on one level: walls, the wall between the lanes, the steps (stone nosings, handrails), the landings
+-- what a stair landing lists: the rooms of its floor (or, on the ground floor, the four wings round the Grand Hall)
+local function directory(lv)
+	if lv.lobby then
+		local t = {}
+		for _, wg in ipairs(lv.wings) do
+			local names = {}
+			for _, r in ipairs(lv.rooms) do if r.area == wg.name then names[#names + 1] = r.name end end
+			t[#t + 1] = wg.name .. ": " .. table.concat(names, ", ")
+		end
+		return table.concat(t, "\n")
+	end
+	local north, south = {}, {}
+	for _, r in ipairs(lv.gallery.rows.left) do north[#north + 1] = r.name end
+	for _, r in ipairs(lv.gallery.rows.right) do south[#south + 1] = r.name end
+	return "Left: " .. table.concat(north, ", ") .. "\nRight: " .. table.concat(south, ", ")
+end
+
+-- the Great Stair on one level: walls, the wall between the lanes, the steps (stone nosings), the landings,
+-- the floor's plaque (with the floors above and below) and its directory
 local function drawStair(R, mdl, lv)
 	local FUR = R.FUR
 	local th = THEME[lv.key]
@@ -423,7 +536,7 @@ local function drawStair(R, mdl, lv)
 	local y0 = (li == 1) and -B or 0
 	local y1 = (li == TOP) and CH + B / 2 or STEP
 	local sx = -(2 * LAND + RUN)
-	F.b(-LAND, -B, -CD / 2, LAND, B, CD, lv.floor)
+	F.b(-LAND, -B, -CD / 2, LAND, B, CD, lv.lobby and "checker" or lv.floor)
 	F.b(-LAND, CH, -CD / 2, LAND, B / 2, CD, "darkoak")
 	F.b(sx - B, y0, CD / 2, -sx + B, y1 - y0, B, wall)
 	F.b(sx - B, y0, -CD / 2 - B, -sx + B, y1 - y0, B, wall)
@@ -444,7 +557,6 @@ local function drawStair(R, mdl, lv)
 			F.b(x2 - 0.5, t2 - 1, LN0, 2.5, 1.2, LN1 - LN0, "quartz").Name = "Step"
 		end
 		F.b(sx, STEP / 2 - B, -CD / 2, LAND, B, CD, "cobble")
-		-- smooth stone soffits under the flights (the steps' undersides are hidden)
 		local function soffit(xa, ya, xb, yb, z0, z1)
 			local p = rod(mdl, lv.base, Vector3.new(xa, ya, (z0 + z1) / 2), Vector3.new(xb, yb, (z0 + z1) / 2), 4)
 			p.Name = "Soffit"
@@ -453,13 +565,6 @@ local function drawStair(R, mdl, lv)
 		end
 		soffit(-LAND, -18, -LAND - RUN, STEP / 2 - 18, LS0, LS1)
 		soffit(-LAND - RUN, STEP / 2 - 18, -LAND, STEP - 18, LN0, LN1)
-		-- handrails on both walls of each flight
-		local h = 24
-		rod(mdl, lv.base, Vector3.new(-LAND, h, LS0 + 3), Vector3.new(-LAND - RUN, STEP / 2 + h, LS0 + 3), 2)
-		rod(mdl, lv.base, Vector3.new(-LAND, h, LS1 - 3), Vector3.new(-LAND - RUN, STEP / 2 + h, LS1 - 3), 2)
-		rod(mdl, lv.base, Vector3.new(-LAND - RUN, STEP / 2 + h, LN1 - 3), Vector3.new(-LAND, STEP + h, LN1 - 3), 2)
-		rod(mdl, lv.base, Vector3.new(-LAND - RUN, STEP / 2 + h, LN0 + 3), Vector3.new(-LAND, STEP + h, LN0 + 3), 2)
-		-- the mid landing: a stained glass window between two banners, two torches
 		local Wl = F.sub(sx, STEP / 2, -CD / 2, 3)
 		FUR.window(Wl, CD / 2 - 20, 22, -1, 40, 52)
 		R.banner(Wl, 6, 18, -4, BAN[1], BAN[2], BAN[3], 1.1)
@@ -467,33 +572,57 @@ local function drawStair(R, mdl, lv)
 		FUR.torch(Wl.sub(CD / 2 - 31, 0, -3), 0, 36, 0); FUR.torch(Wl.sub(CD / 2 + 29, 0, -3), 0, 36, 0)
 		FUR.torch(F.sub(-LAND - RUN / 2 + 1, 40, -CD / 2 + 3, 2), 0, 36, 0)
 	end
-	FUR.torch(F.sub(-LAND / 2 - 1, 0, CD / 2 - 3, 0), 0, 36, 0)
-	sign(F.sub(0, 0, 0, 2), -4, 50, CD / 2 - 2.2, LAND + 8, 10, lv.name).Name = "LevelSign"
+	-- the landing: the floor's plaque (south wall) and its directory (north wall)
+	local up, down = C.LEVELS[li + 1], C.LEVELS[li - 1]
+	local nav = {}
+	if up then nav[#nav + 1] = "Up: " .. up.name end
+	if down then nav[#nav + 1] = "Down: " .. down.name end
+	plaque(F.sub(0, 0, 0, 2), 1, 44, CD / 2 - 2.2, LAND - 2, 14, lv.name, table.concat(nav, "   ·   ")).Name = "LevelSign"
+	plaque(F, -LAND + 3, 24, CD / 2 - 2.2, LAND - 6, 34, lv.lobby and "The four wings" or "On this floor", directory(lv), true)
 end
 
--- the Grand Hall: each wall in its own frame (x along it, wall face at z = 0, things facing -z like a render's back wall)
+-- the Grand Hall: the spawn of everyone, 102 studs square. The Great Stair rises in a stone tower in its middle (entered from the
+-- east), the four wings open in its walls, a fountain with a stone knight stands west of the tower
 local function drawLobby(R, mdl, lv)
 	local FUR = R.FUR
 	local F = R.frame(mdl, lv.lobbyCF, 0, 0, 0)
 	local wall, trim = "stonebrick", "quartz"
 	local H2 = LL / 2
-	F.b(0, -B, -H2, LL, B, LL, "checker")
+	local tx0, tx1, tz = TX - (2 * LAND + RUN) - B, TX, CD / 2 + B -- the tower's footprint
+	local gx0, gx1 = 192, 448 -- the floor cut, on the 16 px grid (the plinth hides the rest)
+	F.b(0, -B, -H2, gx0, B, LL, "checker"); F.b(gx1, -B, -H2, LL - gx1, B, LL, "checker")
+	F.b(gx0, -B, -H2, gx1 - gx0, B, H2 - 80, "checker"); F.b(gx0, -B, 80, gx1 - gx0, B, H2 - 80, "checker")
+	F.b(tx1, -B, -tz, gx1 - tx1, B + 0.4, 2 * tz, "quartz")
 	-- floor border: a cobble band with a gold line inside it
 	F.b(0, 0, -H2, LL, 0.6, 16, "cobble"); F.b(0, 0, H2 - 16, LL, 0.6, 16, "cobble")
 	F.b(0, 0, -H2 + 16, 16, 0.6, LL - 32, "cobble"); F.b(LL - 16, 0, -H2 + 16, 16, 0.6, LL - 32, "cobble")
 	F.b(18, 0, -H2 + 18, LL - 36, 0.7, 2, "gold"); F.b(18, 0, H2 - 20, LL - 36, 0.7, 2, "gold")
 	F.b(18, 0, -H2 + 20, 2, 0.7, LL - 40, "gold"); F.b(LL - 20, 0, -H2 + 20, 2, 0.7, LL - 40, "gold")
-	F.b(-B, LH, -H2 - B, LL + 2 * B, 6, LL + 2 * B, "darkoak")
-	for x = 32, LL - 32, 96 do F.b(x, LH - 8, -H2, 10, 8, LL, "log") end
-	-- runners from each opening to the fountain
-	F.b(-B, 0, -24, LL + 2 * B, 1, 48, "red"); F.b(LL / 2 - 24, 0.1, -H2 - B, 48, 1, LL + 2 * B, "red")
-	for _, s in ipairs({ -26, 24 }) do F.b(-B, 0, s, LL + 2 * B, 1, 2, "yellow"); F.b(LL / 2 + s, 0.1, -H2 - B, 2, 1, LL + 2 * B, "yellow") end
-	local names = {
-		north = "Smiths' wing  ·  Forge, Armoury, Carpentry",
-		east = "Crafts wing  ·  Tailor's Workshop, Jeweller, Alchemy",
-		south = "Kitchens wing  ·  Kitchens, Bakery, Cellar",
-		west = "Scholars' wing  ·  Scriptorium, Music Room, Crypts  ·  Great Stair",
-	}
+	-- ceiling round the tower, and its beams
+	F.b(-B, LH, -H2 - B, tx0 + B, 6, LL + 2 * B, "darkoak"); F.b(tx1, LH, -H2 - B, LL + B - tx1, 6, LL + 2 * B, "darkoak")
+	F.b(tx0, LH, -H2 - B, tx1 - tx0, 6, H2 + B - tz, "darkoak"); F.b(tx0, LH, tz, tx1 - tx0, 6, H2 + B - tz, "darkoak")
+	for x = 32, LL - 32, 96 do
+		if x + 10 > tx0 and x < tx1 then
+			F.b(x, LH - 8, -H2, 10, 8, H2 - tz, "log"); F.b(x, LH - 8, tz, 10, 8, H2 - tz, "log")
+		else
+			F.b(x, LH - 8, -H2, 10, 8, LL, "log")
+		end
+	end
+	-- runners: from the west and east openings to the tower, from the north and south openings to its sides
+	local cx = LL / 2
+	F.b(-B, 0, -24, 42 + B, 1, 48, "red"); F.b(gx1, 0, -24, LL + B - gx1, 1, 48, "red")
+	F.b(cx - 24, 0.1, -H2 - B, 48, 1, H2 + B - tz - 6, "red"); F.b(cx - 24, 0.1, tz + 6, 48, 1, H2 + B - tz - 6, "red")
+	for _, s in ipairs({ -26, 24 }) do
+		F.b(-B, 0, s, 42 + B, 1, 2, "yellow"); F.b(gx1, 0, s, LL + B - gx1, 1, 2, "yellow")
+		F.b(cx + s, 0.1, -H2 - B, 2, 1, H2 + B - tz - 6, "yellow"); F.b(cx + s, 0.1, tz + 6, 2, 1, H2 + B - tz - 6, "yellow")
+	end
+	-- the four walls, each with its opening, its plaque, windows with benches, banners and torches
+	local wingSub = {}
+	for _, wg in ipairs(lv.wings) do
+		local names = {}
+		for _, r in ipairs(lv.rooms) do if r.area == wg.name then names[#names + 1] = r.name end end
+		wingSub[wg.side] = { wg.name, table.concat(names, "  ·  ") }
+	end
 	local walls = { north = F.sub(0, 0, H2, 0), east = F.sub(LL, 0, H2, 1), south = F.sub(LL, 0, -H2, 2), west = F.sub(0, 0, -H2, 3) }
 	for side, S in pairs(walls) do
 		local o0, o1 = LL / 2 - CD / 2, LL / 2 + CD / 2
@@ -501,13 +630,12 @@ local function drawLobby(R, mdl, lv)
 		S.b(o1, 0, 0, LL - o1 + B, LH, B, wall)
 		S.b(o0, CH, 0, CD, LH - CH, B, wall)
 		S.b(o0, -B, 0, CD, B, B, "checker")
-		-- the opening: stone jambs, a stepped head and a keystone
 		S.b(o0 - 8, 0, -2, 9, CH, B + 4, trim); S.b(o1 - 1, 0, -2, 9, CH, B + 4, trim)
 		S.b(o0 - 8, CH - 1, -2, CD + 16, 7, B + 4, trim)
 		S.b(o0 + 6, CH - 7, -2.5, CD - 12, 6, B + 5, trim)
-		S.b(LL / 2 - 6, CH - 5, -3.5, 12, 14, B + 7, "gold")
-		sign(S, LL / 2 - 110, CH + 12, -2.2, 220, 16, names[side])
-		-- skirting, cornice, two pilasters, windows with benches, banners, torches
+		S.b(LL / 2 - 6, CH - 5, -3.5, 12, 12, B + 7, "gold")
+		local ws = wingSub[side]
+		if ws then plaque(S, LL / 2 - 100, CH + 10, -2.2, 200, 22, ws[1], ws[2]) end
 		S.b(0, 0, -3, o0 - 8, 6, 3, trim); S.b(o1 + 8, 0, -3, LL - o1 - 8, 6, 3, trim)
 		S.b(0, LH - 10, -5, LL, 8, 5, trim)
 		for _, x in ipairs({ 150, LL - 150 }) do
@@ -521,28 +649,57 @@ local function drawLobby(R, mdl, lv)
 		end
 		for _, x in ipairs({ o0 - 20, o1 + 18, 40, LL - 42 }) do FUR.torch(S.sub(x, 0, -3), 0, 40, 0) end
 	end
-	-- pillars, plants in the corners, chandeliers (a great one over the fountain), banners hanging over the runners
+	-- the stair tower from outside: a quartz plinth and corner pilasters, banners and the castle's directory on its long faces,
+	-- a banner between torches on its west face, an arch, a closed head and a plaque over its entrance
+	F.b(tx0 - 6, 0, tz, tx1 - tx0 + 12, 6, 6, trim); F.b(tx0 - 6, 0, -tz - 6, tx1 - tx0 + 12, 6, 6, trim)
+	F.b(tx0 - 6, 0, -tz, 6, 6, 2 * tz, trim)
+	for _, q in ipairs({ { tx0, tz }, { tx0, -tz }, { tx1, tz }, { tx1, -tz } }) do F.b(q[1] - 6, 0, q[2] - 6, 12, LH, 12, trim) end
+	F.b(tx1 - B, CH + 8, -CD / 2, B, LH + 6 - CH - 8, CD, wall)
+	F.b(tx1, 0, CD / 2 - 4, 5, CH + 8, tz - CD / 2 + 4, trim); F.b(tx1, 0, -tz, 5, CH + 8, tz - CD / 2 + 4, trim)
+	F.b(tx1, CH, -tz, 5, 8, 2 * tz, trim)
+	plaque(F.sub(tx1 + 0.2, 0, -60, 3), 10, CH + 14, -2.2, 100, 20, "Great Stair", "Every floor, from the cellars to the towers")
+	local floors = {}
+	for i = TOP, 1, -1 do
+		local L2 = C.LEVELS[i]
+		local extra = (L2.key == "noble") and "  (Throne Room)" or ((i == lv.index) and "  (you are here)" or "")
+		floors[#floors + 1] = L2.name .. extra
+	end
+	local fl = table.concat(floors, "\n")
+	local faces = { F.sub(tx1, 0, tz, 2), F.sub(tx0, 0, -tz, 0) }
+	for _, S in ipairs(faces) do
+		local n = tx1 - tx0
+		R.banner(S, 30, 30, -4, BAN[1], BAN[2], BAN[3], 2)
+		R.banner(S, n - 70, 30, -4, BAN[1], BAN[2], BAN[3], 2)
+		plaque(S, n / 2 - 30, 26, -2.2, 60, 56, "The castle", fl, true)
+		FUR.torch(S.sub(n / 2 - 45, 0, -3), 0, 40, 0); FUR.torch(S.sub(n / 2 + 43, 0, -3), 0, 40, 0)
+	end
+	local Wf = F.sub(tx0, 0, tz, 1)
+	R.banner(Wf, tz - 20, 30, -4, BAN[1], BAN[2], BAN[3], 2)
+	FUR.torch(Wf.sub(tz - 40, 0, -3), 0, 40, 0); FUR.torch(Wf.sub(tz + 38, 0, -3), 0, 40, 0)
+	-- pillars, plants in the corners, chandeliers, banners hanging over the north and south runners
 	for _, q in ipairs({ { 160, -160 }, { 160, 160 }, { 480, -160 }, { 480, 160 } }) do FUR.pillar(F, q[1] - 10, q[2] - 10, LH) end
 	for _, q in ipairs({ { 28, -H2 + 28 }, { 28, H2 - 28 }, { LL - 28, -H2 + 28 }, { LL - 28, H2 - 28 } }) do plant(F, q[1], q[2]) end
-	for _, x in ipairs({ 128, 320, 512 }) do for _, z in ipairs({ -192, 0, 192 }) do
-		if x == 320 and z == 0 then FUR.chandelier(F, x, LH - 34, z, 26) else FUR.chandelier(F, x, LH - 30, z, 16) end
+	for _, x in ipairs({ 96, 320, 544 }) do for _, z in ipairs({ -200, 0, 200 }) do
+		if not (x == 320 and z == 0) then FUR.chandelier(F, x, LH - 30, z, 16) end
 	end end
-	local cx = LL / 2
 	R.banner(F.sub(cx - 16, 0, 150, 0), 0, 50, 0, BAN[1], BAN[2], BAN[3], 1.6)
 	R.banner(F.sub(cx - 16, 0, -150, 0), 0, 50, 0, BAN[1], BAN[2], BAN[3], 1.6)
-	R.banner(F.sub(cx - 150, 0, 16, 1), 0, 50, 0, BAN[1], BAN[2], BAN[3], 1.6)
-	R.banner(F.sub(cx + 150, 0, 16, 1), 0, 50, 0, BAN[1], BAN[2], BAN[3], 1.6)
-	-- the fountain with the stone knight in the middle
-	F.b(cx - 56, 0, -56, 112, 4, 112, "quartz")
-	F.b(cx - 52, 4, -52, 104, 6, 104, "quartz")
-	local w = F.b(cx - 48, 10, -48, 96, 0.6, 96, nil, hx("4a8ac0")); w.Name = "Water"
-	F.b(cx - 8, 10, -8, 16, 34, 16, "quartz"); F.b(cx - 22, 44, -22, 44, 4, 44, "quartz"); F.b(cx - 18, 40, -18, 36, 4, 36, "quartz")
-	local w2 = F.b(cx - 19, 48, -19, 38, 0.6, 38, nil, hx("7ab4e0")); w2.Name = "Water"
-	F.b(cx - 6, 48, -6, 12, 4, 12, "quartz")
-	PEOPLE.build(mdl, F.at(cx, 52.6, 0) * CFrame.Angles(0, -math.pi / 2, 0), { armor = { light = "e8e4dc", base = "cfcac0", dark = "a19c92" } })
-	for _, q in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }) do
-		FUR.bench(F.sub(cx + q[1] * 96 - (q[2] ~= 0 and 26 or 5), 0, q[2] * 96 - (q[1] ~= 0 and -26 or 5), q[1] ~= 0 and 1 or 0), 52, "darkoak", false)
-	end
+	-- the fountain with the stone knight, west of the tower, with a bench on its north and south
+	local fx = 100
+	F.b(fx - 56, 0, -56, 112, 4, 112, "quartz")
+	F.b(fx - 52, 4, -52, 104, 6, 104, "quartz")
+	local w = F.b(fx - 48, 10, -48, 96, 0.6, 96, nil, hx("4a8ac0")); w.Name = "Water"
+	F.b(fx - 8, 10, -8, 16, 34, 16, "quartz"); F.b(fx - 22, 44, -22, 44, 4, 44, "quartz"); F.b(fx - 18, 40, -18, 36, 4, 36, "quartz")
+	local w2 = F.b(fx - 19, 48, -19, 38, 0.6, 38, nil, hx("7ab4e0")); w2.Name = "Water"
+	F.b(fx - 6, 48, -6, 12, 4, 12, "quartz")
+	PEOPLE.build(mdl, F.at(fx, 52.6, 0) * CFrame.Angles(0, math.pi / 2, 0), { armor = { light = "e8e4dc", base = "cfcac0", dark = "a19c92" } })
+	local spout = Instance.new("Part")
+	spout.Name = "FountainSound"
+	spout.Anchored, spout.CanCollide, spout.CanQuery, spout.CanTouch, spout.Transparency = true, false, false, false, 1
+	spout.Size = Vector3.new(1, 1, 1)
+	spout.CFrame = F.at(fx, 20, 0)
+	spout.Parent = mdl
+	for _, z in ipairs({ -96, 96 }) do FUR.bench(F.sub(fx - 26, 0, z - 5, 0), 52, "darkoak", false) end
 end
 
 -- collisions of the passages: walls and floors stop players; steps (the ramps carry them), rails, water and small things do not
@@ -594,7 +751,7 @@ function C.build(key, parent)
 	if not ok then error(err) end
 	local F = R.frame(mdl, room.base, 0, 0, 0)
 	local W, D, H = C.size(key)
-	front(R, F, W, H, room.wall, room.name, THEME[room.level.key].trim)
+	front(R, F, W, H, room.wall, room.name, THEME[room.level.key].trim, SUB[key])
 	if key == "throne" then -- the throne can be sat on (the capture itself comes with lot 5)
 		local seat = Instance.new("Seat")
 		seat.Name = "ThroneSeat"; seat.Anchored = true; seat.Transparency = 1; seat.CanCollide = false
@@ -604,6 +761,7 @@ function C.build(key, parent)
 	end
 	collide(mdl)
 	soften(mdl)
+	fill(mdl, room)
 	mdl.Parent = parent
 	return mdl
 end

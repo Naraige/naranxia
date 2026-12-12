@@ -75,20 +75,78 @@ local function fresh(): Profile
 	return { v = 1, crowns = START_CROWNS, job = nil, jobDay = -1, levels = {}, renown = 0, created = os.time(), settings = {} }
 end
 -- the settings a player may keep (menu Settings): name -> allowed values
-local SETTINGS = { ui = { 0.8, 1, 1.25 }, bubble = { 14, 16, 20 }, particles = { true, false }, glare = { true, false } }
+local SETTINGS = { ui = { 0.8, 1, 1.25 }, bubble = { 14, 16, 20 }, particles = { true, false }, glare = { true, false }, music = { 0, 0.5, 1 }, ambience = { 0, 0.5, 1 } }
 local profiles: { [Player]: Profile } = {}
 local saving: { [Player]: boolean } = {}
 
 local function today(): number return math.floor(os.time() / 86400) end -- UTC days: one change per calendar day
 
--- the character: the RP name over the head (the clients dress the invisible rig with the look)
+-- the name tag over every character: the RP name, then the faction and the job. It keeps the same size on screen at any
+-- distance (its size is in pixels), everyone sees it but its owner, walls hide it, and it fades out past 90 studs.
+local function nameTag(plr: Player)
+	local char = plr.Character
+	local head = char and char:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") then return end
+	local bb = head:FindFirstChild("NameTag") :: BillboardGui?
+	if not bb then
+		local g = Instance.new("BillboardGui")
+		g.Name = "NameTag"
+		g.Size = UDim2.fromOffset(240, 46)
+		g.StudsOffsetWorldSpace = Vector3.new(0, head.Size.Y / 2 + 0.5, 0)
+		g.SizeOffset = Vector2.new(0, 0.5) -- its bottom edge sits just over the head
+		g.LightInfluence = 0
+		g.MaxDistance = 90
+		g.ResetOnSpawn = false
+		g.PlayerToHideFrom = plr
+		local name = Instance.new("TextLabel")
+		name.Name = "Name"
+		name.BackgroundTransparency = 1
+		name.Size = UDim2.new(1, 0, 0, 26)
+		name.Font = Enum.Font.GothamBold
+		name.TextSize = 20
+		name.TextStrokeTransparency = 0.35
+		name.TextStrokeColor3 = Color3.fromRGB(15, 10, 6)
+		name.Parent = g
+		local sub = Instance.new("TextLabel")
+		sub.Name = "Sub"
+		sub.BackgroundTransparency = 1
+		sub.Position = UDim2.fromOffset(0, 26)
+		sub.Size = UDim2.new(1, 0, 0, 18)
+		sub.Font = Enum.Font.Gotham
+		sub.TextSize = 14
+		sub.TextColor3 = Color3.fromRGB(226, 214, 188)
+		sub.TextStrokeTransparency = 0.45
+		sub.TextStrokeColor3 = Color3.fromRGB(15, 10, 6)
+		sub.Parent = g
+		g.Parent = head
+		bb = g
+	end
+	local rpn = plr:GetAttribute("RPName")
+	local fac = plr:GetAttribute("Faction")
+	local job = JOBS.byId[plr:GetAttribute("Job") or ""]
+	local nameL = (bb :: BillboardGui):FindFirstChild("Name") :: TextLabel
+	local subL = (bb :: BillboardGui):FindFirstChild("Sub") :: TextLabel
+	nameL.Text = (rpn and rpn ~= "") and rpn or plr.DisplayName
+	nameL.TextColor3 = (plr:GetAttribute("Rank") == "Owner") and Color3.fromRGB(255, 213, 74) or Color3.new(1, 1, 1)
+	local bits = {}
+	if fac and fac ~= "" then bits[#bits + 1] = fac end
+	if job then bits[#bits + 1] = job.name end
+	subL.Text = table.concat(bits, "  ·  ")
+end
+local tagHooked: { [Player]: boolean } = {}
+-- the character: the RP name tag over the head (the clients dress the invisible rig with the look)
 local function dressRig(plr: Player, p: Profile)
 	local char = plr.Character
 	if not char then return end
 	local hum = char:FindFirstChildOfClass("Humanoid")
 	if hum then
 		hum.DisplayName = (p.first and p.last) and (p.first .. " " .. p.last) or plr.DisplayName
-		hum.NameDisplayDistance = 40
+		hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None -- the name tag replaces Roblox's name
+	end
+	nameTag(plr)
+	if not tagHooked[plr] then
+		tagHooked[plr] = true
+		for _, a in ipairs({ "RPName", "Faction", "Job", "Rank" }) do plr:GetAttributeChangedSignal(a):Connect(function() nameTag(plr) end) end
 	end
 end
 local function publish(plr: Player, p: Profile)
