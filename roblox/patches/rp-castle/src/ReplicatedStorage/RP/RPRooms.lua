@@ -410,6 +410,7 @@ d.Parent = cloth
 end
 end
 function M.shell(root, base, wB, dB, hB, floor, wall, ceil)
+if M.GROW then wB, dB, hB = math.floor(wB * M.GROW.w + 0.5), math.floor(dB * M.GROW.d + 0.5), hB + M.GROW.h end
 local F = frame(root, base, 0, 0, 0)
 local W, D, H = wB * B, dB * B, hB * B
 F.b(-B, -B, -B, W + 2 * B, B, D + 2 * B, floor)

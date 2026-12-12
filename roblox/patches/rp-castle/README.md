@@ -1,22 +1,30 @@
-# RP castle: the whole map, walked on foot (applied in Studio, place not saved)
+# RP castle: the whole map, walked on foot, sized for 200 players (applied in Studio, place not saved)
 
-The 40 rooms of the doc, built exactly like the renders of `roblox/tools/RPScenes.lua`, at fixed places: no randomness
-(decor seeds fixed, textures hashed). No doors that carry you anywhere: every room opens on a gallery through an arch.
-Plan (also in the design doc, "Plan de la carte"):
+The 40 rooms of the doc are built like the renders of `roblox/tools/RPScenes.lua`, at fixed places, with no randomness
+(decor seeds fixed, textures hashed). They are grown 1.4 times in width and depth and made one block taller (`GROW`,
+read by `RPRooms.shell`). No door carries you anywhere: every room opens on a gallery through an arch.
+The plan is also in the design doc, under "Plan de la carte".
 
-- six levels 24 studs apart, bottom to top: Cellars, Ground floor, Floor of learning, Noble floor, Bedroom floor, Towers;
-- on each level a gallery 12.8 studs wide runs east, rooms on its north side (facing south) and south side (turned round);
-- at the west end the Great Stair: two straight flights per level (south lane up westward, north lane up eastward) with a landing between;
-- the Grand Hall (spawn) is the first room of the ground floor, next to the stair; the Throne Room is two levels up.
+- **Six levels**, 24 studs apart. From bottom to top: Cellars, Ground floor, Commons floor, Noble floor, Bedroom floor, Towers.
+- **Ground floor: the Grand Hall.** A lobby 102 studs square and 20 studs high, with 16 spawn points, a fountain, pillars and chandeliers.
+  The 12 job rooms are grouped around it in four wings:
+  - Smiths' wing (north): Forge, Armoury, Carpentry.
+  - Crafts wing (east): Tailor's Workshop, Jeweller, Alchemy.
+  - Kitchens wing (south): Kitchens, Bakery, Cellar.
+  - Scholars' wing (west): Scriptorium, Music Room, Crypts. The Great Stair is at its far end.
+- **Other levels:** one gallery each, 20 studs wide, starting at the Great Stair, with rooms on both sides.
+- **Great Stair:** two straight flights per level and a landing between them. The steps are visual; invisible ramps carry the players.
 
 | file | what |
 |---|---|
-| `ReplicatedStorage/RP/RPCastle.lua` | the layout (`C.LEVELS`, `C.ROOMS`), `C.where`, `C.walk` (invisible floors and ramps), `C.buildPassages` (galleries, stair, torches, name boards), `C.build` (room + arch front wall) |
-| `ReplicatedStorage/RP/RPScenes.lua` | the 40 room scenes, people removed |
-| `ReplicatedStorage/RP/RPRooms.lua` | lot-1 kit with the decor themes of all 40 rooms |
-| `ServerScriptService/RPServer.server.lua` | floors under the rooms, the walk parts of galleries and stair, spawn, profiles |
-| `StarterPlayerScripts/RPCastleClient.client.lua` | draws the hall, the galleries, then every room by distance; sets `Room`, `RoomKey`, `Level` |
-| `StarterPlayerScripts/RPHud.client.lua` | castle map (M): every room, top level first, with how many floors up or down |
+| `ReplicatedStorage/RP/RPCastle.lua` | the layout (levels, galleries, wings, Grand Hall); `C.where`, `C.walk` (floors and ramps), `C.spawns`, `C.buildPassages`, `C.build` (room plus arch front wall) |
+| `ReplicatedStorage/RP/RPScenes.lua` | the 40 room scenes, with people removed |
+| `ReplicatedStorage/RP/RPRooms.lua` | the kit: decor themes of all rooms; `shell` reads `M.GROW` |
+| `ServerScriptService/RPServer.server.lua` | floors under rooms, walk parts, 16 spawns, profiles |
+| `StarterPlayerScripts/RPCastleClient.client.lua` | draws the passages, then every room by distance; sets `Room`, `RoomKey`, `Level` |
+| `StarterPlayerScripts/RPHud.client.lua` | castle map (M): every room, with its wing or how many floors up or down |
 
-Checked in play: the whole castle builds (about 19 500 parts, no error), walked from the hall down to the cellars and up to
-the towers on foot, into a north and a south room; map shows the floors; no console errors.
+Checked in play:
+- the whole castle builds in about 5 s on the client (about 33 000 parts, no error);
+- walked on foot into all three rooms of the smiths', crafts' and kitchens' wings;
+- walked from the hall through the scholars' wing and up the Great Stair to the Throne Room.

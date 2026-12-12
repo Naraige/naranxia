@@ -37,15 +37,18 @@ for i, w in ipairs(Castle.walk()) do
 	p.CFrame = w.cf
 	p.Parent = world
 end
-local spawn = Instance.new("SpawnLocation")
-spawn.Name = "HallSpawn"
-spawn.Anchored, spawn.CanCollide, spawn.CanQuery, spawn.Transparency = true, false, false, 1
-spawn.Size = Vector3.new(4, 0.2, 4)
-spawn.CFrame = Castle.spawnCF() * CFrame.new(0, 0.1, 0)
-spawn.Neutral, spawn.Duration = true, 0
-local decal = spawn:FindFirstChildOfClass("Decal")
-if decal then decal:Destroy() end
-spawn.Parent = world
+-- sixteen spawn points spread over the Grand Hall, so 200 players arrive with room around them
+for i, cf in ipairs(Castle.spawns()) do
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "HallSpawn" .. i
+	spawn.Anchored, spawn.CanCollide, spawn.CanQuery, spawn.Transparency = true, false, false, 1
+	spawn.Size = Vector3.new(4, 0.2, 4)
+	spawn.CFrame = cf * CFrame.new(0, 0.1, 0)
+	spawn.Neutral, spawn.Duration = true, 0
+	local decal = spawn:FindFirstChildOfClass("Decal")
+	if decal then decal:Destroy() end
+	spawn.Parent = world
+end
 
 -- ===== profiles =====
 local STORE_NAME = "NaranxiaRP_Profile_1"

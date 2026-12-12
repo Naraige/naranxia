@@ -1,29 +1,32 @@
--- RPCastle: the whole castle of the doc, walked on foot. Six levels stacked 24 studs apart; on each one a gallery runs east,
--- lined with rooms on its north and south sides (each room opens on it through an arch, no door), and at its west end the
--- Great Stair climbs from the cellars to the towers (two straight flights per level, a landing between them).
--- Every room is built exactly like its render (roblox/tools/RPScenes.lua) at a fixed place: no randomness anywhere. The painted
--- people of the renders are left out (players fill the rooms); the armour on plinths stays, as plain voxel suits.
--- The server reads the tables (safety floors, stair ramps, spawn); the clients draw everything (pixel textures live there).
--- Units: px (1 px = 0.16 stud, a block is 16 px). Level frame: x east along the gallery, y up, z north.
+-- RPCastle: the whole castle of the doc, walked on foot, sized for 200 players. Six levels stacked 24 studs apart.
+-- Ground floor: the Grand Hall, a 102-stud square lobby where everyone arrives (16 spawn points), with the twelve job rooms
+-- grouped around it in four wings (smiths north, crafts east, kitchens south, scholars west, the Great Stair at the end of
+-- the scholars' wing). The other levels: one gallery each, rooms on both sides, starting from the Great Stair.
+-- Each room opens on its gallery through an arch (no door); rooms are built like their renders (roblox/tools/RPScenes.lua),
+-- grown 1.4 times in width and depth and one block taller (GROW), at fixed places: no randomness anywhere.
+-- The server reads the tables (safety floors, ramps, spawns); the clients draw everything (pixel textures live there).
+-- Units: px (1 px = 0.16 stud, a block is 16 px). Level frame: x east, y up, z north; the Great Stair is west of x = 0.
 local C = {}
 local P, B = 0.16, 16
 C.P, C.B = P, B
 local STEP = 150 -- px from one level to the next (24 studs)
-local CD = 80 -- gallery width
-local CH = 64 -- gallery height
+local CD = 128 -- gallery width (20.5 studs)
+local CH = 80 -- gallery height (12.8 studs)
 local GAP = 32 -- wall between two rooms (a torch hangs there)
+local LL, LH = 640, 128 -- the Grand Hall: 102 studs square, 20.5 studs high
 local LAND, RUN = 40, 150 -- stair landing and flight length; the stair hall runs west from x = 0 to x = -(LAND + RUN + LAND)
-C.STEP, C.CD, C.CH = STEP, CD, CH
+local GROW = { w = 1.4, d = 1.4, h = 1 }
+C.STEP, C.CD, C.CH, C.GROW = STEP, CD, CH, GROW
 local function hx(h) return Color3.fromHex(h) end
 
--- every room: name, size in blocks (from its render) and wall
+-- every room: name and size in blocks of its render (before GROW), wall
 local DATA = {
-	hall = { "Grand Hall", 14, 10, 6, "stonebrick" }, banquet = { "Banquet Hall", 14, 10, 5, "stonebrick" },
-	tavern = { "Tavern", 12, 9, 5, "stonebrick" }, market = { "Covered Market", 14, 10, 5, "stonebrick" },
-	chapel = { "Chapel", 12, 12, 6, "stonebrick" }, infirmary = { "Infirmary", 12, 9, 5, "stonebrick" },
-	baths = { "Baths", 12, 10, 5, "stonebrick" }, forge = { "Forge", 12, 9, 5, "stonebrick" },
-	armoury = { "Armoury", 12, 9, 5, "stonebrick" }, carpentry = { "Carpentry", 12, 9, 5, "stonebrick" },
-	tailorshop = { "Tailor's Workshop", 12, 9, 5, "stonebrick" }, training = { "Training Hall", 14, 10, 6, "stonebrick" },
+	banquet = { "Banquet Hall", 14, 10, 5, "stonebrick" }, tavern = { "Tavern", 12, 9, 5, "stonebrick" },
+	market = { "Covered Market", 14, 10, 5, "stonebrick" }, chapel = { "Chapel", 12, 12, 6, "stonebrick" },
+	infirmary = { "Infirmary", 12, 9, 5, "stonebrick" }, baths = { "Baths", 12, 10, 5, "stonebrick" },
+	forge = { "Forge", 12, 9, 5, "stonebrick" }, armoury = { "Armoury", 12, 9, 5, "stonebrick" },
+	carpentry = { "Carpentry", 12, 9, 5, "stonebrick" }, tailorshop = { "Tailor's Workshop", 12, 9, 5, "stonebrick" },
+	training = { "Training Hall", 14, 10, 6, "stonebrick" },
 	throne = { "Throne Room", 14, 11, 6, "stonebrick" }, antechamber = { "Antechamber", 12, 7, 5, "stonebrick" },
 	gallery = { "Banner Gallery", 16, 6, 5, "stonebrick" }, council = { "Council Room", 12, 9, 5, "stonebrick" },
 	ballroom = { "Ballroom", 16, 11, 6, "stonebrick" }, trophies = { "Trophy Room", 12, 9, 5, "stonebrick" },
@@ -40,54 +43,93 @@ local DATA = {
 	corridor = { "Bedroom Corridor", 16, 6, 5, "stonebrick" }, bedroom = { "Bedroom", 10, 8, 5, "stonebrick" },
 	salon = { "Faction Salon", 12, 9, 5, "stonebrick" },
 }
--- the six levels, bottom to top; rooms listed west to east (the plan of the doc)
+local function grown(w, d, h) return math.floor(w * GROW.w + 0.5), math.floor(d * GROW.d + 0.5), h + GROW.h end
+
+-- the six levels, bottom to top. A gallery: rooms on its left (north) and right (south) sides from its start, west to east.
+-- The ground floor's first gallery is the scholars' wing; it ends in the Grand Hall, whose three other walls open on wings.
 C.LEVELS = {
 	{ key = "cellars", name = "Cellars", y = 20, floor = "cobble",
-		north = { "kitchen", "bakery", "cellar", "cistern" }, south = { "treasury", "dungeon", "crypt", "secret" } },
-	{ key = "ground", name = "Ground floor", y = 44, floor = "tile",
-		north = { "hall", "banquet", "tavern", "market", "chapel", "infirmary" }, south = { "training", "armoury", "forge", "carpentry", "tailorshop", "baths" } },
-	{ key = "learning", name = "Floor of learning", y = 68, floor = "spruce",
-		north = { "library", "scriptorium", "music" }, south = { "alchemy", "jeweler" } },
+		left = { "cistern", "dungeon" }, right = { "treasury", "secret" } },
+	{ key = "ground", name = "Ground floor", y = 44, floor = "tile", lobby = true, gname = "Scholars' wing",
+		left = { "scriptorium", "music" }, right = { "crypt" },
+		wings = {
+			{ side = "north", name = "Smiths' wing", left = { "armoury" }, right = { "carpentry" }, finish = "forge" },
+			{ side = "east", name = "Crafts wing", left = { "jeweler" }, right = { "alchemy" }, finish = "tailorshop" },
+			{ side = "south", name = "Kitchens wing", left = { "bakery" }, right = { "cellar" }, finish = "kitchen" },
+		} },
+	{ key = "commons", name = "Commons floor", y = 68, floor = "spruce",
+		left = { "tavern", "banquet", "market", "chapel" }, right = { "training", "infirmary", "baths", "library" } },
 	{ key = "noble", name = "Noble floor", y = 92, floor = "checker",
-		north = { "throne", "antechamber", "council", "royal" }, south = { "gallery", "ballroom", "trophies", "wintergarden" } },
+		left = { "throne", "antechamber", "council", "royal" }, right = { "gallery", "ballroom", "trophies", "wintergarden" } },
 	{ key = "bedrooms", name = "Bedroom floor", y = 116, floor = "oak",
-		north = { "corridor", "bedroom" }, south = { "salon" } },
+		left = { "corridor", "bedroom" }, right = { "salon" } },
 	{ key = "towers", name = "Towers", y = 140, floor = "cobble",
-		north = { "tower", "magetower" }, south = { "archives", "bannertower" } },
+		left = { "tower", "magetower" }, right = { "archives", "bannertower" } },
 }
+local TOP = #C.LEVELS
 
--- place every room along its gallery: north rooms face south, south rooms are turned round to face north
-C.ROOMS, C.ORDER = {}, {}
+C.ROOMS, C.ORDER, C.GALLERIES = {}, {}, {}
+local function newRoom(key, lv, g, side)
+	local d = DATA[key]
+	local w, dd, h = grown(d[2], d[3], d[4])
+	local r = { key = key, name = d[1], w = w, d = dd, h = h, wall = d[5], level = lv, side = side, area = g.name }
+	C.ROOMS[key] = r
+	C.ORDER[#C.ORDER + 1] = key
+	lv.rooms[#lv.rooms + 1] = r
+	return r
+end
+-- lay a gallery out: its frame cf (x along it, z to its left), its rooms, its length L
+local function layGallery(lv, g)
+	g.level = lv
+	g.rows = {}
+	local ends = { 0 }
+	for _, side in ipairs({ "left", "right" }) do
+		local x = B
+		local row = {}
+		for _, key in ipairs(g[side] or {}) do
+			local r = newRoom(key, lv, g, side)
+			local W = r.w * B
+			if side == "left" then
+				r.base = g.cf * CFrame.new(x * P, 0, (CD / 2 + B) * P)
+			else
+				r.base = g.cf * CFrame.new((x + W) * P, 0, (-CD / 2 - B) * P) * CFrame.Angles(0, math.pi, 0)
+			end
+			r.x0, r.x1 = x - B, x + W + B
+			row[#row + 1] = r
+			x = x + W + 2 * B + GAP
+		end
+		g.rows[side] = row
+		ends[#ends + 1] = x - GAP
+	end
+	g.L = math.max(table.unpack(ends))
+	if g.finish then
+		local r = newRoom(g.finish, lv, g, "end")
+		local W = r.w * B
+		r.base = g.cf * CFrame.new((g.L + B) * P, 0, (W / 2) * P) * CFrame.Angles(0, math.pi / 2, 0)
+	end
+	C.GALLERIES[#C.GALLERIES + 1] = g
+end
 for li, lv in ipairs(C.LEVELS) do
 	lv.index = li
 	lv.base = CFrame.new(0, lv.y, 0)
 	lv.rooms = {}
-	local ends = {}
-	for _, side in ipairs({ "north", "south" }) do
-		local x = B
-		local row = {}
-		for _, key in ipairs(lv[side]) do
-			local d = DATA[key]
-			local r = { key = key, name = d[1], w = d[2], d = d[3], h = d[4], wall = d[5], level = lv, side = side }
-			local W = r.w * B
-			if side == "north" then
-				r.base = lv.base * CFrame.new(x * P, 0, 0)
-			else
-				r.base = lv.base * CFrame.new((x + W) * P, 0, (-CD - 2 * B) * P) * CFrame.Angles(0, math.pi, 0)
-			end
-			r.x0, r.x1 = x - B, x + W + B -- its walls along the gallery
-			row[#row + 1] = r
-			lv.rooms[#lv.rooms + 1] = r
-			C.ROOMS[key] = r
-			C.ORDER[#C.ORDER + 1] = key
-			x = x + W + 2 * B + GAP
+	local main = { name = lv.gname or (lv.name .. " gallery"), cf = lv.base, left = lv.left, right = lv.right, main = true, open = lv.lobby }
+	layGallery(lv, main)
+	lv.gallery = main
+	if lv.lobby then
+		-- the Grand Hall: inner square x 0..LL, z -LL/2..LL/2 in its own frame, west wall against the end of the scholars' wing
+		lv.lobbyCF = lv.base * CFrame.new((main.L + B) * P, 0, 0)
+		local where = {
+			north = CFrame.new((LL / 2) * P, 0, (LL / 2 + B) * P) * CFrame.Angles(0, -math.pi / 2, 0),
+			east = CFrame.new((LL + B) * P, 0, 0),
+			south = CFrame.new((LL / 2) * P, 0, (-LL / 2 - B) * P) * CFrame.Angles(0, math.pi / 2, 0),
+		}
+		for _, wg in ipairs(lv.wings) do
+			wg.cf = lv.lobbyCF * where[wg.side]
+			layGallery(lv, wg)
 		end
-		lv[side .. "Rooms"] = row
-		ends[side] = x - GAP
 	end
-	lv.xe = math.max(ends.north, ends.south) -- east end of the gallery
 end
-local TOP = #C.LEVELS
 
 local function at(key, x, y, z) return C.ROOMS[key].base * CFrame.new(x * P, y * P, z * P) end
 C.at = at
@@ -97,51 +139,72 @@ function C.arrive(key)
 	local W = C.size(key)
 	return at(key, W / 2, 6, 26) * CFrame.Angles(0, math.pi, 0)
 end
-function C.spawnCF() return C.arrive("hall") end
-function C.doors() return {} end -- no doors any more: every room opens on its gallery
+-- the Grand Hall's spawn points: a 4 x 4 grid clear of the fountain and the pillars
+function C.spawns()
+	local lv = C.LEVELS[2]
+	local list = {}
+	for _, x in ipairs({ 96, 224, 416, 544 }) do
+		for _, z in ipairs({ -224, -96, 96, 224 }) do
+			list[#list + 1] = lv.lobbyCF * CFrame.new(x * P, 0, z * P) * CFrame.Angles(0, -math.pi / 2, 0)
+		end
+	end
+	return list
+end
+function C.spawnCF() return C.spawns()[6] end
+function C.doors() return {} end -- no doors: every room opens on its gallery
 
--- where a point is: a room key, or nil plus the level and the place ("gallery" or "stair")
+-- where a point is: a room key (or nil), the level index, and the name of the place
 function C.where(pos: Vector3)
 	for key, room in pairs(C.ROOMS) do
 		local W, D, H = C.size(key)
 		local l = room.base:PointToObjectSpace(pos) / P
-		if l.X > -4 and l.X < W + 4 and l.Z > -2 and l.Z < D + 4 and l.Y > -20 and l.Y < H then return key, room.level.index, "room" end
+		if l.X > -4 and l.X < W + 4 and l.Z > -2 and l.Z < D + 4 and l.Y > -20 and l.Y < H then return key, room.level.index, room.name end
 	end
 	for li, lv in ipairs(C.LEVELS) do
 		local l = lv.base:PointToObjectSpace(pos) / P
-		if l.Y > -20 and l.Y < STEP - 20 and l.Z > -2 * B - CD and l.Z < 0 and l.X > -(LAND + RUN + LAND) - B and l.X < lv.xe + B then
-			return nil, li, (l.X < -LAND) and "stair" or "gallery"
+		if l.Y > -20 and l.Y < STEP - 20 then
+			if l.X < 0 and l.X > -(2 * LAND + RUN) - B and math.abs(l.Z) < CD / 2 + B then return nil, li, "Great Stair" end
+			if lv.lobbyCF then
+				local q = lv.lobbyCF:PointToObjectSpace(pos) / P
+				if q.X > -B and q.X < LL + B and math.abs(q.Z) < LL / 2 + B then return nil, li, "Grand Hall" end
+			end
 		end
+	end
+	for _, g in ipairs(C.GALLERIES) do
+		local l = g.cf:PointToObjectSpace(pos) / P
+		if l.Y > -20 and l.Y < STEP - 20 and l.X > -2 and l.X < g.L + 2 and math.abs(l.Z) < CD / 2 + 2 then return nil, g.level.index, g.name end
 	end
 	return nil, nil, nil
 end
 
--- the invisible floors and ramps players walk on in the galleries and the stair (the server makes them, they replicate)
-local function box(lv, x, y, z, w, h, d)
-	return { cf = lv.base * CFrame.new((x + w / 2) * P, (y + h / 2) * P, (z + d / 2) * P), size = Vector3.new(w, h, d) * P }
+-- invisible floors and ramps players walk on in the galleries, the Grand Hall and the stair (the server makes them)
+local function box(cf, x, y, z, w, h, d)
+	return { cf = cf * CFrame.new((x + w / 2) * P, (y + h / 2) * P, (z + d / 2) * P), size = Vector3.new(w, h, d) * P }
 end
-local function ramp(lv, xa, ya, xb, yb, z0, z1)
+local function ramp(cf, xa, ya, xb, yb, z0, z1)
 	local zc = (z0 + z1) / 2
 	local a, b = Vector3.new(xa, ya, zc) * P, Vector3.new(xb, yb, zc) * P
 	local t = 4 * P
-	local cf = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -t / 2, 0)
-	return { cf = lv.base * cf, size = Vector3.new((z1 - z0) * P, t, (b - a).Magnitude) }
+	return { cf = cf * CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -t / 2, 0), size = Vector3.new((z1 - z0) * P, t, (b - a).Magnitude) }
 end
 -- stair lanes: flights up run west in the south lane, then back east in the north lane; a wall between them
-local LS0, LS1, LN0, LN1 = -CD - B, -B - CD / 2 - 2, -B - CD / 2 + 2, -B
+local LS0, LS1, LN0, LN1 = -CD / 2, -2, 2, CD / 2
 function C.walk()
 	local list = {}
+	for _, g in ipairs(C.GALLERIES) do list[#list + 1] = box(g.cf, -2, -32, -CD / 2, g.L + 4, 32, CD) end
 	for li, lv in ipairs(C.LEVELS) do
-		list[#list + 1] = box(lv, -LAND - 5, -32, -CD - B, lv.xe + LAND + 5 + B, 32, CD)
+		local cf = lv.base
+		list[#list + 1] = box(cf, -LAND - 5, -32, -CD / 2, LAND + 5, 32, CD)
+		if lv.lobbyCF then list[#list + 1] = box(lv.lobbyCF, -B, -32, -LL / 2 - B, LL + 2 * B, 32, LL + 2 * B) end
 		if li < TOP then
-			list[#list + 1] = ramp(lv, -LAND + 5, 0, -LAND - RUN + 5, STEP / 2, LS0, LS1)
-			list[#list + 1] = box(lv, -2 * LAND - RUN - 5, STEP / 2 - 32, -CD - B, LAND + 10, 32, CD)
-			list[#list + 1] = ramp(lv, -LAND - RUN - 5, STEP / 2, -LAND - 5, STEP, LN0, LN1)
+			list[#list + 1] = ramp(cf, -LAND + 5, 0, -LAND - RUN + 5, STEP / 2, LS0, LS1)
+			list[#list + 1] = box(cf, -2 * LAND - RUN - 5, STEP / 2 - 32, -CD / 2, LAND + 10, 32, CD)
+			list[#list + 1] = ramp(cf, -LAND - RUN - 5, STEP / 2, -LAND - 5, STEP, LN0, LN1)
 		end
-		if li == 1 then list[#list + 1] = box(lv, -2 * LAND - RUN, -32, -CD - B, LAND + RUN, 32, CD) end
+		if li == 1 then list[#list + 1] = box(cf, -2 * LAND - RUN, -32, -CD / 2, LAND + RUN, 32, CD) end
 		if li == TOP then
-			list[#list + 1] = box(lv, -2 * LAND - RUN, -32, -CD - B, LAND, 32, CD)
-			list[#list + 1] = box(lv, -LAND - RUN, -32, LS0, RUN, 32, LS1 - LS0)
+			list[#list + 1] = box(cf, -2 * LAND - RUN, -32, -CD / 2, LAND, 32, CD)
+			list[#list + 1] = box(cf, -LAND - RUN, -32, LS0, RUN, 32, LS1 - LS0)
 		end
 	end
 	return list
@@ -198,8 +261,7 @@ local function soften(root)
 		elseif d:IsA("SurfaceLight") then d.Brightness = 0.3 end
 	end
 end
-
--- a carved name board (rooms over their arch, levels at the stair landings)
+-- a carved name board (rooms over their arch, wings over their opening, levels at the stair landings)
 local function sign(F, x, y, z, w, h, text)
 	local p = F.b(x, y, z, w, h, 2, "darkoak")
 	p.Name = "Sign"
@@ -225,91 +287,161 @@ local function sign(F, x, y, z, w, h, text)
 	return p
 end
 
--- the front wall of a room: an open arch in its middle with a dark oak frame and the room's name over it
+-- the front wall of a room: an open arch (7.7 x 10 studs) with a dark oak frame and the room's name over it
+local AW, AH = 48, 64
 local function front(R, F, W, H, wall, name)
-	local o0, o1 = W / 2 - 16, W / 2 + 16
+	local o0, o1 = W / 2 - AW / 2, W / 2 + AW / 2
 	F.b(-B, 0, -B, o0 + B, H, B, wall)
 	F.b(o1, 0, -B, W + B - o1, H, B, wall)
-	F.b(o0, 48, -B, 32, H - 48, B, wall)
-	F.b(o0 - 3, 0, -B - 1, 4, 50, B + 2, "darkoak"); F.b(o1 - 1, 0, -B - 1, 4, 50, B + 2, "darkoak")
-	F.b(o0 - 3, 47, -B - 1, 38, 4, B + 2, "darkoak")
+	F.b(o0, AH, -B, AW, H - AH, B, wall)
+	F.b(o0 - 3, 0, -B - 1, 4, AH + 2, B + 2, "darkoak"); F.b(o1 - 1, 0, -B - 1, 4, AH + 2, B + 2, "darkoak")
+	F.b(o0 - 3, AH - 1, -B - 1, AW + 6, 4, B + 2, "darkoak")
 	local trim = wall == "stonebrick" and "cobble" or wall
 	F.b(0, 0, 0, o0 - 3, 4, 2, trim); F.b(o1 + 3, 0, 0, W - o1 - 3, 4, 2, trim)
-	sign(F, W / 2 - 24, 53, -B - 2.2, 48, 9, name)
+	sign(F, W / 2 - 32, AH + 4, -B - 2.2, 64, 10, name)
 end
 
--- the galleries and the Great Stair, drawn on the clients (the walk parts above carry the players)
-function C.buildPassages(R, parent)
+-- a gallery: floor, red runner, ceiling and beams, walls between its rooms (each with a torch), its end
+local function drawGallery(R, mdl, g)
 	local FUR = R.FUR
-	local models = {}
-	for li, lv in ipairs(C.LEVELS) do
-		local mdl = Instance.new("Model")
-		mdl.Name = lv.name .. " gallery"
-		local F = R.frame(mdl, lv.base, 0, 0, 0)
-		local xe = lv.xe
-		local wall = "stonebrick"
-		-- floor, runner, ceiling and beams
-		F.b(-LAND, -B, -CD - B, xe + LAND, B, CD, lv.floor)
-		F.b(0, 0, -B - CD / 2 - 8, xe, 1, 16, "red")
-		F.b(0, 0, -B - CD / 2 - 10, xe, 1, 2, "yellow"); F.b(0, 0, -B - CD / 2 + 8, xe, 1, 2, "yellow")
-		F.b(-LAND, CH, -CD - B, xe + LAND, B / 2, CD, "darkoak")
-		for x = 0, xe - 8, 64 do F.b(x, CH - 6, -CD - B, 8, 6, CD, "log") end
-		-- walls between the rooms, each with a torch, and the east end
-		for _, side in ipairs({ "north", "south" }) do
-			local row = lv[side .. "Rooms"]
-			local z, rot, tz = -B, 0, -B - 3
-			if side == "south" then z, rot, tz = -CD - 2 * B, 2, -CD - B + 3 end
-			local cuts = {}
-			for i = 1, #row - 1 do cuts[#cuts + 1] = { row[i].x1, row[i + 1].x0 } end
-			cuts[#cuts + 1] = { row[#row].x1, xe }
-			for i, c in ipairs(cuts) do
-				if c[2] > c[1] then
-					F.b(c[1], 0, z, c[2] - c[1], CH + 8, B, wall)
-					if i < #cuts or c[2] - c[1] >= 24 then
-						local xc = (c[1] + c[2]) / 2
-						FUR.torch(F.sub(rot == 2 and xc + 1 or xc - 1, 0, tz, rot), 0, 30, 0)
-					end
+	local F = R.frame(mdl, g.cf, 0, 0, 0)
+	local L, wall = g.L, "stonebrick"
+	F.b(0, -B, -CD / 2, L, B, CD, g.level.floor)
+	F.b(0, 0, -12, L, 1, 24, "red")
+	F.b(0, 0, -14, L, 1, 2, "yellow"); F.b(0, 0, 12, L, 1, 2, "yellow")
+	F.b(0, CH, -CD / 2, L, B / 2, CD, "darkoak")
+	for x = 24, L - 8, 64 do F.b(x, CH - 6, -CD / 2, 8, 6, CD, "log") end
+	for _, side in ipairs({ "left", "right" }) do
+		local row = g.rows[side]
+		local z, rot, tz = CD / 2, 0, CD / 2 - 3
+		if side == "right" then z, rot, tz = -CD / 2 - B, 2, -CD / 2 + 3 end
+		local cuts, from = {}, 0
+		for _, r in ipairs(row) do cuts[#cuts + 1] = { from, r.x0 }; from = r.x1 end
+		cuts[#cuts + 1] = { from, L }
+		for _, c in ipairs(cuts) do
+			if c[2] - c[1] > 0.5 then
+				F.b(c[1], 0, z, c[2] - c[1], CH + 8, B, wall)
+				if c[2] - c[1] >= 24 then
+					local xc = (c[1] + c[2]) / 2
+					FUR.torch(F.sub(rot == 2 and xc + 1 or xc - 1, 0, tz, rot), 0, 36, 0)
 				end
 			end
 		end
-		F.b(xe, -B, -CD - 2 * B, B, CH + 3 * B / 2, CD + 2 * B, wall)
-		for x = 96, xe - 48, 192 do FUR.chandelier(F, x, CH - 26, -B - CD / 2, 12) end
-		-- the stair hall: north, south and west walls, the wall between the lanes
-		local y0 = (li == 1) and -B or 0
-		local y1 = (li == TOP) and CH + B / 2 or STEP
-		local sx = -(2 * LAND + RUN)
-		F.b(sx - B, y0, -B, -sx + B, y1 - y0, B, wall)
-		F.b(sx - B, y0, -CD - 2 * B, -sx + B, y1 - y0, B, wall)
-		F.b(sx - B, y0, -CD - B, B, y1 - y0, CD, wall)
-		F.b(-LAND - RUN, y0, LS1, RUN, y1 - y0, LN0 - LS1, "cobble")
-		if li == 1 then F.b(sx, -B, -CD - B, -sx - LAND, B, CD, "cobble") end
-		if li == TOP then
-			F.b(sx - B, CH, -CD - 2 * B, -sx + B - LAND, B / 2, CD + 2 * B, "darkoak")
-			F.b(sx, -B, -CD - B, LAND, B, CD, "cobble")
-			F.b(-LAND - RUN, -B, LS0, RUN, B, LS1 - LS0, "cobble")
+	end
+	if not g.finish and not g.open then F.b(L, -B, -CD / 2 - B, B, CH + 3 * B / 2, CD + 2 * B, wall) end
+	for x = 96, L - 48, 192 do FUR.chandelier(F, x, CH - 26, 0, 14) end
+end
+
+-- the Great Stair on one level: walls, the wall between the lanes, the steps up to the next level, the landing
+local function drawStair(R, mdl, lv)
+	local FUR = R.FUR
+	local F = R.frame(mdl, lv.base, 0, 0, 0)
+	local li, wall = lv.index, "stonebrick"
+	local y0 = (li == 1) and -B or 0
+	local y1 = (li == TOP) and CH + B / 2 or STEP
+	local sx = -(2 * LAND + RUN)
+	F.b(-LAND, -B, -CD / 2, LAND, B, CD, lv.floor)
+	F.b(-LAND, CH, -CD / 2, LAND, B / 2, CD, "darkoak")
+	F.b(sx - B, y0, CD / 2, -sx + B, y1 - y0, B, wall)
+	F.b(sx - B, y0, -CD / 2 - B, -sx + B, y1 - y0, B, wall)
+	F.b(sx - B, y0, -CD / 2, B, y1 - y0, CD, wall)
+	F.b(-LAND - RUN, y0, LS1, RUN, y1 - y0, LN0 - LS1, "cobble")
+	if li == 1 then F.b(sx, -B, -CD / 2, -sx - LAND, B, CD, "cobble") end
+	if li == TOP then
+		F.b(sx - B, CH, -CD / 2 - B, -sx + B - LAND, B / 2, CD + 2 * B, "darkoak")
+		F.b(sx, -B, -CD / 2, LAND, B, CD, "cobble")
+		F.b(-LAND - RUN, -B, LS0, RUN, B, LS1 - LS0, "cobble")
+	else
+		for i = 0, 14 do
+			F.b(-LAND - 10 * (i + 1), (i + 1) * 5 - 20, LS0, 10, 20, LS1 - LS0, "cobble").Name = "Step"
+			F.b(-LAND - RUN + 10 * i, STEP / 2 + (i + 1) * 5 - 20, LN0, 10, 20, LN1 - LN0, "cobble").Name = "Step"
 		end
-		if li < TOP then
-			for i = 0, 14 do
-				F.b(-LAND - 10 * (i + 1), (i + 1) * 5 - 20, LS0, 10, 20, LS1 - LS0, "cobble").Name = "Step"
-				F.b(-LAND - RUN + 10 * i, STEP / 2 + (i + 1) * 5 - 20, LN0, 10, 20, LN1 - LN0, "cobble").Name = "Step"
-			end
-			F.b(sx, STEP / 2 - B, -CD - B, LAND, B, CD, "cobble")
-			FUR.torch(F.sub(sx + 3, STEP / 2, -B - CD / 2 + 1, 3), 0, 30, 0)
+		F.b(sx, STEP / 2 - B, -CD / 2, LAND, B, CD, "cobble")
+		FUR.torch(F.sub(sx + 3, STEP / 2, -1, 3), 0, 36, 0)
+		FUR.torch(F.sub(-LAND - RUN / 2 - 1, (li == 1) and 0 or 20, CD / 2 - 3, 0), 0, 36, 0)
+		FUR.torch(F.sub(-LAND - RUN / 2 + 1, 40, -CD / 2 + 3, 2), 0, 36, 0)
+	end
+	FUR.torch(F.sub(-LAND / 2 - 1, 0, CD / 2 - 3, 0), 0, 36, 0)
+	sign(F.sub(0, 0, 0, 2), -4, 50, CD / 2 - 2.2, LAND + 8, 10, lv.name).Name = "LevelSign"
+end
+
+-- a wall of the Grand Hall seen from inside: x along it, the wall face at z = 0, things facing -z (like a render's back wall)
+local function drawLobby(R, mdl, lv)
+	local FUR = R.FUR
+	local F = R.frame(mdl, lv.lobbyCF, 0, 0, 0)
+	local wall = "stonebrick"
+	local H2 = LL / 2
+	F.b(0, -B, -H2, LL, B, LL, "checker")
+	F.b(-B, LH, -H2 - B, LL + 2 * B, 6, LL + 2 * B, "darkoak")
+	for x = 32, LL - 32, 96 do F.b(x, LH - 8, -H2, 10, 8, LL, "log") end
+	-- runners from each opening to the fountain
+	F.b(-B, 0, -24, LL + 2 * B, 1, 48, "red"); F.b(LL / 2 - 24, 0.1, -H2 - B, 48, 1, LL + 2 * B, "red")
+	for _, s in ipairs({ -26, 24 }) do F.b(-B, 0, s, LL + 2 * B, 1, 2, "yellow"); F.b(LL / 2 + s, 0.1, -H2 - B, 2, 1, LL + 2 * B, "yellow") end
+	-- the four walls, each with its opening (a wing, or the scholars' wing on the west), windows, banners and torches
+	local names = {
+		north = "Smiths' wing  ·  Forge, Armoury, Carpentry",
+		east = "Crafts wing  ·  Tailor's Workshop, Jeweller, Alchemy",
+		south = "Kitchens wing  ·  Kitchens, Bakery, Cellar",
+		west = "Scholars' wing  ·  Scriptorium, Music Room, Crypts  ·  Great Stair",
+	}
+	local walls = {
+		north = F.sub(0, 0, H2, 0), east = F.sub(LL, 0, H2, 1), south = F.sub(LL, 0, -H2, 2), west = F.sub(0, 0, -H2, 3),
+	}
+	local cols = { north = { "a3202a", "e8e2cc", "chevron" }, east = { "2a4aa8", "e8e2cc", "pale" }, south = { "2f7a3a", "eac344", "bend" }, west = { "6a2c8a", "e8e2cc", "chequy" } }
+	for side, S in pairs(walls) do
+		local o0, o1 = LL / 2 - CD / 2, LL / 2 + CD / 2
+		S.b(-B, 0, 0, o0 + B, LH, B, wall)
+		S.b(o1, 0, 0, LL - o1 + B, LH, B, wall)
+		S.b(o0, CH, 0, CD, LH - CH, B, wall)
+		S.b(o0, -B, 0, CD, B, B, "checker")
+		S.b(o0 - 4, 0, -1, 6, CH + 2, B + 2, "darkoak"); S.b(o1 - 2, 0, -1, 6, CH + 2, B + 2, "darkoak")
+		S.b(o0 - 4, CH - 1, -1, CD + 8, 5, B + 2, "darkoak")
+		sign(S, LL / 2 - 110, CH + 8, -2.2, 220, 16, names[side])
+		local c = cols[side]
+		R.banner(S, o0 - 76, 36, -4, hx(c[1]), hx(c[2]), c[3], 2)
+		R.banner(S, o1 + 36, 36, -4, hx(c[1]), hx(c[2]), c[3], 2)
+		FUR.window(S, 64, 40, -1, 48, 64)
+		FUR.window(S, LL - 112, 40, -1, 48, 64)
+		for _, x in ipairs({ o0 - 20, o1 + 18, 40, LL - 42 }) do FUR.torch(S.sub(x, 0, -3), 0, 40, 0) end
+	end
+	-- pillars, chandeliers and the fountain with the stone knight in the middle
+	for _, q in ipairs({ { 160, -160 }, { 160, 160 }, { 480, -160 }, { 480, 160 } }) do FUR.pillar(F, q[1] - 10, q[2] - 10, LH) end
+	for _, x in ipairs({ 128, 320, 512 }) do for _, z in ipairs({ -192, 0, 192 }) do FUR.chandelier(F, x, LH - 30, z, 16) end end
+	local cx = LL / 2
+	F.b(cx - 56, 0, -56, 112, 8, 112, "quartz")
+	local w = F.b(cx - 50, 8, -50, 100, 0.6, 100, nil, hx("4a8ac0")); w.Name = "Water"
+	F.b(cx - 8, 8, -8, 16, 36, 16, "quartz"); F.b(cx - 22, 44, -22, 44, 4, 44, "quartz")
+	local w2 = F.b(cx - 19, 48, -19, 38, 0.6, 38, nil, hx("7ab4e0")); w2.Name = "Water"
+	PEOPLE.build(mdl, F.at(cx, 48.6, 0) * CFrame.Angles(0, -math.pi / 2, 0), { armor = { light = "d8d4cc", base = "bdb8ae", dark = "8f8a80" } })
+	for _, q in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }) do
+		FUR.bench(F.sub(cx + q[1] * 96 - (q[2] ~= 0 and 26 or 5), 0, q[2] * 96 - (q[1] ~= 0 and -26 or 5), q[1] ~= 0 and 1 or 0), 52, "darkoak", false)
+	end
+end
+
+-- collisions of the passages: walls and floors stop players; the steps (ramps carry them), water and small things do not
+local function passageCollide(mdl)
+	for _, p in ipairs(mdl:GetDescendants()) do
+		if p:IsA("BasePart") then
+			local sz = p.Size
+			local small = math.max(sz.X, sz.Y, sz.Z) < 0.7
+			p.CanCollide = not (p.Name == "Step" or p.Name == "Flame" or p.Name == "fire" or p.Name == "Water" or small)
+			p.CanQuery = p.CanCollide
+			p.CastShadow = not small
 		end
-		FUR.torch(F.sub(-LAND / 2 - 1, 0, -B - 3, 0), 0, 30, 0)
-		-- the level's name on the south wall of the landing, facing the rooms' side
-		sign(F.sub(0, 0, 0, 2), -4, 44, CD + B - 2.2, LAND + 8, 10, lv.name).Name = "LevelSign"
-		-- collisions: walls and floors stop players, small things and the steps (the ramps carry them) do not
-		for _, p in ipairs(mdl:GetDescendants()) do
-			if p:IsA("BasePart") then
-				local sz = p.Size
-				local small = math.max(sz.X, sz.Y, sz.Z) < 0.7
-				p.CanCollide = not (p.Name == "Step" or p.Name == "Flame" or p.Name == "fire" or small)
-				p.CanQuery = p.CanCollide
-				p.CastShadow = not small
-			end
-		end
-		models[li] = mdl
+	end
+end
+
+-- the galleries, the Grand Hall and the Great Stair, drawn on the clients (the walk parts carry the players)
+function C.buildPassages(R)
+	local models = {}
+	for _, lv in ipairs(C.LEVELS) do
+		local mdl = Instance.new("Model")
+		mdl.Name = lv.name .. " passages"
+		drawStair(R, mdl, lv)
+		for _, g in ipairs(C.GALLERIES) do if g.level == lv then drawGallery(R, mdl, g) end end
+		if lv.lobbyCF then drawLobby(R, mdl, lv) end
+		passageCollide(mdl)
+		models[#models + 1] = mdl
 	end
 	return models
 end
@@ -329,7 +461,10 @@ function C.build(key, parent)
 	local room = C.ROOMS[key]
 	local mdl = Instance.new("Model")
 	mdl.Name = room.name
-	S[key](mdl, room.base, PEOPLE, R)
+	R.GROW = GROW -- the renders' rooms, grown for 200 players (RPRooms.shell reads it; the scenes do not yield)
+	local ok, err = pcall(S[key], mdl, room.base, PEOPLE, R)
+	R.GROW = nil
+	if not ok then error(err) end
 	local F = R.frame(mdl, room.base, 0, 0, 0)
 	local W, D, H = C.size(key)
 	front(R, F, W, H, room.wall, room.name)

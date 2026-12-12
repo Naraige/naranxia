@@ -218,7 +218,7 @@ function BUILD.map(p, c)
 			local d = li - myLevel
 			local value
 			if room.key == here then value = "You are here"
-			elseif d == 0 then value = (room.side == "north" and "North side" or "South side") .. ", this floor"
+			elseif d == 0 then value = room.area .. ", this floor"
 			elseif d > 0 then value = d .. (d == 1 and " floor up" or " floors up")
 			else value = -d .. (d == -1 and " floor down" or " floors down") end
 			K.kitRow(sf, 0, y, c.w - 4, 20, { label = room.name, value = value, on = room.key == here })
