@@ -137,7 +137,7 @@ task.spawn(function()
 		local txt = string.format("%s %02d:%02d", open and "Open  ·" or "Opens in", math.floor(left / 60), math.floor(left % 60))
 		if clockLabel and clockLabel.Parent then clockLabel.Text = txt; clockLabel.TextColor3 = open and hex("ffd86b") or KC.txt end
 		if wasOpen ~= nil and open ~= wasOpen then
-			crier(open and "The throne hour begins! The capture itself comes with the throne update." or "The throne hour is over. The next one starts at the full hour.", 8)
+			if open then crier("The throne hour begins! Factions, take the circle before the throne.", 8) end -- its end is told by the server
 		end
 		if not open and math.floor(left) == 300 then crier("The bell rings three times: the throne hour starts in 5 minutes.", 8) end
 		wasOpen = open
@@ -207,18 +207,114 @@ function BUILD.bag(p, c)
 	K.section(p, c.x, c.y + 176, c.w, "Decor")
 	K.para(p, "Decor to place in your room arrives with the castle update.", c.x, c.y + 194, c.w, 14, 0.8, KC.dim)
 end
+-- factions: found one (name, tag, two colours, a banner pattern), answer an invitation, or, inside one, see the members; the
+-- leader invites the players here without a faction and removes members; anyone may leave (data from RPFactions)
+local fdata = nil
+local draft = { name = "", tag = "", c1 = "2a4aa8", c2 = "e2b43c", pat = "chevron" }
+local pendingKick, pendingLeave = nil, false
+local function board() task.wait(0.3); return ask("factions") end -- the server takes one request every quarter second
+local function field(p, x, y, w, h, text, hint, max, onChange)
+	local tb = Instance.new("TextBox")
+	tb.Position = K.U2(x, y); tb.Size = K.U2(w, h)
+	tb.BackgroundColor3 = hex("1b1712"); tb.BorderSizePixel = 0
+	tb.Text = text; tb.PlaceholderText = hint; tb.ClearTextOnFocus = false
+	tb.TextColor3 = KC.txt; tb.PlaceholderColor3 = KC.dim
+	local ts, f = K.fontPx(0.85)
+	tb.TextSize, tb.FontFace = ts, f
+	tb.TextXAlignment = Enum.TextXAlignment.Left
+	local pad = Instance.new("UIPadding"); pad.PaddingLeft = UDim.new(0, 6); pad.Parent = tb
+	local st = Instance.new("UIStroke"); st.Color = KC.goldD; st.Thickness = 1; st.Parent = tb
+	tb:GetPropertyChangedSignal("Text"):Connect(function()
+		if #tb.Text > max then tb.Text = tb.Text:sub(1, max) end
+		onChange(tb.Text)
+	end)
+	tb.Parent = p
+	return tb
+end
+local function swatches(p, x, y, chosen, palette, pick)
+	for i, hx6 in ipairs(palette) do
+		local b = Instance.new("TextButton")
+		b.Position = K.U2(x + (i - 1) * 22, y); b.Size = K.U2(18, 18)
+		b.BackgroundColor3 = hex(hx6); b.BorderSizePixel = 0; b.Text = ""; b.AutoButtonColor = false
+		local st = Instance.new("UIStroke"); st.Thickness = hx6 == chosen and 3 or 1; st.Color = hx6 == chosen and hex("ffd86b") or hex("000000"); st.Parent = b
+		b.Activated:Connect(function() pick(hx6) end)
+		b.Parent = p
+	end
+end
+local function factionList(sf, y, w)
+	K.section(sf, 0, y, w, "Factions of the castle"); y += 20
+	if #fdata.all == 0 then K.para(sf, "None yet: be the first to found one.", 0, y, w, 14, 0.8, KC.dim); return y + 18 end
+	for _, f in ipairs(fdata.all) do
+		K.kitRow(sf, 0, y, w, 22, { label = "[" .. f.tag .. "]  " .. f.name, value = (f.reign and "Holds the throne  ·  " or "") .. f.n .. " members  ·  " .. f.hours .. " h of reign", on = f.reign })
+		y += 25
+	end
+	return y
+end
 function BUILD.faction(p, c)
-	local fac = lp:GetAttribute("Faction")
-	K.kitRow(p, c.x, c.y, c.w, 22, { label = "Your faction", value = (fac and fac ~= "") and fac or "None" })
-	K.section(p, c.x, c.y + 32, c.w, "Found a faction")
-	K.para(p, "Pick a name, a tag of 2 to 4 letters, two colours and a banner pattern. Your faction invents its own ranks and has no member limit. Founding costs 400 crowns, about an hour of play.", c.x, c.y + 50, c.w, 40, 0.8, KC.txt)
-	K.bevelBtn(p, c.x, c.y + 82, 170, 22, "Found a faction  ·  400 crowns", "gold", function()
-		local r = ask("foundFaction")
-		status = r.msg or ""
-		openMenu("faction", true)
-	end, { sc = 0.85 })
-	K.section(p, c.x, c.y + 116, c.w, "Join a faction")
-	K.para(p, "No faction is open yet. Founding opens soon: the faction board will stand in the Grand Hall.", c.x, c.y + 134, c.w, 26, 0.8, KC.dim)
+	if not fdata or not fdata.ok then K.para(p, "Reading the faction board...", c.x, c.y + 4, c.w, 14, 0.8, KC.dim) return end
+	local w = c.w - 4
+	local sf = list(p, c, 900)
+	local y = 0
+	local function redo(r) status = r.msg or ""; fdata = board(); openMenu("faction", true) end
+	local mine = fdata.mine
+	if mine then
+		K.kitRow(sf, 0, y, w, 22, { label = "[" .. mine.tag .. "]  " .. mine.name, value = mine.reign and "Holds the throne" or (mine.hours .. " h of reign"), on = true }); y += 30
+		K.section(sf, 0, y, w, "Members"); y += 20
+		for _, m in ipairs(mine.members) do
+			local val = m.leader and "Leader" or (m.online and "In the castle" or "Away")
+			if mine.leader and not m.leader then val = pendingKick == m.uid and "Click again to remove" or (val .. "  ·  click to remove") end
+			K.kitRow(sf, 0, y, w, 22, { label = m.name, value = val, on = m.leader, fn = (mine.leader and not m.leader) and function()
+				if pendingKick ~= m.uid then pendingKick = m.uid; openMenu("faction", true) return end
+				pendingKick = nil
+				redo(ask("kick", m.uid))
+			end or nil })
+			y += 25
+		end
+		if mine.leader then
+			y += 6
+			K.section(sf, 0, y, w, "Invite players in the castle"); y += 20
+			if #fdata.present == 0 then K.para(sf, "Everyone here already has a faction.", 0, y, w, 14, 0.8, KC.dim); y += 18 end
+			for _, o in ipairs(fdata.present) do
+				K.kitRow(sf, 0, y, w, 22, { label = o.name, value = "Click to invite", fn = function() redo(ask("invite", o.uid)) end })
+				y += 25
+			end
+		end
+		y += 6
+		K.bevelBtn(sf, 0, y, 170, 20, pendingLeave and "Click again to leave" or "Leave the faction", "dark", function()
+			if not pendingLeave then pendingLeave = true; openMenu("faction", true) return end
+			pendingLeave = false
+			redo(ask("leaveFaction"))
+		end, { sc = 0.8 })
+		y += 30
+	else
+		if #fdata.invites > 0 then
+			K.section(sf, 0, y, w, "Invitations"); y += 20
+			for _, inv in ipairs(fdata.invites) do
+				K.kitRow(sf, 0, y, w, 22, { label = "[" .. inv.tag .. "]  " .. inv.name, value = "Click to join", fn = function() redo(ask("accept", inv.id)) end })
+				y += 25
+			end
+			y += 6
+		end
+		K.section(sf, 0, y, w, "Found a faction  ·  " .. fdata.cost .. " crowns"); y += 20
+		K.para(sf, "A name, a tag of 2 to 4 letters, two colours and a banner pattern. Your faction invents its own ranks; no member limit.", 0, y, w, 24, 0.8, KC.txt); y += 28
+		field(sf, 0, y, 200, 18, draft.name, "Name (3 to 24 letters)", 24, function(t) draft.name = t end)
+		field(sf, 208, y, 70, 18, draft.tag, "TAG", 4, function(t) draft.tag = t:upper() end); y += 26
+		K.T(sf, "Main colour", 0, y + 9, 0.8, KC.dim, { w = 90 })
+		swatches(sf, 90, y, draft.c1, fdata.palette, function(h) draft.c1 = h; openMenu("faction", true) end); y += 24
+		K.T(sf, "Second colour", 0, y + 9, 0.8, KC.dim, { w = 90 })
+		swatches(sf, 90, y, draft.c2, fdata.palette, function(h) draft.c2 = h; openMenu("faction", true) end); y += 24
+		K.T(sf, "Banner pattern", 0, y + 9, 0.8, KC.dim, { w = 90 })
+		for i, pat in ipairs(fdata.patterns) do
+			K.bevelBtn(sf, 90 + (i - 1) * 50, y, 46, 18, pat, draft.pat == pat and "gold" or "dark", function() draft.pat = pat; openMenu("faction", true) end, { sc = 0.7 })
+		end
+		y += 26
+		K.bevelBtn(sf, 0, y, 200, 22, "Found it  ·  " .. fdata.cost .. " crowns", "gold", function() redo(ask("found", draft)) end, { sc = 0.85 })
+		y += 32
+		K.para(sf, "Without a faction you play as usual, but you take no part in the throne hour.", 0, y, w, 14, 0.8, KC.dim); y += 20
+	end
+	y += 6
+	y = factionList(sf, y, w)
+	sf.CanvasSize = K.U2(0, y + 10)
 end
 function BUILD.job(p, c)
 	local cur = profile.job
@@ -287,11 +383,20 @@ function BUILD.shop(p, c)
 		end
 		local own = profile.inv and profile.inv[it.id]
 		local value = own and "Owned" or (it.price .. " crowns")
-		if pendingBuy == it.id then value = "Click again to buy" end
+		if pendingBuy == it.id then value = "Click again to buy" elseif not own then value ..= "  ·  click to try on" end
 		K.kitRow(sf, 0, y, c.w - 4, 22, { label = it.name, value = value, on = own, dis = (not own) and (lp:GetAttribute("Crowns") or 0) < it.price, fn = function()
 			if own then status = it.name .. ": " .. it.text .. " You own it: wear it from your bag (I)."; openMenu("shop", true) return end
-			if pendingBuy ~= it.id then pendingBuy = it.id; status = it.name .. ": " .. it.text; openMenu("shop", true) return end
+			if pendingBuy ~= it.id then
+				-- the first click tries it on for 10 seconds (on this screen only); the menu closes so you can look
+				pendingBuy = it.id
+				lp:SetAttribute("TryOn", it.id)
+				closeMenu()
+				crier("Trying on the " .. it.name .. ". Press E at the counter and click it again to buy it.", 10)
+				task.delay(10, function() if lp:GetAttribute("TryOn") == it.id then lp:SetAttribute("TryOn", nil) end end)
+				return
+			end
 			pendingBuy = nil
+			lp:SetAttribute("TryOn", nil)
 			local r = ask("buy", it.id)
 			status = r.msg or ""
 			if r.ok and r.crowns then profile = r end
@@ -310,8 +415,12 @@ function BUILD.pass(p, c)
 end
 function BUILD.ranking(p, c)
 	K.section(p, c.x, c.y, c.w, "Hours of reign  ·  Season 1")
-	for i = 1, 3 do K.kitRow(p, c.x, c.y + 18 + (i - 1) * 25, c.w, 22, { label = "#" .. i, value = "-", dis = true }) end
-	K.para(p, "No faction has reigned yet. Each throne hour won adds one hour of reign; the first faction at the end of the season hangs its banner in the Trophy Room for good.", c.x, c.y + 98, c.w, 40, 0.8, KC.dim)
+	local all = (fdata and fdata.all) or {}
+	for i = 1, 3 do
+		local f = all[i]
+		K.kitRow(p, c.x, c.y + 18 + (i - 1) * 25, c.w, 22, { label = "#" .. i .. (f and ("  [" .. f.tag .. "]  " .. f.name) or ""), value = f and (f.hours .. " h") or "-", dis = not f, on = f and f.reign })
+	end
+	K.para(p, "Each throne hour won adds one hour of reign; the first faction at the end of the season hangs its banner in the Trophy Room for good.", c.x, c.y + 98, c.w, 40, 0.8, KC.dim)
 	-- the craftsmen in this castle now, highest job level first
 	K.section(p, c.x, c.y + 146, c.w, "Craftsmen in this castle")
 	local rows = {}
@@ -344,7 +453,7 @@ function BUILD.settings(p, c)
 	row(c.y + 78, "Glare", "glare", { { "On", true }, { "Off", false } })
 	row(c.y + 104, "Music", "music", { { "Off", 0 }, { "Low", 0.5 }, { "Normal", 1 } })
 	row(c.y + 130, "Ambience", "ambience", { { "Off", 0 }, { "Low", 0.5 }, { "Normal", 1 } })
-	K.para(p, "Keys: I bag, F faction, J job, M map, P pass, L ranking, Shift to run, E to use.", c.x, c.y + 164, c.w, 20, 0.78, KC.dim)
+	K.para(p, "Keys: I bag, F faction, J job, M map, P pass, L ranking, Shift to run, E to use. In the throne hour: click to strike, hold the right button to raise your shield. Emotes in the chat: /wave /point /cheer /laugh /bow /kneel.", c.x, c.y + 164, c.w, 30, 0.78, KC.dim)
 	if profile.saving == false then K.T(p, "Settings are kept for this visit only (saving is off on this server).", c.x, c.y + 190, 0.72, hex("e0a060"), { w = c.w }) end
 end
 local TITLES = { shop = "Merchant", bag = "Bag", faction = "Faction", job = "Job", map = "Castle Map", pass = "Pass and Renown", ranking = "Ranking", settings = "Settings" }
@@ -362,7 +471,11 @@ openMenu = function(id, keep)
 	if not keep then
 		status = ""; pendingJob = nil
 		-- the profile may have changed (a purchase, a task): fetch it and redraw the open menu
-		task.spawn(function() refreshProfile(); if current == id then openMenu(id, true) end end)
+		task.spawn(function()
+			refreshProfile()
+			if id == "faction" or id == "ranking" then fdata = board(); pendingKick, pendingLeave = nil, false end
+			if current == id then openMenu(id, true) end
+		end)
 	end
 	current = id
 	for _, ch in ipairs(mroot:GetChildren()) do if not ch:IsA("UIScale") then ch:Destroy() end end
@@ -383,9 +496,20 @@ end
 
 -- the merchant's counter (prompt E) opens his shop
 game:GetService("ProximityPromptService").PromptTriggered:Connect(function(prompt, who)
-	if who == lp and prompt.Parent and prompt.Parent:GetAttribute("Merchant") then pendingBuy = nil; openMenu("shop") end
+	if who == lp and prompt.Parent and prompt.Parent:GetAttribute("Merchant") then
+		if lp:GetAttribute("TryOn") ~= pendingBuy then pendingBuy = nil end -- a try-on still running keeps its item ready to buy
+		openMenu("shop")
+	end
 end)
 -- crowns for time in the castle: the crier says so
+RP:GetAttributeChangedSignal("Crier"):Connect(function()
+	local t = tostring(RP:GetAttribute("Crier") or ""):match("^(.*)|[%d%.]+$")
+	if t and t ~= "" then crier(t, 8) end
+end)
+lp:GetAttributeChangedSignal("Invited"):Connect(function()
+	local n = tostring(lp:GetAttribute("Invited") or ""):match("^(.*)|[%d%.]+$")
+	if n then crier("You are invited to join " .. n .. ". Press F to answer.", 10) end
+end)
 lp:GetAttributeChangedSignal("Income"):Connect(function()
 	local v = tostring(lp:GetAttribute("Income") or ""):match("^(%d+)@")
 	if v then crier("+" .. v .. " crowns for your time in the castle.", 5) end

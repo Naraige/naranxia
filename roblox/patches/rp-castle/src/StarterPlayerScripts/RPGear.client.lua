@@ -45,6 +45,13 @@ local function weapon(root, char, it)
 	local torso = char:FindFirstChild("Torso")
 	if not torso then return end
 	local m = W3.weapon(root, CFrame.new(), it.model)
+	local arm = char:FindFirstChild("Right Arm")
+	if char:GetAttribute("Drawn") and arm then
+		-- in hand during the throne hour's fights: the grip in the fist, the blade forward
+		place(m, 0.62, arm.CFrame * CFrame.new(0, -arm.Size.Y / 2 - 0.1, -0.15) * CFrame.Angles(math.rad(-90), 0, 0))
+		weld(m, arm)
+		return
+	end
 	if POLE[it.model] or it.model == "battleaxe" then
 		-- on the back, slanting, the head over the right shoulder
 		place(m, 0.62, torso.CFrame * CFrame.new(-0.25, -1.55, 0.5) * CFrame.Angles(0, 0, math.rad(-28)))
@@ -58,11 +65,20 @@ local function shield(root, char, plr)
 	local torso = char:FindFirstChild("Torso")
 	if not torso then return end
 	-- the owner's colours: his faction's when he has one, otherwise plain blue and gold
+	local ok, fc = pcall(HttpService.JSONDecode, HttpService, plr:GetAttribute("FactionColours") or "")
+	if not ok or type(fc) ~= "table" or not fc.c1 then fc = { c1 = "2a4a8a", c2 = "e2b43c", pat = "pale" } end
 	local H = W3.HERALD
 	W3.HERALD = nil
-	local m = W3.shield(root, CFrame.new(), "heater", hx("2a4a8a"), hx("e2b43c"), "pale")
+	local m = W3.shield(root, CFrame.new(), "heater", hx(fc.c1), hx(fc.c2), fc.pat)
 	W3.HERALD = H
 	CS:RemoveTag(m, "HeraldryShield")
+	local arm = char:FindFirstChild("Left Arm")
+	if char:GetAttribute("Drawn") and arm then
+		-- on the left arm during the fights, facing forward
+		place(m, 0.75, arm.CFrame * CFrame.new(-0.62, -0.2, -0.1) * CFrame.Angles(0, -math.pi / 2, 0))
+		weld(m, arm)
+		return
+	end
 	place(m, 0.75, torso.CFrame * CFrame.new(0, -1.0, 0.42) * CFrame.Angles(0, math.pi, 0))
 	weld(m, torso)
 end
@@ -135,15 +151,43 @@ local function undress(char)
 	local w = worn[char]
 	if w then worn[char] = nil; if w.model then w.model:Destroy() end end
 end
+-- the leader of the reigning faction wears a gold crown over whatever he has on his head
+local function crown(root, char)
+	local head = char:FindFirstChild("Head")
+	if not head then return end
+	local hs, gold, ruby = head.Size, hx("f2c84b"), hx("b8202a")
+	local parts = {}
+	parts[#parts + 1] = box(root, head, Vector3.new(hs.X + 0.2, 0.18, hs.Z + 0.2), CFrame.new(0, hs.Y / 2 + 0.16, 0), gold, Enum.Material.Metal)
+	for _, x in ipairs({ -0.42, 0, 0.42 }) do
+		for _, z in ipairs({ -0.42, 0.42 }) do parts[#parts + 1] = box(root, head, Vector3.new(0.18, 0.26, 0.18), CFrame.new(x * hs.X, hs.Y / 2 + 0.36, z * hs.Z), gold, Enum.Material.Metal) end
+	end
+	parts[#parts + 1] = box(root, head, Vector3.new(0.14, 0.14, 0.06), CFrame.new(0, hs.Y / 2 + 0.16, -hs.Z / 2 - 0.11), ruby)
+	for _, p in ipairs(parts) do
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CastShadow = false, false, false, false, true, false
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = head, p
+		w.Parent = p
+	end
+end
+-- what decides a character's look: his gear, what he tries on at the merchant (only on his own screen), a drawn weapon,
+-- his faction's colours, the crown
+local lp = Players.LocalPlayer
+local function keyOf(plr, char)
+	return tostring(plr:GetAttribute("Gear")) .. "|" .. tostring(plr == lp and plr:GetAttribute("TryOn") or "") .. "|" .. tostring(char:GetAttribute("Drawn"))
+		.. "|" .. tostring(plr:GetAttribute("FactionColours")) .. "|" .. tostring(plr:GetAttribute("Crowned"))
+end
 local function dress(plr, char)
 	local json = plr:GetAttribute("Gear")
 	if type(json) ~= "string" then return end
+	local key = keyOf(plr, char)
 	local w = worn[char]
-	if w and w.json == json then return end
+	if w and w.json == key then return end
 	undress(char)
 	for _, n in ipairs({ "Head", "Torso" }) do if not char:FindFirstChild(n) then return end end
 	local ok, gear = pcall(HttpService.JSONDecode, HttpService, json)
 	if not ok or type(gear) ~= "table" then return end
+	local try = plr == lp and ITEMS.byId[plr:GetAttribute("TryOn") or ""]
+	if try then gear[try.kind] = try.id end
 	local root = Instance.new("Model")
 	root.Name = "Gear"
 	local function try(kind, fn)
@@ -153,8 +197,9 @@ local function dress(plr, char)
 	try("armour", armour)
 	try("weapon", weapon)
 	if gear.shield then pcall(shield, root, char, plr) end
+	if plr:GetAttribute("Crowned") then pcall(crown, root, char) end
 	root.Parent = char
-	worn[char] = { json = json, model = root }
+	worn[char] = { json = key, model = root }
 end
 
 -- near characters wear their gear; far ones take it off
@@ -175,7 +220,10 @@ task.spawn(function()
 	end
 end)
 local function hook(plr)
-	plr:GetAttributeChangedSignal("Gear"):Connect(function() if plr.Character then undress(plr.Character); dress(plr, plr.Character) end end)
+	local function again() if plr.Character then dress(plr, plr.Character) end end
+	for _, a in ipairs({ "Gear", "TryOn", "FactionColours", "Crowned" }) do plr:GetAttributeChangedSignal(a):Connect(again) end
+	plr.CharacterAdded:Connect(function(char) char:GetAttributeChangedSignal("Drawn"):Connect(again) end)
+	if plr.Character then plr.Character:GetAttributeChangedSignal("Drawn"):Connect(again) end
 	plr.CharacterRemoving:Connect(undress)
 end
 for _, plr in ipairs(Players:GetPlayers()) do hook(plr) end

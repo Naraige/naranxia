@@ -1,7 +1,8 @@
 --!strict
 -- RPServer: one castle server. The safety floors under the castle the clients draw (RPCastle), the 16 spawns of the Grand Hall,
 -- the work stations and the merchant's counter; the player's profile saved with a session lock (crowns, job and its levels, items,
--- settings, name and look); the menus' requests (job, work, shop, gear, character); crowns for time spent in the castle. Texts in English.
+-- settings, name and look); the menus' requests (job, work, shop, gear, character); crowns for time spent in the castle; factions,
+-- the throne hour and its fights come from RPFactions. Texts in English.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local DSS = game:GetService("DataStoreService")
@@ -12,6 +13,7 @@ local Castle = require(RP:WaitForChild("RPCastle"))
 local JOBS = require(RP:WaitForChild("RPJobs"))
 local Looks = require(RP:WaitForChild("RPLooks"))
 local ITEMS = require(RP:WaitForChild("RPItems"))
+local Factions = require(script.Parent:WaitForChild("RPFactions"))
 local TextService = game:GetService("TextService")
 local STUDIO = game:GetService("RunService"):IsStudio() -- tests in Studio may change job at will
 
@@ -126,7 +128,7 @@ local LOCK_TTL = 150 -- seconds: a lock older than this belongs to a server that
 local START_CROWNS = 150
 local CAP = 1000000 -- most crowns a player may hold (doc: Plafond)
 
-type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, xp: { [string]: number }, inv: { [string]: boolean }, gear: { [string]: string }, renown: number, workDay: number?, streak: number?, created: number, settings: { [string]: any }, look: any?, first: string?, last: string? }
+type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, xp: { [string]: number }, inv: { [string]: boolean }, gear: { [string]: string }, renown: number, faction: string?, workDay: number?, streak: number?, created: number, settings: { [string]: any }, look: any?, first: string?, last: string? }
 local function fresh(): Profile
 	return { v = 1, crowns = START_CROWNS, job = nil, jobDay = -1, levels = {}, xp = {}, inv = {}, gear = {}, renown = 0, created = os.time(), settings = {} }
 end
@@ -181,7 +183,8 @@ local function nameTag(plr: Player)
 	local job = JOBS.byId[plr:GetAttribute("Job") or ""]
 	local nameL = (bb :: BillboardGui):FindFirstChild("Name") :: TextLabel
 	local subL = (bb :: BillboardGui):FindFirstChild("Sub") :: TextLabel
-	nameL.Text = (rpn and rpn ~= "") and rpn or plr.DisplayName
+	local tag = plr:GetAttribute("FactionTag")
+	nameL.Text = ((rpn and rpn ~= "") and rpn or plr.DisplayName) .. (tag and ("  [" .. tag .. "]") or "")
 	nameL.TextColor3 = (plr:GetAttribute("Rank") == "Owner") and Color3.fromRGB(255, 213, 74) or Color3.new(1, 1, 1)
 	local bits = {}
 	if fac and fac ~= "" then bits[#bits + 1] = fac end
@@ -201,7 +204,7 @@ local function dressRig(plr: Player, p: Profile)
 	nameTag(plr)
 	if not tagHooked[plr] then
 		tagHooked[plr] = true
-		for _, a in ipairs({ "RPName", "Faction", "Job", "Rank" }) do plr:GetAttributeChangedSignal(a):Connect(function() nameTag(plr) end) end
+		for _, a in ipairs({ "RPName", "Faction", "FactionTag", "Job", "Rank" }) do plr:GetAttributeChangedSignal(a):Connect(function() nameTag(plr) end) end
 	end
 end
 local function publish(plr: Player, p: Profile)
@@ -257,6 +260,7 @@ local function load(plr: Player)
 	profiles[plr] = p
 	plr:SetAttribute("Saving", saved) -- false in Studio without API access, or when the store is down: progress stays for the session
 	publish(plr, p)
+	task.spawn(Factions.joined, plr, p)
 end
 
 local function save(plr: Player, release: boolean)
@@ -276,7 +280,8 @@ local function save(plr: Player, release: boolean)
 end
 
 local function joined(plr: Player)
-	plr.CharacterAdded:Connect(function()
+	plr.CharacterAdded:Connect(function(char)
+		Factions.spawned(plr, char)
 		task.wait()
 		local p = profiles[plr]
 		if p then dressRig(plr, p) end
@@ -501,9 +506,8 @@ task.spawn(function()
 		for plr in pairs(lastPos) do if not plr.Parent then lastPos[plr] = nil; lastMove[plr] = nil end end
 	end
 end)
-function ACT.foundFaction(plr: Player, p: Profile)
-	return { ok = false, msg = "Factions open in the next update. Founding one will cost 400 crowns." }
-end
+-- factions, the throne hour's capture and its fights (RPFactions adds its requests to ACT)
+Factions.init({ profile = function(plr: Player) return profiles[plr] end, publish = publish, act = ACT, world = world })
 
 call.OnServerInvoke = function(plr: Player, action: any, arg: any)
 	local now = os.clock()
@@ -515,5 +519,5 @@ call.OnServerInvoke = function(plr: Player, action: any, arg: any)
 	if not f then return { ok = false, msg = "Unknown request." } end
 	return f(plr, p, arg)
 end
-Players.PlayerRemoving:Connect(function(plr) last[plr] = nil end)
+Players.PlayerRemoving:Connect(function(plr) last[plr] = nil; Factions.left(plr) end)
 
