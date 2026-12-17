@@ -339,7 +339,6 @@ function ACT.chooseJob(plr: Player, p: Profile, job: any)
 	r.msg = "You are now " .. JOBS.an(JOBS.byId[job].name) .. ". Your level in each job is kept."
 	return r
 end
--- the first arrival: name (filtered, one player per first name, family names shared) and look (only what the creator offers)
 -- the first arrival: any name is taken (accents, signs, the same name as another player), only trimmed to 1 to 20 characters;
 -- Roblox's filter still masks what it must, and the masked name is the one kept
 local function cleanName(s: any): string?

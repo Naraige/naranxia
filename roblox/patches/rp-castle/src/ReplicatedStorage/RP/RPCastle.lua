@@ -379,7 +379,6 @@ local function wallPiece(R, S, a, b, th, ch)
 	end
 end
 
--- the quarters a passage leads to (itself, its branches and what follows it), for the signs
 -- the rooms a passage leads to (its own, its branches', the one at its end), for the plaque over its opening in the Grand Hall
 local function roomsOf(g, out)
 	out = out or {}
