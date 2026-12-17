@@ -120,7 +120,8 @@ local function textBox(p, x, y, w, value, placeholder, onChange)
 	t.Text = value; t.PlaceholderText = placeholder
 	t.Parent = p
 	t:GetPropertyChangedSignal("Text"):Connect(function()
-		local s = t.Text:gsub("[^%a'%- ]", ""):sub(1, 14)
+		local s = t.Text:gsub("[\r\n\t]", " ") -- any letters, accents and signs; only the length is held (20 characters)
+		if utf8.len(s) and utf8.len(s) > 20 then s = s:sub(1, utf8.offset(s, 21) - 1) end
 		if s ~= t.Text then t.Text = s end
 		onChange(s)
 	end)
@@ -156,7 +157,7 @@ end
 
 local BUILD = {}
 function BUILD.Name(p, x, y, w)
-	K.para(p, "Your name in the castle: a first name and a family name. Each first name belongs to one person; a family name may be shared.", x, y, w, 30, 0.78, KC.dim)
+	K.para(p, "Your name in the castle: a first name and a family name, any you like (up to 20 characters each).", x, y, w, 30, 0.78, KC.dim)
 	K.T(p, "First name", x, y + 38, 0.8, KC.sec, { w = w })
 	textBox(p, x, y + 48, w, first, "e.g. Aldric", function(s) first = s end)
 	K.T(p, "Family name", x, y + 76, 0.8, KC.sec, { w = w })

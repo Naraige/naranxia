@@ -340,39 +340,27 @@ function ACT.chooseJob(plr: Player, p: Profile, job: any)
 	return r
 end
 -- the first arrival: name (filtered, one player per first name, family names shared) and look (only what the creator offers)
-local NAMES_STORE: DataStore? = nil
-do
-	local ok, s2 = pcall(function() return DSS:GetDataStore("NaranxiaRP_FirstNames_1") end)
-	if ok then NAMES_STORE = s2 end
-end
+-- the first arrival: any name is taken (accents, signs, the same name as another player), only trimmed to 1 to 20 characters;
+-- Roblox's filter still masks what it must, and the masked name is the one kept
 local function cleanName(s: any): string?
 	if type(s) ~= "string" then return nil end
-	s = s:gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
-	if #s < 2 or #s > 14 or not s:match("^%a[%a'%- ]*%a$") then return nil end
-	return s:sub(1, 1):upper() .. s:sub(2)
+	s = s:gsub("[%c]", " "):gsub("^%s+", ""):gsub("%s+$", ""):gsub("%s+", " ")
+	local n = utf8.len(s)
+	if not n or n < 1 then return nil end
+	if n > 20 then s = s:sub(1, utf8.offset(s, 21) - 1) end
+	return s
 end
 function ACT.createCharacter(plr: Player, p: Profile, arg: any)
 	if p.look then return { ok = false, msg = "Your character already exists. The barber and the tailor change your looks." } end
 	if type(arg) ~= "table" then return { ok = false, msg = "Something went wrong." } end
 	local first, last = cleanName(arg.first), cleanName(arg.last)
-	if not first or not last then return { ok = false, field = "name", msg = "Each name needs 2 to 14 letters (no digits)." } end
-	local full = first .. " " .. last
-	local ok, filtered = pcall(function()
-		return TextService:FilterStringAsync(full, plr.UserId, Enum.TextFilterContext.PublicChat):GetNonChatStringForBroadcastAsync()
-	end)
-	if not ok then return { ok = false, field = "name", msg = "The name could not be checked. Try again." } end
-	if filtered ~= full then return { ok = false, field = "name", msg = "That name is not allowed. Choose another." } end
-	if NAMES_STORE and plr:GetAttribute("Saving") then
-		local key = string.lower(first):gsub("[^%a]", "") -- the first name is one player's; family names may be shared
-		local okc, owner = pcall(function()
-			return (NAMES_STORE :: DataStore):UpdateAsync(key, function(old)
-				if old and old ~= plr.UserId then return nil end
-				return plr.UserId
-			end)
-		end)
-		if not okc then return { ok = false, field = "name", msg = "The name could not be checked. Try again." } end
-		if owner ~= plr.UserId then return { ok = false, field = "name", msg = "Someone in the castle already bears that first name. Family names may be shared." } end
+	if not first or not last then return { ok = false, field = "name", msg = "Write a first name and a family name." } end
+	local function filtered(t: string): string
+		local ok, out = pcall(function() return TextService:FilterStringAsync(t, plr.UserId, Enum.TextFilterContext.PublicChat):GetNonChatStringForBroadcastAsync() end)
+		return ok and out or t
 	end
+	first, last = filtered(first), filtered(last)
+	local full = first .. " " .. last
 	p.first, p.last = first, last
 	p.look = Looks.clean(arg.look)
 	publish(plr, p)
