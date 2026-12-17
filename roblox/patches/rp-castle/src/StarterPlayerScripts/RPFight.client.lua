@@ -18,6 +18,10 @@ local GOLD, INK, PANEL, EDGE, RED = Color3.fromHex("f4d27a"), Color3.fromHex("ea
 local gui = Instance.new("ScreenGui")
 gui.Name = "RPFight"; gui.ResetOnSpawn = false; gui.DisplayOrder = 6; gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = lp:WaitForChild("PlayerGui")
+-- hidden while the character screen is open (RPCreator)
+local function shown() gui.Enabled = lp:GetAttribute("Creating") ~= true end
+lp:GetAttributeChangedSignal("Creating"):Connect(shown)
+shown()
 local scale = Instance.new("UIScale")
 scale.Parent = gui
 local function rescale() local cam = workspace.CurrentCamera; scale.Scale = math.max(0.6, (cam and cam.ViewportSize.Y or 720) / 720) end
