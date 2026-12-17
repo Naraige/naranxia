@@ -18,6 +18,10 @@ local TextService = game:GetService("TextService")
 local STUDIO = game:GetService("RunService"):IsStudio() -- tests in Studio may change job at will
 
 Players.CharacterAutoLoads = true
+do -- the showcase baseplate of Studio (roblox/tools/RPShowcase.lua) never reaches players
+	local sc = workspace:FindFirstChild("Showcase")
+	if sc then sc:Destroy() end
+end
 
 -- ===== the castle: invisible floors under every room (the clients draw them) and the spawn =====
 local world = Instance.new("Folder")

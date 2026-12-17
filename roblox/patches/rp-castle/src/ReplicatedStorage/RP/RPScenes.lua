@@ -220,7 +220,7 @@ S.throne = function(root, base, C, R)
 	local rz, rr = D - 82, 22
 	for a = 0, 31 do
 		local t = a / 32 * math.pi * 2
-		F.b(cx + math.cos(t) * rr - 2, 0, rz + math.sin(t) * rr - 2, 4, 0.8, 4, "gold")
+		F.b(cx + math.cos(t) * rr - 2, 1, rz + math.sin(t) * rr - 2, 4, 0.8, 4, "gold") -- over the carpet
 	end
 	-- columns along the aisle, braziers by the dais, guards on plinths facing the aisle
 	for _, z in ipairs({ 40, 100 }) do FU.pillar(F, cx - 74, z, H); FU.pillar(F, cx + 54, z, H) end
@@ -272,7 +272,7 @@ S.tavern = function(root, base, C, R)
 		for z = 48, 150, 7 do F.b(2, y + 2, z, 3, 7, 3, ({ "green", "porcelain", "terracotta" })[z % 3 + 1]) end
 	end
 	for i = 0, 3 do F.b(4, 0, 50 + i * 26, 14, 16, 14, { "barrel", "barreltop" }); F.b(9, 6, 49 + i * 26, 4, 3, 2, "darkiron") end
-	for z = 48, 150, 25 do FU.stool(F.sub(46, 0, z)) end
+	for z = 48, 150, 25 do FU.stool(F.sub(46, 0, z), "darkoak") end
 	-- tables with benches on both sides
 	local function feast(x, z)
 		FU.table(F.sub(x, 0, z), 26, 46, "spruce", 15)
@@ -282,13 +282,14 @@ S.tavern = function(root, base, C, R)
 	end
 	feast(108, 50); feast(176, 50); feast(108, 120); feast(176, 120)
 	-- the hearth in the back wall, the minstrel's corner by the arch
-	F.b(W - 92, 0, D - 14, 64, 40, 14, "bricks"); F.b(W - 82, 0, D - 15, 44, 24, 6, "black")
-	local fire = F.b(W - 70, 0, D - 13, 20, 8, 5, "fire")
+	F.b(W - 92, 0, D - 14, 64, 40, 14, "bricks"); F.b(W - 82, 0, D - 15, 44, 24, 2, "black")
+	F.b(W - 76, 0, D - 20, 32, 3, 6, { "log", "logtop" })
+	local fire = F.b(W - 72, 3, D - 19, 24, 10, 4, "fire")
 	local l = Instance.new("PointLight"); l.Color = hx("ff9a40"); l.Range = 34; l.Brightness = 2.2; l.Parent = fire
 	F.b(W - 96, 40, D - 18, 72, 6, 18, "bricks"); F.b(W - 76, 46, D - 12, 32, H - 46, 12, "bricks")
 	prop(F, R, root, "firewood", W - 112, D - 10, 0)
 	F.b(W - 44, 0, 50, 36, 4, 50, "darkoak")
-	FU.stool(F.sub(W - 30, 4, 70)); F.b(W - 34, 12, 64, 3, 10, 6, nil, hx("a86a3a")); F.b(W - 33, 22, 66, 1, 8, 1.4, "darkoak")
+	FU.stool(F.sub(W - 30, 4, 70), "darkoak"); F.b(W - 34, 12, 64, 3, 10, 6, nil, hx("a86a3a")); F.b(W - 33, 22, 66, 1, 8, 1.4, "darkoak")
 	for _, x in ipairs({ 60, 100, 140 }) do onWall(F, R, root, "hams", "back", x, 34, W, D, x) end
 	FU.chandelier(F, 140, H - 26, 74, 14); FU.chandelier(F, 140, H - 26, 144, 14)
 end
