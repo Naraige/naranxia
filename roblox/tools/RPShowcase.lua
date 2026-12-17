@@ -1,11 +1,16 @@
--- RPShowcase (a ModuleScript kept in ServerStorage; in Studio's command bar, Edit mode: local B = require(game.ServerStorage.RPShowcase),
--- then B("base"), B("forge") ... one room at a time, then B("people") and B("gear"); after editing the modules, clone the RP folder
--- with this module inside it and require that copy): a baseplate far south of the castle with everything of the RP laid out
--- apart, to look at one thing at a time. Row 1: the seven rooms, each built alone (RPCastle.build at a moved base). Row 2: the five
--- armours of the merchant on characters (drawn the way RPGear dresses the players), the three outfits, the crown of the reign.
--- Row 3: the eleven weapons on stands, the knight's shield in the six faction patterns, the six banners. Each piece has a sign.
+-- RPShowcase (a ModuleScript kept in ServerStorage): a baseplate far south of the castle with everything of the RP laid out apart,
+-- sorted by zone, to look at one thing at a time. In Studio's command bar, Edit mode:
+--   require(game.ServerStorage.RPShowcase)("all")     -- or one step: "base", "lobby", a room key, "people", "gear"
+-- After editing the modules, clone the RP folder with this module inside it and require that copy (Studio keeps required modules).
+-- Zones, each with its name in large letters:
+--   the Grand Hall and its three passages (the lobby, as the players arrive in it);
+--   the Smiths' quarter (Forge, Armoury, Training Hall), the Royal quarter (Antechamber, Throne Room), the Commons (Bedroom, Tavern):
+--   each room alone and roofless, its arch on the path;
+--   Armour (the five of the merchant on characters), Outfits (the three of the creator), the Crown of the reign;
+--   Weapons (the eleven), Shields and Banners (the six faction patterns).
+-- The castle's pixel textures (the Minecraft look) are EditableImages made while Studio runs: a saved and reopened place has lost
+-- them, so build the showcase again after opening Studio. ("bake" turns each picture into its average colour, for a flat saved copy.)
 -- The server deletes workspace.Showcase when a game starts (RPServer), so it never reaches players.
--- the RP modules: a copy of the folder holding this module (fresh after edits, Studio keeps required modules), else the game's
 local RP = script.Parent:FindFirstChild("RPCastle") and script.Parent or game:GetService("ReplicatedStorage"):WaitForChild("RP")
 local Castle = require(RP.RPCastle)
 local ITEMS = require(RP.RPItems)
@@ -27,12 +32,11 @@ local function part(parent, size, cf, col, mat)
 	p.Parent = parent
 	return p
 end
--- a name over a piece: a small oak plate on the ground and a label that always faces the viewer
-local function sign(parent, cf, text, sub)
-	local s = part(parent, Vector3.new(5, 0.4, 1.6), CFrame.new(cf.Position.X, O.Y + 0.2, cf.Position.Z), hx("5a3a22"), Enum.Material.Wood)
+local function label(parent, at, w, h, lift, text, sub, big)
+	local s = part(parent, Vector3.new(big and 12 or 5, 0.4, big and 3 or 1.6), CFrame.new(at.X, O.Y + 0.2, at.Z), hx("5a3a22"), Enum.Material.Wood)
 	s.Name = "Sign"
 	local g = Instance.new("BillboardGui")
-	g.Size = UDim2.new(9, 0, sub and 2.2 or 1.4, 0); g.StudsOffset = Vector3.new(0, 1.6, 0); g.MaxDistance = 150; g.LightInfluence = 0
+	g.Size = UDim2.new(w, 0, h, 0); g.StudsOffset = Vector3.new(0, lift, 0); g.MaxDistance = big and 600 or 150; g.LightInfluence = 0
 	g.Parent = s
 	local t = Instance.new("TextLabel"); t.Size = UDim2.fromScale(1, sub and 0.6 or 1); t.BackgroundTransparency = 1
 	t.Text = text; t.TextScaled = true; t.Font = Enum.Font.Antique; t.TextColor3 = hx("f4d27a"); t.TextStrokeTransparency = 0.2; t.Parent = g
@@ -42,24 +46,105 @@ local function sign(parent, cf, text, sub)
 	end
 	return s
 end
+-- a piece's name, small; a zone's name, large and seen from afar
+local function sign(parent, cf, text, sub) return label(parent, cf.Position, 9, sub and 2.2 or 1.4, 1.6, text, sub, false) end
+local function zone(parent, x, z, text, sub) return label(parent, (O * CFrame.new(x, 0, z)).Position, 40, sub and 7 or 5, 9, text, sub, true) end
+
+-- ===== baking: the pixel textures as colours that stay in a saved place =====
+local MATERIAL = {
+	stonebrick = "Brick", darkbrick = "Brick", bricks = "Brick", cobble = "Cobblestone", deepslate = "Slate", quartz = "Marble",
+	oak = "WoodPlanks", spruce = "WoodPlanks", darkoak = "WoodPlanks", log = "Wood", logtop = "Wood", crate = "WoodPlanks",
+	barrel = "WoodPlanks", chest = "WoodPlanks", books = "WoodPlanks", hay = "Fabric", sack = "Fabric", rugred = "Fabric", rugblue = "Fabric",
+	rugpurple = "Fabric", rugblack = "Fabric", red = "Fabric", yellow = "Fabric", blue = "Fabric", white = "Fabric", black = "Fabric",
+	green = "Fabric", purple = "Fabric", iron = "Metal", darkiron = "Metal", gold = "Metal", glass = "Glass", fire = "Neon",
+	leaves = "Grass", tile = "Slate", checker = "Marble", terracotta = "Concrete", porcelain = "Marble", furnace = "Cobblestone",
+}
+local avgCache = {}
+local function average(content)
+	local ok, e = pcall(function() return content.Object end)
+	if not ok or not e or not e:IsA("EditableImage") then return nil end
+	if avgCache[e] then return table.unpack(avgCache[e]) end
+	local size = e.Size
+	local buf = e:ReadPixelsBuffer(Vector2.zero, size)
+	local r, g, b, n, total = 0, 0, 0, 0, 0
+	local step = math.max(1, math.floor(size.X / 16))
+	for y = 0, size.Y - 1, step do
+		for x = 0, size.X - 1, step do
+			local o = (y * size.X + x) * 4
+			total += 1
+			if buffer.readu8(buf, o + 3) > 0 then
+				r += buffer.readu8(buf, o); g += buffer.readu8(buf, o + 1); b += buffer.readu8(buf, o + 2); n += 1
+			end
+		end
+	end
+	local res = { n > 0 and Color3.fromRGB(r / n, g / n, b / n) or false, total > 0 and n / total or 0 } -- false: an empty picture
+	avgCache[e] = res
+	return table.unpack(res)
+end
+local function bake(folder)
+	for _, p in ipairs(folder:GetDescendants()) do
+		if p:IsA("BasePart") then
+			local col, cover, nf = nil, 0, 0
+			for _, t in ipairs(p:GetChildren()) do
+				if t:IsA("Decal") or t:IsA("Texture") then
+					local c, cv = average(t.TextureContent)
+					if c ~= nil then -- a pixel picture: gone from a saved place anyway
+						if c then
+							if not col or t.Face == Enum.NormalId.Front or t.Face == Enum.NormalId.Top then col = c end
+							cover += cv; nf += 1
+						end
+						t:Destroy()
+					end
+				end
+			end
+			if col then
+				p.Color = col
+				if MATERIAL[p.Name] then p.Material = Enum.Material[MATERIAL[p.Name]] end
+				-- a part drawn only by its picture (a banner's cloth, the outer layer of a character) shows if the picture filled it
+				if p.Transparency >= 1 and p.Name ~= "SitSpot" then p.Transparency = (cover / nf > 0.6) and 0 or 1 end
+			end
+		end
+	end
+end
 
 local STEP = {}
--- the ground and its paths (rooms south of the first, characters, gear and banners north), the folders
+-- the ground and the paths: the lobby to the south, the rooms by zone, then characters, weapons and banners to the north
 function STEP.base()
 	local old = workspace:FindFirstChild("Showcase")
 	if old then old:Destroy() end
 	root = Instance.new("Folder"); root.Name = "Showcase"; root.Parent = workspace
-	for _, n in ipairs({ "Rooms", "Characters", "Gear" }) do local f = Instance.new("Folder"); f.Name = n; f.Parent = root end
-	part(root, Vector3.new(560, 2, 260), O * CFrame.new(230, -1, 25), hx("6a8a4a"), Enum.Material.Grass).Name = "Baseplate"
+	for _, n in ipairs({ "Lobby", "Rooms", "Characters", "Gear", "Zones" }) do local f = Instance.new("Folder"); f.Name = n; f.Parent = root end
+	part(root, Vector3.new(560, 2, 480), O * CFrame.new(230, -1.3, -120), hx("6a8a4a"), Enum.Material.Grass).Name = "Baseplate"
 	for _, z in ipairs({ -4, 16, 58, 92 }) do part(root, Vector3.new(540, 0.2, 8), O * CFrame.new(230, 0.1, z), hx("9c9a95"), Enum.Material.Cobblestone) end
+	local Z = root.Zones
+	zone(Z, 230, -56, "The Grand Hall", "The lobby and its three passages")
+	zone(Z, 40, 46, "Armour", "The merchant's five")
+	zone(Z, 106, 46, "Outfits", "The three of the creator")
+	zone(Z, 66, 80, "Weapons", "The merchant's eleven")
+	zone(Z, 179, 80, "Shields", "The six faction patterns")
+	zone(Z, 41, 110, "Banners", "The six faction patterns")
 end
 
--- ===== row 1: the seven rooms, each alone =====
-local ORDER = { "forge", "armoury", "training", "throne", "antechamber", "tavern", "bedroom" }
+-- ===== the rooms, by zone =====
+local ZONES = {
+	{ name = "Smiths' quarter", sub = "Weapons and armour", keys = { "forge", "armoury", "training" } },
+	{ name = "Royal quarter", sub = "The throne hour", keys = { "antechamber", "throne" } },
+	{ name = "Commons", sub = "Rest and drink", keys = { "bedroom", "tavern" } },
+}
+local function placeOf(key)
+	local x = 0
+	for _, zn in ipairs(ZONES) do
+		local x0 = x
+		for _, k in ipairs(zn.keys) do
+			if k == key then return x, zn, x0 end
+			x += Castle.size(k) * P + 16
+		end
+		x += 24
+	end
+end
 local function buildRoom(key)
 	local rooms = root.Rooms
-	local x = 0
-	for _, k in ipairs(ORDER) do if k == key then break end x += Castle.size(k) * P + 16 end
+	local x, zn, x0 = placeOf(key)
 	for _, n in ipairs({ Castle.ROOMS[key].name, "Sign_" .. key }) do local o = rooms:FindFirstChild(n) if o then o:Destroy() end end
 	local room = Castle.ROOMS[key]
 	local Wd = Castle.size(key) * P
@@ -72,11 +157,40 @@ local function buildRoom(key)
 	local _, _, Hh = Castle.size(key)
 	local top = O.Y + Hh * P - 1.2
 	local mdl = rooms:FindFirstChild(room.name)
-	if mdl then for _, d in ipairs(mdl:GetDescendants()) do if d:IsA("BasePart") and d.Position.Y > top then d:Destroy() end end end
+	if mdl then
+		for _, d in ipairs(mdl:GetDescendants()) do if d:IsA("BasePart") and d.Position.Y > top then d:Destroy() end end
+	end
 	sign(rooms, O * CFrame.new(x + Wd / 2, 3, -4), room.name, Castle.SUB[key]).Name = "Sign_" .. key
+	-- the zone's name over its first room
+	if zn.keys[1] == key then
+		local w = 0
+		for _, k in ipairs(zn.keys) do w += Castle.size(k) * P + 16 end
+		local zs = root.Zones:FindFirstChild("Zone_" .. zn.name)
+		if zs then zs:Destroy() end
+		zone(root.Zones, x0 + (w - 16) / 2, 6, zn.name, zn.sub).Name = "Zone_" .. zn.name
+	end
 end
 
--- ===== row 2: armours, outfits, the crown =====
+-- ===== the lobby: the Grand Hall and its passages, moved here whole =====
+function STEP.lobby()
+	local f = root.Lobby
+	f:ClearAllChildren()
+	local hold = Instance.new("Model")
+	for _, m in ipairs(Castle.buildPassages(R)) do m.Parent = hold end
+	local cf, size = hold:GetBoundingBox()
+	hold.WorldPivot = cf
+	-- south of the rooms, centred on x = 230, at the showcase's height
+	local at = O * CFrame.new(230, 0, -64 - size.Z / 2)
+	hold:PivotTo(CFrame.new(at.X, cf.Y + (O.Y - 44), at.Z) * (cf - cf.Position))
+	for _, m in ipairs(hold:GetChildren()) do m.Parent = f end
+	hold:Destroy()
+	-- roofless too: off with the ceilings (flat and wide, high up) and what stands on them
+	for _, d in ipairs(f:GetDescendants()) do
+		if d:IsA("BasePart") and d.Position.Y > O.Y + 8 and d.Size.Y <= 2.6 and d.Size.X * d.Size.Z > 40 then d:Destroy() end
+	end
+end
+
+-- ===== armour, outfits, the crown =====
 local people
 local function body(cf, look)
 	local holder = Instance.new("Model"); holder.Name = "Character"; holder.Parent = people
@@ -137,89 +251,102 @@ local function armour(m, holder, it)
 end
 local function stand(cf) part(people, Vector3.new(4, 0.6, 4), cf * CFrame.new(0, 0.3, 0), hx("e8e4dc"), Enum.Material.Marble) end
 function STEP.people()
-people = root.Characters
-people:ClearAllChildren()
-local px = 6
-for _, it in ipairs(ITEMS.LIST) do
-	if it.kind == "armour" then
-		local cf = O * CFrame.new(px, 0.6, 30)
+	people = root.Characters
+	people:ClearAllChildren()
+	local px = 12
+	for _, it in ipairs(ITEMS.LIST) do
+		if it.kind == "armour" then
+			local cf = O * CFrame.new(px, 0.6, 36)
+			stand(cf)
+			local m, holder = body(cf, Looks.default())
+			armour(m, holder, it)
+			sign(people, O * CFrame.new(px, 2, 26), it.name, it.price .. " crowns")
+			px += 14
+		end
+	end
+	px += 10
+	for _, key in ipairs(Looks.OUTFIT_ORDER) do
+		local look = Looks.default()
+		look.outfit, look.shirt = key, Looks.OUTFIT[key].shirt
+		local cf = O * CFrame.new(px, 0.6, 36)
 		stand(cf)
-		local m, holder = body(cf * CFrame.new(0, 0, 0), Looks.default())
-		armour(m, holder, it)
-		sign(people, O * CFrame.new(px, 2, 24), it.name, it.price .. " crowns")
+		body(cf, look)
+		sign(people, O * CFrame.new(px, 2, 26), Looks.OUTFIT[key].name, "Outfit")
 		px += 14
 	end
-end
-px += 6
-for _, key in ipairs(Looks.OUTFIT_ORDER) do
-	local look = Looks.default()
-	look.outfit, look.shirt = key, Looks.OUTFIT[key].shirt
-	local cf = O * CFrame.new(px, 0.6, 30)
-	stand(cf)
-	body(cf, look)
-	sign(people, O * CFrame.new(px, 2, 24), Looks.OUTFIT[key].name, "Outfit")
-	px += 14
-end
-do -- the crown of the reigning faction's leader
-	local cf = O * CFrame.new(px + 6, 0.6, 30)
-	stand(cf)
-	local m, holder = body(cf, Looks.default())
-	local head = m:FindFirstChild("Head")
-	if head then
-		local hs = head.Size
-		part(holder, Vector3.new(hs.X + 0.2, 0.18, hs.Z + 0.2), head.CFrame * CFrame.new(0, hs.Y / 2 + 0.16, 0), hx("f2c84b"), Enum.Material.Metal)
-		for _, cx in ipairs({ -0.42, 0, 0.42 }) do for _, cz in ipairs({ -0.42, 0.42 }) do
-			part(holder, Vector3.new(0.18, 0.26, 0.18), head.CFrame * CFrame.new(cx * hs.X, hs.Y / 2 + 0.36, cz * hs.Z), hx("f2c84b"), Enum.Material.Metal)
-		end end
-		part(holder, Vector3.new(0.14, 0.14, 0.06), head.CFrame * CFrame.new(0, hs.Y / 2 + 0.16, -hs.Z / 2 - 0.11), hx("b8202a"))
+	px += 10
+	do -- the crown of the reigning faction's leader
+		local cf = O * CFrame.new(px, 0.6, 36)
+		stand(cf)
+		local m, holder = body(cf, Looks.default())
+		local head = m:FindFirstChild("Head")
+		if head then
+			local hs = head.Size
+			part(holder, Vector3.new(hs.X + 0.2, 0.18, hs.Z + 0.2), head.CFrame * CFrame.new(0, hs.Y / 2 + 0.16, 0), hx("f2c84b"), Enum.Material.Metal)
+			for _, cx in ipairs({ -0.42, 0, 0.42 }) do for _, cz in ipairs({ -0.42, 0.42 }) do
+				part(holder, Vector3.new(0.18, 0.26, 0.18), head.CFrame * CFrame.new(cx * hs.X, hs.Y / 2 + 0.36, cz * hs.Z), hx("f2c84b"), Enum.Material.Metal)
+			end end
+			part(holder, Vector3.new(0.14, 0.14, 0.06), head.CFrame * CFrame.new(0, hs.Y / 2 + 0.16, -hs.Z / 2 - 0.11), hx("b8202a"))
+		end
+		sign(people, O * CFrame.new(px, 2, 26), "The Crown", "Leader of the reign")
+		local zs = root.Zones:FindFirstChild("Zone_Crown") if zs then zs:Destroy() end
+		zone(root.Zones, px, 46, "The Crown", "Leader of the reign").Name = "Zone_Crown"
 	end
-	sign(people, O * CFrame.new(px + 6, 2, 24), "The Crown", "Leader of the reign")
-end
 end
 
--- ===== row 3: weapons, shields, banners =====
+-- ===== weapons, shields, banners =====
 function STEP.gear()
-local gear = root.Gear
-gear:ClearAllChildren()
-local gx = 6
-for _, it in ipairs(ITEMS.LIST) do
-	if it.kind == "weapon" then
+	local gear = root.Gear
+	gear:ClearAllChildren()
+	local gx = 6
+	for _, it in ipairs(ITEMS.LIST) do
+		if it.kind == "weapon" then
+			local base = O * CFrame.new(gx, 0, 70)
+			part(gear, Vector3.new(3, 1, 3), base * CFrame.new(0, 0.5, 0), hx("5a3a22"), Enum.Material.Wood)
+			W3.weapon(gear, base * CFrame.new(0, 1, 0) * CFrame.Angles(0, math.pi, 0), it.model)
+			sign(gear, base * CFrame.new(0, 1.6, -5), it.name, it.price .. " crowns")
+			gx += 12
+		end
+	end
+	gx += 16
+	local PATS = { { "2a4aa8", "e2b43c", "pale" }, { "a3202a", "eac344", "chevron" }, { "2f7a3a", "e8e2cc", "fess" }, { "6a2c8a", "e8e2cc", "bend" }, { "2a2830", "e2b43c", "cross" }, { "c8642a", "2a2830", "bordure" } }
+	for _, q in ipairs(PATS) do
 		local base = O * CFrame.new(gx, 0, 70)
-		part(gear, Vector3.new(3, 1, 3), base * CFrame.new(0, 0.5, 0), hx("5a3a22"), Enum.Material.Wood)
-		W3.weapon(gear, base * CFrame.new(0, 1, 0) * CFrame.Angles(0, math.pi, 0), it.model)
-		sign(gear, base * CFrame.new(0, 1.6, -5), it.name, it.price .. " crowns")
-		gx += 12
+		part(gear, Vector3.new(0.6, 8, 0.6), base * CFrame.new(0, 4, 0.6), hx("3a2a1a"), Enum.Material.Wood)
+		local H = W3.HERALD; W3.HERALD = nil
+		W3.shield(gear, base * CFrame.new(0, 4, 0), "heater", hx(q[1]), hx(q[2]), q[3])
+		W3.HERALD = H
+		sign(gear, base * CFrame.new(0, 1.6, -5), "Shield", q[3])
+		gx += 10
+	end
+	-- the six banners, on poles along the last path
+	local bx = 6
+	for _, q in ipairs(PATS) do
+		local base = O * CFrame.new(bx, 0, 100)
+		part(gear, Vector3.new(0.8, 16, 0.8), base * CFrame.new(0, 8, 0), hx("3a2a1a"), Enum.Material.Wood)
+		local F = R.frame(gear, base * CFrame.new(-1.6, 6, -0.8) * CFrame.Angles(0, math.pi, 0), 0, 0, 0)
+		local Hh = R.HERALD; R.HERALD = nil
+		R.banner(F, 0, 0, 0, hx(q[1]), hx(q[2]), q[3], 1)
+		R.HERALD = Hh
+		sign(gear, base * CFrame.new(0, 1.6, -5), "Banner", q[3])
+		bx += 14
 	end
 end
-gx += 8
-local PATS = { { "2a4aa8", "e2b43c", "pale" }, { "a3202a", "eac344", "chevron" }, { "2f7a3a", "e8e2cc", "fess" }, { "6a2c8a", "e8e2cc", "bend" }, { "2a2830", "e2b43c", "cross" }, { "c8642a", "2a2830", "bordure" } }
-for _, q in ipairs(PATS) do
-	local base = O * CFrame.new(gx, 0, 70)
-	part(gear, Vector3.new(0.6, 8, 0.6), base * CFrame.new(0, 4, 0.6), hx("3a2a1a"), Enum.Material.Wood)
-	local H = W3.HERALD; W3.HERALD = nil
-	W3.shield(gear, base * CFrame.new(0, 4, 0), "heater", hx(q[1]), hx(q[2]), q[3])
-	W3.HERALD = H
-	sign(gear, base * CFrame.new(0, 1.6, -5), "Shield", q[3])
-	gx += 10
-end
--- the six banners, on poles along the last path
-local bx = 6
-for _, q in ipairs(PATS) do
-	local base = O * CFrame.new(bx, 0, 100)
-	part(gear, Vector3.new(0.8, 16, 0.8), base * CFrame.new(0, 8, 0), hx("3a2a1a"), Enum.Material.Wood)
-	local F = R.frame(gear, base * CFrame.new(-1.6, 6, -0.8) * CFrame.Angles(0, math.pi, 0), 0, 0, 0)
-	local Hh = R.HERALD; R.HERALD = nil
-	R.banner(F, 0, 0, 0, hx(q[1]), hx(q[2]), q[3], 1)
-	R.HERALD = Hh
-	sign(gear, base * CFrame.new(0, 1.6, -5), "Banner", q[3])
-	bx += 14
-end
 
-end
+-- the flat version, for a place to be saved: every pixel picture becomes its average colour (the Minecraft look is lost)
+function STEP.bake() bake(root) end
 
-return function(step)
+local ALL = { "base", "lobby", "forge", "armoury", "training", "antechamber", "throne", "bedroom", "tavern", "people", "gear" }
+local function run(step)
 	root = workspace:FindFirstChild("Showcase")
 	if step ~= "base" and not root then STEP.base() end
 	if STEP[step] then STEP[step]() else buildRoom(step) end
+end
+return function(step)
+	if step == "all" then
+		for _, s in ipairs(ALL) do run(s); task.wait() end
+	else
+		run(step)
+	end
 	return step .. " done: " .. #workspace.Showcase:GetDescendants() .. " pieces in the showcase"
 end
