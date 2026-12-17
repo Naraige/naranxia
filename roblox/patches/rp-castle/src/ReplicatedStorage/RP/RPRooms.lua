@@ -846,4 +846,5 @@ function M.paintingPx(seed)
 	end
 end
 M.FUR, M.TEX, M.P, M.B, M.hx = FUR, TEX, P, B, hx
+M.PROPS, M.WALLS = PROPS, WALLS -- the scenes place them by hand
 return M

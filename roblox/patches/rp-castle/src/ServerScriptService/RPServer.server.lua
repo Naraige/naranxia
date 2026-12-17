@@ -68,7 +68,6 @@ end
 local stations = Instance.new("Folder")
 stations.Name = "Stations"
 stations.Parent = world
-local STATION_AT = { { 0.3, 0.55 }, { 0.7, 0.55 }, { 0.3, 0.8 }, { 0.7, 0.8 } }
 local stationRoom: { [Instance]: string } = {}
 do
 	local done = {}
@@ -76,7 +75,7 @@ do
 		if not done[jb.key] and Castle.ROOMS[jb.key] then
 			done[jb.key] = true
 			local W, D = Castle.size(jb.key)
-			for i, f in ipairs(STATION_AT) do
+			for i, f in ipairs(JOBS.STATIONS) do
 				local part = Instance.new("Part")
 				part.Name = jb.key .. "Station" .. i
 				part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.Transparency = true, false, false, false, 1

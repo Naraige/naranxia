@@ -16,6 +16,9 @@ J.TIERS = {
 	{ name = "Grand Master", gold = { 33, 45 }, xp = 18, need = 3240 },
 }
 J.MAX = 50
+-- the four work stations of a job room, as fractions of its width and depth (the server puts the prompts there, RPScenes the anvils
+-- and workbenches)
+J.STATIONS = { { 0.3, 0.45 }, { 0.7, 0.45 }, { 0.3, 0.68 }, { 0.7, 0.68 } }
 function J.an(word) return (word:find("^[AEIOU]") and "an " or "a ") .. word end -- "an Armourer", "a Dyer"
 function J.tier(level) return math.clamp(math.ceil(level / 10), 1, #J.TIERS) end
 -- the shortest time a task can take, per gesture, in seconds: a faster finish is refused (doc: Modération)
