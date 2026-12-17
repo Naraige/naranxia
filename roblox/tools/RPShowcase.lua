@@ -9,7 +9,8 @@
 --   Armour (the five of the merchant on characters), Outfits (the three of the creator), the Crown of the reign;
 --   Weapons (the eleven), Shields and Banners (the six faction patterns).
 -- The castle's pixel textures (the Minecraft look) are EditableImages made while Studio runs: a saved and reopened place has lost
--- them, so build the showcase again after opening Studio. ("bake" turns each picture into its average colour, for a flat saved copy.)
+-- them: ("keep") uploads each picture once as a Roblox image and points the parts at it, so the look survives a save.
+-- ("bake" instead turns each picture into its average colour, with no upload.)
 -- The server deletes workspace.Showcase when a game starts (RPServer), so it never reaches players.
 local RP = script.Parent:FindFirstChild("RPCastle") and script.Parent or game:GetService("ReplicatedStorage"):WaitForChild("RP")
 local Castle = require(RP.RPCastle)
@@ -336,17 +337,54 @@ end
 -- the flat version, for a place to be saved: every pixel picture becomes its average colour (the Minecraft look is lost)
 function STEP.bake() bake(root) end
 
+-- the kept version: every pixel picture is uploaded once as a Roblox image (on the account of whoever runs it in Studio) and
+-- the decals and textures point at it, so a saved place keeps the Minecraft look. The image ids are kept by picture
+-- (a hash of its pixels) as attributes of ServerStorage.RPTexIds: a rebuilt showcase only uploads what is new.
+local function hash(e)
+	local b = e:ReadPixelsBuffer(Vector2.zero, e.Size)
+	local h = 2166136261
+	for i = 0, buffer.len(b) - 1, 4 do
+		h = bit32.bxor(h, buffer.readu32(b, i))
+		h = (bit32.band(h, 0xffff) * 16777619 + (bit32.rshift(h, 16) * 16777619 % 65536) * 65536) % 4294967296 -- exact in doubles
+	end
+	return string.format("h%d_%d_%08x", e.Size.X, e.Size.Y, h)
+end
+function STEP.keep(budget)
+	local SS = game:GetService("ServerStorage")
+	local AS = game:GetService("AssetService")
+	local ids = SS:FindFirstChild("RPTexIds") or Instance.new("Configuration")
+	ids.Name = "RPTexIds"; ids.Parent = SS
+	local seen, uploads, left = {}, 0, 0
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("Decal") or d:IsA("Texture") then
+			local ok, e = pcall(function() return d.TextureContent.Object end)
+			if ok and e and e:IsA("EditableImage") then
+				local k = seen[e] or hash(e)
+				seen[e] = k
+				local id = ids:GetAttribute(k)
+				if not id and uploads < (budget or math.huge) then
+					local okU, res, aid = pcall(AS.CreateAssetAsync, AS, e, Enum.AssetType.Image, { Name = "Naranxia " .. k, Description = "Naranxia castle texture" })
+					if okU and res == Enum.CreateAssetResult.Success then id = aid; ids:SetAttribute(k, aid) end
+					uploads += 1
+				end
+				if id then d.TextureContent = Content.fromUri("rbxassetid://" .. id) else left += 1 end
+			end
+		end
+	end
+	return uploads .. " uploaded, " .. left .. " pictures still to keep"
+end
+
 local ALL = { "base", "lobby", "forge", "armoury", "training", "antechamber", "throne", "bedroom", "tavern", "people", "gear" }
-local function run(step)
+local function run(step, ...)
 	root = workspace:FindFirstChild("Showcase")
 	if step ~= "base" and not root then STEP.base() end
-	if STEP[step] then STEP[step]() else buildRoom(step) end
+	if STEP[step] then return STEP[step](...) else buildRoom(step) end
 end
-return function(step)
+return function(step, ...)
 	if step == "all" then
 		for _, s in ipairs(ALL) do run(s); task.wait() end
-	else
-		run(step)
+		return "all done; run (\"keep\") to keep the textures in a saved place"
 	end
-	return step .. " done: " .. #workspace.Showcase:GetDescendants() .. " pieces in the showcase"
+	local r = run(step, ...)
+	return step .. " done: " .. (r or (#workspace.Showcase:GetDescendants() .. " pieces in the showcase"))
 end
