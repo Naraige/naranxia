@@ -1,6 +1,8 @@
 -- RPDress: every character of the castle wears its pixel look (RPChar), built here because pixel textures only live on a client.
 -- The server gives each player a plain blocky rig of the Minecraft proportions (StarterCharacter) and the look as JSON (attribute Look);
--- the rig itself is invisible. This script builds the look once per character and welds each piece to its limb.
+-- the rig itself is invisible. This script builds the look once per character and welds each piece to its limb. The armour he wears
+-- (attribute Gear, or what he tries on at the merchant, on his own screen) and his faction's colours (FactionColours: the tabard
+-- over the armour, the plume, the cape) are part of the look.
 -- Only the characters near the camera get the pixel look (pixel textures cost memory); the others get six plain blocks in their colours.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
@@ -9,6 +11,7 @@ local lp = Players.LocalPlayer
 local RP = RS:WaitForChild("RP")
 local RPChar = require(RP:WaitForChild("RPChar"))
 local Looks = require(RP:WaitForChild("RPLooks"))
+local ITEMS = require(RP:WaitForChild("RPItems"))
 
 local NEAR, MAX = 70, 14
 local RIG = { "Head", "Torso", "Right Arm", "Left Arm", "Right Leg", "Left Leg" }
@@ -16,8 +19,8 @@ local REF = { Head = "Head", Torso = "Torso", ["Right Arm"] = "RightArm", ["Left
 local worn = {} -- character -> { json, model, full }
 
 -- the plain look: one block per limb in the look's colours
-local function plain(look)
-	local col = Looks.rigColours(look)
+local function plain(look, opts)
+	local col = Looks.rigColours(look, opts)
 	local mdl = Instance.new("Model")
 	local P = 0.16
 	local function blk(name, size, y, x, c)
@@ -43,22 +46,38 @@ local function undress(char)
 	if w.model then w.model:Destroy() end
 end
 
+-- what the character wears over his look: his armour (or the one he tries on) and his faction's colours
+local function extras(plr)
+	local o = {}
+	local ok, gear = pcall(HttpService.JSONDecode, HttpService, plr:GetAttribute("Gear") or "{}")
+	local id = ok and type(gear) == "table" and gear.armour or nil
+	local try = (plr == lp) and ITEMS.byId[plr:GetAttribute("TryOn") or ""]
+	if try and try.kind == "armour" then id = try.id end
+	local it = ITEMS.byId[id or ""]
+	if it and it.kind == "armour" then o.armour = it end
+	local okF, fc = pcall(HttpService.JSONDecode, HttpService, plr:GetAttribute("FactionColours") or "")
+	if okF and type(fc) == "table" and fc.c1 and fc.c2 then o.fc = fc end
+	return o, (o.armour and o.armour.id or "") .. "|" .. (o.fc and (o.fc.c1 .. o.fc.c2 .. tostring(o.fc.pat)) or "")
+end
+
 local function dress(plr, char, full)
 	local json = plr:GetAttribute("Look")
 	if type(json) ~= "string" then return end
+	local opts, extra = extras(plr)
+	local key = json .. "|" .. extra
 	local w = worn[char]
-	if w and w.json == json and w.full == full then return end
+	if w and w.json == key and w.full == full then return end
 	undress(char)
 	for _, n in ipairs(RIG) do if not char:FindFirstChild(n) then return end end
 	local ok, look = pcall(HttpService.JSONDecode, HttpService, json)
-	look = ok and Looks.clean(look)
+	look = ok and Looks.clean(look, true)
 	if not look then return end
-	local mdl = full and RPChar.build(nil, CFrame.new(0, -500, 0), Looks.toChar(look)) or plain(look)
+	local mdl = full and RPChar.build(nil, CFrame.new(0, -500, 0), Looks.toChar(look, opts)) or plain(look, opts)
 	local refs = {}
 	for rig, ref in pairs(REF) do refs[rig] = mdl:FindFirstChild(ref) end
 	for _, p in ipairs(mdl:GetDescendants()) do
 		if p:IsA("BasePart") then
-			local g = RPChar.HEAD[p.Name] and "Head" or RPChar.LIMB[p.Name] or "Torso"
+			local g = p:GetAttribute("Bone") or (RPChar.HEAD[p.Name] and "Head" or RPChar.LIMB[p.Name] or "Torso")
 			local ref, limb = refs[g], char:FindFirstChild(g)
 			if ref and limb then
 				local rel = ref.CFrame:ToObjectSpace(p.CFrame)
@@ -74,7 +93,7 @@ local function dress(plr, char, full)
 	end
 	mdl.Name = "RPLook"
 	mdl.Parent = char
-	worn[char] = { json = json, model = mdl, full = full }
+	worn[char] = { json = key, model = mdl, full = full }
 end
 
 local function update()
@@ -97,8 +116,11 @@ local function update()
 	for char in pairs(worn) do if not char.Parent then undress(char) end end
 end
 
-for _, plr in ipairs(Players:GetPlayers()) do plr:GetAttributeChangedSignal("Look"):Connect(update) end
-Players.PlayerAdded:Connect(function(plr) plr:GetAttributeChangedSignal("Look"):Connect(update) end)
+local function hook(plr)
+	for _, a in ipairs({ "Look", "Gear", "TryOn", "FactionColours" }) do plr:GetAttributeChangedSignal(a):Connect(update) end
+end
+for _, plr in ipairs(Players:GetPlayers()) do hook(plr) end
+Players.PlayerAdded:Connect(hook)
 while true do
 	update()
 	task.wait(1)

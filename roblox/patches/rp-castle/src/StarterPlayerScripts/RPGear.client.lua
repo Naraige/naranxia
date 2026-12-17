@@ -1,7 +1,7 @@
--- RPGear (client): the gear every character wears (attribute Gear: weapon, shield, armour; RPItems), drawn on each client and
+-- RPGear (client): the gear every character carries (attribute Gear: weapon and shield; RPItems), drawn on each client and
 -- welded to the rig. Weapons stay put away outside the throne hour's fights (doc: a sword at the left hip, an axe in the belt,
--- polearms and lances on the back), the shield hangs on the back in its owner's colours, armour is worn the Minecraft way:
--- plates a little larger than the limbs. Only characters near the camera wear their gear (cheap for 200 players).
+-- polearms and lances on the back), the shield hangs on the back in its owner's colours. Armour is part of the pixel look
+-- (RPDress, RPChar). Only characters near the camera wear their gear (cheap for 200 players).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local HttpService = game:GetService("HttpService")
@@ -82,71 +82,6 @@ local function shield(root, char, plr)
 	place(m, 0.75, torso.CFrame * CFrame.new(0, -1.0, 0.42) * CFrame.Angles(0, math.pi, 0))
 	weld(m, torso)
 end
-local function armour(root, char, it)
-	local c, d, l = hx(it.c), hx(it.d), hx(it.l)
-	local trim = it.trim and hx(it.trim) or d
-	local metal = it.id ~= "leather"
-	local mat = Enum.Material.SmoothPlastic
-	local head, torso = char:FindFirstChild("Head"), char:FindFirstChild("Torso")
-	local parts = {}
-	local function add(part, size, off, col)
-		if not part then return end
-		local p = box(root, part, size, off, col, mat)
-		parts[#parts + 1] = { p, part }
-	end
-	-- helm
-	if head then
-		local hs = head.Size
-		if it.helm == "cap" then
-			add(head, Vector3.new(hs.X + 0.1, hs.Y * 0.4, hs.Z + 0.1), CFrame.new(0, hs.Y * 0.32, 0), c)
-		elseif it.helm == "coif" then
-			add(head, Vector3.new(hs.X + 0.1, hs.Y * 0.3, hs.Z + 0.1), CFrame.new(0, hs.Y * 0.37, 0), c)
-			add(head, Vector3.new(hs.X + 0.1, hs.Y + 0.05, hs.Z * 0.4), CFrame.new(0, 0, hs.Z * 0.32), c)
-			add(head, Vector3.new(hs.X * 0.18, hs.Y + 0.05, hs.Z + 0.1), CFrame.new(hs.X * 0.43, 0, 0), c)
-			add(head, Vector3.new(hs.X * 0.18, hs.Y + 0.05, hs.Z + 0.1), CFrame.new(-hs.X * 0.43, 0, 0), c)
-		else
-			add(head, hs + Vector3.new(0.12, 0.12, 0.12), CFrame.new(), c)
-			add(head, Vector3.new(hs.X * 0.8, 0.12, 0.06), CFrame.new(0, hs.Y * 0.08, -hs.Z / 2 - 0.08), hx("15141a"))
-			add(head, Vector3.new(0.12, hs.Y * 0.6, 0.06), CFrame.new(0, -hs.Y * 0.15, -hs.Z / 2 - 0.08), l)
-			if it.helm == "crown" then
-				for _, x in ipairs({ -0.45, -0.15, 0.15, 0.45 }) do add(head, Vector3.new(0.16, 0.22, 0.16), CFrame.new(x * hs.X, hs.Y / 2 + 0.14, -hs.Z * 0.42), trim) end
-				add(head, Vector3.new(hs.X + 0.14, 0.12, hs.Z + 0.14), CFrame.new(0, hs.Y / 2 - 0.02, 0), trim)
-			end
-		end
-	end
-	-- chest, with a belt and a ridge
-	if torso then
-		local ts = torso.Size
-		add(torso, ts + Vector3.new(0.12, 0.06, 0.14), CFrame.new(0, 0.02, 0), c)
-		add(torso, Vector3.new(ts.X + 0.16, 0.18, ts.Z + 0.18), CFrame.new(0, -ts.Y * 0.32, 0), metal and trim or d)
-		add(torso, Vector3.new(0.12, ts.Y * 0.5, 0.06), CFrame.new(0, ts.Y * 0.08, -ts.Z / 2 - 0.08), l)
-	end
-	-- pauldrons and bracers on the arms, greaves and boots on the legs
-	for _, n in ipairs({ "Right Arm", "Left Arm" }) do
-		local a = char:FindFirstChild(n)
-		if a then
-			local s = a.Size
-			add(a, Vector3.new(s.X + 0.14, s.Y * 0.32, s.Z + 0.14), CFrame.new(0, s.Y * 0.34, 0), c)
-			add(a, Vector3.new(s.X + 0.1, s.Y * 0.28, s.Z + 0.1), CFrame.new(0, -s.Y * 0.22, 0), metal and d or c)
-		end
-	end
-	for _, n in ipairs({ "Right Leg", "Left Leg" }) do
-		local g = char:FindFirstChild(n)
-		if g then
-			local s = g.Size
-			add(g, Vector3.new(s.X + 0.1, s.Y * 0.55, s.Z + 0.12), CFrame.new(0, -s.Y * 0.22, 0), c)
-			add(g, Vector3.new(s.X + 0.12, s.Y * 0.14, s.Z + 0.16), CFrame.new(0, -s.Y * 0.43, -0.02), d)
-		end
-	end
-	for _, q in ipairs(parts) do
-		local p, part = q[1], q[2]
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CastShadow = false, false, false, false, true, false
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1 = part, p
-		w.Parent = p
-	end
-end
-
 local function undress(char)
 	local w = worn[char]
 	if w then worn[char] = nil; if w.model then w.model:Destroy() end end
@@ -194,7 +129,6 @@ local function dress(plr, char)
 		local it = ITEMS.byId[gear[kind] or ""]
 		if it and it.kind == kind then local okk, err = pcall(fn, root, char, it, plr); if not okk then warn("gear " .. kind .. ": " .. tostring(err)) end end
 	end
-	try("armour", armour)
 	try("weapon", weapon)
 	if gear.shield then pcall(shield, root, char, plr) end
 	if plr:GetAttribute("Crowned") then pcall(crown, root, char) end

@@ -1,6 +1,7 @@
 -- RPHud: the RP screen and its menus, no classes anywhere. Layout from the doc (Interface et commandes):
 -- identity top left, throne clock top centre, menu buttons top right, job bottom left, item bar bottom centre, the crier above it.
--- Menus: Bag (I), Faction (F), Job (J), Map (M), Pass (P), Ranking (L), Settings, and the merchant's shop (E at his counter). Drawn with NaranxiaUI (the game's glass buttons).
+-- Menus: Character (C: names, face, hair and clothes, at any time, in RPCreator), Bag (I), Faction (F), Job (J), Map (M), Pass (P),
+-- Ranking (L), Settings, and the merchant's shop (E at his counter). Drawn with NaranxiaUI (the game's glass buttons).
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local UIS = game:GetService("UserInputService")
@@ -14,6 +15,10 @@ local RP = RS:WaitForChild("RP")
 local JOBS = require(RP:WaitForChild("RPJobs"))
 local CASTLE = require(RP:WaitForChild("RPCastle"))
 local ITEMS = require(RP:WaitForChild("RPItems"))
+local Looks = require(RP:WaitForChild("RPLooks"))
+local RPChar = require(RP:WaitForChild("RPChar"))
+local W3 = require(RP:WaitForChild("RPWeapons"))
+local ROOMS = require(RP:WaitForChild("RPRooms"))
 local call = RP:WaitForChild("Call")
 local KC = K.KC
 local hex = K.hex
@@ -46,7 +51,7 @@ vis()
 local layer
 
 local openMenu -- set below
-local MENUS = { { id = "bag", label = "Bag", key = "I" }, { id = "faction", label = "Faction", key = "F" }, { id = "job", label = "Job", key = "J" },
+local MENUS = { { id = "character", label = "Character", key = "C" }, { id = "bag", label = "Bag", key = "I" }, { id = "faction", label = "Faction", key = "F" }, { id = "job", label = "Job", key = "J" },
 	{ id = "map", label = "Map", key = "M" }, { id = "pass", label = "Pass", key = "P" }, { id = "ranking", label = "Ranking", key = "L" },
 	{ id = "settings", label = "Settings" } }
 
@@ -203,7 +208,7 @@ function BUILD.bag(p, c)
 		end })
 	end
 	K.section(p, c.x, c.y + 128, c.w, "Outfits")
-	K.para(p, "Saved outfits come with the character update: the barber and the tailor dress you, you keep up to five looks.", c.x, c.y + 146, c.w, 24, 0.8, KC.dim)
+	K.para(p, "Change your clothes, face, hair and names at any time with the Character menu (C). Each job you take gives its outfit.", c.x, c.y + 146, c.w, 24, 0.8, KC.dim)
 	K.section(p, c.x, c.y + 176, c.w, "Decor")
 	K.para(p, "Decor to place in your room arrives with the castle update.", c.x, c.y + 194, c.w, 14, 0.8, KC.dim)
 end
@@ -240,6 +245,49 @@ local function swatches(p, x, y, chosen, palette, pick)
 		b.Activated:Connect(function() pick(hx6) end)
 		b.Parent = p
 	end
+end
+-- the faction as it will look: a member in his armour (chainmail if he has none) with the faction's tabard, the plume of his
+-- helmet and the cape in its colours, its shield and its banner, turning in a little window (rebuilt when a choice changes)
+local previewSpin
+local function factionPreview(p, x, y, w, h, c1, c2, pat)
+	local vp = Instance.new("ViewportFrame")
+	vp.Position = K.U2(x, y); vp.Size = K.U2(w, h)
+	vp.BackgroundColor3 = hex("1b1712"); vp.BackgroundTransparency = 0; vp.BorderSizePixel = 0
+	vp.Ambient = Color3.fromRGB(170, 160, 150); vp.LightColor = Color3.fromRGB(255, 240, 220); vp.LightDirection = Vector3.new(-0.4, -1, 0.6)
+	local st = Instance.new("UIStroke"); st.Color = KC.goldD; st.Thickness = 1; st.Parent = vp
+	vp.Parent = p
+	local world = Instance.new("WorldModel"); world.Parent = vp
+	local fc = { c1 = c1, c2 = c2, pat = pat }
+	local okL, look = pcall(HttpService.JSONDecode, HttpService, lp:GetAttribute("Look") or "")
+	look = (okL and Looks.clean(look, true)) or Looks.default()
+	local ok, gear = pcall(HttpService.JSONDecode, HttpService, lp:GetAttribute("Gear") or "{}")
+	local arm = ok and type(gear) == "table" and ITEMS.byId[gear.armour or ""] or nil
+	if not (arm and arm.kind == "armour") then arm = ITEMS.byId.chain end
+	local figure = Instance.new("Model"); figure.Name = "Figure"; figure.Parent = world
+	pcall(function() RPChar.build(figure, CFrame.new(), Looks.toChar(look, { armour = arm, fc = fc })) end)
+	local H1, H2 = W3.HERALD, ROOMS.HERALD
+	W3.HERALD, ROOMS.HERALD = nil, nil
+	pcall(function()
+		local sh = W3.shield(world, CFrame.new(-2.4, 0.9, 0) * CFrame.Angles(0, -0.25, 0), "heater", hex(c1), hex(c2), pat)
+		sh:ScaleTo(0.85)
+		local F = ROOMS.frame(world, CFrame.new(-4.2, 0.2, 0.6) * CFrame.Angles(0, -0.2, 0), 0, 0, 0)
+		ROOMS.banner(F, 0, 0, 0, hex(c1), hex(c2), pat, 0.7)
+	end)
+	W3.HERALD, ROOMS.HERALD = H1, H2
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 34
+	cam.CFrame = CFrame.lookAt(Vector3.new(-1.4, 3.4, -11), Vector3.new(-1.4, 2.6, 0))
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	-- the figure turns slowly so the tabard, the cape and the plume show
+	if previewSpin then previewSpin:Disconnect() end
+	local turn = 0
+	previewSpin = game:GetService("RunService").RenderStepped:Connect(function(dt)
+		if not figure.Parent or not vp.Parent then previewSpin:Disconnect(); previewSpin = nil return end
+		turn += dt * 0.6
+		figure:PivotTo(CFrame.new(0.9, 0, 0) * CFrame.Angles(0, math.pi + math.sin(turn) * 0.9, 0))
+	end)
+	return vp
 end
 local function factionList(sf, y, w)
 	K.section(sf, 0, y, w, "Factions of the castle"); y += 20
@@ -308,6 +356,10 @@ function BUILD.faction(p, c)
 			K.bevelBtn(sf, 90 + (i - 1) * 50, y, 46, 18, pat, draft.pat == pat and "gold" or "dark", function() draft.pat = pat; openMenu("faction", true) end, { sc = 0.7 })
 		end
 		y += 26
+		K.T(sf, "Preview", 0, y + 4, 0.8, KC.dim, { w = 90 })
+		factionPreview(sf, 90, y, math.min(w - 90, 300), 120, draft.c1, draft.c2, draft.pat)
+		K.para(sf, (draft.tag ~= "" and ("[" .. draft.tag .. "] ") or "") .. (draft.name ~= "" and draft.name or "Your faction") .. ": your members wear its tabard over their armour, its colours on the plume and the cape, its shield and its banner.", 0, y + 18, 86, 100, 0.66, KC.dim)
+		y += 128
 		K.bevelBtn(sf, 0, y, 200, 22, "Found it  ·  " .. fdata.cost .. " crowns", "gold", function() redo(ask("found", draft)) end, { sc = 0.85 })
 		y += 32
 		K.para(sf, "Without a faction you play as usual, but you take no part in the throne hour.", 0, y, w, 14, 0.8, KC.dim); y += 20
@@ -318,8 +370,7 @@ function BUILD.faction(p, c)
 end
 function BUILD.job(p, c)
 	local cur = profile.job
-	local canChange = (not cur) or profile.jobDay ~= profile.today
-	K.T(p, cur and (canChange and "You can change your job today." or "You changed job today: next change tomorrow.") or "Choose your first job: it is free.", c.x, c.y + 4, 0.8, canChange and KC.gold or KC.dim, { w = c.w })
+	K.T(p, cur and "Change your job at any time: your level in each job is kept." or "Choose your first job: it is free, and gives its outfit.", c.x, c.y + 4, 0.8, KC.gold, { w = c.w })
 	local box = { x = c.x, y = c.y + 14, w = c.w, h = c.h - 14 }
 	local sf = list(p, box, #JOBS.list * 25)
 	for i, jb in ipairs(JOBS.list) do
@@ -453,10 +504,14 @@ function BUILD.settings(p, c)
 	row(c.y + 78, "Glare", "glare", { { "On", true }, { "Off", false } })
 	row(c.y + 104, "Music", "music", { { "Off", 0 }, { "Low", 0.5 }, { "Normal", 1 } })
 	row(c.y + 130, "Ambience", "ambience", { { "Off", 0 }, { "Low", 0.5 }, { "Normal", 1 } })
-	K.para(p, "Keys: I bag, F faction, J job, M map, P pass, L ranking, Shift to run, E to use. In the throne hour: click to strike, hold the right button to raise your shield. Emotes in the chat: /wave /point /cheer /laugh /bow /kneel.", c.x, c.y + 164, c.w, 30, 0.78, KC.dim)
+	K.para(p, "Keys: C character, I bag, F faction, J job, M map, P pass, L ranking, Shift to run, E to use. In the throne hour: click to strike, hold the right button to raise your shield. Emotes in the chat: /wave /point /cheer /laugh /bow /kneel.", c.x, c.y + 164, c.w, 30, 0.78, KC.dim)
 	if profile.saving == false then K.T(p, "Settings are kept for this visit only (saving is off on this server).", c.x, c.y + 190, 0.72, hex("e0a060"), { w = c.w }) end
 end
-local TITLES = { shop = "Merchant", bag = "Bag", faction = "Faction", job = "Job", map = "Castle Map", pass = "Pass and Renown", ranking = "Ranking", settings = "Settings" }
+-- the character menu opens the character screen again (RPCreator), with the names, the look and the outfits
+function BUILD.character(p, c)
+	K.para(p, "Opening your character...", c.x, c.y + 4, c.w, 14, 0.8, KC.dim)
+end
+local TITLES = { character = "Character", shop = "Merchant", bag = "Bag", faction = "Faction", job = "Job", map = "Castle Map", pass = "Pass and Renown", ranking = "Ranking", settings = "Settings" }
 
 -- the height of Roblox's top bar, in the menu's design units
 local GuiService = game:GetService("GuiService")
@@ -467,6 +522,7 @@ local function topInset()
 	return math.ceil(ins.Y / ((sc and sc.Scale) or 1) / z)
 end
 openMenu = function(id, keep)
+	if id == "character" then closeMenu(); lp:SetAttribute("EditCharacter", true) return end
 	if current == id and not keep then closeMenu() return end
 	if not keep then
 		status = ""; pendingJob = nil
@@ -514,7 +570,7 @@ lp:GetAttributeChangedSignal("Income"):Connect(function()
 	local v = tostring(lp:GetAttribute("Income") or ""):match("^(%d+)@")
 	if v then crier("+" .. v .. " crowns for your time in the castle.", 5) end
 end)
-local KEYS = { [Enum.KeyCode.I] = "bag", [Enum.KeyCode.F] = "faction", [Enum.KeyCode.J] = "job", [Enum.KeyCode.M] = "map", [Enum.KeyCode.P] = "pass", [Enum.KeyCode.L] = "ranking" }
+local KEYS = { [Enum.KeyCode.C] = "character", [Enum.KeyCode.I] = "bag", [Enum.KeyCode.F] = "faction", [Enum.KeyCode.J] = "job", [Enum.KeyCode.M] = "map", [Enum.KeyCode.P] = "pass", [Enum.KeyCode.L] = "ranking" }
 UIS.InputBegan:Connect(function(io, done)
 	if done or UIS:GetFocusedTextBox() or lp:GetAttribute("Creating") then return end
 	if KEYS[io.KeyCode] then openMenu(KEYS[io.KeyCode])

@@ -1,5 +1,7 @@
--- RPCreator: the character creation screen at the first arrival (doc: L'écran de création). A candle-lit bedroom of the castle,
--- the character turning in the middle, the steps on the left, the choices of the step on the right. Nothing else shows meanwhile.
+-- RPCreator: the character screen (doc: L'écran de création). At the first arrival it creates the character; afterwards the
+-- character menu (C, or the Character button) opens it again to change the names, the face, the hair and the clothes at any time
+-- (the King's choice), the job outfits included once the job has been taken. A candle-lit bedroom of the castle, the character
+-- turning in the middle, the steps on the left, the choices of the step on the right. Nothing else shows meanwhile.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -12,15 +14,26 @@ local R = require(RP:WaitForChild("RPRooms"))
 local call = RP:WaitForChild("Call")
 local KC, hex = K.KC, K.hex
 
--- wait for the server to say whether this player still needs a character
-for _ = 1, 60 do if lp:GetAttribute("NeedsLook") ~= nil then break end task.wait(0.25) end
-if lp:GetAttribute("NeedsLook") ~= true then return end
-lp:SetAttribute("Creating", true)
+local HttpService = game:GetService("HttpService")
+local ITEMS = require(RP:WaitForChild("RPItems"))
 
-local look = Looks.default()
-local first, last = "", ""
+local function session(editing, data)
+lp:SetAttribute("Creating", true)
+local look = editing and Looks.clean(data.look, true) or Looks.default()
+local first, last = editing and (data.first or "") or "", editing and (data.last or "") or ""
+local owned = (data and data.outfits) or {}
 local step = 1
 local errorText = ""
+-- the preview wears the armour and faction colours the character wears in the castle
+local wearing = {}
+do
+	local ok, gear = pcall(HttpService.JSONDecode, HttpService, lp:GetAttribute("Gear") or "{}")
+	local it = ok and type(gear) == "table" and ITEMS.byId[gear.armour or ""]
+	if it and it.kind == "armour" then wearing.armour = it end
+	local okF, fc = pcall(HttpService.JSONDecode, HttpService, lp:GetAttribute("FactionColours") or "")
+	if okF and type(fc) == "table" and fc.c1 then wearing.fc = fc end
+end
+local showArmour = false
 
 -- ===== the room: a bedroom of the castle, lit by candles, far from the rest =====
 local STAGE = CFrame.new(0, 300, 0)
@@ -51,7 +64,7 @@ local preview
 local turn, spin = 0, 0.45
 local function rebuild()
 	if preview then preview:Destroy() end
-	preview = RPChar.build(room, CFrame.new(), Looks.toChar(look))
+	preview = RPChar.build(room, CFrame.new(), Looks.toChar(look, showArmour and wearing or { fc = wearing.fc }))
 	preview.PrimaryPart = preview:FindFirstChild("Torso")
 end
 rebuild()
@@ -128,20 +141,7 @@ local function textBox(p, x, y, w, value, placeholder, onChange)
 	return t
 end
 
-local function finish()
-	local fn = first:gsub("^%s+", ""):gsub("%s+$", "")
-	local ln = last:gsub("^%s+", ""):gsub("%s+$", "")
-	errorText = "Checking your name..."
-	draw()
-	local ok, r = pcall(call.InvokeServer, call, "createCharacter", { first = fn, last = ln, look = look })
-	if not ok or type(r) ~= "table" then r = { ok = false, msg = "The castle did not answer. Try again." } end
-	if not r.ok then
-		errorText = r.msg or "Something went wrong."
-		if r.field == "name" then step = 1 end
-		draw()
-		return
-	end
-	-- done: back to the castle
+local function close()
 	conn:Disconnect()
 	gui:Destroy()
 	room:Destroy()
@@ -153,6 +153,21 @@ local function finish()
 	if h then cam.CameraSubject = h end
 	freeze(false)
 	lp:SetAttribute("Creating", false)
+end
+local function finish()
+	local fn = first:gsub("^%s+", ""):gsub("%s+$", "")
+	local ln = last:gsub("^%s+", ""):gsub("%s+$", "")
+	errorText = "Checking your name..."
+	draw()
+	local ok, r = pcall(call.InvokeServer, call, editing and "editCharacter" or "createCharacter", { first = fn, last = ln, look = look })
+	if not ok or type(r) ~= "table" then r = { ok = false, msg = "The castle did not answer. Try again." } end
+	if not r.ok then
+		errorText = r.msg or "Something went wrong."
+		if r.field == "name" then step = 1 end
+		draw()
+		return
+	end
+	close() -- done: back to the castle
 end
 
 local BUILD = {}
@@ -188,13 +203,19 @@ function BUILD.Hair(p, x, y, w)
 	swatches(p, x, yy + 16, Looks.HAIR, "hair", 7)
 end
 function BUILD.Outfit(p, x, y, w)
-	K.T(p, "Starting clothes", x, y, 0.8, KC.sec, { w = w })
+	K.T(p, "Clothes", x, y, 0.8, KC.sec, { w = w })
 	local list = {}
 	for _, id in ipairs(Looks.OUTFIT_ORDER) do list[#list + 1] = { id, Looks.OUTFIT[id].name } end
+	for _, id in ipairs(Looks.JOB_OUTFITS) do if owned[id] then list[#list + 1] = { id, Looks.OUTFIT[id].name } end end
 	local yy = chips(p, x, y + 12, w, list, function(id) return look.outfit == id end, function(id) look.shirt = Looks.OUTFIT[id].shirt; set("outfit", id) end, 3)
 	K.T(p, "Colour of the shirt", x, yy + 4, 0.8, KC.sec, { w = w })
 	yy = swatches(p, x, yy + 16, Looks.SHIRT, "shirt", 4)
-	K.para(p, "The tailor makes many more clothes, and a faction dresses its squires in its colours.", x, yy + 4, w, 26, 0.74, KC.dim)
+	local missing = {}
+	for _, id in ipairs(Looks.JOB_OUTFITS) do if not owned[id] then missing[#missing + 1] = Looks.OUTFIT[id].name end end
+	K.para(p, (#missing > 0 and ("Taking a job gives its outfit (" .. table.concat(missing, ", ") .. "). ") or "") .. "A faction dresses its squires in its colours.", x, yy + 4, w, 26, 0.74, KC.dim)
+	if wearing.armour then
+		K.bevelBtn(p, x, yy + 34, w, 18, showArmour and ("Hide your " .. wearing.armour.name) or ("Show your " .. wearing.armour.name), "dark", function() showArmour = not showArmour; rebuild(); draw() end, { sc = 0.8 })
+	end
 end
 function BUILD.Origin(p, x, y, w)
 	K.para(p, "Where you come from gives you a title. It never gives an edge.", x, y, w, 20, 0.78, KC.dim)
@@ -210,8 +231,9 @@ function BUILD.Preview(p, x, y, w)
 	local nm = (first ~= "" and (first .. " " .. last) or "No name yet")
 	K.px(p, nm, x, y + 6, 9, KC.gold, { max = w })
 	K.T(p, Looks.originTitle(look.origin), x, y + 20, 0.8, KC.txt, { w = w })
-	K.para(p, "Turn your character with the arrows. You can change your hair at the barber and your clothes at the tailor later.", x, y + 34, w, 30, 0.78, KC.dim)
-	K.bevelBtn(p, x, y + 72, w, 24, "Enter the castle", "gold", finish, { sc = 0.95 })
+	K.para(p, "Turn your character with the arrows. You can change all of this at any time: press C in the castle.", x, y + 34, w, 30, 0.78, KC.dim)
+	K.bevelBtn(p, x, y + 72, w, 24, editing and "Save my character" or "Enter the castle", "gold", finish, { sc = 0.95 })
+	if editing then K.bevelBtn(p, x, y + 102, w, 20, "Cancel", "dark", close, { sc = 0.85 }) end
 end
 
 draw = function()
@@ -219,6 +241,7 @@ draw = function()
 	layer = K.box(root, 0, 0, 0, 0)
 	local UW = K.UW(root)
 	K.goldTitle(layer, "Your character", 14, 14, 18, "left", 200)
+	if editing then K.bevelBtn(layer, 14, 44 + #STEPS * 24 + 6, 118, 18, "Cancel", "dark", close, { sc = 0.8 }) end
 	for i, s in ipairs(STEPS) do
 		K.plate(layer, 14, 44 + (i - 1) * 24, 118, 18, i .. ".  " .. s, (i == step) and "ok" or "rest", function() step = i; errorText = ""; draw() end)
 	end
@@ -235,3 +258,23 @@ draw = function()
 end
 root:GetAttributeChangedSignal("UW"):Connect(function() draw() end)
 draw()
+end
+
+-- the first arrival: create the character
+for _ = 1, 60 do if lp:GetAttribute("NeedsLook") ~= nil then break end task.wait(0.25) end
+if lp:GetAttribute("NeedsLook") == true then session(false, nil) end
+-- the character menu (RPHud sets EditCharacter): open again with the saved names, look and outfits
+lp:GetAttributeChangedSignal("EditCharacter"):Connect(function()
+	if lp:GetAttribute("EditCharacter") ~= true then return end
+	lp:SetAttribute("EditCharacter", nil)
+	if lp:GetAttribute("Creating") == true then return end
+	local ok, r
+	for _ = 1, 5 do -- the server takes one request every quarter second
+		ok, r = pcall(call.InvokeServer, call, "profile")
+		if ok and type(r) == "table" and r.ok then break end
+		task.wait(0.3)
+	end
+	if not ok or type(r) ~= "table" or not r.ok then return end
+	if not r.look then session(false, nil) return end
+	session(true, r)
+end)

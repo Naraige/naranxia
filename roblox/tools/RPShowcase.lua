@@ -6,7 +6,7 @@
 --   the Grand Hall and its three passages (the lobby, as the players arrive in it);
 --   the Smiths' quarter (Forge, Armoury, Training Hall), the Royal quarter (Antechamber, Throne Room), the Commons (Bedroom, Tavern):
 --   each room alone and roofless, its arch on the path;
---   Armour (the five of the merchant on characters), Outfits (the three of the creator), the Crown of the reign;
+--   Armour (the merchant's nine, with and without a faction's colours), Outfits (starting and job outfits), the Crown of the reign;
 --   Weapons (the eleven), Shields and Banners (the six faction patterns).
 -- The castle's pixel textures (the Minecraft look) are EditableImages made while Studio runs: a saved and reopened place has lost
 -- them: ("keep") uploads each picture once as a Roblox image and points the parts at it, so the look survives a save.
@@ -119,8 +119,8 @@ function STEP.base()
 	for _, z in ipairs({ -4, 16, 58, 92 }) do part(root, Vector3.new(540, 0.2, 8), O * CFrame.new(230, 0.1, z), hx("9c9a95"), Enum.Material.Cobblestone) end
 	local Z = root.Zones
 	zone(Z, 230, -56, "The Grand Hall", "The lobby and its three passages")
-	zone(Z, 40, 46, "Armour", "The merchant's five")
-	zone(Z, 106, 46, "Outfits", "The three of the creator")
+	zone(Z, 44, 54, "Armour", "The merchant's nine, the doc's sets")
+	zone(Z, 125, 46, "Outfits", "Starting and job outfits")
 	zone(Z, 66, 80, "Weapons", "The merchant's eleven")
 	zone(Z, 179, 80, "Shields", "The six faction patterns")
 	zone(Z, 41, 110, "Banners", "The six faction patterns")
@@ -192,92 +192,48 @@ function STEP.lobby()
 end
 
 -- ===== armour, outfits, the crown =====
+-- the merchant's armour as the players wear it (RPChar: the doc's sets and helmets): a front row without a faction, a back row
+-- in a faction's colours (its tabard over the armour, the plume, the cape over plate); then the starting and job outfits
 local people
-local function body(cf, look)
+local DEMO = { c1 = "2a4aa8", c2 = "e2b43c", pat = "chevron" }
+local function body(cf, look, opts)
 	local holder = Instance.new("Model"); holder.Name = "Character"; holder.Parent = people
-	local m = Char.build(holder, cf, Looks.toChar(look))
+	local m = Char.build(holder, cf, Looks.toChar(look, opts))
 	return m, holder
-end
--- the merchant's armour the way RPGear puts it on a player: plates a little larger than the limbs
-local function armour(m, holder, it)
-	local c, d, l = hx(it.c), hx(it.d), hx(it.l)
-	local trim = it.trim and hx(it.trim) or d
-	local metal = it.id ~= "leather"
-	local function add(p, size, off, col)
-		if not p then return end
-		local b = part(holder, size, p.CFrame * off, col)
-		b.CanCollide = false
-	end
-	local head, torso = m:FindFirstChild("Head"), m:FindFirstChild("Torso")
-	if head then
-		local hs = head.Size
-		if it.helm == "cap" then add(head, Vector3.new(hs.X + 0.1, hs.Y * 0.4, hs.Z + 0.1), CFrame.new(0, hs.Y * 0.32, 0), c)
-		elseif it.helm == "coif" then
-			add(head, Vector3.new(hs.X + 0.1, hs.Y * 0.3, hs.Z + 0.1), CFrame.new(0, hs.Y * 0.37, 0), c)
-			add(head, Vector3.new(hs.X + 0.1, hs.Y + 0.05, hs.Z * 0.4), CFrame.new(0, 0, hs.Z * 0.32), c)
-			add(head, Vector3.new(hs.X * 0.18, hs.Y + 0.05, hs.Z + 0.1), CFrame.new(hs.X * 0.43, 0, 0), c)
-			add(head, Vector3.new(hs.X * 0.18, hs.Y + 0.05, hs.Z + 0.1), CFrame.new(-hs.X * 0.43, 0, 0), c)
-		else
-			add(head, hs + Vector3.new(0.12, 0.12, 0.12), CFrame.new(), c)
-			add(head, Vector3.new(hs.X * 0.8, 0.12, 0.06), CFrame.new(0, hs.Y * 0.08, -hs.Z / 2 - 0.08), hx("15141a"))
-			add(head, Vector3.new(0.12, hs.Y * 0.6, 0.06), CFrame.new(0, -hs.Y * 0.15, -hs.Z / 2 - 0.08), l)
-			if it.helm == "crown" then
-				for _, cx in ipairs({ -0.45, -0.15, 0.15, 0.45 }) do add(head, Vector3.new(0.16, 0.22, 0.16), CFrame.new(cx * hs.X, hs.Y / 2 + 0.14, -hs.Z * 0.42), trim) end
-				add(head, Vector3.new(hs.X + 0.14, 0.12, hs.Z + 0.14), CFrame.new(0, hs.Y / 2 - 0.02, 0), trim)
-			end
-		end
-	end
-	if torso then
-		local ts = torso.Size
-		add(torso, ts + Vector3.new(0.12, 0.06, 0.14), CFrame.new(0, 0.02, 0), c)
-		add(torso, Vector3.new(ts.X + 0.16, 0.18, ts.Z + 0.18), CFrame.new(0, -ts.Y * 0.32, 0), metal and trim or d)
-		add(torso, Vector3.new(0.12, ts.Y * 0.5, 0.06), CFrame.new(0, ts.Y * 0.08, -ts.Z / 2 - 0.08), l)
-	end
-	for _, n in ipairs({ "RightArm", "LeftArm" }) do
-		local a = m:FindFirstChild(n)
-		if a then
-			local s = a.Size
-			add(a, Vector3.new(s.X + 0.14, s.Y * 0.32, s.Z + 0.14), CFrame.new(0, s.Y * 0.34, 0), c)
-			add(a, Vector3.new(s.X + 0.1, s.Y * 0.28, s.Z + 0.1), CFrame.new(0, -s.Y * 0.22, 0), metal and d or c)
-		end
-	end
-	for _, n in ipairs({ "RightLeg", "LeftLeg" }) do
-		local g = m:FindFirstChild(n)
-		if g then
-			local s = g.Size
-			add(g, Vector3.new(s.X + 0.1, s.Y * 0.55, s.Z + 0.12), CFrame.new(0, -s.Y * 0.22, 0), c)
-			add(g, Vector3.new(s.X + 0.12, s.Y * 0.14, s.Z + 0.16), CFrame.new(0, -s.Y * 0.43, -0.02), d)
-		end
-	end
 end
 local function stand(cf) part(people, Vector3.new(4, 0.6, 4), cf * CFrame.new(0, 0.3, 0), hx("e8e4dc"), Enum.Material.Marble) end
 function STEP.people()
 	people = root.Characters
 	people:ClearAllChildren()
-	local px = 12
+	local px = 8
 	for _, it in ipairs(ITEMS.LIST) do
 		if it.kind == "armour" then
-			local cf = O * CFrame.new(px, 0.6, 36)
-			stand(cf)
-			local m, holder = body(cf, Looks.default())
-			armour(m, holder, it)
+			for row, fc in ipairs({ false, DEMO }) do
+				local cf = O * CFrame.new(px, 0.6, row == 1 and 34 or 44)
+				stand(cf)
+				body(cf, Looks.default(), { armour = it, fc = fc or nil })
+			end
 			sign(people, O * CFrame.new(px, 2, 26), it.name, it.price .. " crowns")
-			px += 14
+			px += 9
 		end
 	end
-	px += 10
-	for _, key in ipairs(Looks.OUTFIT_ORDER) do
+	sign(people, O * CFrame.new(px - 4, 2, 50), "Back row", "in a faction's colours")
+	px += 8
+	local outfits = {}
+	for _, k in ipairs(Looks.OUTFIT_ORDER) do outfits[#outfits + 1] = k end
+	for _, k in ipairs(Looks.JOB_OUTFITS) do outfits[#outfits + 1] = k end
+	for _, key in ipairs(outfits) do
 		local look = Looks.default()
 		look.outfit, look.shirt = key, Looks.OUTFIT[key].shirt
-		local cf = O * CFrame.new(px, 0.6, 36)
+		local cf = O * CFrame.new(px, 0.6, 34)
 		stand(cf)
 		body(cf, look)
-		sign(people, O * CFrame.new(px, 2, 26), Looks.OUTFIT[key].name, "Outfit")
-		px += 14
+		sign(people, O * CFrame.new(px, 2, 26), Looks.OUTFIT[key].name, Looks.OUTFIT[key].job and "Job outfit" or "Starting outfit")
+		px += 9
 	end
-	px += 10
+	px += 8
 	do -- the crown of the reigning faction's leader
-		local cf = O * CFrame.new(px, 0.6, 36)
+		local cf = O * CFrame.new(px, 0.6, 34)
 		stand(cf)
 		local m, holder = body(cf, Looks.default())
 		local head = m:FindFirstChild("Head")
@@ -293,6 +249,7 @@ function STEP.people()
 		local zs = root.Zones:FindFirstChild("Zone_Crown") if zs then zs:Destroy() end
 		zone(root.Zones, px, 46, "The Crown", "Leader of the reign").Name = "Zone_Crown"
 	end
+	local zs = root.Zones:FindFirstChild("Zone_Outfits") if zs then zs:Destroy() end
 end
 
 -- ===== weapons, shields, banners =====

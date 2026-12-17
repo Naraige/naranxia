@@ -1,5 +1,8 @@
--- RPChar (lot 2 subset): the Minecraft player model built the Blockbench way, pixel textures (EditableImages, so clients only):
--- head with face and hair, body, arms, legs, tabard, cape, hood. Full builder (armour, helmets, weapons): roblox/tools/RPCharPreview.lua
+-- RPChar: the Minecraft player model built the Blockbench way, pixel textures (EditableImages, so clients only): head with face
+-- and hair, body, arms, legs; the outfit layers (tabard, apron, cape, hood, gloves, mail sleeves); the doc's armour (Armures: an
+-- outer layer painted per set, from the gambeson to golden plate) with its helmet and the decorations the King chose on his
+-- board (1B 2C 3C 4A 5A), the plume in the faction's colour. Ported from roblox/tools/RPCharPreview.lua (the doc's renders).
+-- Every part carries its bone (attribute Bone: Head, Torso or a limb of the rig) so RPDress welds it to the right limb.
 local AS = game:GetService("AssetService")
 local P = 0.16
 local T = 4
@@ -11,27 +14,30 @@ local function hash(a, b, s)
 	local n = math.sin(a * 12.9898 + b * 78.233 + s * 37.719) * 43758.5453
 	return n - math.floor(n)
 end
+-- a face picture, or nil when every pixel is clear (no decal, no memory spent)
 local function image(w, h, fn, seed)
-	local img = AS:CreateEditableImage({ Size = Vector2.new(w * T, h * T) })
 	local W = w * T
 	local buf = buffer.create(W * h * T * 4)
+	local any = false
 	for py = 0, h - 1 do
 		for px = 0, w - 1 do
 			local c = fn(px, py, w, h)
-			local r, g, b, a = 0, 0, 0, 0
 			if c then
+				any = true
 				local k = 1 + (hash(px, py, seed) - 0.5) * 0.09
-				r, g, b, a = math.clamp(c.R * k, 0, 1) * 255, math.clamp(c.G * k, 0, 1) * 255, math.clamp(c.B * k, 0, 1) * 255, 255
-			end
-			for ty = 0, T - 1 do
-				local row = ((py * T + ty) * W + px * T) * 4
-				for tx = 0, T - 1 do
-					local o = row + tx * 4
-					buffer.writeu8(buf, o, r); buffer.writeu8(buf, o + 1, g); buffer.writeu8(buf, o + 2, b); buffer.writeu8(buf, o + 3, a)
+				local r, g, b = math.clamp(c.R * k, 0, 1) * 255, math.clamp(c.G * k, 0, 1) * 255, math.clamp(c.B * k, 0, 1) * 255
+				for ty = 0, T - 1 do
+					local row = ((py * T + ty) * W + px * T) * 4
+					for tx = 0, T - 1 do
+						local o = row + tx * 4
+						buffer.writeu8(buf, o, r); buffer.writeu8(buf, o + 1, g); buffer.writeu8(buf, o + 2, b); buffer.writeu8(buf, o + 3, 255)
+					end
 				end
 			end
 		end
 	end
+	if not any then return nil end
+	local img = AS:CreateEditableImage({ Size = Vector2.new(W, h * T) })
 	img:WritePixelsBuffer(Vector2.zero, img.Size, buf)
 	return img
 end
@@ -42,6 +48,8 @@ local function dims(face, w, h, d)
 	return w, d
 end
 local seedN = 0
+local bone = "Torso" -- the limb the next parts follow
+-- a box of w x h x d pixels; paint(face, x, y, fw, fh) returns a colour or nil (clear); outer: a layer a little larger
 local function box(parent, name, w, h, d, cf, paint, outer)
 	local p = Instance.new("Part")
 	p.Name = name
@@ -51,32 +59,327 @@ local function box(parent, name, w, h, d, cf, paint, outer)
 	p.Size = Vector3.new((w + g) * P, (h + g) * P, (d + g) * P)
 	p.CFrame = cf
 	p.Transparency = outer and 1 or 0
+	p:SetAttribute("Bone", bone)
 	for _, f in ipairs(FACES) do
 		local fw, fh = dims(f, w, h, d)
 		seedN += 1
 		local img = image(fw, fh, function(x, y) return paint(f, x, y, fw, fh) end, seedN)
-		local dc = Instance.new("Decal")
-		dc.Face = Enum.NormalId[f]
-		dc.TextureContent = Content.fromObject(img)
-		dc.Parent = p
+		if img then
+			local dc = Instance.new("Decal")
+			dc.Face = Enum.NormalId[f]
+			dc.TextureContent = Content.fromObject(img)
+			dc.Parent = p
+		elseif not outer then
+			p.Transparency = 0
+		end
 	end
 	p.Parent = parent
 	return p
 end
+-- faction patterns on an 8 x 12 tabard (the same six as the banners and shields, and a few more)
 local PAT = {
 	pale = function(x, y) return x == 3 or x == 4 end,
 	chevron = function(x, y) local v = y - math.floor(math.abs(x - 3.5)) return v == 4 or v == 5 end,
 	quarter = function(x, y) return (x < 4) == (y < 6) end,
 	fess = function(x, y) return y >= 4 and y <= 6 end,
+	bend = function(x, y) return math.abs(x - y * 0.6) < 0.9 end,
+	cross = function(x, y) return x == 3 or x == 4 or y == 4 or y == 5 end,
+	bordure = function(x, y) return x == 2 or x == 5 or y == 1 or y == 10 end,
+	saltire = function(x, y) return math.abs((x - 3.5) - (y - 5.5) * 0.66) < 0.9 or math.abs((x - 3.5) + (y - 5.5) * 0.66) < 0.9 end,
 	none = function() return false end,
 }
 local M = {}
--- parts that move with the head / with a limb; everything else moves with the body
+M.PAT = PAT
+-- helmet decorations chosen by the King on his board: 1B 2C 3C 4A 5A
+M.DECO = { plume = "feather", crest = "none", crown = "closed", wings = "fan", visor = "snout" }
+-- the limb each part follows (older parts without a Bone attribute)
 M.HEAD = { Head = true, Braid = true, Tail = true, Bun = true, Curls = true, BeardLong = true, Hood = true }
 M.LIMB = { RightArm = "Right Arm", LeftArm = "Left Arm", RightLeg = "Right Leg", LeftLeg = "Left Leg" }
+-- HELMETS (the doc's eight knight's helmets and the simple caps), with the decorations of the King's board
+local HELMS = { coif = true, cap = true, kettle = true, greathelm = true, sallet = true, barbute = true, bascinet = true, armet = true, crowned = true, winged = true }
+local function helmet(mdl, c, at, hd)
+	local look = (hd == "crowned") and "greathelm" or ((hd == "winged") and "barbute" or hd)
+	local HB, HL, HD = hx(c.helmBase or "8b929c"), hx(c.helmLight or "b8c0c8"), hx(c.helmDark or "5d636c")
+	local chain = function(x, y) return ((x + y) % 2 == 0) and HL or HD end
+	box(mdl, "Helmet", 8, 8, 8, at(0, 28, 0), function(f, x, y)
+		if f == "Bottom" then return nil end
+		if look == "coif" then
+			if f == "Front" and x >= 1 and x <= 6 and y >= 2 then return nil end
+			return chain(x, y)
+		end
+		if f == "Top" then return ((x + y) % 4 == 0) and HL or HB end
+		if look == "armet" then
+			if f == "Front" then
+				if y == 3 and x >= 1 and x <= 6 then return hx("15141a") end
+				if (x == 3 or x == 4) and y >= 4 then return HL end
+			end
+			return (y == 0) and HL or HB
+		end
+		if look == "bascinet" then
+			if f == "Front" then
+				if y <= 1 then return (y == 1) and HD or HB end
+				if (c.deco and c.deco.visor or M.DECO.visor) == "open" then return nil end
+				if y == 3 and x >= 1 and x <= 6 then return hx("15141a") end
+				return HB
+			end
+			if f == "Back" then return HB end
+			return (y <= 6) and HB or nil
+		end
+		if look == "cap" or look == "kettle" then
+			if f == "Back" then return y <= 2 and HB or nil end
+			return (y <= 1) and ((y == 1) and HD or HB) or nil
+		end
+		if look == "greathelm" then
+			if f == "Front" then
+				if y == 3 and x ~= 3 and x ~= 4 then return hx("15141a") end
+				if y == 6 and (x == 5 or x == 6) then return hx("15141a") end
+				if x == 3 or x == 4 then return HL end
+				return HB
+			end
+			return (y == 7) and HD or HB
+		end
+		if look == "sallet" then
+			if f == "Front" then
+				if y <= 2 then return (y == 2) and HD or HB end
+				if y == 3 then return (x == 0 or x == 7) and HB or hx("15141a") end
+				return nil
+			end
+			if f == "Back" then return HB end
+			return y <= 5 and HB or nil
+		end
+		-- barbute: T-shaped opening
+		if f == "Front" then
+			if (x == 3 or x == 4) and y >= 3 then return nil end
+			if y == 3 and x >= 1 and x <= 6 then return nil end
+			if y == 0 then return HL end
+			return HB
+		end
+		return (y == 0) and HL or HB
+	end, true)
+	-- HELMET DECORATIONS: Blockbench cubes on the pixel grid (no rotated parts), the detail in pixel textures.
+	-- pbox: a cube given by its low corner in head pixels (x right, y up, z back; the helmet shell spans x/z -4.2..4.2, top 32.2)
+	local function pbox(name, x0, y0, z0, w, h, d, paint)
+		return box(mdl, name, w, h, d, at(x0 + w / 2, y0 + h / 2, z0 + d / 2), paint)
+	end
+	local TOP = 32.2
+	local gold, goldL, goldD = hx("d4af37"), hx("f0d878"), hx("9a7a20")
+	local slit = hx("15141a")
+	local crestH = 0
+	if hd == "kettle" then
+		-- wide brim: a ring of light rim pixels around a darker band
+		pbox("Brim", -5.5, 30, -5.5, 11, 1, 11, function(f, x, y, fw)
+			if f == "Top" then return (x == 0 or x == fw - 1 or y == 0 or y == 10) and HL or HB end
+			if f == "Bottom" then return HD end
+			return HD
+		end)
+	end
+	if hd == "sallet" then
+		-- the long tail of the sallet, flaring back in two steps
+		pbox("Tail", -4.5, 25, 4, 9, 2, 1, function(f, x, y) return (y == 0) and HL or HB end)
+		pbox("Tail", -4.5, 24, 5, 9, 1, 1, function(f, x, y) return (f == "Top") and HB or HD end)
+	end
+	-- the decoration styles (chosen by the King on a board); c.deco overrides per character
+	local DS = setmetatable(c.deco or {}, { __index = M.DECO })
+	local function streak(col, i0)
+		-- horsehair / feather texture: vertical strands, light top row, dark bottom row
+		return function(f, x, y, fw, fh)
+			if f == "Top" then return lt(col, 0.3) end
+			if f == "Bottom" then return dk(col, 0.6) end
+			if y == 0 then return lt(col, 0.18) end
+			if y == fh - 1 then return dk(col, 0.72) end
+			return ((x + (i0 or 0)) % 2 == 0) and col or dk(col, 0.86)
+		end
+	end
+	local function goldPaint(f, x, y) return (f == "Top") and goldL or ((f == "Bottom") and goldD or gold) end
+	-- a flat feather in the y-z plane at x0 (one pixel thick): rows bottom to top, each { z from, z to, quill z }
+	local function feather(x0, y0, z0, rows, col)
+		for r, row in ipairs(rows) do
+			local a, b, q = row[1], row[2], row[3]
+			pbox("Feather", x0, y0 + r - 1, z0 + a, 1, 1, b - a + 1, function(f, x, y, fw)
+				if f == "Top" then return lt(col, 0.25) end
+				if f == "Bottom" then return dk(col, 0.7) end
+				if f == "Front" or f == "Back" then return dk(col, 0.8) end
+				local zz = (f == "Right") and (fw - 1 - x) or x
+				if a + zz == q then return lt(col, 0.45) end
+				if zz == 0 or zz == fw - 1 then return dk(col, 0.8) end
+				return ((r + zz) % 3 == 0) and dk(col, 0.9) or col
+			end)
+		end
+	end
+	local BIGF = { { 0, 0, 0 }, { -1, 1, 0 }, { -1, 1, 0 }, { -1, 2, 0 }, { -1, 2, 0 }, { 0, 2, 1 }, { 0, 3, 1 }, { 1, 3, 2 }, { 2, 3, 2 }, { 3, 3, 3 } }
+	local SMALLF = { { 0, 0, 0 }, { -1, 1, 0 }, { -1, 1, 0 }, { -1, 2, 0 }, { 0, 2, 1 }, { 0, 3, 1 }, { 1, 3, 2 }, { 3, 3, 3 } }
+	if hd == "greathelm" or hd == "barbute" then
+		if DS.crest == "comb" then
+			crestH = 1
+			pbox("Crest", -0.5, TOP, -4, 1, 1, 8, function(f, x)
+				if f == "Top" then return HL end
+				if (f == "Left" or f == "Right") and x % 2 == 1 then return HL end
+				return HD
+			end)
+		elseif DS.crest == "fin" then
+			crestH = 1
+			pbox("Crest", -0.5, TOP, -4, 1, 1, 8, function(f) return (f == "Top") and HL or HB end)
+			if not c.plume then
+				pbox("Crest", -0.5, TOP + 1, -3, 1, 1, 6, function(f, x) return (f == "Top") and HL or ((x % 2 == 0) and HL or HB) end)
+				pbox("Crest", -0.5, TOP + 2, -1, 1, 1, 3, function(f) return (f == "Top") and HL or HD end)
+			end
+		end
+	end
+	if hd == "armet" then
+		-- tall stepped comb and a rondel at the back of the neck
+		crestH = 2
+		pbox("Crest", -0.5, TOP, -3, 1, 1, 7, function(f, x) return (f == "Top") and HL or HB end)
+		pbox("Crest", -0.5, TOP + 1, -2, 1, 1, 5, function(f, x) return (f == "Top") and HL or ((x % 2 == 0) and HL or HD) end)
+		for s2 = -1, 1, 2 do
+			pbox("Rondel", s2 * 4.2 + ((s2 < 0) and -1 or 0), 25, 2, 1, 3, 1, function() return HL end)
+			pbox("Rondel", s2 * 4.2 + ((s2 < 0) and -1 or 0), 26, 1, 1, 1, 3, function(f, x) return (x == 1) and HD or HL end)
+		end
+	end
+	if hd == "bascinet" then
+		crestH = 2
+		pbox("Point", -2, TOP, -1, 4, 1, 4, function(f) return (f == "Top") and HL or HB end)
+		pbox("Point", -1, TOP + 1, 0, 2, 1, 2, function(f) return (f == "Top") and HL or HB end)
+		if DS.visor == "snout" then
+			-- hounskull: a pointed visor in three steps, a row of breaths
+			local snout = function(f, x, y, fw, fh)
+				if f == "Top" then return HL end
+				if f == "Bottom" then return HD end
+				if f == "Front" and y == fh - 2 and x % 2 == 1 then return slit end
+				if f == "Front" and y == 0 and fh >= 3 then return slit end
+				return (f == "Front") and HB or HD
+			end
+			pbox("Snout", -3, 24, -5, 6, 5, 1, snout)
+			pbox("Snout", -2, 24.5, -6, 4, 3, 1, snout)
+			pbox("Snout", -1, 25, -7, 2, 1, 1, function(f) return (f == "Top") and HL or HB end)
+		elseif DS.visor == "grille" then
+			-- a flat visor plate: two eye slits, a grid of breaths, a lifting peg
+			pbox("Visor", -4.5, 24, -5, 9, 6, 1, function(f, x, y, fw, fh)
+				if f ~= "Front" then return (f == "Top") and HL or HD end
+				if y == 0 then return HL end
+				if y == 2 and x ~= 4 and x >= 1 and x <= 7 then return slit end
+				if y >= 4 and x % 2 == 1 and x >= 1 and x <= 7 then return slit end
+				return HB
+			end)
+			pbox("VisorPeg", 3.5, 26, -6, 1, 1, 1, function() return HL end)
+		else
+			-- open bascinet: the face shows, a mail aventail falls on the shoulders
+			pbox("Aventail", -4.5, 22.5, -4.5, 9, 2, 9, function(f, x, y) return ((x + y) % 2 == 0) and HL or HD end)
+		end
+	end
+	if hd == "crowned" then
+		local band = function(gem)
+			return function(f, x, y, fw)
+				if f == "Top" or f == "Bottom" then return goldD end
+				if y == 0 then return goldL end
+				if y == 1 and x == math.floor(fw / 2) then return gem end
+				return gold
+			end
+		end
+		pbox("Crown", -5, TOP - 1, -5, 10, 2, 1, band(hx("b0202a")))
+		pbox("Crown", -5, TOP - 1, 4, 10, 2, 1, band(hx("2a52be")))
+		pbox("Crown", -5, TOP - 1, -4, 1, 2, 8, band(hx("2fa45a")))
+		pbox("Crown", 4, TOP - 1, -4, 1, 2, 8, band(hx("2fa45a")))
+		if DS.crown == "fleurons" then
+			for _, q in ipairs({ { 0, -1 }, { 0, 1 }, { -1, 0 }, { 1, 0 } }) do
+				local cx, cz = q[1] * 4.5, q[2] * 4.5
+				pbox("Fleuron", cx - 0.5, TOP + 1, cz - 0.5, 1, 2, 1, goldPaint)
+				pbox("Fleuron", cx - 0.5 - ((q[1] == 0) and 1 or 0), TOP + 1, cz - 0.5 - ((q[2] == 0) and 1 or 0), (q[1] == 0) and 3 or 1, 1, (q[2] == 0) and 3 or 1, goldPaint)
+			end
+			for _, q in ipairs({ { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } }) do
+				pbox("Point", q[1] * 4.5 - 0.5, TOP + 1, q[2] * 4.5 - 0.5, 1, 1, 1, goldPaint)
+			end
+		elseif DS.crown == "points" then
+			-- a ring of points, tall and short in turn
+			for i = 0, 9 do
+				local h = (i % 2 == 0) and 2 or 1
+				pbox("Point", -5 + i, TOP + 1, -5, 1, h, 1, goldPaint)
+				pbox("Point", -5 + i, TOP + 1, 4, 1, h, 1, goldPaint)
+			end
+			for i = 1, 8 do
+				local h = (i % 2 == 0) and 2 or 1
+				pbox("Point", -5, TOP + 1, -5 + i, 1, h, 1, goldPaint)
+				pbox("Point", 4, TOP + 1, -5 + i, 1, h, 1, goldPaint)
+			end
+		else
+			-- closed imperial crown: two arches over the helm, an orb and a cross
+			for _, ax in ipairs({ "x", "z" }) do
+				local function arch(a0, y0, len, h)
+					if ax == "x" then pbox("Arch", a0, y0, -0.5, len, h, 1, goldPaint) else pbox("Arch", -0.5, y0, a0, 1, h, len, goldPaint) end
+				end
+				arch(-5, TOP + 1, 1, 2); arch(4, TOP + 1, 1, 2)
+				arch(-4, TOP + 2, 1, 2); arch(3, TOP + 2, 1, 2)
+				arch(-3, TOP + 3, 6, 1)
+			end
+			pbox("Orb", -1, TOP + 4, -1, 2, 2, 2, function(f, x, y) return (y == 1) and hx("b0202a") or gold end)
+			pbox("Cross", -0.5, TOP + 6, -0.5, 1, 3, 1, goldPaint)
+			pbox("Cross", -1.5, TOP + 7, -0.5, 3, 1, 1, goldPaint)
+		end
+	end
+	if hd == "winged" then
+		local wc = c.wingCol and hx(c.wingCol) or hx("eeeae0")
+		local FAN = {
+			fan = { { 29, 31 }, { 29, 33 }, { 30, 35 }, { 30, 36 }, { 31, 37 }, { 32, 37 }, { 33, 36 } },
+			great = { { 28, 31 }, { 28, 33 }, { 29, 35 }, { 29, 37 }, { 30, 39 }, { 31, 40 }, { 32, 41 }, { 34, 40 }, { 36, 39 } },
+			small = { { 29, 31 }, { 29, 32 }, { 30, 33 }, { 31, 33 } },
+		}
+		local fan = FAN[DS.wings] or FAN.fan
+		for s2 = -1, 1, 2 do
+			local x0 = (s2 < 0) and -5.2 or 4.2
+			local xo = x0 + s2
+			pbox("WingMount", x0, 28, -2, 1, 2, 2, function(f, x, y) return (y == 0) and goldL or gold end)
+			for j2, cl in ipairs(fan) do
+				local fh0 = cl[2] - cl[1] + 1
+				pbox("Wing", x0, cl[1], -2 + j2, 1, fh0, 1, function(f, x, y, fw, fh)
+					if f == "Top" then return lt(wc, 0.3) end
+					if f == "Bottom" then return dk(wc, 0.6) end
+					if y == 0 then return lt(wc, 0.2) end
+					if y == fh - 1 then return dk(wc, 0.72) end
+					return (j2 % 2 == 0) and dk(wc, 0.88) or wc
+				end)
+				-- the great wings carry a second row of short covert feathers, one pixel further out
+				if DS.wings == "great" and j2 <= #fan - 2 and fh0 >= 4 then
+					pbox("WingCovert", xo, cl[1], -2 + j2, 1, math.floor(fh0 / 2), 1, function(f, x, y, fw, fh)
+						if f == "Top" then return lt(wc, 0.15) end
+						return (y == fh - 1) and dk(wc, 0.66) or dk(wc, 0.82)
+					end)
+				end
+			end
+		end
+	end
+	if c.plume and DS.plume ~= "none" then
+		local pc = hx(c.plume)
+		local base = TOP + crestH
+		pbox("PlumeHolder", -1, base, -1, 2, 1, 2, goldPaint)
+		if DS.plume == "tuft" then
+			-- an upright tuft of horsehair, leaning a pixel back at the top
+			pbox("Plume", -1, base + 1, -1, 2, 1, 2, function() return dk(pc, 0.7) end)
+			pbox("Plume", -2, base + 2, -2, 4, 3, 4, streak(pc))
+			pbox("Plume", -1.5, base + 5, -1, 3, 1, 3, streak(pc, 1))
+			pbox("Plume", -1, base + 6, 0, 2, 1, 2, streak(lt(pc, 0.1)))
+		elseif DS.plume == "roman" then
+			-- a crest of horsehair running front to back, like a brush
+			pbox("PlumeHolder", -0.5, base, -4, 1, 1, 8, goldPaint)
+			pbox("Plume", -1, base + 1, -4, 2, 3, 9, streak(pc))
+			pbox("Plume", -1, base + 1, -5, 2, 2, 1, streak(dk(pc, 0.9)))
+		elseif DS.plume == "feather" then
+			-- one tall ostrich feather, flat, its tip bending back
+			feather(-0.5, base + 1, -1, BIGF, pc)
+		else
+			-- a panache: three feathers, the middle one tallest, the side ones a shade apart
+			feather(-1.5, base + 1, 0, SMALLF, dk(pc, 0.85))
+			feather(0.5, base + 1, 0, SMALLF, lt(pc, 0.15))
+			feather(-0.5, base + 1, -1, BIGF, pc)
+		end
+	end
+end
+-- c: skin, hair, hairStyle, eyes, beard, beardCol, freckles, scar, paint, shirt, shirtStyle (plain|doublet|robe|quilt|chain), trim, belt,
+--    sleeves (colour), bareArms (sleeveless), mailSleeves, hands (gloves), pants, boots, apron {col, strap}, tabard {p, s, pat},
+--    cape {col, trim}, head (hood|helmet kinds), hoodCol, armor {pat, base, light, dark, extra, gauntlet, sabaton, belt},
+--    helmBase/helmLight/helmDark, plume (hex), wingCol
 function M.build(parent, cf, c)
 	local mdl = Instance.new("Model")
 	mdl.Name = c.name or "RPChar"
+	bone = "Head"
 	local skin, hair = c.skin, c.hair
 	local mouth = dk(skin, 0.55):Lerp(hx("8a3a32"), 0.4)
 	local function at(x, y, z) return cf * CFrame.new(x * P, y * P, z * P) end
@@ -171,8 +474,13 @@ function M.build(parent, cf, c)
 			return ((x + y) % 2 == 0) and bc or dk(bc, 0.86)
 		end)
 	end
+	-- BODY
+	bone = "Torso"
 	local sh, st = c.shirt, c.shirtStyle or "plain"
+	local chainA, chainB = hx("9aa0a8"), hx("6f757e")
 	local function shirtPx(x, y, front)
+		if st == "chain" then return ((x + y) % 2 == 0) and chainA or chainB end
+		if st == "quilt" then return (((x + y) % 3 == 0) or ((x - y) % 3 == 0)) and dk(sh, 0.84) or sh end
 		if st == "robe" then
 			if front and (x == 3 or x == 4) then return c.trim end
 			return sh
@@ -184,42 +492,34 @@ function M.build(parent, cf, c)
 	box(mdl, "Torso", 8, 12, 4, at(0, 18, 0), function(f, x, y, fw)
 		if f == "Top" or f == "Bottom" then return sh end
 		local front = f == "Front"
-		if front and y == 0 and (x == 3 or x == 4) then return skin end
+		if front and y == 0 and (x == 3 or x == 4) and st ~= "chain" then return skin end
 		if front and y == 1 and (x == 3 or x == 4) and st == "plain" then return dk(skin, 0.92) end
 		if y == 8 and c.belt then
 			if front and (x == 3 or x == 4) then return c.buckle or hx("c9a227") end
 			return c.belt
 		end
-		if y == 11 and c.trim then return c.trim end
-		if x == 0 or x == fw - 1 then return dk(shirtPx(x, y, front), 0.85) end
+		if y == 11 and c.trim and st ~= "chain" then return c.trim end
+		if (x == 0 or x == fw - 1) and st ~= "chain" then return dk(shirtPx(x, y, front), 0.85) end
 		return shirtPx(x, y, front)
 	end)
-	if c.tabard then
-		local tp, ts, pat = c.tabard.p, c.tabard.s, PAT[c.tabard.pat or "pale"] or PAT.pale
-		box(mdl, "Tabard", 8, 12, 4, at(0, 18, 0), function(f, x, y)
-			if f ~= "Front" and f ~= "Back" then return nil end
-			if y == 8 and c.belt then return (f == "Front" and (x == 3 or x == 4)) and (c.buckle or hx("c9a227")) or c.belt end
-			if x < 1 or x > 6 then return nil end
-			if y == 0 then return dk(tp, 0.7) end
-			if x == 1 or x == 6 then return dk(tp, 0.78) end
-			if y == 11 then return ts end
-			if pat(x, y) then return ts end
-			return tp
-		end, true)
-	end
+	-- ARMS AND LEGS (the bare body)
 	local hands = c.hands or skin
 	local function armPaint(f, x, y)
-		if f == "Top" then return c.sleeves or sh end
+		if f == "Top" then return c.bareArms and skin or (c.sleeves or sh) end
 		if f == "Bottom" then return hands end
 		if y <= 7 then
+			if c.mailSleeves and y >= 1 then return ((x + y) % 2 == 0) and chainA or chainB end
+			if c.bareArms then return (y == 0) and (c.sleeves or sh) or skin end
+			if st == "chain" then return ((x + y) % 2 == 0) and chainA or chainB end
 			if y == 7 and c.trim then return c.trim end
 			return c.sleeves or sh
 		end
 		if c.hands and y == 8 then return dk(c.hands, 0.8) end
 		return hands
 	end
-	box(mdl, "RightArm", 4, 12, 4, at(6, 18, 0), armPaint)
-	box(mdl, "LeftArm", 4, 12, 4, at(-6, 18, 0), armPaint)
+	local rArmCF, lArmCF = at(6, 18, 0), at(-6, 18, 0)
+	bone = "Right Arm"; box(mdl, "RightArm", 4, 12, 4, rArmCF, armPaint)
+	bone = "Left Arm"; box(mdl, "LeftArm", 4, 12, 4, lArmCF, armPaint)
 	local function legPaint(f, x, y)
 		if f == "Top" then return c.pants end
 		if f == "Bottom" then return dk(c.boots, 0.5) end
@@ -228,12 +528,138 @@ function M.build(parent, cf, c)
 		if c.robeLegs and y <= 3 then return c.shirt end
 		return c.pants
 	end
-	box(mdl, "RightLeg", 4, 12, 4, at(2, 6, 0), legPaint)
-	box(mdl, "LeftLeg", 4, 12, 4, at(-2, 6, 0), legPaint)
+	local legR, legL = at(2, 6, 0), at(-2, 6, 0)
+	bone = "Right Leg"; box(mdl, "RightLeg", 4, 12, 4, legR, legPaint)
+	bone = "Left Leg"; box(mdl, "LeftLeg", 4, 12, 4, legL, legPaint)
+	bone = "Torso"
+	-- ARMOUR (outer layers of torso, arms and legs, painted per set)
+	if c.armor then
+		local A = c.armor
+		local B, L, D = hx(A.base), hx(A.light), hx(A.dark)
+		local X = A.extra and hx(A.extra) or D
+		local pt = A.pat
+		local function patPx(x, y, w)
+			if pt == "quilt" then return (((x + y) % 3 == 0) or ((x - y) % 3 == 0)) and D or B end
+			if pt == "chain" then return ((x + y) % 2 == 0) and L or D end
+			if pt == "scale" then
+				local band = math.floor(y / 2)
+				local on = (x + band) % 2 == 0
+				if y % 2 == 1 then return on and D or B end
+				return on and L or B
+			end
+			if pt == "lamellar" then return (y % 2 == 1) and D or ((x % 2 == 0) and L or B) end
+			if pt == "brig" then
+				if x % 2 == 1 and y % 3 == 1 then return X end
+				if x == 0 or x == w - 1 then return D end
+				return B
+			end
+			if pt == "leather" or pt == "studs" then
+				if pt == "studs" and x % 2 == 1 and y % 3 == 1 then return X end
+				if y % 4 == 3 and x % 2 == 0 then return L end
+				if x == 0 or x == w - 1 then return D end
+				return B
+			end
+			if pt == "ring" then
+				if x % 2 == 0 and y % 2 == 0 then return D end
+				return ((x + y) % 2 == 0) and L or B
+			end
+			if pt == "splint" then
+				if y % 4 == 3 then return (x % 2 == 0) and X or D end
+				if x == 0 or x == w - 1 then return D end
+				return (x % 2 == 0) and L or B
+			end
+			if pt == "fluted" then
+				if x == 0 or x == w - 1 then return D end
+				return (x % 2 == 1) and L or B
+			end
+			if x == 0 or x == w - 1 then return D end
+			if x == 1 then return L end
+			return B
+		end
+		local plateLike = pt == "plate" or pt == "fluted" or pt == "cross" or pt == "trim"
+		box(mdl, "ArmorTorso", 8, 12, 4, at(0, 18, 0), function(f, x, y, fw)
+			if f == "Top" or f == "Bottom" then return nil end
+			if f == "Front" and y == 0 and (x == 3 or x == 4) then return nil end
+			if pt == "cross" and (f == "Front" or f == "Back") and ((x == 3 or x == 4) and y >= 1 and y <= 9 or (y == 3 or y == 4) and x >= 1 and x <= 6) then return X end
+			if pt == "trim" and (x == 0 or x == fw - 1 or y == 0 or y == 11) then return X end
+			if plateLike then
+				if y == 8 or y == 10 then return D end
+				if (y == 9 or y == 11) and (x == 1 or x == fw - 2) then return X end
+				if f == "Front" and y == 4 and (x == 3 or x == 4) then return L end
+			end
+			if A.belt and y == 8 then return (f == "Front" and (x == 3 or x == 4)) and hx("c9a227") or hx(A.belt) end
+			return patPx(x, y, fw)
+		end, true)
+		local function armP(f, x, y, fw)
+			if f == "Bottom" then return nil end
+			if f == "Top" then return B end
+			if y <= 3 then
+				if plateLike or pt == "scale" or pt == "lamellar" or pt == "splint" then
+					if pt == "trim" and y == 3 then return X end
+					return (y == 3) and D or ((y == 0) and L or B)
+				end
+				return patPx(x, y, fw)
+			end
+			if y <= 9 then return patPx(x, y, fw) end
+			if A.gauntlet then return (y == 10) and D or B end
+			return nil
+		end
+		bone = "Right Arm"; box(mdl, "ArmorRArm", 4, 12, 4, rArmCF, armP, true)
+		bone = "Left Arm"; box(mdl, "ArmorLArm", 4, 12, 4, lArmCF, armP, true)
+		local function legP(f, x, y, fw)
+			if f == "Top" then return nil end
+			if f == "Bottom" then return A.sabaton and D or nil end
+			if y >= 8 then
+				if A.sabaton then return (y == 8) and L or ((y == 11) and D or B) end
+				return nil
+			end
+			if plateLike and y == 3 and f == "Front" then return (pt == "trim") and X or L end
+			return patPx(x, y, fw)
+		end
+		bone = "Right Leg"; box(mdl, "ArmorRLeg", 4, 12, 4, legR, legP, true)
+		bone = "Left Leg"; box(mdl, "ArmorLLeg", 4, 12, 4, legL, legP, true)
+		bone = "Torso"
+	end
+	-- APRON (the smiths': leather from the chest to the knees, a strap round the neck)
+	if c.apron then
+		local ac = c.apron.col
+		box(mdl, "Apron", 8, 12, 4, at(0, 18, 0), function(f, x, y)
+			if f ~= "Front" then return (f ~= "Top" and f ~= "Bottom" and y == 8) and (c.apron.strap or dk(ac, 0.7)) or nil end
+			if y <= 1 then return (x == 2 or x == 5) and (c.apron.strap or dk(ac, 0.7)) or nil end
+			if x < 1 or x > 6 then return (y == 8) and (c.apron.strap or dk(ac, 0.7)) or nil end
+			if y == 2 then return dk(ac, 0.8) end
+			if y == 6 and (x == 2 or x == 5) then return dk(ac, 0.7) end
+			return ((x + y * 3) % 7 == 0) and dk(ac, 0.9) or ac
+		end, c.armor and 0.9 or true)
+		for i, lc in ipairs({ legR, legL }) do
+			bone = (i == 1) and "Right Leg" or "Left Leg"
+			box(mdl, "ApronSkirt", 4, 12, 4, lc, function(f, x, y)
+				if f ~= "Front" or y > 5 then return nil end
+				if y == 5 then return dk(ac, 0.75) end
+				return ((x + y) % 5 == 0) and dk(ac, 0.9) or ac
+			end, c.armor and 0.9 or true)
+		end
+		bone = "Torso"
+	end
+	-- TABARD (over the clothes and over any armour, in the faction's colours)
+	if c.tabard then
+		local tp, ts, pat = c.tabard.p, c.tabard.s, PAT[c.tabard.pat or "pale"] or PAT.pale
+		box(mdl, "Tabard", 8, 12, 4, at(0, 18, 0), function(f, x, y)
+			if f ~= "Front" and f ~= "Back" then return nil end
+			if y == 8 and (c.belt or c.armor) then return (f == "Front" and (x == 3 or x == 4)) and (c.buckle or hx("c9a227")) or (c.belt or hx("3a2a1c")) end
+			if x < 1 or x > 6 then return nil end
+			if y == 0 then return dk(tp, 0.7) end
+			if x == 1 or x == 6 then return dk(tp, 0.78) end
+			if y == 11 then return ts end
+			if pat(x, y) then return ts end
+			return tp
+		end, c.armor and 0.9 or true)
+	end
+	-- CAPE (one pixel thick, from the shoulders, tipped back)
 	if c.cape then
 		local cc, ctr = c.cape.col, c.cape.trim
 		local SH = { 0.82, 1, 1.14 }
-		box(mdl, "Cape", 10, 20, 1, at(0, 24, 2.6) * CFrame.Angles(-0.1, 0, 0) * CFrame.new(0, -10 * P, 0.5 * P), function(f, x, y)
+		box(mdl, "Cape", 10, 20, 1, at(0, 24, c.armor and 2.85 or 2.6) * CFrame.Angles(-0.1, 0, 0) * CFrame.new(0, -10 * P, 0.5 * P), function(f, x, y)
 			if f == "Top" or f == "Bottom" or f == "Left" or f == "Right" then return dk(cc, 0.6) end
 			if y == 0 then return dk(cc, 0.6) end
 			if y == 19 and ctr then return ctr end
@@ -241,7 +667,10 @@ function M.build(parent, cf, c)
 			return dk(cc, SH[x % 3 + 1])
 		end)
 	end
-	if c.head == "hood" then
+	-- HEADWEAR (outer layer of the head)
+	bone = "Head"
+	local hd = c.head
+	if hd == "hood" then
 		local hc = c.hoodCol or c.shirt
 		box(mdl, "Hood", 8, 8, 8, at(0, 28, 0), function(f, x, y)
 			if f == "Bottom" then return nil end
@@ -251,8 +680,11 @@ function M.build(parent, cf, c)
 			end
 			return hc
 		end, true)
+	elseif hd and HELMS[hd] then
+		helmet(mdl, c, at, hd)
 	end
 	mdl.Parent = parent
+	bone = "Torso"
 	return mdl
 end
 return M

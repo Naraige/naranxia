@@ -131,7 +131,7 @@ local LOCK_TTL = 150 -- seconds: a lock older than this belongs to a server that
 local START_CROWNS = 150
 local CAP = 1000000 -- most crowns a player may hold (doc: Plafond)
 
-type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, xp: { [string]: number }, inv: { [string]: boolean }, gear: { [string]: string }, renown: number, faction: string?, workDay: number?, streak: number?, created: number, settings: { [string]: any }, look: any?, first: string?, last: string? }
+type Profile = { v: number, crowns: number, job: string?, jobDay: number, levels: { [string]: number }, xp: { [string]: number }, inv: { [string]: boolean }, gear: { [string]: string }, renown: number, faction: string?, workDay: number?, streak: number?, created: number, settings: { [string]: any }, look: any?, first: string?, last: string?, outfits: { [string]: boolean }? }
 local function fresh(): Profile
 	return { v = 1, crowns = START_CROWNS, job = nil, jobDay = -1, levels = {}, xp = {}, inv = {}, gear = {}, renown = 0, created = os.time(), settings = {} }
 end
@@ -261,6 +261,8 @@ local function load(plr: Player)
 	p.inv = p.inv or {}
 	p.gear = p.gear or {}
 	if p.job and not JOBS.byId[p.job] then p.job, p.jobDay = nil, -1 end -- a job the castle no longer has: choose again, for free
+	p.outfits = p.outfits or {}
+	if p.job then p.outfits[p.job] = true end -- the outfit of a job comes with it (players who had the job before the outfits)
 	profiles[plr] = p
 	plr:SetAttribute("Saving", saved) -- false in Studio without API access, or when the store is down: progress stays for the session
 	publish(plr, p)
@@ -322,7 +324,8 @@ local last: { [Player]: number } = {}
 
 local ACT = {}
 function ACT.profile(plr: Player, p: Profile)
-	return { ok = true, crowns = p.crowns, job = p.job, jobDay = p.jobDay, today = today(), levels = p.levels, renown = p.renown, streak = (p.workDay or -1) >= today() - 1 and (p.streak or 0) or 0, settings = p.settings or {}, saving = plr:GetAttribute("Saving"), inv = p.inv, gear = p.gear }
+	return { ok = true, crowns = p.crowns, job = p.job, jobDay = p.jobDay, today = today(), levels = p.levels, renown = p.renown, streak = (p.workDay or -1) >= today() - 1 and (p.streak or 0) or 0, settings = p.settings or {}, saving = plr:GetAttribute("Saving"), inv = p.inv, gear = p.gear,
+		outfits = p.outfits or {}, first = p.first, last = p.last, look = p.look }
 end
 function ACT.setting(plr: Player, p: Profile, arg: any)
 	if type(arg) ~= "table" or type(arg.k) ~= "string" or not SETTINGS[arg.k] then return { ok = false } end
@@ -331,16 +334,22 @@ function ACT.setting(plr: Player, p: Profile, arg: any)
 	p.settings[arg.k] = arg.v
 	return { ok = true }
 end
+-- a job can be changed at any time (the King's choice); the levels of every job are kept. The first time a player takes a job he
+-- receives its outfit (doc: Catalogue des tenues, "Métier") and puts it on; he can wear it again later from the character menu.
 function ACT.chooseJob(plr: Player, p: Profile, job: any)
 	if type(job) ~= "string" or not JOBS.byId[job] then return { ok = false, msg = "Unknown job." } end
 	if p.job == job then return { ok = true, msg = "You are already " .. JOBS.an(JOBS.byId[job].name) .. "." } end
-	if p.job and p.jobDay == today() and not STUDIO then return { ok = false, msg = "You can change your job again tomorrow." } end
-	if p.job then p.jobDay = today() end -- the first job is free; a change uses the day's change (decision 5)
+	p.jobDay = today()
 	p.job = job
 	p.levels[job] = p.levels[job] or 1
+	p.outfits = p.outfits or {}
+	local newOutfit = Looks.OUTFIT[job] ~= nil and not p.outfits[job]
+	if Looks.OUTFIT[job] then p.outfits[job] = true end
+	if newOutfit and p.look then p.look.outfit = job; p.look.shirt = Looks.OUTFIT[job].shirt end
 	publish(plr, p)
+	task.spawn(save, plr, false)
 	local r = ACT.profile(plr, p)
-	r.msg = "You are now " .. JOBS.an(JOBS.byId[job].name) .. ". Your level in each job is kept."
+	r.msg = "You are now " .. JOBS.an(JOBS.byId[job].name) .. ". Your level in each job is kept." .. (newOutfit and (" You receive the " .. Looks.OUTFIT[job].name .. "'s outfit.") or "")
 	return r
 end
 -- the first arrival: any name is taken (accents, signs, the same name as another player), only trimmed to 1 to 20 characters;
@@ -365,10 +374,28 @@ function ACT.createCharacter(plr: Player, p: Profile, arg: any)
 	first, last = filtered(first), filtered(last)
 	local full = first .. " " .. last
 	p.first, p.last = first, last
-	p.look = Looks.clean(arg.look)
+	p.look = Looks.clean(arg.look, p.outfits)
 	publish(plr, p)
 	task.spawn(save, plr, false)
 	return { ok = true, msg = "Welcome to the castle, " .. full .. "." }
+end
+-- the character menu: names and looks change whenever the player likes (the King's choice), free
+function ACT.editCharacter(plr: Player, p: Profile, arg: any)
+	if not p.look then return ACT.createCharacter(plr, p, arg) end
+	if type(arg) ~= "table" then return { ok = false, msg = "Something went wrong." } end
+	local first, last = cleanName(arg.first), cleanName(arg.last)
+	if not first or not last then return { ok = false, field = "name", msg = "Write a first name and a family name." } end
+	local function filtered(t: string): string
+		local ok, out = pcall(function() return TextService:FilterStringAsync(t, plr.UserId, Enum.TextFilterContext.PublicChat):GetNonChatStringForBroadcastAsync() end)
+		return ok and out or t
+	end
+	p.first, p.last = filtered(first), filtered(last)
+	p.look = Looks.clean(arg.look, p.outfits)
+	publish(plr, p)
+	task.spawn(save, plr, false)
+	local r = ACT.profile(plr, p)
+	r.msg = "Your character is saved: " .. p.first .. " " .. p.last .. "."
+	return r
 end
 -- a task at a work station: the server starts it (right job, right room, standing at the station) and pays it when the
 -- client sends the result (a score from 0 to 1), refusing a finish faster than the gesture allows or long forgotten
