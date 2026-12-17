@@ -620,40 +620,56 @@ function M.build(parent, cf, c)
 		bone = "Left Leg"; box(mdl, "ArmorLLeg", 4, 12, 4, legL, legP, true)
 		bone = "Torso"
 	end
-	-- APRON (the smiths': leather from the chest to the knees, a strap round the neck)
+	-- Layers worn over the body on one side only (apron, tabard) are thin panels just in front of (or behind) the armour, not
+	-- boxes around it: Roblox sorts see-through parts by their centre, and two layers sharing the body's centre flicker and hide
+	-- each other (the tabard vanished behind the armour). panel(): a w x h picture, its centre z pixels from the bone's centre.
+	local function panel(name, w, h, cf, z, face, paint)
+		return box(mdl, name, w, h, 0, cf * CFrame.new(0, 0, z * P), function(f, x, y, fw, fh)
+			if f ~= face then return nil end
+			return paint(x, y, fw, fh)
+		end, 0.5)
+	end
+	-- APRON (the smiths': leather from the chest to the knees, a strap round the neck and round the waist)
 	if c.apron then
 		local ac = c.apron.col
-		box(mdl, "Apron", 8, 12, 4, at(0, 18, 0), function(f, x, y)
-			if f ~= "Front" then return (f ~= "Top" and f ~= "Bottom" and y == 8) and (c.apron.strap or dk(ac, 0.7)) or nil end
-			if y <= 1 then return (x == 2 or x == 5) and (c.apron.strap or dk(ac, 0.7)) or nil end
-			if x < 1 or x > 6 then return (y == 8) and (c.apron.strap or dk(ac, 0.7)) or nil end
+		local strap = c.apron.strap or dk(ac, 0.7)
+		local front = c.armor and -2.75 or -2.45
+		panel("Apron", 8, 12, at(0, 18, 0), front, "Front", function(x, y)
+			if y <= 1 then return (x == 2 or x == 5) and strap or nil end
+			if x < 1 or x > 6 then return (y == 8) and strap or nil end
 			if y == 2 then return dk(ac, 0.8) end
 			if y == 6 and (x == 2 or x == 5) then return dk(ac, 0.7) end
 			return ((x + y * 3) % 7 == 0) and dk(ac, 0.9) or ac
-		end, c.armor and 0.9 or true)
+		end)
+		panel("ApronTie", 8, 12, at(0, 18, 0), -front, "Back", function(x, y) return (y == 8) and strap or nil end)
 		for i, lc in ipairs({ legR, legL }) do
 			bone = (i == 1) and "Right Leg" or "Left Leg"
-			box(mdl, "ApronSkirt", 4, 12, 4, lc, function(f, x, y)
-				if f ~= "Front" or y > 5 then return nil end
+			panel("ApronSkirt", 4, 12, lc, front, "Front", function(x, y)
+				if y > 5 then return nil end
 				if y == 5 then return dk(ac, 0.75) end
 				return ((x + y) % 5 == 0) and dk(ac, 0.9) or ac
-			end, c.armor and 0.9 or true)
+			end)
 		end
 		bone = "Torso"
 	end
-	-- TABARD (over the clothes and over any armour, in the faction's colours)
+	-- TABARD (over the clothes and over any armour, in the faction's colours): a front panel and a back panel
 	if c.tabard then
 		local tp, ts, pat = c.tabard.p, c.tabard.s, PAT[c.tabard.pat or "pale"] or PAT.pale
-		box(mdl, "Tabard", 8, 12, 4, at(0, 18, 0), function(f, x, y)
-			if f ~= "Front" and f ~= "Back" then return nil end
-			if y == 8 and (c.belt or c.armor) then return (f == "Front" and (x == 3 or x == 4)) and (c.buckle or hx("c9a227")) or (c.belt or hx("3a2a1c")) end
+		local function tab(x, y)
+			if y == 8 and (c.belt or c.armor) then return (x == 3 or x == 4) and (c.buckle or hx("c9a227")) or (c.belt or hx("3a2a1c")) end
 			if x < 1 or x > 6 then return nil end
 			if y == 0 then return dk(tp, 0.7) end
 			if x == 1 or x == 6 then return dk(tp, 0.78) end
 			if y == 11 then return ts end
 			if pat(x, y) then return ts end
 			return tp
-		end, c.armor and 0.9 or true)
+		end
+		local d = (c.armor and 2.75 or 2.45) + (c.apron and 0.3 or 0)
+		panel("Tabard", 8, 12, at(0, 18, 0), -d, "Front", tab)
+		panel("TabardBack", 8, 12, at(0, 18, 0), d, "Back", function(x, y)
+			if y == 8 and (x == 3 or x == 4) then return c.belt or hx("3a2a1c") end -- no buckle at the back
+			return tab(7 - x, y)
+		end)
 	end
 	-- CAPE (one pixel thick, from the shoulders, tipped back)
 	if c.cape then
