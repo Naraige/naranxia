@@ -203,6 +203,8 @@ local function close()
 	for _,c in s.connections do c:Disconnect() end
 	if s.stageEnd then s.stageEnd() end
 	if s.scene then s.scene:Destroy() end
+	for _,c in s.cleared or {} do if c[1].Parent then c[1].Transparency=c[2] end end
+	for _,g in s.skins or {} do g.Enabled=true end
 	scale.Parent=nil
 	s.strip:Destroy()
 	local cam=workspace.CurrentCamera
@@ -261,8 +263,11 @@ local function heatColour(h)
 	local a=i==0 and STEEL or HEATCOL[i]
 	return a:Lerp(HEATCOL[i+1],h-i)
 end
+-- the piece is drawn at K times the size of its plan, to the scale of the anvil and the bench
+local K=1.5
+local function W(s,v) return s.wp:PointToWorldSpace(v*K) end
 local function piecePart(s,size,cf,col,mat,shape)
-	return new("Part",{Size=size,CFrame=s.wp*cf,Color=col,Material=mat or Enum.Material.Metal,Anchored=true,CanCollide=false,CanTouch=false,CanQuery=true,CastShadow=false,
+	return new("Part",{Size=size*K,CFrame=s.wp*CFrame.new(cf.Position*K)*cf.Rotation,Color=col,Material=mat or Enum.Material.Metal,Anchored=true,CanCollide=false,CanTouch=false,CanQuery=true,CastShadow=false,
 		Shape=shape or Enum.PartType.Block,TopSurface=Enum.SurfaceType.Smooth,BottomSurface=Enum.SurfaceType.Smooth},s.piece)
 end
 local DISC=CFrame.Angles(0,0,math.pi/2) -- a cylinder lying flat
@@ -298,12 +303,12 @@ local function buildPlate(s)
 end
 -- a marker above a place of the piece, for the rings and the floating words
 local function mark(s,pos)
-	return new("Part",{Size=Vector3.one*.05,CFrame=s.wp*CFrame.new(pos),Transparency=1,Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false},s.scene)
+	return new("Part",{Size=Vector3.one*.05,CFrame=s.wp*CFrame.new(pos*K),Transparency=1,Anchored=true,CanCollide=false,CanQuery=false,CanTouch=false},s.scene)
 end
 -- a word rising from the piece: Perfect, Good, Too early...
 local function pop(s,pos,text,col)
 	local m=mark(s,pos)
-	local b=new("BillboardGui",{Size=UDim2.fromOffset(180,40),StudsOffsetWorldSpace=Vector3.new(0,.35,0),AlwaysOnTop=true,LightInfluence=0,Adornee=m},m)
+	local b=new("BillboardGui",{Size=UDim2.fromOffset(180,40),StudsOffsetWorldSpace=Vector3.new(0,.35,0),LightInfluence=0,Adornee=m},m)
 	local l=label(b,text,0,0,180,40,22,col or GOLD,Enum.Font.GothamBlack)
 	l.TextStrokeTransparency=.2
 	task.spawn(function()
@@ -318,24 +323,25 @@ local function pop(s,pos,text,col)
 	end)
 end
 -- a closing ring over a place: the blow lands when the ring meets the gold circle
+-- (the floating marks are depth-tested, held a little above the piece, rather than drawn over everything)
 local function ring(s,pos,dur,colour)
 	local m=mark(s,pos)
-	local b=new("BillboardGui",{Size=UDim2.fromOffset(120,120),AlwaysOnTop=true,LightInfluence=0,Adornee=m},m)
+	local b=new("BillboardGui",{Size=UDim2.fromOffset(160,160),StudsOffsetWorldSpace=Vector3.new(0,.3,0),LightInfluence=0,Adornee=m},m)
 	local function circle(sz,col,th)
 		local f=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(sz,sz),BackgroundTransparency=1},b)
 		corner(f,999)
 		new("UIStroke",{Color=col,Thickness=th},f)
 		return f
 	end
-	local glow=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(30,30),BackgroundColor3=colour or Color3.fromRGB(255,150,40),BackgroundTransparency=.45},b)
+	local glow=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(40,40),BackgroundColor3=colour or Color3.fromRGB(255,150,40),BackgroundTransparency=.45},b)
 	corner(glow,999)
-	circle(34,GOLD,3)
-	local moving=circle(118,Color3.new(1,1,1),2)
+	circle(44,GOLD,3)
+	local moving=circle(158,Color3.new(1,1,1),2)
 	local r={t=0,dur=dur,m=m}
 	function r.step(dt)
 		r.t+=dt
 		local k=math.clamp(r.t/dur,0,1.2)
-		local sz=118-84*math.min(k,1)
+		local sz=158-114*math.min(k,1)
 		moving.Size=UDim2.fromOffset(sz,sz)
 		moving.UIStroke.Color=k>=.85 and GOLD or Color3.new(1,1,1)
 		glow.BackgroundTransparency=.45-.3*math.min(k,1)
@@ -369,7 +375,7 @@ local WORDS={[2]={"Perfect!",GOOD},[1]={"Good",GOLD},[0]={"Missed",BAD}}
 -- Heat: hold to blow the bellows; the steel goes from black to white; let go on the colour asked
 function MODE.heat(s,p,api)
 	local h,holding=0,false
-	local fire=new("Fire",{Size=2,Heat=4,Color=Color3.fromRGB(255,120,30),SecondaryColor=Color3.fromRGB(255,40,10)},mark(s,Vector3.new(0,-.1,0)))
+	local fire=new("Fire",{Size=1.1,Heat=2,Color=Color3.fromRGB(255,120,30),SecondaryColor=Color3.fromRGB(255,40,10)},mark(s,Vector3.new(0,-.1,0)))
 	local light=new("PointLight",{Color=Color3.fromRGB(255,140,60),Range=6,Brightness=0},s.sec[3])
 	-- the colour scale of the steel, the asked colour framed in gold, a needle for the heat now
 	local bar=frame(api.board,10,6,440,30,BG,.2)
@@ -420,8 +426,8 @@ function MODE.heat(s,p,api)
 		if holding and h>=5.99 then release() end
 		local col=heatColour(h)
 		for i=1,6 do s.sec[i].Color=col; s.sec[i].Material=h>2.4 and Enum.Material.Neon or Enum.Material.Metal; s.edge[i].Color=col:Lerp(Color3.new(0,0,0),.15) end
-		fire.Size=holding and 5 or 2.5
-		fire.Heat=holding and 9 or 4
+		fire.Size=holding and 2.2 or 1.1
+		fire.Heat=holding and 6 or 2
 		light.Brightness=h/6*3
 		needle.Position=UDim2.fromOffset(math.clamp(h/6*440,0,437),-6)
 	end
@@ -466,7 +472,7 @@ function MODE.hammer(s,p,api)
 		local sec=s.sec[at]
 		if q>0 then
 			sec.Size=Vector3.new(math.min(.31,sec.Size.X+.008),math.max(.045,sec.Size.Y-.003),sec.Size.Z+.004)
-			burst(s.wp:PointToWorldSpace(spotPos(at)),Color3.fromRGB(255,173,54),q==2 and 10 or 6,3,.07,.4,14)
+			burst(W(s,spotPos(at)),Color3.fromRGB(255,173,54),q==2 and 10 or 6,3,.07,.4,14)
 			clang(q==2 and 1.05 or .95,.16)
 		else
 			clang(.7,.08)
@@ -488,10 +494,10 @@ function MODE.sharpen(s,p,api)
 	end
 	local prog,cur,holding,tick={},nil,false,0
 	local OK1,OK2,MAX=1,1.5,1.7
-	local bb=new("BillboardGui",{Size=UDim2.fromOffset(110,14),AlwaysOnTop=true,LightInfluence=0,Enabled=false,StudsOffsetWorldSpace=Vector3.new(0,.3,0)},s.scene)
-	local back=frame(bb,0,0,110,14,BG,.1)
-	frame(back,OK1/MAX*110,0,(OK2-OK1)/MAX*110,14,GOOD,.35)
-	local fill=frame(back,0,3,0,8,GOLD)
+	local bb=new("BillboardGui",{Size=UDim2.fromOffset(150,18),LightInfluence=0,Enabled=false,StudsOffsetWorldSpace=Vector3.new(0,.3,0)},s.scene)
+	local back=frame(bb,0,0,150,18,BG,.1)
+	frame(back,OK1/MAX*150,0,(OK2-OK1)/MAX*150,18,GOOD,.35)
+	local fill=frame(back,0,4,0,10,GOLD)
 	label(api.board,"Hold the mouse button on a dark stretch of the edge. Let go while the bar is in the green.",10,8,440,60,14,DIM)
 	local function left() local n=0 for k in pairs(p.todo) do if not p.used[k] then n+=1 end end return n end
 	api.hint(left().." dull stretches left   ·   Hold on the dark edge, let go in the green")
@@ -532,7 +538,7 @@ function MODE.sharpen(s,p,api)
 		if not (holding and cur) then return end
 		local v=(prog[cur] or 0)+dt*(.85+.1*p.tier)
 		prog[cur]=v
-		fill.Size=UDim2.fromOffset(math.min(110,v/MAX*110),8)
+		fill.Size=UDim2.fromOffset(math.min(150,v/MAX*150),10)
 		fill.BackgroundColor3=v>OK2 and BAD or v>=OK1 and GOOD or GOLD
 		s.edge[cur].Color=Color3.fromHex("4a4f57"):Lerp(Color3.fromHex("e8eef5"),math.min(1,v))
 		tick-=dt
@@ -556,7 +562,7 @@ function MODE.shape(s,p,api)
 		if dent then dent:Destroy() dent=nil end
 		if q>0 then
 			clang(q==2 and 1.25 or 1.15,.13)
-			burst(s.wp:PointToWorldSpace(spotPos(at)),GOLD,q==2 and 8 or 5,2.2,.05,.35,12)
+			burst(W(s,spotPos(at)),GOLD,q==2 and 8 or 5,2.2,.05,.35,12)
 		else
 			clang(.8,.07)
 			piecePart(s,Vector3.new(.008,.12,.12),CFrame.new(spotPos(at)+Vector3.new(.05,.0,.04))*DISC,Color3.fromHex("6d737b"),Enum.Material.Metal,Enum.PartType.Cylinder)
@@ -606,7 +612,7 @@ function MODE.rivet(s,p,api)
 			blows+=1
 			clang(q>0 and 1.5 or 1,.1)
 			if head then head.Size=Vector3.new(head.Size.X,math.max(.05,head.Size.Y-.035),head.Size.Z) end
-			if q>0 then burst(s.wp:PointToWorldSpace(s.holePos[p.seq[p.step]]),GOLD,4,1.6,.04,.25,10) end
+			if q>0 then burst(W(s,s.holePos[p.seq[p.step]]),GOLD,4,1.6,.04,.25,10) end
 			if blows>=2 then settle() else wait=.12 end
 			return
 		end
@@ -667,7 +673,7 @@ function MODE.polish(s,p,api)
 			if hit==nil then return end
 			patch[k]:Destroy()
 			api.pop(at[k],"Shining",GOOD)
-			burst(s.wp:PointToWorldSpace(at[k]+Vector3.new(0,.05,0)),Color3.new(1,1,1),8,1,.05,.6,1)
+			burst(W(s,at[k]+Vector3.new(0,.05,0)),Color3.new(1,1,1),8,1,.05,.6,1)
 			clang(2.4,.06)
 			api.hint(left().." dull patches left   ·   Hold and rub")
 		end
@@ -796,7 +802,7 @@ local function open(s,jb,st)
 	s.cameraType=cam.CameraType; s.camera=cam.CFrame; s.fov=cam.FieldOfView
 	s.hum=hum; s.speed=hum.WalkSpeed; s.jump=hum:GetStateEnabled(Enum.HumanoidStateType.Jumping)
 	-- the top of the anvil (Forge) or of the bench (Armoury), where the piece lies
-	s.wp=st.CFrame*CFrame.new(smith and 0 or -1.28,smith and .28 or .56,-.08)
+	s.wp=st.CFrame*CFrame.new(smith and 0 or -1.28,smith and .06 or .54,-.08)
 	s.strip=frame(gui,0,0,460,145,BG,1)
 	s.strip.AnchorPoint=Vector2.new(.5,1)
 	s.strip.Position=UDim2.new(.5,0,.98,0)
@@ -814,7 +820,7 @@ local function open(s,jb,st)
 	s.tween=TweenService:Create(cam,TweenInfo.new(.36),{CFrame=target})
 	s.tween:Play()
 	-- the server's blank stays for the others; this screen draws the real piece instead
-	local function hideServerPiece(d) if d:IsA("BasePart") then d.LocalTransparencyModifier=1 end end
+	local function hideServerPiece(d) if d:IsA("BasePart") then d.Transparency=1 end end -- a local change: the server never sets it
 	local function watchPieces(f)
 		for _,d in f:GetDescendants() do hideServerPiece(d) end
 		table.insert(s.connections,f.DescendantAdded:Connect(hideServerPiece))
@@ -835,10 +841,38 @@ local function open(s,jb,st)
 		-- then close over the shoulder, on the piece itself
 		s.scene=new("Folder",{Name="RPWorkScene"},workspace)
 		s.piece=new("Model",{Name="Piece"},s.scene)
+		-- the props lying on the anvil or the bench (an ingot, a hammer) step aside on this screen while the piece is worked
+		-- with their pixel skins (Textures, or SurfaceGuis). A local Transparency, put back when the work ends.
+		-- The room's decor does not answer spatial queries, so its parts are read one by one.
+		s.cleared,s.skins={},{}
+		local function clear(o) table.insert(s.cleared,{o,o.Transparency}); o.Transparency=1 end
+		local room=workspace:FindFirstChild("Castle") and workspace.Castle:FindFirstChild(jb.room)
+		for _,part in room and room:GetDescendants() or {} do
+			if not part:IsA("BasePart") then continue end
+			local l=s.wp:PointToObjectSpace(part.Position)
+			if math.abs(l.X)<1.7 and math.abs(l.Z)<.9 and l.Y<1 and part.Position.Y-part.Size.Y/2>s.wp.Position.Y-.08 and part.Transparency<1 then
+				clear(part)
+				for _,g in part:GetChildren() do
+					if g:IsA("Decal") then clear(g) end
+					if g:IsA("SurfaceGui") and g.Enabled then table.insert(s.skins,g); g.Enabled=false end
+				end
+			end
+		end
 		if smith then buildBlade(s) else buildPlate(s) end
-		local eye=s.wp:PointToWorldSpace(Vector3.new(-1.05,1.85,-1.7))
+		-- across the anvil, facing the worker; else over his shoulder; else from above: the first view no wall hides
+		local look=s.wp.Position+s.wp.UpVector*.1
+		local rp=RaycastParams.new()
+		rp.FilterType=Enum.RaycastFilterType.Exclude
+		rp.FilterDescendantsInstances={s.scene,lp.Character,stations}
+		local eye
+		for _,v in {Vector3.new(.7,3.4,3.1),Vector3.new(-2.3,3.4,-2.8),Vector3.new(0,4.4,-.9)} do
+			local at=s.wp:PointToWorldSpace(v)
+			local d=at-look
+			if not workspace:Raycast(look,d+d.Unit*.6,rp) then eye=at break end
+		end
+		eye=eye or s.wp:PointToWorldSpace(Vector3.new(0,4.4,-.9))
 		s.tween:Cancel()
-		s.tween=TweenService:Create(cam,TweenInfo.new(.5,Enum.EasingStyle.Quad),{CFrame=CFrame.lookAt(eye,s.wp.Position+s.wp.UpVector*.02+s.wp.RightVector*.05),FieldOfView=46})
+		s.tween=TweenService:Create(cam,TweenInfo.new(.5,Enum.EasingStyle.Quad),{CFrame=CFrame.lookAt(eye,look),FieldOfView=50})
 		s.tween:Play()
 		s.route=JOBS.MODES[jb.id]
 		s.caption=title
