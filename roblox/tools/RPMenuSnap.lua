@@ -95,7 +95,17 @@ _G.RPSnap = function(id, only)
 	local roots = {}
 	for _, n in ipairs(only and { only } or { "RPHud", "RPMenu", "RPFight", "RPWork" }) do
 		local g = pg:FindFirstChild(n)
-		if g and g.Enabled then for _, ch in ipairs(g:GetChildren()) do local s = ser(ch) if s then roots[#roots+1] = s end end end
+		if g and g.Enabled then
+			-- a ScreenGui that keeps Roblox's top bar starts below it: its widgets go into a frame shifted by the inset
+			local into = roots
+			if not g.IgnoreGuiInset then
+				local ins = game:GetService("GuiService"):GetGuiInset().Y
+				local w = { c = "Frame", p = { BackgroundTransparency = 1, Position = enc(UDim2.new(0, 0, 0, ins)), Size = enc(UDim2.new(1, 0, 1, -ins)) }, k = {} }
+				roots[#roots+1] = w
+				into = w.k
+			end
+			for _, ch in ipairs(g:GetChildren()) do local s = not ch:IsA("UIScale") and ser(ch) if s then into[#into+1] = s end end -- a UIScale straight under a ScreenGui scales nothing in game
+		end
 	end
 	local json = HS:JSONEncode(roots)
 	local vs = workspace.CurrentCamera.ViewportSize
