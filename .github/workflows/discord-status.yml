@@ -2,7 +2,8 @@
 # every 10 seconds. A run loops for 5 h 50 (GitHub stops a job at 6 h); the hourly schedule keeps one run queued
 # (concurrency, no cancelling), so the next one starts as soon as the current one ends.
 # Needs the secret DISCORD_STATUS_WEBHOOK (webhook of the status channel) and, after the first run, the variable
-# STATUS_MESSAGE_ID (the id printed by that run).
+# STATUS_MESSAGE_ID (the id printed by that run). Optional: DISCORD_BOT_TOKEN + STATUS_CHANNEL_ID rename a voice
+# channel "In-game [N/200]" (at most every 5 minutes, Discord's limit). Either part works alone.
 name: Discord player count
 on:
   schedule:
@@ -24,6 +25,8 @@ jobs:
         env:
           HOOK: ${{ secrets.DISCORD_STATUS_WEBHOOK }}
           MESSAGE_ID: ${{ vars.STATUS_MESSAGE_ID }}
+          BOT_TOKEN: ${{ secrets.DISCORD_BOT_TOKEN }}
+          CHANNEL_ID: ${{ vars.STATUS_CHANNEL_ID }}
           EVERY: "10"
           RUN_FOR: "21000"
         run: python3 tools/discord_status.py
