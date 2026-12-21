@@ -192,6 +192,8 @@ FONT = {
  ",": ["  ", "  ", "  ", "  ", "  ", " #", "# "],
  ".": [" ", " ", " ", " ", " ", " ", "#"],
  "|": [" ", " ", "#", " ", "#", " ", " "],
+ "/": ["    #", "    #", "   # ", "  #  ", " #   ", "#    ", "#    "],
+ "%": ["##  #", "## # ", "   # ", "  #  ", " #   ", "# ## ", "#  ##"],
  "[": ["##", "# ", "# ", "# ", "# ", "# ", "##"],
  "]": ["##", " #", " #", " #", " #", " #", "##"],
  ":": [" ", "#", " ", " ", " ", "#", " "],
@@ -238,55 +240,150 @@ def draw_text(px_grid, s, cx, y, px, top=TEXT_TOP, bot=TEXT_BOT):
                     px_grid[yy][xx] = (*col, 255)
 
 
-def throne_png(reign, label, scale=3):
-    """The throne section as one centred picture: the title, the faction banner, its name and its members."""
-    def rgb(h):
-        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-    a, b = rgb(reign["c1"]), rgb(reign["c2"])
+def grid(W, H, fill=(0, 0, 0, 0)):
+    return [[fill] * W for _ in range(H)]
+
+
+def rect(px, x, y, w, h, col):
+    H, W = len(px), len(px[0])
+    for yy in range(max(0, y), min(H, y + h)):
+        row = px[yy]
+        for xx in range(max(0, x), min(W, x + w)):
+            row[xx] = (*col, 255)
+
+
+def rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+WHITE = ((255, 255, 255), (214, 208, 196))
+PANEL, PANEL_IN, FRAME, FRAME_D = (24, 20, 16), (34, 28, 22), (214, 160, 52), (120, 84, 26)
+SEP_COL = (150, 108, 34)
+
+
+def draw_banner(px, cx, y, reign, bs=2):
+    """The faction banner, drawn like the game's (a 20 x 40 cloth, notched hem) under its crossbar."""
+    a, b = rgb(reign.get("c1", "2a4aa8")), rgb(reign.get("c2", "e2b43c"))
     rod, rod_edge = (92, 62, 36), (58, 38, 22)
     test = PATTERNS.get(reign.get("pat"), PATTERNS["pale"])
-    name = plain(f"{reign['name']} [{reign.get('tag', '')}]".replace(" []", ""))
-    count = reign.get("members")
-    W = max(200, text_width(name, 2) + 16)
-    BS = 2  # banner pixel size
-    by = 16
-    H = by + 43 * BS + 6 + 14 + (12 if count else 0) + 4
-    px = [[(0, 0, 0, 0)] * W for _ in range(H)]
-    draw_text(px, plain(label), W // 2, 3, 1, top=(255, 255, 255), bot=(214, 208, 196))
-    bx = W // 2 - 12 * BS
-    for y in range(43):
-        for x in range(24):
+    bx = cx - 12 * bs
+    for yy in range(43):
+        for xx in range(24):
             c = None
-            if y < 2:
-                c = rod_edge if y == 1 or x in (0, 23) else rod
-            elif y >= 3 and 2 <= x < 22:
-                cx_, cy_ = x - 2, y - 3
-                if not (cy_ == 39 and min(cx_, 19 - cx_) % 4 == 0):  # the notched hem
-                    k = 0.94 + 0.06 * (((cx_ * 7 + cy_ * 13) % 5) / 4)  # a little fixed cloth grain
-                    c = tuple(min(255, int(v * k)) for v in (b if test(cx_, cy_) else a))
+            if yy < 2:
+                c = rod_edge if yy == 1 or xx in (0, 23) else rod
+            elif yy >= 3 and 2 <= xx < 22:
+                u, v = xx - 2, yy - 3
+                if not (v == 39 and min(u, 19 - u) % 4 == 0):
+                    k = 0.94 + 0.06 * (((u * 7 + v * 13) % 5) / 4)  # a little fixed cloth grain
+                    c = tuple(min(255, int(t * k)) for t in (b if test(u, v) else a))
             if c:
-                for yy in range(by + y * BS, by + y * BS + BS):
-                    for xx in range(bx + x * BS, bx + x * BS + BS):
-                        px[yy][xx] = (*c, 255)
-    ny = by + 43 * BS + 6
-    draw_text(px, name, W // 2, ny, 2)
+                rect(px, bx + xx * bs, y + yy * bs, bs, bs, c)
+    return 43 * bs
+
+
+def separator(px, y, W):
+    rect(px, 10, y, W - 20, 1, SEP_COL)
+    for x in (10, W - 11):
+        rect(px, x - 1, y - 1, 3, 3, FRAME)
+
+
+def short(n):
+    """1234 -> 1234, 12500 -> 12.5K, 1250000 -> 1.25M: numbers that fit a cell."""
+    n = int(n)
+    for div, unit in ((1_000_000, "M"), (1_000, "K")):
+        if n >= 10 * div if unit == "K" else n >= div:
+            v = f"{n / div:.2f}" if n < 10 * div else f"{n / div:.1f}" if n < 100 * div else f"{n // div}"
+            return v.rstrip("0").rstrip(".") + unit
+    return str(n)
+
+
+def status_png(d, servers, reign, label, scale=3):
+    """The whole card as one picture: the game's gold pixel letters, everything centred."""
+    W = 220
+    playing = int(d.get("playing") or 0)
+    cap = int(d.get("maxPlayers") or 200)
+    up, down = _slow["likes"], _slow["dislikes"]
+    shown = servers[:SHOWN_SERVERS]
+    name = plain(f"{reign['name']} [{reign.get('tag', '')}]".replace(" []", "")) if reign else ""
+    pxn = 2 if text_width(name, 2) <= W - 24 else 1
+    count = reign.get("members") if reign else None
+    H = (8 + 21 + 8) + 1 + (6 + 2 * 28) + 1 + (6 + 9 + 4 + 86 + 6 + 7 * pxn + (11 if count else 0) + 6) + 1 \
+        + (6 + 9 + max(1, len(shown)) * 13 + (10 if len(servers) > len(shown) else 0) + 4) + 6
+    px = grid(W, H, (*PANEL, 255))
+    rect(px, 3, 3, W - 6, H - 6, PANEL_IN)
+    # the frame of the store pictures: a gold rim and corner studs
+    for (x, y, w, h) in ((0, 0, W, 2), (0, H - 2, W, 2), (0, 0, 2, H), (W - 2, 0, 2, H)):
+        rect(px, x, y, w, h, FRAME)
+    for (x, y) in ((0, 0), (W - 6, 0), (0, H - 6), (W - 6, H - 6)):
+        rect(px, x, y, 6, 6, FRAME)
+        rect(px, x + 2, y + 2, 2, 2, FRAME_D)
+
+    y = 8
+    draw_text(px, "NARANXIA", W // 2, y, 3)
+    y += 21 + 8
+    separator(px, y, W)
+
+    # the numbers: three then two, each a small white label over a gold value
+    y += 6
+    rating = f" {round(100 * up / (up + down))}%" if up + down else ""
+    cells = [("PLAYERS", short(playing)), ("SERVERS", short(len(servers))), ("VISITS", short(d.get("visits") or 0)),
+             ("LIKES" + rating, short(up)), ("FAVORITES", short(_slow["favs"]))]
+    for row, items in enumerate((cells[:3], cells[3:])):
+        n = len(items)
+        for i, (lab, val) in enumerate(items):
+            cx = W * (2 * i + 1) // (2 * n)
+            draw_text(px, lab, cx, y + row * 28, 1, *WHITE)
+            draw_text(px, val, cx, y + row * 28 + 10, 2)
+    y += 2 * 28
+    separator(px, y, W)
+
+    # the throne
+    y += 6
+    draw_text(px, plain(label), W // 2, y, 1, *WHITE)
+    y += 9 + 4
+    y += draw_banner(px, W // 2, y, reign or DEFAULT_REIGN) + 6
+    draw_text(px, name or "NO FACTION YET", W // 2, y, pxn)
+    y += 7 * pxn
     if count:
-        draw_text(px, f"{count} MEMBER" + ("S" if count != 1 else ""), W // 2, ny + 18, 1,
-                  top=(255, 255, 255), bot=(214, 208, 196))
+        draw_text(px, f"{count} MEMBER" + ("S" if count != 1 else ""), W // 2, y + 4, 1, *WHITE)
+        y += 11
+    y += 6
+    separator(px, y, W)
+
+    # the servers: name, a gauge, the count
+    y += 6
+    draw_text(px, "SERVER LIST", W // 2, y, 1, *WHITE)
+    y += 9 + 4
+    if not shown:
+        draw_text(px, "NO SERVER OPEN", W // 2, y + 2, 1)
+        y += 13
+    for i, s in enumerate(shown, 1):
+        n, top = int(s.get("playing", 0)), int(s.get("maxPlayers") or cap)
+        draw_text(px, f"SERVER {i}", 16 + text_width(f"SERVER {i}", 1) // 2, y + 2, 1)
+        gx, gw = 62, W - 62 - 60
+        rect(px, gx, y + 1, gw, 9, (12, 10, 8))
+        rect(px, gx + 1, y + 2, max(0, round((gw - 2) * min(1, n / top if top else 0))), 7, FRAME)
+        t = f"{n}/{top}"
+        draw_text(px, t, W - 14 - text_width(t, 1) // 2, y + 2, 1, *WHITE)
+        y += 13
+    if len(servers) > len(shown):
+        draw_text(px, f"AND {len(servers) - len(shown)} MORE", W // 2, y, 1, *WHITE)
     return png_bytes(px, scale)
 
 
 def png_bytes(px, scale):
     W, H = len(px[0]), len(px)
-    rows = b""
+    rows = []
     for y in range(H):
-        line = b"".join(bytes(p) * scale for p in px[y])
-        rows += (b"\x00" + line) * scale
+        line = b"\x00" + b"".join(bytes(p) * scale for p in px[y])
+        rows.append(line * scale)
+    raw = b"".join(rows)
 
     def chunk(t, data):
         return struct.pack(">I", len(data)) + t + data + struct.pack(">I", zlib.crc32(t + data) & 0xFFFFFFFF)
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W * scale, H * scale, 8, 6, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+            + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
 
 
 # ===== the card =====
@@ -295,58 +392,21 @@ def join_link(job_id):
 
 
 def card(d):
+    """Two embeds: the drawn card (everything in the game's lettering), then the links, which a picture cannot hold."""
     playing = int(d.get("playing") or 0)
-    cap = int(d.get("maxPlayers") or 200)
     servers = sorted(_slow["servers"], key=lambda s: -s.get("playing", 0))
-    up, down = _slow["likes"], _slow["dislikes"]
-    rating = f" ({round(100 * up / (up + down))}%)" if up + down else ""
     reign = _slow["reign"] or _slow["last"] or DEFAULT_REIGN
     label = "Last on the throne" if not _slow["reign"] and _slow["last"] else "On the throne"
+    png = status_png(d, servers, reign, label)
 
-    fields = [
-        {"name": "Players online", "value": f"**{playing}**", "inline": True},
-        {"name": "Servers", "value": f"**{len(servers)}**", "inline": True},
-        {"name": "Visits", "value": f"**{int(d.get('visits') or 0):,}**", "inline": True},
-        {"name": "Likes", "value": f"**{up:,}**{rating}", "inline": True},
-        {"name": "Favorites", "value": f"**{_slow['favs']:,}**", "inline": True},
-        {"name": "\u200b", "value": "\u200b", "inline": True},
-    ]
-    # each section below opens with the separator line (as the field name) and its title in bold
-    if reign:
-        count = reign.get("members")
-        throne = f"**{label}**\n{reign['name']} [{reign['tag']}]"
-        if count:
-            throne += f"\n{count} member{'s' if count != 1 else ''}"
-    else:
-        throne = "**On the throne**\nNo faction has taken the throne yet."
-    fields.append({"name": SEP, "value": "\u200b", "inline": False})  # the picture below carries the throne, centred
-    # the card is two embeds: Discord puts an embed's picture at its bottom, so the faction banner closes the first one,
-    # right under the throne, and the throne room picture closes the second one
-    top_fields, fields = fields, []
-
-    # the server list, four per field (Discord: 1024 characters per field)
-    if servers:
-        rows = []
-        for i, s in enumerate(servers[:SHOWN_SERVERS], 1):
-            n, top = s.get("playing", 0), s.get("maxPlayers") or cap
-            rows.append(f"**Server {i}:** `[{n}/{top}]`\nLink: [Join this server]({join_link(s.get('id', ''))})")
-        for k in range(0, len(rows), 4):
-            head = "**Server list**\n" if k == 0 else ""
-            fields.append({"name": SEP if k == 0 else "\u200b", "value": head + "\n".join(rows[k:k + 4]), "inline": False})
-        if len(servers) > SHOWN_SERVERS:
-            fields[-1]["value"] += f"\n... and {len(servers) - SHOWN_SERVERS} more"
-    else:
-        fields.append({"name": SEP, "value": "**Server list**\nNo server is open. Join and open the castle!", "inline": False})
-
-    fields.append({"name": SEP, "value": f"**Play :** [Naranxia]({GAME_URL})", "inline": False})
+    links = [f"Server {i}: [Join this server]({join_link(s.get('id', ''))})"
+             for i, s in enumerate(servers[:SHOWN_SERVERS], 1)]
+    fields = []
+    if links:
+        fields.append({"name": "Join a server", "value": "\n".join(links), "inline": False})
+    fields.append({"name": "\u200b", "value": f"**Play :** [Naranxia]({GAME_URL})", "inline": False})
     colour = GOLD if playing else GREY
-    top = {
-        "title": d.get("name") or "Naranxia",
-        "url": GAME_URL,
-        "description": SEP,
-        "color": colour,
-        "fields": top_fields,
-    }
+    top = {"color": colour, "url": GAME_URL, "image": {"url": "attachment://status.png"}}
     bottom = {
         "color": colour,
         "fields": fields,
@@ -354,10 +414,6 @@ def card(d):
         "footer": {"text": "Updated every 10 seconds"},
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
-    png = None
-    if reign:
-        top["image"] = {"url": "attachment://banner.png"}
-        png = throne_png(reign, label)
     return [top, bottom], png
 
 
@@ -367,11 +423,11 @@ def send(method, url, body, png):
         body = {**body, "attachments": []}
         data, ctype = json.dumps(body).encode(), "application/json"
     else:  # the banner goes with the message as a file (re-sent each time, a few KB)
-        body = {**body, "attachments": [{"id": 0, "filename": "banner.png"}]}
+        body = {**body, "attachments": [{"id": 0, "filename": "status.png"}]}
         b = uuid.uuid4().hex
         data = (f"--{b}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n"
                 .encode() + json.dumps(body).encode()
-                + f"\r\n--{b}\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"banner.png\"\r\n"
+                + f"\r\n--{b}\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"status.png\"\r\n"
                   f"Content-Type: image/png\r\n\r\n".encode() + png + f"\r\n--{b}--\r\n".encode())
         ctype = f"multipart/form-data; boundary={b}"
     req = urllib.request.Request(url, data=data, headers={**UA, "Content-Type": ctype}, method=method)
