@@ -21,6 +21,7 @@ import re
 import struct
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -146,25 +147,137 @@ PATTERNS = {
 }
 
 
-def banner_png(c1, c2, pat, scale=6):
-    """PNG bytes of the banner on a crossbar, transparent around (no image library on the runner)."""
+# the 5 x 7 pixel font of the game's store pictures (promo make.py); '#' = filled
+FONT = {
+ "A": [" ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
+ "B": ["#### ", "#   #", "#   #", "#### ", "#   #", "#   #", "#### "],
+ "C": [" ####", "#    ", "#    ", "#    ", "#    ", "#    ", " ####"],
+ "D": ["#### ", "#   #", "#   #", "#   #", "#   #", "#   #", "#### "],
+ "E": ["#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#####"],
+ "F": ["#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#    "],
+ "G": [" ####", "#    ", "#    ", "#  ##", "#   #", "#   #", " ### "],
+ "H": ["#   #", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
+ "I": ["#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "#####"],
+ "J": ["  ###", "    #", "    #", "    #", "    #", "#   #", " ### "],
+ "K": ["#   #", "#  # ", "# #  ", "##   ", "# #  ", "#  # ", "#   #"],
+ "L": ["#    ", "#    ", "#    ", "#    ", "#    ", "#    ", "#####"],
+ "M": ["#   #", "## ##", "# # #", "# # #", "#   #", "#   #", "#   #"],
+ "N": ["#   #", "##  #", "# # #", "#  ##", "#   #", "#   #", "#   #"],
+ "O": [" ### ", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "],
+ "P": ["#### ", "#   #", "#   #", "#### ", "#    ", "#    ", "#    "],
+ "Q": [" ### ", "#   #", "#   #", "#   #", "# # #", "#  # ", " ## #"],
+ "R": ["#### ", "#   #", "#   #", "#### ", "# #  ", "#  # ", "#   #"],
+ "S": [" ####", "#    ", "#    ", " ### ", "    #", "    #", "#### "],
+ "T": ["#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  "],
+ "U": ["#   #", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "],
+ "V": ["#   #", "#   #", "#   #", "#   #", "#   #", " # # ", "  #  "],
+ "W": ["#   #", "#   #", "#   #", "# # #", "# # #", "## ##", "#   #"],
+ "X": ["#   #", "#   #", " # # ", "  #  ", " # # ", "#   #", "#   #"],
+ "Y": ["#   #", "#   #", " # # ", "  #  ", "  #  ", "  #  ", "  #  "],
+ "Z": ["#####", "    #", "   # ", "  #  ", " #   ", "#    ", "#####"],
+ "0": [" ### ", "#   #", "#  ##", "# # #", "##  #", "#   #", " ### "],
+ "1": ["  #  ", " ##  ", "  #  ", "  #  ", "  #  ", "  #  ", " ### "],
+ "2": [" ### ", "#   #", "    #", "   # ", "  #  ", " #   ", "#####"],
+ "3": ["#### ", "    #", "    #", " ### ", "    #", "    #", "#### "],
+ "4": ["   # ", "  ## ", " # # ", "#  # ", "#####", "   # ", "   # "],
+ "5": ["#####", "#    ", "#### ", "    #", "    #", "#   #", " ### "],
+ "6": [" ### ", "#    ", "#    ", "#### ", "#   #", "#   #", " ### "],
+ "7": ["#####", "    #", "   # ", "  #  ", "  #  ", "  #  ", "  #  "],
+ "8": [" ### ", "#   #", "#   #", " ### ", "#   #", "#   #", " ### "],
+ "9": [" ### ", "#   #", "#   #", " ####", "    #", "    #", " ### "],
+ " ": ["   ", "   ", "   ", "   ", "   ", "   ", "   "],
+ "-": ["     ", "     ", "     ", " ### ", "     ", "     ", "     "],
+ "!": ["#", "#", "#", "#", "#", " ", "#"],
+ "'": ["#", "#", " ", " ", " ", " ", " "],
+ ",": ["  ", "  ", "  ", "  ", "  ", " #", "# "],
+ ".": [" ", " ", " ", " ", " ", " ", "#"],
+ "|": [" ", " ", "#", " ", "#", " ", " "],
+ "[": ["##", "# ", "# ", "# ", "# ", "# ", "##"],
+ "]": ["##", " #", " #", " #", " #", " #", "##"],
+ ":": [" ", "#", " ", " ", " ", "#", " "],
+ "&": [" ## ", "#  #", " ## ", "# # ", "#  #", "#  #", " ## "],
+}
+
+TEXT_TOP, TEXT_BOT, INK = (255, 226, 120), (214, 140, 30), (28, 18, 10)
+
+
+def plain(s):
+    """Upper case letters the font has: accents dropped, anything else a space."""
+    s = unicodedata.normalize("NFKD", s.upper())
+    return "".join(c if c in FONT else " " for c in s if not unicodedata.combining(c)).strip()
+
+
+def text_width(s, px):
+    return sum((len(FONT[c][0]) + 1) * px for c in s) - px if s else 0
+
+
+def draw_text(px_grid, s, cx, y, px, top=TEXT_TOP, bot=TEXT_BOT):
+    """Gold blocky letters with a dark outline, centred on cx, on a grid of RGBA tuples."""
+    H, W = len(px_grid), len(px_grid[0])
+    x0 = cx - text_width(s, px) // 2
+    cells = []
+    x = x0
+    for c in s:
+        g = FONT[c]
+        for r, row in enumerate(g):
+            for k, ch in enumerate(row):
+                if ch == "#":
+                    cells.append((x + k * px, y + r * px, r))
+        x += (len(g[0]) + 1) * px
+    for cx_, cy_, _ in cells:  # outline
+        for yy in range(cy_ - 1, cy_ + px + 1):
+            for xx in range(cx_ - 1, cx_ + px + 1):
+                if 0 <= yy < H and 0 <= xx < W:
+                    px_grid[yy][xx] = (*INK, 255)
+    for cx_, cy_, r in cells:
+        t = r / 6
+        col = tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3))
+        for yy in range(cy_, cy_ + px):
+            for xx in range(cx_, cx_ + px):
+                if 0 <= yy < H and 0 <= xx < W:
+                    px_grid[yy][xx] = (*col, 255)
+
+
+def throne_png(reign, label, scale=3):
+    """The throne section as one centred picture: the title, the faction banner, its name and its members."""
     def rgb(h):
         return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-    a, b = rgb(c1), rgb(c2)
+    a, b = rgb(reign["c1"]), rgb(reign["c2"])
     rod, rod_edge = (92, 62, 36), (58, 38, 22)
-    test = PATTERNS.get(pat, PATTERNS["pale"])
-    W, H = 24, 43  # the 20 x 40 cloth under a 24-wide crossbar
+    test = PATTERNS.get(reign.get("pat"), PATTERNS["pale"])
+    name = plain(f"{reign['name']} [{reign.get('tag', '')}]".replace(" []", ""))
+    count = reign.get("members")
+    W = max(200, text_width(name, 2) + 16)
+    BS = 2  # banner pixel size
+    by = 16
+    H = by + 43 * BS + 6 + 14 + (12 if count else 0) + 4
     px = [[(0, 0, 0, 0)] * W for _ in range(H)]
-    for x in range(W):
-        for y in range(2):
-            px[y][x] = (*(rod_edge if y == 1 or x in (0, W - 1) else rod), 255)
-    for y in range(40):
-        for x in range(20):
-            if y == 39 and min(x, 19 - x) % 4 == 0:
-                continue  # the notched hem
-            c = b if test(x, y) else a
-            k = 0.94 + 0.06 * (((x * 7 + y * 13) % 5) / 4)  # a little fixed cloth grain
-            px[y + 3][x + 2] = (*(min(255, int(v * k)) for v in c), 255)
+    draw_text(px, plain(label), W // 2, 3, 1, top=(255, 255, 255), bot=(214, 208, 196))
+    bx = W // 2 - 12 * BS
+    for y in range(43):
+        for x in range(24):
+            c = None
+            if y < 2:
+                c = rod_edge if y == 1 or x in (0, 23) else rod
+            elif y >= 3 and 2 <= x < 22:
+                cx_, cy_ = x - 2, y - 3
+                if not (cy_ == 39 and min(cx_, 19 - cx_) % 4 == 0):  # the notched hem
+                    k = 0.94 + 0.06 * (((cx_ * 7 + cy_ * 13) % 5) / 4)  # a little fixed cloth grain
+                    c = tuple(min(255, int(v * k)) for v in (b if test(cx_, cy_) else a))
+            if c:
+                for yy in range(by + y * BS, by + y * BS + BS):
+                    for xx in range(bx + x * BS, bx + x * BS + BS):
+                        px[yy][xx] = (*c, 255)
+    ny = by + 43 * BS + 6
+    draw_text(px, name, W // 2, ny, 2)
+    if count:
+        draw_text(px, f"{count} MEMBER" + ("S" if count != 1 else ""), W // 2, ny + 18, 1,
+                  top=(255, 255, 255), bot=(214, 208, 196))
+    return png_bytes(px, scale)
+
+
+def png_bytes(px, scale):
+    W, H = len(px[0]), len(px)
     rows = b""
     for y in range(H):
         line = b"".join(bytes(p) * scale for p in px[y])
@@ -206,7 +319,7 @@ def card(d):
             throne += f"\n{count} member{'s' if count != 1 else ''}"
     else:
         throne = "**On the throne**\nNo faction has taken the throne yet."
-    fields.append({"name": SEP, "value": throne, "inline": False})
+    fields.append({"name": SEP, "value": "\u200b", "inline": False})  # the picture below carries the throne, centred
     # the card is two embeds: Discord puts an embed's picture at its bottom, so the faction banner closes the first one,
     # right under the throne, and the throne room picture closes the second one
     top_fields, fields = fields, []
@@ -244,7 +357,7 @@ def card(d):
     png = None
     if reign:
         top["image"] = {"url": "attachment://banner.png"}
-        png = banner_png(reign["c1"], reign["c2"], reign["pat"])
+        png = throne_png(reign, label)
     return [top, bottom], png
 
 
