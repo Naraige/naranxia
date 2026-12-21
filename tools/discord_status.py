@@ -400,61 +400,30 @@ def join_link(job_id):
     return f"https://www.roblox.com/games/start?placeId={PLACE}&gameInstanceId={job_id}"
 
 
-_buttons = {"ok": True}  # link buttons under the message; off for good if Discord refuses them on this webhook
-
-
 def card(d):
-    """Two embeds and buttons: the drawn card (everything in the game's lettering), then the throne room picture with
-    the way in; the links are buttons (Play, one per server), or text fields if Discord refuses buttons."""
+    """Two embeds: the drawn card (everything in the game's lettering), then the links, which a picture cannot hold."""
     playing = int(d.get("playing") or 0)
     servers = sorted(_slow["servers"], key=lambda s: -s.get("playing", 0))
     reign = _slow["reign"] or _slow["last"] or DEFAULT_REIGN
     label = "Last on the throne" if not _slow["reign"] and _slow["last"] else "On the throne"
     png = status_png(d, servers, reign, label)
-    shown = servers[:SHOWN_SERVERS]
-    cap = int(d.get("maxPlayers") or 200)
-    colour = GOLD if playing else GREY
 
-    open_ = [s for s in shown if int(s.get("playing", 0)) < int(s.get("maxPlayers") or cap)]
-    if not servers:
-        lead = "No castle is open yet: press **Play** and open the first one."
-    elif open_:
-        lead = f"**{len(open_)}** of **{len(servers)}** castles have room. Pick one, or press **Play**."
-    else:
-        lead = "Every castle is full: press **Play** and Roblox opens a new one."
+    links = [f"Server {i}: [Join this server]({join_link(s.get('id', ''))})"
+             for i, s in enumerate(servers[:SHOWN_SERVERS], 1)]
+    fields = []
+    if links:
+        fields.append({"name": "Join a server", "value": "\n".join(links), "inline": False})
+    fields.append({"name": "\u200b", "value": f"**Play :** [Naranxia]({GAME_URL})", "inline": False})
+    colour = GOLD if playing else GREY
+    top = {"color": colour, "url": GAME_URL, "image": {"url": "attachment://status.png"}}
     bottom = {
-        "title": "Play : Naranxia",
-        "url": GAME_URL,
-        "description": lead,
         "color": colour,
+        "fields": fields,
         "image": {"url": IMAGE},
         "footer": {"text": "Updated every 10 seconds"},
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
-    components = []
-    if _buttons["ok"]:
-        components.append({"type": 1, "components": [{"type": 2, "style": 5, "label": "Play Naranxia", "url": GAME_URL}]})
-        row = []
-        for i, s in enumerate(shown, 1):
-            n, top = int(s.get("playing", 0)), int(s.get("maxPlayers") or cap)
-            row.append({"type": 2, "style": 5, "label": f"Server {i}  {n}/{top}", "url": join_link(s.get("id", "")),
-                        "disabled": False})
-            if len(row) == 4:
-                components.append({"type": 1, "components": row})
-                row = []
-        if row:
-            components.append({"type": 1, "components": row})
-    else:  # the same links as text, three to a row
-        fields = []
-        for i, s in enumerate(shown, 1):
-            n, top = int(s.get("playing", 0)), int(s.get("maxPlayers") or cap)
-            fields.append({"name": f"Server {i}  ·  {n}/{top}", "value": f"[Join this server]({join_link(s.get('id', ''))})",
-                           "inline": True})
-        while fields and len(fields) % 3:
-            fields.append({"name": "\u200b", "value": "\u200b", "inline": True})
-        bottom["fields"] = fields
-    top = {"color": colour, "url": GAME_URL, "image": {"url": "attachment://status.png"}}
-    return [top, bottom], png, components
+    return [top, bottom], png
 
 
 # ===== Discord =====
@@ -481,22 +450,16 @@ def send(method, url, body, png):
 def update(hook, mid):
     """One update; returns the id of the message shown (a new one is posted only if the old one is gone)."""
     d = read_all()
-    embeds, png, components = card(d)
-    body = {"username": "Naranxia", "embeds": embeds, "components": components, "allowed_mentions": {"parse": []}}
+    embeds, png = card(d)
+    body = {"username": "Naranxia", "embeds": embeds, "allowed_mentions": {"parse": []}}
     if mid:
-        code, _ = send("PATCH", f"{hook}/messages/{mid}?with_components=true", body, png)
-        if code == 400 and components:  # this webhook may not carry buttons: the links go in the card instead
-            print("Discord refused the buttons: links shown as text")
-            _buttons["ok"] = False
-            embeds, png, components = card(d)
-            body = {**body, "embeds": embeds, "components": []}
-            code, _ = send("PATCH", f"{hook}/messages/{mid}?with_components=true", body, png)
+        code, _ = send("PATCH", f"{hook}/messages/{mid}", body, png)
         if code == 200:
             return mid, f"{d.get('playing', 0)} players, {len(_slow['servers'])} servers"
         if code != 404:  # rate limit or Discord hiccup: keep the message, try again next time
             return mid, f"edit failed ({code})"
         print("the status message is gone: posting a new one")
-    code, msg = send("POST", f"{hook}?wait=true&with_components=true", body, png)
+    code, msg = send("POST", f"{hook}?wait=true", body, png)
     if code != 200:
         return mid, f"post failed ({code})"
     print(f"NEW MESSAGE ID: {msg.get('id')}")
