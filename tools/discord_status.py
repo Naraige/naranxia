@@ -121,7 +121,12 @@ def read_all():
         jobs = [("servers", lambda: _slow.update(servers=read_servers())), ("likes", read_votes), ("favorites", read_favs)]
         if key:
             def throne():
+                before = (_slow["reign"] or {}).get("name")
                 _slow["reign"] = read_reign(key)
+                after = (_slow["reign"] or {}).get("name")
+                if after != before or _slow.get("throne_logged") is None:
+                    _slow["throne_logged"] = True
+                    print(time.strftime("%H:%M:%S"), "throne:", after or "empty in the game record", flush=True)
                 remember(_slow["reign"])
             jobs.append(("throne", throne))
         for name, job in jobs:
