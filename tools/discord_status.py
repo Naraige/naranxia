@@ -36,9 +36,35 @@ SHOWN_SERVERS = 8
 GOLD = 0xD6A034
 GREY = 0x4F545C
 UA = {"User-Agent": "naranxia-discord-status/1.1"}
+SEP = "\u25ac" * 28  # the separator line (▬), the width of the card with its picture
 SLOW = 60  # seconds between reads of what changes slowly (servers, likes, favourites, the throne)
 
-_slow = {"at": -1e9, "servers": [], "likes": 0, "dislikes": 0, "favs": 0, "reign": None}
+_slow = {"at": -1e9, "servers": [], "likes": 0, "dislikes": 0, "favs": 0, "reign": None, "last": None}
+
+
+def last_file():
+    keep = os.environ.get("ID_FILE", "")
+    return os.path.join(os.path.dirname(keep), "last_reign.json") if keep else ""
+
+
+def remember(reign):
+    """The last faction seen on the throne, kept between runs (actions cache), shown while the throne is empty."""
+    if not reign:
+        return
+    _slow["last"] = reign
+    f = last_file()
+    if f:
+        with open(f, "w") as out:
+            json.dump(reign, out)
+
+
+def recall():
+    f = last_file()
+    if f and os.path.exists(f):
+        try:
+            _slow["last"] = json.load(open(f))
+        except ValueError:
+            pass
 
 
 def get(url, headers=None):
@@ -91,7 +117,10 @@ def read_all():
         key = os.environ.get("ROBLOX_KEY", "").strip()
         jobs = [("servers", lambda: _slow.update(servers=read_servers())), ("likes", read_votes), ("favorites", read_favs)]
         if key:
-            jobs.append(("throne", lambda: _slow.update(reign=read_reign(key))))
+            def throne():
+                _slow["reign"] = read_reign(key)
+                remember(_slow["reign"])
+            jobs.append(("throne", throne))
         for name, job in jobs:
             try:
                 job()
@@ -156,7 +185,8 @@ def card(d):
     servers = sorted(_slow["servers"], key=lambda s: -s.get("playing", 0))
     up, down = _slow["likes"], _slow["dislikes"]
     rating = f" ({round(100 * up / (up + down))}%)" if up + down else ""
-    reign = _slow["reign"]
+    reign = _slow["reign"] or _slow["last"]
+    label = "On the throne" if _slow["reign"] else "Last on the throne"
 
     fields = [
         {"name": "Players online", "value": f"**{playing}**", "inline": True},
@@ -166,12 +196,13 @@ def card(d):
         {"name": "Favorites", "value": f"**{_slow['favs']:,}**", "inline": True},
         {"name": "\u200b", "value": "\u200b", "inline": True},
     ]
+    # each section below opens with the separator line (as the field name) and its title in bold
     if reign:
-        count = reign["members"]
-        throne = f"**{reign['name']}** [{reign['tag']}]\n{count} member{'s' if count != 1 else ''}"
+        count = reign.get("members", 0)
+        throne = f"**{label}**\n{reign['name']} [{reign['tag']}]\n{count} member{'s' if count != 1 else ''}"
     else:
-        throne = "No faction holds the throne yet."
-    fields.append({"name": "On the throne", "value": throne, "inline": False})
+        throne = "**On the throne**\nNo faction has taken the throne yet."
+    fields.append({"name": SEP, "value": throne, "inline": False})
 
     # the server list, four per field (Discord: 1024 characters per field)
     if servers:
@@ -180,17 +211,18 @@ def card(d):
             n, top = s.get("playing", 0), s.get("maxPlayers") or cap
             rows.append(f"**Server {i}:** `[{n}/{top}]`\nLink: [Join this server]({join_link(s.get('id', ''))})")
         for k in range(0, len(rows), 4):
-            fields.append({"name": "Server list" if k == 0 else "\u200b", "value": "\n".join(rows[k:k + 4]), "inline": False})
+            head = "**Server list**\n" if k == 0 else ""
+            fields.append({"name": SEP if k == 0 else "\u200b", "value": head + "\n".join(rows[k:k + 4]), "inline": False})
         if len(servers) > SHOWN_SERVERS:
             fields[-1]["value"] += f"\n... and {len(servers) - SHOWN_SERVERS} more"
     else:
-        fields.append({"name": "Server list", "value": "No server is open. Join and open the castle!", "inline": False})
+        fields.append({"name": SEP, "value": "**Server list**\nNo server is open. Join and open the castle!", "inline": False})
 
-    fields.append({"name": "Play the game here:", "value": f"[Naranxia on Roblox]({GAME_URL})", "inline": False})
+    fields.append({"name": SEP, "value": f"**Play the game here:**\n[Naranxia on Roblox]({GAME_URL})", "inline": False})
     e = {
         "title": d.get("name") or "Naranxia",
         "url": GAME_URL,
-        "description": "Medieval roleplay: found a faction, forge your gear, and fight for the throne every hour.",
+        "description": SEP,
         "color": GOLD if playing else GREY,
         "fields": fields,
         "image": {"url": IMAGE},
@@ -249,6 +281,7 @@ def main():
     if not re.match(r"^https://(ptb\.|canary\.)?discord(app)?\.com/api/(v\d+/)?webhooks/\d+/[\w-]+$", hook):
         sys.exit(f"DISCORD_STATUS_WEBHOOK is not a Discord webhook URL ({len(hook)} characters): "
                  "copy it again with the 'Copy Webhook URL' button")
+    recall()
     keep = os.environ.get("ID_FILE", "")
     mid = os.environ.get("MESSAGE_ID", "").strip()
     if not mid and keep and os.path.exists(keep):

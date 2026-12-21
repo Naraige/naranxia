@@ -44,3 +44,9 @@ jobs:
           EVERY: "10"
           RUN_FOR: "20900"
         run: python3 tools/discord_status.py
+      - name: Keep the last faction on the throne for the next runs
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .status
+          key: discord-status-${{ github.run_id }}-end
