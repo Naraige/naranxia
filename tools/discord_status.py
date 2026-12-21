@@ -218,7 +218,7 @@ def card(d):
     else:
         fields.append({"name": SEP, "value": "**Server list**\nNo server is open. Join and open the castle!", "inline": False})
 
-    fields.append({"name": SEP, "value": f"**Play the game here:**\n[Naranxia on Roblox]({GAME_URL})", "inline": False})
+    fields.append({"name": SEP, "value": f"**Play :** [Naranxia]({GAME_URL})", "inline": False})
     e = {
         "title": d.get("name") or "Naranxia",
         "url": GAME_URL,
