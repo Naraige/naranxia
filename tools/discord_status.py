@@ -111,14 +111,22 @@ def main():
     if not hook:
         sys.exit("DISCORD_STATUS_WEBHOOK secret is not set")
     hook = hook.split("?")[0].rstrip("/")
+    # the id of the status message: the variable if set, else the file the previous run kept (actions cache)
+    keep = os.environ.get("ID_FILE", "")
     mid = os.environ.get("MESSAGE_ID", "").strip()
+    if not mid and keep and os.path.exists(keep):
+        mid = open(keep).read().strip()
     every = float(os.environ.get("EVERY", "10"))
     stop = time.time() + float(os.environ.get("RUN_FOR", "0"))  # 0: a single update
     n = 0
     while True:
         t0 = time.time()
         try:
+            old = mid
             mid, info = update(hook, mid)
+            if keep and mid and mid != old:
+                with open(keep, "w") as f:
+                    f.write(mid)
         except Exception as e:  # Roblox API down or rate limited: the next round tries again
             info = f"error: {type(e).__name__}"
         n += 1

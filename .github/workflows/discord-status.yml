@@ -1,8 +1,8 @@
-# Keeps one Discord message up to date with the players online in the Roblox place Naranxia (tools/discord_status.py),
-# every 10 seconds. A run loops for 5 h 50 (GitHub stops a job at 6 h); the hourly schedule keeps one run queued
-# (concurrency, no cancelling), so the next one starts as soon as the current one ends.
-# Needs the secret DISCORD_STATUS_WEBHOOK (webhook of the status channel) and, after the first run, the variable
-# STATUS_MESSAGE_ID (the id printed by that run).
+# Keeps ONE Discord message up to date with the players online in the Roblox place Naranxia (tools/discord_status.py),
+# every 10 seconds: the message is edited, never posted again. Its id is kept from run to run in the actions cache
+# (or the variable STATUS_MESSAGE_ID, if set). A run loops for 5 h 50 (GitHub stops a job at 6 h); the hourly schedule
+# keeps one run queued (concurrency, no cancelling), so the next one starts as soon as the current one ends.
+# Needs the secret DISCORD_STATUS_WEBHOOK (webhook of the status channel).
 name: Discord player count
 on:
   schedule:
@@ -15,15 +15,30 @@ jobs:
   status:
     runs-on: ubuntu-latest
     timeout-minutes: 358
+    env:
+      HOOK: ${{ secrets.DISCORD_STATUS_WEBHOOK }}
+      MESSAGE_ID: ${{ vars.STATUS_MESSAGE_ID }}
+      ID_FILE: .status/message_id
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: tools/discord_status.py
           sparse-checkout-cone-mode: false
-      - name: Update the status message every 10 seconds
+      - name: Find the status message of the previous runs
+        uses: actions/cache/restore@v4
+        with:
+          path: .status
+          key: discord-status-${{ github.run_id }}
+          restore-keys: discord-status-
+      - name: First update (posts the message if there is none yet)
+        run: mkdir -p .status && python3 tools/discord_status.py
+      - name: Keep its id for the next runs
+        uses: actions/cache/save@v4
+        with:
+          path: .status
+          key: discord-status-${{ github.run_id }}
+      - name: Update the same message every 10 seconds
         env:
-          HOOK: ${{ secrets.DISCORD_STATUS_WEBHOOK }}
-          MESSAGE_ID: ${{ vars.STATUS_MESSAGE_ID }}
           EVERY: "10"
-          RUN_FOR: "21000"
+          RUN_FOR: "20900"
         run: python3 tools/discord_status.py
