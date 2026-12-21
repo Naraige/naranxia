@@ -408,22 +408,23 @@ def card(d):
     label = "Last on the throne" if not _slow["reign"] and _slow["last"] else "On the throne"
     png = status_png(d, servers, reign, label)
 
-    links = [f"Server {i}: [Join this server]({join_link(s.get('id', ''))})"
-             for i, s in enumerate(servers[:SHOWN_SERVERS], 1)]
-    fields = []
-    if links:
-        fields.append({"name": "Join a server", "value": "\n".join(links), "inline": False})
-    fields.append({"name": "\u200b", "value": f"**Play :** [Naranxia]({GAME_URL})", "inline": False})
     colour = GOLD if playing else GREY
     top = {"color": colour, "url": GAME_URL, "image": {"url": "attachment://status.png"}}
+    # no url on the second embed: two embeds with the same url are merged by Discord into one gallery
     bottom = {
         "color": colour,
-        "fields": fields,
         "image": {"url": IMAGE},
         "footer": {"text": "Updated every 10 seconds"},
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
-    return [top, bottom], png
+    # the links are buttons under the message, side by side, left to right: Play, then one per server (5 per row)
+    cap = int(d.get("maxPlayers") or 200)
+    buttons = [{"type": 2, "style": 5, "label": "Play Naranxia", "url": GAME_URL}]
+    for i, s in enumerate(servers[:SHOWN_SERVERS], 1):
+        n, top_ = int(s.get("playing", 0)), int(s.get("maxPlayers") or cap)
+        buttons.append({"type": 2, "style": 5, "label": f"Server {i}  {n}/{top_}", "url": join_link(s.get("id", ""))})
+    components = [{"type": 1, "components": buttons[k:k + 5]} for k in range(0, len(buttons), 5)]
+    return [top, bottom], png, components
 
 
 # ===== Discord =====
@@ -450,16 +451,16 @@ def send(method, url, body, png):
 def update(hook, mid):
     """One update; returns the id of the message shown (a new one is posted only if the old one is gone)."""
     d = read_all()
-    embeds, png = card(d)
-    body = {"username": "Naranxia", "embeds": embeds, "components": [], "allowed_mentions": {"parse": []}}
+    embeds, png, components = card(d)
+    body = {"username": "Naranxia", "embeds": embeds, "components": components, "allowed_mentions": {"parse": []}}
     if mid:
-        code, _ = send("PATCH", f"{hook}/messages/{mid}", body, png)
+        code, _ = send("PATCH", f"{hook}/messages/{mid}?with_components=true", body, png)
         if code == 200:
             return mid, f"{d.get('playing', 0)} players, {len(_slow['servers'])} servers"
         if code != 404:  # rate limit or Discord hiccup: keep the message, try again next time
             return mid, f"edit failed ({code})"
         print("the status message is gone: posting a new one")
-    code, msg = send("POST", f"{hook}?wait=true", body, png)
+    code, msg = send("POST", f"{hook}?wait=true&with_components=true", body, png)
     if code != 200:
         return mid, f"post failed ({code})"
     print(f"NEW MESSAGE ID: {msg.get('id')}")
