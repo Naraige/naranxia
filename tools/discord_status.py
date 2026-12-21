@@ -298,77 +298,86 @@ def short(n):
     return str(n)
 
 
-def status_png(d, servers, reign, label, scale=3):
-    """The whole card as one picture: the game's gold pixel letters, everything centred."""
-    W = 220
+def status_png(d, servers, reign, label, scale=4):
+    """The whole card as one 16:9 picture (the shape of the throne room picture under it, so both embeds are as wide),
+    in the game's gold pixel letters: the title, the numbers in a row, the throne on the left, the servers on the right."""
+    W, H = 320, 180
     playing = int(d.get("playing") or 0)
     cap = int(d.get("maxPlayers") or 200)
     up, down = _slow["likes"], _slow["dislikes"]
-    shown = servers[:SHOWN_SERVERS]
-    name = plain(f"{reign['name']} [{reign.get('tag', '')}]".replace(" []", "")) if reign else ""
-    pxn = 2 if text_width(name, 2) <= W - 24 else 1
-    count = reign.get("members") if reign else None
-    H = (8 + 21 + 8) + 1 + (6 + 2 * 28) + 1 + (6 + 9 + 4 + 86 + 6 + 7 * pxn + (11 if count else 0) + 6) + 1 \
-        + (6 + 9 + max(1, len(shown)) * 13 + (10 if len(servers) > len(shown) else 0) + 4) + 6
     px = grid(W, H, (*PANEL, 255))
     rect(px, 3, 3, W - 6, H - 6, PANEL_IN)
-    # the frame of the store pictures: a gold rim and corner studs
     for (x, y, w, h) in ((0, 0, W, 2), (0, H - 2, W, 2), (0, 0, 2, H), (W - 2, 0, 2, H)):
         rect(px, x, y, w, h, FRAME)
     for (x, y) in ((0, 0), (W - 6, 0), (0, H - 6), (W - 6, H - 6)):
         rect(px, x, y, 6, 6, FRAME)
         rect(px, x + 2, y + 2, 2, 2, FRAME_D)
 
-    y = 8
-    draw_text(px, "NARANXIA", W // 2, y, 3)
-    y += 21 + 8
-    separator(px, y, W)
+    draw_text(px, "NARANXIA", W // 2, 7, 3)
+    separator(px, 34, W)
 
-    # the numbers: three then two, each a small white label over a gold value
-    y += 6
+    # the numbers, five in a row: a small white label over a gold value
     rating = f" {round(100 * up / (up + down))}%" if up + down else ""
     cells = [("PLAYERS", short(playing)), ("SERVERS", short(len(servers))), ("VISITS", short(d.get("visits") or 0)),
              ("LIKES" + rating, short(up)), ("FAVORITES", short(_slow["favs"]))]
-    for row, items in enumerate((cells[:3], cells[3:])):
-        n = len(items)
-        for i, (lab, val) in enumerate(items):
-            cx = W * (2 * i + 1) // (2 * n)
-            draw_text(px, lab, cx, y + row * 28, 1, *WHITE)
-            draw_text(px, val, cx, y + row * 28 + 10, 2)
-    y += 2 * 28
-    separator(px, y, W)
+    for i, (lab, val) in enumerate(cells):
+        cx = W * (2 * i + 1) // 10
+        draw_text(px, lab, cx, 40, 1, *WHITE)
+        draw_text(px, val, cx, 50, 2 if text_width(val, 2) <= W // 5 - 6 else 1)
+    separator(px, 68, W)
 
-    # the throne
-    y += 6
-    draw_text(px, plain(label), W // 2, y, 1, *WHITE)
-    y += 9 + 4
-    y += draw_banner(px, W // 2, y, reign or DEFAULT_REIGN) + 6
-    draw_text(px, name or "NO FACTION YET", W // 2, y, pxn)
-    y += 7 * pxn
+    # the throne, on the left half
+    half = W // 2
+    rect(px, half, 74, 1, H - 80, SEP_COL)
+    # the banner on the left of the half, its words beside it
+    r = reign or DEFAULT_REIGN
+    draw_banner(px, 40, 80, r, bs=2)  # 48 x 86: x 16..64, y 80..166
+    tx, tw = 64 + (half - 64) // 2, half - 64 - 8
+    lines = [(plain(label), WHITE)]
+    words, cur, name_lines = (plain(r["name"]) or "NO FACTION").split(), "", []
+    for w_ in words:  # the name on up to three lines of the column
+        nxt = (cur + " " + w_).strip()
+        if text_width(nxt, 1) <= tw:
+            cur = nxt
+        else:
+            if cur:
+                name_lines.append(cur)
+            cur = w_
+    name_lines.append(cur)
+    name_lines = [ln if text_width(ln, 1) <= tw else ln[: tw // 6] for ln in name_lines[:3]]
+    tag = plain(f"[{r.get('tag', '')}]") if r.get("tag") else ""
+    count = r.get("members")
+    block = 9 + 6 + len(name_lines) * 10 + (10 if tag else 0) + (14 if count else 0)
+    y = 80 + (86 - block) // 2
+    draw_text(px, plain(label), tx, y, 1, *WHITE)
+    y += 9 + 6
+    for ln in name_lines:
+        draw_text(px, ln, tx, y, 1)
+        y += 10
+    if tag:
+        draw_text(px, tag, tx, y, 1)
+        y += 10
     if count:
-        draw_text(px, f"{count} MEMBER" + ("S" if count != 1 else ""), W // 2, y + 4, 1, *WHITE)
-        y += 11
-    y += 6
-    separator(px, y, W)
+        draw_text(px, f"{count} MEMBER" + ("S" if count != 1 else ""), tx, y + 4, 1, *WHITE)
 
-    # the servers: name, a gauge, the count
-    y += 6
-    draw_text(px, "SERVER LIST", W // 2, y, 1, *WHITE)
-    y += 9 + 4
+    # the servers, on the right half: number, gauge, count
+    draw_text(px, "SERVER LIST", half + half // 2, 74, 1, *WHITE)
+    shown = servers[:SHOWN_SERVERS]
+    y = 86
     if not shown:
-        draw_text(px, "NO SERVER OPEN", W // 2, y + 2, 1)
-        y += 13
+        draw_text(px, "NO SERVER OPEN", half + half // 2, 120, 1)
     for i, s in enumerate(shown, 1):
         n, top = int(s.get("playing", 0)), int(s.get("maxPlayers") or cap)
-        draw_text(px, f"SERVER {i}", 16 + text_width(f"SERVER {i}", 1) // 2, y + 2, 1)
-        gx, gw = 62, W - 62 - 60
-        rect(px, gx, y + 1, gw, 9, (12, 10, 8))
-        rect(px, gx + 1, y + 2, max(0, round((gw - 2) * min(1, n / top if top else 0))), 7, FRAME)
+        lab = f"#{i}" if i < 10 else str(i)
+        draw_text(px, f"SERVER {i}", half + 8 + text_width(f"SERVER {i}", 1) // 2, y + 1, 1)
+        gx, gw = half + 60, half - 60 - 56
+        rect(px, gx, y, gw, 9, (12, 10, 8))
+        rect(px, gx + 1, y + 1, max(0, round((gw - 2) * min(1, n / top if top else 0))), 7, FRAME)
         t = f"{n}/{top}"
-        draw_text(px, t, W - 14 - text_width(t, 1) // 2, y + 2, 1, *WHITE)
-        y += 13
+        draw_text(px, t, W - 10 - text_width(t, 1) // 2, y + 1, 1, *WHITE)
+        y += 10
     if len(servers) > len(shown):
-        draw_text(px, f"AND {len(servers) - len(shown)} MORE", W // 2, y, 1, *WHITE)
+        draw_text(px, f"AND {len(servers) - len(shown)} MORE", half + half // 2, y + 1, 1, *WHITE)
     return png_bytes(px, scale)
 
 
