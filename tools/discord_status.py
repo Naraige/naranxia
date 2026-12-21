@@ -8,10 +8,6 @@ which takes over as soon as this one ends.
 
 Environment:
   HOOK        the status channel's webhook URL (secret DISCORD_STATUS_WEBHOOK; never printed)
-  BOT_TOKEN   optional: token of a Discord bot allowed to manage CHANNEL_ID (secret DISCORD_BOT_TOKEN; never printed)
-  CHANNEL_ID  optional: the voice channel renamed "In-game [N/200]" (variable STATUS_CHANNEL_ID). Discord lets a
-              channel be renamed only twice per 10 minutes, so the name changes at most every 5 minutes, and only
-              when the count changed
   MESSAGE_ID  id of the message to edit (repository variable STATUS_MESSAGE_ID); empty: a new message is posted
               and its id is printed, to be saved as that variable
 """
@@ -91,35 +87,9 @@ def send(hook, method, url, body):
         return e.code, {}
 
 
-RENAME_GAP = 305
-_last = {"name": None, "at": 0.0}
-
-
-def rename(token, channel, d):
-    name = f"In-game [{int(d.get('playing') or 0)}/{int(d.get('maxPlayers') or 200)}]"
-    if name == _last["name"] or time.time() - _last["at"] < RENAME_GAP:
-        return
-    req = urllib.request.Request(f"https://discord.com/api/v10/channels/{channel}", method="PATCH",
-                                 data=json.dumps({"name": name}).encode(),
-                                 headers={**UA, "Authorization": f"Bot {token}",
-                                          "X-Audit-Log-Reason": "Naranxia player count"})
-    _last["at"] = time.time()
-    try:
-        with urllib.request.urlopen(req, timeout=20):
-            _last["name"] = name
-            print(time.strftime("%H:%M:%S"), "channel:", name, flush=True)
-    except urllib.error.HTTPError as e:
-        print(time.strftime("%H:%M:%S"), f"channel rename failed ({e.code})", flush=True)
-
-
 def update(hook, mid):
     """One update; returns the id of the message shown (a new one is posted if the old one is gone)."""
     d, servers = game_info()
-    token, channel = os.environ.get("BOT_TOKEN", "").strip(), os.environ.get("CHANNEL_ID", "").strip()
-    if token and channel:
-        rename(token, channel, d)
-    if not hook:
-        return mid, f"{d.get('playing', 0)} players"
     body = {"username": "Naranxia", "embeds": [embed(d, servers)],
             "components": [], "allowed_mentions": {"parse": []}}
     if mid:
@@ -138,8 +108,8 @@ def update(hook, mid):
 
 def main():
     hook = os.environ.get("HOOK", "").strip()
-    if not hook and not (os.environ.get("BOT_TOKEN") and os.environ.get("CHANNEL_ID")):
-        sys.exit("set DISCORD_STATUS_WEBHOOK, or DISCORD_BOT_TOKEN and STATUS_CHANNEL_ID")
+    if not hook:
+        sys.exit("DISCORD_STATUS_WEBHOOK secret is not set")
     hook = hook.split("?")[0].rstrip("/")
     mid = os.environ.get("MESSAGE_ID", "").strip()
     every = float(os.environ.get("EVERY", "10"))
