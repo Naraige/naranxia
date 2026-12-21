@@ -37,6 +37,8 @@ GOLD = 0xD6A034
 GREY = 0x4F545C
 UA = {"User-Agent": "naranxia-discord-status/1.1"}
 SEP = "\u25ac" * 28  # the separator line (▬), the width of the card with its picture
+# until the game's record names another, the throne is Naranxia's (the King's house: the castle's purple and gold chevron)
+DEFAULT_REIGN = {"name": "Naranxia", "tag": "NARA", "c1": "6a2c8a", "c2": "e2b43c", "pat": "chevron"}
 SLOW = 60  # seconds between reads of what changes slowly (servers, likes, favourites, the throne)
 
 _slow = {"at": -1e9, "servers": [], "likes": 0, "dislikes": 0, "favs": 0, "reign": None, "last": None}
@@ -185,8 +187,8 @@ def card(d):
     servers = sorted(_slow["servers"], key=lambda s: -s.get("playing", 0))
     up, down = _slow["likes"], _slow["dislikes"]
     rating = f" ({round(100 * up / (up + down))}%)" if up + down else ""
-    reign = _slow["reign"] or _slow["last"]
-    label = "On the throne" if _slow["reign"] else "Last on the throne"
+    reign = _slow["reign"] or _slow["last"] or DEFAULT_REIGN
+    label = "Last on the throne" if not _slow["reign"] and _slow["last"] else "On the throne"
 
     fields = [
         {"name": "Players online", "value": f"**{playing}**", "inline": True},
@@ -198,8 +200,10 @@ def card(d):
     ]
     # each section below opens with the separator line (as the field name) and its title in bold
     if reign:
-        count = reign.get("members", 0)
-        throne = f"**{label}**\n{reign['name']} [{reign['tag']}]\n{count} member{'s' if count != 1 else ''}"
+        count = reign.get("members")
+        throne = f"**{label}**\n{reign['name']} [{reign['tag']}]"
+        if count:
+            throne += f"\n{count} member{'s' if count != 1 else ''}"
     else:
         throne = "**On the throne**\nNo faction has taken the throne yet."
     fields.append({"name": SEP, "value": throne, "inline": False})
