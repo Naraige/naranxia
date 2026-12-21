@@ -1,0 +1,25 @@
+# Keeps one Discord message up to date with the players online in the Roblox place Naranxia (tools/discord_status.py).
+# Needs the secret DISCORD_STATUS_WEBHOOK (webhook of the status channel) and, after the first run, the variable
+# STATUS_MESSAGE_ID (the id printed by that run).
+name: Discord player count
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: discord-status
+  cancel-in-progress: true
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/discord_status.py
+          sparse-checkout-cone-mode: false
+      - name: Update the status message
+        env:
+          HOOK: ${{ secrets.DISCORD_STATUS_WEBHOOK }}
+          MESSAGE_ID: ${{ vars.STATUS_MESSAGE_ID }}
+        run: python3 tools/discord_status.py
