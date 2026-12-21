@@ -451,7 +451,7 @@ def update(hook, mid):
     """One update; returns the id of the message shown (a new one is posted only if the old one is gone)."""
     d = read_all()
     embeds, png = card(d)
-    body = {"username": "Naranxia", "embeds": embeds, "allowed_mentions": {"parse": []}}
+    body = {"username": "Naranxia", "embeds": embeds, "components": [], "allowed_mentions": {"parse": []}}
     if mid:
         code, _ = send("PATCH", f"{hook}/messages/{mid}", body, png)
         if code == 200:
