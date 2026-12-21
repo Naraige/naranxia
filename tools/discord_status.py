@@ -22,6 +22,7 @@ import urllib.request
 UNIVERSE = "10781031535"
 PLACE = "98517967214956"
 GAME_URL = f"https://www.roblox.com/games/{PLACE}"
+IMAGE = "https://raw.githubusercontent.com/Naraige/naranxia/main/announce/img/status-throne.png"
 GOLD = 0xD6A034
 GREY = 0x4F545C
 UA = {"User-Agent": "naranxia-discord-status/1.0", "Content-Type": "application/json"}
@@ -50,6 +51,17 @@ def game_info():
             break
         time.sleep(1)
     _servers.update(list=servers, at=time.time())
+    # likes and favourites change slowly: read with the servers, once a minute
+    try:
+        v = get(f"https://games.roblox.com/v1/games/votes?universeIds={UNIVERSE}")["data"][0]
+        _servers["likes"], _servers["dislikes"] = int(v.get("upVotes") or 0), int(v.get("downVotes") or 0)
+    except Exception:
+        pass
+    try:
+        f = get(f"https://games.roblox.com/v1/games/{UNIVERSE}/favorites/count")
+        _servers["favs"] = int(f.get("favoritesCount") or 0)
+    except Exception:
+        pass
     return d, servers
 
 
@@ -61,6 +73,8 @@ def bar(n, top, width=20):
 def embed(d, servers):
     playing = int(d.get("playing") or 0)
     cap = int(d.get("maxPlayers") or 200)
+    up, down = _servers.get("likes", 0), _servers.get("dislikes", 0)
+    likes = f"{up:,}" + (f" ({round(100 * up / (up + down))}%)" if up + down else "")
     lines = []
     for i, s in enumerate(sorted(servers, key=lambda s: -s.get("playing", 0))[:6], 1):
         n = s.get("playing", 0)
@@ -71,15 +85,19 @@ def embed(d, servers):
         {"name": "Players online", "value": f"**{playing}**", "inline": True},
         {"name": "Servers", "value": f"**{len(servers)}**", "inline": True},
         {"name": "Visits", "value": f"{int(d.get('visits') or 0):,}", "inline": True},
+        {"name": "Likes", "value": likes, "inline": True},
+        {"name": "Favorites", "value": f"{_servers.get('favs', 0):,}", "inline": True},
     ]
     if lines:
         fields.append({"name": "Castles open", "value": "\n".join(lines), "inline": False})
+    fields.append({"name": "Play the game here:", "value": f"[Naranxia on Roblox]({GAME_URL})", "inline": False})
     return {
         "title": d.get("name") or "Naranxia",
         "url": GAME_URL,
         "description": "The castle is open." if playing else "The castle is quiet. Be the first in!",
         "color": GOLD if playing else GREY,
         "fields": fields,
+        "image": {"url": IMAGE},
         "footer": {"text": "Updated every 10 seconds"},
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
