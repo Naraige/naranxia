@@ -2,7 +2,8 @@
 # every 10 seconds: the message is edited, never posted again. Its id is kept from run to run in the actions cache
 # (or the variable STATUS_MESSAGE_ID, if set). A run loops for 5 h 50 (GitHub stops a job at 6 h); the hourly schedule
 # keeps one run queued (concurrency, no cancelling), so the next one starts as soon as the current one ends.
-# Needs the secret DISCORD_STATUS_WEBHOOK (webhook of the status channel).
+# Needs the secret DISCORD_STATUS_WEBHOOK (webhook of the status channel). Optional secret ROBLOX_API_KEY (Open Cloud,
+# data store read on the game) shows the faction on the throne with its banner.
 name: Discord player count
 on:
   schedule:
@@ -18,6 +19,7 @@ jobs:
     env:
       HOOK: ${{ secrets.DISCORD_STATUS_WEBHOOK }}
       MESSAGE_ID: ${{ vars.STATUS_MESSAGE_ID }}
+      ROBLOX_KEY: ${{ secrets.ROBLOX_API_KEY }}
       ID_FILE: .status/message_id
     steps:
       - uses: actions/checkout@v4

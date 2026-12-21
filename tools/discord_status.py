@@ -1,46 +1,54 @@
 #!/usr/bin/env python3
-"""Live player count of the Roblox place Naranxia in one Discord message.
+"""Live status of the Roblox place Naranxia in one Discord message.
 
-Reads the public Roblox API (players online, servers, visits) and edits the same message of the status webhook,
-so the status channel always shows one up-to-date card. Run by .github/workflows/discord-status.yml: each run loops,
-updating every 10 seconds, for a little under 6 hours (GitHub's job limit); the hourly schedule queues the next run,
-which takes over as soon as this one ends.
+Reads the public Roblox API (players online, servers, visits, likes, favourites) and, with an Open Cloud key, the
+faction record of the game (data store NaranxiaRP_Factions_1, key "world", written by RPFactions) to show the faction
+that holds the throne with its banner. Edits the same message of the status webhook, so the channel always shows one
+up-to-date card. Run by .github/workflows/discord-status.yml: each run loops, updating every 10 seconds, for a little
+under 6 hours (GitHub's job limit); the hourly schedule queues the next run, which takes over when this one ends.
 
 Environment:
-  HOOK        the status channel's webhook URL (secret DISCORD_STATUS_WEBHOOK; never printed)
-  MESSAGE_ID  id of the message to edit (repository variable STATUS_MESSAGE_ID); empty: a new message is posted
-              and its id is printed, to be saved as that variable
+  HOOK         the status channel's webhook URL (secret DISCORD_STATUS_WEBHOOK; never printed)
+  ROBLOX_KEY   optional: Open Cloud API key with "universe-datastores.objects:read" on the game (secret
+               ROBLOX_API_KEY; never printed). Without it the card shows no reigning faction
+  MESSAGE_ID   id of the message to edit (variable STATUS_MESSAGE_ID), else the id kept in ID_FILE
+  ID_FILE      file keeping the message id between runs (actions cache)
+  EVERY        seconds between updates (10); RUN_FOR: seconds to keep looping (0: one update)
 """
 import json
-import re
 import os
+import re
+import struct
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+import uuid
+import zlib
 
 UNIVERSE = "10781031535"
 PLACE = "98517967214956"
 GAME_URL = f"https://www.roblox.com/games/{PLACE}"
 IMAGE = "https://raw.githubusercontent.com/Naraige/naranxia/main/announce/img/status-throne.png"
+FACTION_STORE, FACTION_KEY = "NaranxiaRP_Factions_1", "world"
+SHOWN_SERVERS = 8
 GOLD = 0xD6A034
 GREY = 0x4F545C
-UA = {"User-Agent": "naranxia-discord-status/1.0", "Content-Type": "application/json"}
+UA = {"User-Agent": "naranxia-discord-status/1.1"}
+SLOW = 60  # seconds between reads of what changes slowly (servers, likes, favourites, the throne)
+
+_slow = {"at": -1e9, "servers": [], "likes": 0, "dislikes": 0, "favs": 0, "reign": None}
 
 
-def get(url):
-    req = urllib.request.Request(url, headers=UA)
+def get(url, headers=None):
+    req = urllib.request.Request(url, headers={**UA, **(headers or {})})
     with urllib.request.urlopen(req, timeout=20) as r:
         return json.load(r)
 
 
-_servers = {"list": [], "at": -1e9}
-
-
-def game_info():
-    d = get(f"https://games.roblox.com/v1/games?universeIds={UNIVERSE}")["data"][0]
-    if time.time() - _servers["at"] < 60:
-        return d, _servers["list"]
+# ===== Roblox =====
+def read_servers():
     servers, cursor = [], ""
     for _ in range(10):  # up to 1000 servers
         page = get(f"https://games.roblox.com/v1/games/{PLACE}/servers/Public?limit=100&sortOrder=Desc"
@@ -50,61 +58,166 @@ def game_info():
         if not cursor:
             break
         time.sleep(1)
-    _servers.update(list=servers, at=time.time())
-    # likes and favourites change slowly: read with the servers, once a minute
-    try:
-        v = get(f"https://games.roblox.com/v1/games/votes?universeIds={UNIVERSE}")["data"][0]
-        _servers["likes"], _servers["dislikes"] = int(v.get("upVotes") or 0), int(v.get("downVotes") or 0)
-    except Exception:
-        pass
-    try:
-        f = get(f"https://games.roblox.com/v1/games/{UNIVERSE}/favorites/count")
-        _servers["favs"] = int(f.get("favoritesCount") or 0)
-    except Exception:
-        pass
-    return d, servers
+    return servers
 
 
-def bar(n, top, width=20):
-    full = round(width * n / top) if top else 0
-    return "[" + "#" * full + "-" * (width - full) + "]"
+def read_reign(key):
+    """The faction on the throne: {name, tag, c1, c2, pat, members} or None."""
+    q = urllib.parse.urlencode({"datastoreName": FACTION_STORE, "entryKey": FACTION_KEY})
+    w = get(f"https://apis.roblox.com/datastores/v1/universes/{UNIVERSE}/standard-datastores/datastore/entries/entry?{q}",
+            {"x-api-key": key})
+    if not isinstance(w, dict):
+        return None
+    f = (w.get("list") or {}).get(w.get("reign") or "")
+    if not isinstance(f, dict) or not f.get("name"):
+        return None
+    return {"name": f["name"], "tag": f.get("tag", ""), "c1": f.get("c1", "2a4aa8"), "c2": f.get("c2", "e2b43c"),
+            "pat": f.get("pat", "pale"), "members": len(f.get("members") or {})}
 
 
-def embed(d, servers):
+def read_votes():
+    v = get(f"https://games.roblox.com/v1/games/votes?universeIds={UNIVERSE}")["data"][0]
+    _slow["likes"], _slow["dislikes"] = int(v.get("upVotes") or 0), int(v.get("downVotes") or 0)
+
+
+def read_favs():
+    _slow["favs"] = int(get(f"https://games.roblox.com/v1/games/{UNIVERSE}/favorites/count").get("favoritesCount") or 0)
+
+
+def read_all():
+    d = get(f"https://games.roblox.com/v1/games?universeIds={UNIVERSE}")["data"][0]
+    if time.time() - _slow["at"] >= SLOW:
+        _slow["at"] = time.time()
+        key = os.environ.get("ROBLOX_KEY", "").strip()
+        jobs = [("servers", lambda: _slow.update(servers=read_servers())), ("likes", read_votes), ("favorites", read_favs)]
+        if key:
+            jobs.append(("throne", lambda: _slow.update(reign=read_reign(key))))
+        for name, job in jobs:
+            try:
+                job()
+            except urllib.error.HTTPError as e:
+                print(time.strftime("%H:%M:%S"), f"{name}: Roblox API error {e.code}", flush=True)
+            except Exception as e:
+                print(time.strftime("%H:%M:%S"), f"{name}: {type(e).__name__}", flush=True)
+    return d
+
+
+# ===== the faction banner, drawn like the game's (RPRooms BPAT: a 20 x 40 cloth, notched hem) =====
+PATTERNS = {
+    "pale": lambda x, y: 7 <= x <= 12,
+    "chevron": lambda x, y: 14 <= y - int(abs(x - 9.5)) <= 19,
+    "fess": lambda x, y: 15 <= y <= 24,
+    "bend": lambda x, y: abs(x - y * 0.5) < 3,
+    "cross": lambda x, y: 8 <= x <= 11 or 12 <= y <= 15,
+    "chequy": lambda x, y: (x // 5 + y // 5) % 2 == 0,
+    "bordure": lambda x, y: x <= 1 or x >= 18 or y >= 38,
+    "stripes": lambda x, y: (x // 4) % 2 == 0,
+}
+
+
+def banner_png(c1, c2, pat, scale=6):
+    """PNG bytes of the banner on a crossbar, transparent around (no image library on the runner)."""
+    def rgb(h):
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    a, b = rgb(c1), rgb(c2)
+    rod, rod_edge = (92, 62, 36), (58, 38, 22)
+    test = PATTERNS.get(pat, PATTERNS["pale"])
+    W, H = 24, 43  # the 20 x 40 cloth under a 24-wide crossbar
+    px = [[(0, 0, 0, 0)] * W for _ in range(H)]
+    for x in range(W):
+        for y in range(2):
+            px[y][x] = (*(rod_edge if y == 1 or x in (0, W - 1) else rod), 255)
+    for y in range(40):
+        for x in range(20):
+            if y == 39 and min(x, 19 - x) % 4 == 0:
+                continue  # the notched hem
+            c = b if test(x, y) else a
+            k = 0.94 + 0.06 * (((x * 7 + y * 13) % 5) / 4)  # a little fixed cloth grain
+            px[y + 3][x + 2] = (*(min(255, int(v * k)) for v in c), 255)
+    rows = b""
+    for y in range(H):
+        line = b"".join(bytes(p) * scale for p in px[y])
+        rows += (b"\x00" + line) * scale
+
+    def chunk(t, data):
+        return struct.pack(">I", len(data)) + t + data + struct.pack(">I", zlib.crc32(t + data) & 0xFFFFFFFF)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W * scale, H * scale, 8, 6, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(rows, 9)) + chunk(b"IEND", b""))
+
+
+# ===== the card =====
+def join_link(job_id):
+    return f"https://www.roblox.com/games/start?placeId={PLACE}&gameInstanceId={job_id}"
+
+
+def card(d):
     playing = int(d.get("playing") or 0)
     cap = int(d.get("maxPlayers") or 200)
-    up, down = _servers.get("likes", 0), _servers.get("dislikes", 0)
-    likes = f"{up:,}" + (f" ({round(100 * up / (up + down))}%)" if up + down else "")
-    lines = []
-    for i, s in enumerate(sorted(servers, key=lambda s: -s.get("playing", 0))[:6], 1):
-        n = s.get("playing", 0)
-        lines.append(f"`Server {i}  {bar(n, s.get('maxPlayers') or cap)}  {n}/{s.get('maxPlayers') or cap}`")
-    if len(servers) > 6:
-        lines.append(f"... and {len(servers) - 6} more")
+    servers = sorted(_slow["servers"], key=lambda s: -s.get("playing", 0))
+    up, down = _slow["likes"], _slow["dislikes"]
+    rating = f" ({round(100 * up / (up + down))}%)" if up + down else ""
+    reign = _slow["reign"]
+
     fields = [
         {"name": "Players online", "value": f"**{playing}**", "inline": True},
         {"name": "Servers", "value": f"**{len(servers)}**", "inline": True},
-        {"name": "Visits", "value": f"{int(d.get('visits') or 0):,}", "inline": True},
-        {"name": "Likes", "value": likes, "inline": True},
-        {"name": "Favorites", "value": f"{_servers.get('favs', 0):,}", "inline": True},
+        {"name": "Visits", "value": f"**{int(d.get('visits') or 0):,}**", "inline": True},
+        {"name": "Likes", "value": f"**{up:,}**{rating}", "inline": True},
+        {"name": "Favorites", "value": f"**{_slow['favs']:,}**", "inline": True},
+        {"name": "\u200b", "value": "\u200b", "inline": True},
     ]
-    if lines:
-        fields.append({"name": "Castles open", "value": "\n".join(lines), "inline": False})
+    if reign:
+        count = reign["members"]
+        throne = f"**{reign['name']}** [{reign['tag']}]\n{count} member{'s' if count != 1 else ''}"
+    else:
+        throne = "No faction holds the throne yet."
+    fields.append({"name": "On the throne", "value": throne, "inline": False})
+
+    # the server list, four per field (Discord: 1024 characters per field)
+    if servers:
+        rows = []
+        for i, s in enumerate(servers[:SHOWN_SERVERS], 1):
+            n, top = s.get("playing", 0), s.get("maxPlayers") or cap
+            rows.append(f"**Server {i}:** `[{n}/{top}]`\nLink: [Join this server]({join_link(s.get('id', ''))})")
+        for k in range(0, len(rows), 4):
+            fields.append({"name": "Server list" if k == 0 else "\u200b", "value": "\n".join(rows[k:k + 4]), "inline": False})
+        if len(servers) > SHOWN_SERVERS:
+            fields[-1]["value"] += f"\n... and {len(servers) - SHOWN_SERVERS} more"
+    else:
+        fields.append({"name": "Server list", "value": "No server is open. Join and open the castle!", "inline": False})
+
     fields.append({"name": "Play the game here:", "value": f"[Naranxia on Roblox]({GAME_URL})", "inline": False})
-    return {
+    e = {
         "title": d.get("name") or "Naranxia",
         "url": GAME_URL,
-        "description": "The castle is open." if playing else "The castle is quiet. Be the first in!",
+        "description": "Medieval roleplay: found a faction, forge your gear, and fight for the throne every hour.",
         "color": GOLD if playing else GREY,
         "fields": fields,
         "image": {"url": IMAGE},
         "footer": {"text": "Updated every 10 seconds"},
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
+    png = None
+    if reign:
+        e["thumbnail"] = {"url": "attachment://banner.png"}
+        png = banner_png(reign["c1"], reign["c2"], reign["pat"])
+    return e, png
 
 
-def send(hook, method, url, body):
-    req = urllib.request.Request(url, data=json.dumps(body).encode(), headers=UA, method=method)
+# ===== Discord =====
+def send(method, url, body, png):
+    if png is None:
+        body = {**body, "attachments": []}
+        data, ctype = json.dumps(body).encode(), "application/json"
+    else:  # the banner goes with the message as a file (re-sent each time, a few KB)
+        body = {**body, "attachments": [{"id": 0, "filename": "banner.png"}]}
+        b = uuid.uuid4().hex
+        data = (f"--{b}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n"
+                .encode() + json.dumps(body).encode()
+                + f"\r\n--{b}\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"banner.png\"\r\n"
+                  f"Content-Type: image/png\r\n\r\n".encode() + png + f"\r\n--{b}--\r\n".encode())
+        ctype = f"multipart/form-data; boundary={b}"
+    req = urllib.request.Request(url, data=data, headers={**UA, "Content-Type": ctype}, method=method)
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             return r.status, json.loads(r.read() or b"{}")
@@ -113,39 +226,37 @@ def send(hook, method, url, body):
 
 
 def update(hook, mid):
-    """One update; returns the id of the message shown (a new one is posted if the old one is gone)."""
-    d, servers = game_info()
-    body = {"username": "Naranxia", "embeds": [embed(d, servers)],
-            "components": [], "allowed_mentions": {"parse": []}}
+    """One update; returns the id of the message shown (a new one is posted only if the old one is gone)."""
+    d = read_all()
+    e, png = card(d)
+    body = {"username": "Naranxia", "embeds": [e], "allowed_mentions": {"parse": []}}
     if mid:
-        code, _ = send(hook, "PATCH", f"{hook}/messages/{mid}", body)
+        code, _ = send("PATCH", f"{hook}/messages/{mid}", body, png)
         if code == 200:
-            return mid, f"{d.get('playing', 0)} players, {len(servers)} servers"
+            return mid, f"{d.get('playing', 0)} players, {len(_slow['servers'])} servers"
         if code != 404:  # rate limit or Discord hiccup: keep the message, try again next time
             return mid, f"edit failed ({code})"
         print("the status message is gone: posting a new one")
-    code, msg = send(hook, "POST", f"{hook}?wait=true", body)
+    code, msg = send("POST", f"{hook}?wait=true", body, png)
     if code != 200:
         return mid, f"post failed ({code})"
-    print(f"NEW MESSAGE ID: {msg.get('id')}  (save it as the repository variable STATUS_MESSAGE_ID)")
+    print(f"NEW MESSAGE ID: {msg.get('id')}")
     return msg.get("id"), "posted"
 
 
 def main():
-    hook = os.environ.get("HOOK", "").strip()
-    if not hook:
-        sys.exit("DISCORD_STATUS_WEBHOOK secret is not set")
-    hook = hook.split("?")[0].rstrip("/")
-    if hook and not re.match(r"^https://(ptb\.|canary\.)?discord(app)?\.com/api/(v\d+/)?webhooks/\d+/[\w-]+$", hook):
+    hook = os.environ.get("HOOK", "").strip().split("?")[0].rstrip("/")
+    if not re.match(r"^https://(ptb\.|canary\.)?discord(app)?\.com/api/(v\d+/)?webhooks/\d+/[\w-]+$", hook):
         sys.exit(f"DISCORD_STATUS_WEBHOOK is not a Discord webhook URL ({len(hook)} characters): "
                  "copy it again with the 'Copy Webhook URL' button")
-    # the id of the status message: the variable if set, else the file the previous run kept (actions cache)
     keep = os.environ.get("ID_FILE", "")
     mid = os.environ.get("MESSAGE_ID", "").strip()
     if not mid and keep and os.path.exists(keep):
         mid = open(keep).read().strip()
     every = float(os.environ.get("EVERY", "10"))
-    stop = time.time() + float(os.environ.get("RUN_FOR", "0"))  # 0: a single update
+    stop = time.time() + float(os.environ.get("RUN_FOR", "0"))
+    if not os.environ.get("ROBLOX_KEY", "").strip():
+        print("no ROBLOX_API_KEY: the reigning faction is not shown")
     n = 0
     while True:
         t0 = time.time()
@@ -158,7 +269,7 @@ def main():
         except urllib.error.HTTPError as e:  # Roblox API down or rate limited: the next round tries again
             info = f"Roblox API error {e.code}"
         except Exception as e:
-            info = f"error: {type(e).__name__} {str(e)[:80] if 'discord' not in str(e) else ''}"
+            info = f"error: {type(e).__name__}"
         n += 1
         if n == 1 or n % 60 == 0 or not info[0].isdigit():
             print(time.strftime("%H:%M:%S"), info, flush=True)
