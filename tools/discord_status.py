@@ -207,6 +207,9 @@ def card(d):
     else:
         throne = "**On the throne**\nNo faction has taken the throne yet."
     fields.append({"name": SEP, "value": throne, "inline": False})
+    # the card is two embeds: Discord puts an embed's picture at its bottom, so the faction banner closes the first one,
+    # right under the throne, and the throne room picture closes the second one
+    top_fields, fields = fields, []
 
     # the server list, four per field (Discord: 1024 characters per field)
     if servers:
@@ -223,11 +226,16 @@ def card(d):
         fields.append({"name": SEP, "value": "**Server list**\nNo server is open. Join and open the castle!", "inline": False})
 
     fields.append({"name": SEP, "value": f"**Play :** [Naranxia]({GAME_URL})", "inline": False})
-    e = {
+    colour = GOLD if playing else GREY
+    top = {
         "title": d.get("name") or "Naranxia",
         "url": GAME_URL,
         "description": SEP,
-        "color": GOLD if playing else GREY,
+        "color": colour,
+        "fields": top_fields,
+    }
+    bottom = {
+        "color": colour,
         "fields": fields,
         "image": {"url": IMAGE},
         "footer": {"text": "Updated every 10 seconds"},
@@ -235,9 +243,9 @@ def card(d):
     }
     png = None
     if reign:
-        e["thumbnail"] = {"url": "attachment://banner.png"}
+        top["image"] = {"url": "attachment://banner.png"}
         png = banner_png(reign["c1"], reign["c2"], reign["pat"])
-    return e, png
+    return [top, bottom], png
 
 
 # ===== Discord =====
@@ -264,8 +272,8 @@ def send(method, url, body, png):
 def update(hook, mid):
     """One update; returns the id of the message shown (a new one is posted only if the old one is gone)."""
     d = read_all()
-    e, png = card(d)
-    body = {"username": "Naranxia", "embeds": [e], "allowed_mentions": {"parse": []}}
+    embeds, png = card(d)
+    body = {"username": "Naranxia", "embeds": embeds, "allowed_mentions": {"parse": []}}
     if mid:
         code, _ = send("PATCH", f"{hook}/messages/{mid}", body, png)
         if code == 200:
