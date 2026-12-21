@@ -2,7 +2,9 @@
 """Live player count of the Roblox place Naranxia in one Discord message.
 
 Reads the public Roblox API (players online, servers, visits) and edits the same message of the status webhook,
-so the status channel always shows one up-to-date card. Run by .github/workflows/discord-status.yml every 5 minutes.
+so the status channel always shows one up-to-date card. Run by .github/workflows/discord-status.yml: each run loops,
+updating every 10 seconds, for a little under 6 hours (GitHub's job limit); the hourly schedule queues the next run,
+which takes over as soon as this one ends.
 
 Environment:
   HOOK        the status channel's webhook URL (secret DISCORD_STATUS_WEBHOOK; never printed)
@@ -71,7 +73,7 @@ def embed(d, servers):
         "description": "The castle is open." if playing else "The castle is quiet. Be the first in!",
         "color": GOLD if playing else GREY,
         "fields": fields,
-        "footer": {"text": "Updated every 5 minutes"},
+        "footer": {"text": "Updated every 10 seconds"},
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
 
@@ -85,25 +87,46 @@ def send(hook, method, url, body):
         return e.code, {}
 
 
+def update(hook, mid):
+    """One update; returns the id of the message shown (a new one is posted if the old one is gone)."""
+    d, servers = game_info()
+    body = {"username": "Naranxia", "embeds": [embed(d, servers)],
+            "components": [], "allowed_mentions": {"parse": []}}
+    if mid:
+        code, _ = send(hook, "PATCH", f"{hook}/messages/{mid}", body)
+        if code == 200:
+            return mid, f"{d.get('playing', 0)} players, {len(servers)} servers"
+        if code != 404:  # rate limit or Discord hiccup: keep the message, try again next time
+            return mid, f"edit failed ({code})"
+        print("the status message is gone: posting a new one")
+    code, msg = send(hook, "POST", f"{hook}?wait=true", body)
+    if code != 200:
+        return mid, f"post failed ({code})"
+    print(f"NEW MESSAGE ID: {msg.get('id')}  (save it as the repository variable STATUS_MESSAGE_ID)")
+    return msg.get("id"), "posted"
+
+
 def main():
     hook = os.environ.get("HOOK", "").strip()
     if not hook:
         sys.exit("DISCORD_STATUS_WEBHOOK secret is not set")
     hook = hook.split("?")[0].rstrip("/")
-    d, servers = game_info()
-    body = {"username": "Naranxia", "embeds": [embed(d, servers)],
-            "components": [], "allowed_mentions": {"parse": []}}
     mid = os.environ.get("MESSAGE_ID", "").strip()
-    if mid:
-        code, _ = send(hook, "PATCH", f"{hook}/messages/{mid}", body)
-        if code == 200:
-            print(f"updated: {d.get('playing', 0)} players, {len(servers)} servers")
+    every = float(os.environ.get("EVERY", "10"))
+    stop = time.time() + float(os.environ.get("RUN_FOR", "0"))  # 0: a single update
+    n = 0
+    while True:
+        t0 = time.time()
+        try:
+            mid, info = update(hook, mid)
+        except Exception as e:  # Roblox API down or rate limited: the next round tries again
+            info = f"error: {type(e).__name__}"
+        n += 1
+        if n == 1 or n % 60 == 0 or not info[0].isdigit():
+            print(time.strftime("%H:%M:%S"), info, flush=True)
+        if time.time() >= stop:
             return
-        print(f"edit failed ({code}): posting a new message")
-    code, msg = send(hook, "POST", f"{hook}?wait=true", body)
-    if code != 200:
-        sys.exit(f"post failed ({code})")
-    print(f"NEW MESSAGE ID: {msg.get('id')}  (save it as the repository variable STATUS_MESSAGE_ID)")
+        time.sleep(max(1.0, every - (time.time() - t0)))
 
 
 if __name__ == "__main__":
