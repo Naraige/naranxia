@@ -12,6 +12,7 @@ Environment:
               and its id is printed, to be saved as that variable
 """
 import json
+import re
 import os
 import sys
 import time
@@ -32,8 +33,13 @@ def get(url):
         return json.load(r)
 
 
+_servers = {"list": [], "at": -1e9}
+
+
 def game_info():
     d = get(f"https://games.roblox.com/v1/games?universeIds={UNIVERSE}")["data"][0]
+    if time.time() - _servers["at"] < 60:
+        return d, _servers["list"]
     servers, cursor = [], ""
     for _ in range(10):  # up to 1000 servers
         page = get(f"https://games.roblox.com/v1/games/{PLACE}/servers/Public?limit=100&sortOrder=Desc"
@@ -43,6 +49,7 @@ def game_info():
         if not cursor:
             break
         time.sleep(1)
+    _servers.update(list=servers, at=time.time())
     return d, servers
 
 
@@ -111,6 +118,9 @@ def main():
     if not hook:
         sys.exit("DISCORD_STATUS_WEBHOOK secret is not set")
     hook = hook.split("?")[0].rstrip("/")
+    if hook and not re.match(r"^https://(ptb\.|canary\.)?discord(app)?\.com/api/(v\d+/)?webhooks/\d+/[\w-]+$", hook):
+        sys.exit(f"DISCORD_STATUS_WEBHOOK is not a Discord webhook URL ({len(hook)} characters): "
+                 "copy it again with the 'Copy Webhook URL' button")
     # the id of the status message: the variable if set, else the file the previous run kept (actions cache)
     keep = os.environ.get("ID_FILE", "")
     mid = os.environ.get("MESSAGE_ID", "").strip()
@@ -127,8 +137,10 @@ def main():
             if keep and mid and mid != old:
                 with open(keep, "w") as f:
                     f.write(mid)
-        except Exception as e:  # Roblox API down or rate limited: the next round tries again
-            info = f"error: {type(e).__name__}"
+        except urllib.error.HTTPError as e:  # Roblox API down or rate limited: the next round tries again
+            info = f"Roblox API error {e.code}"
+        except Exception as e:
+            info = f"error: {type(e).__name__} {str(e)[:80] if 'discord' not in str(e) else ''}"
         n += 1
         if n == 1 or n % 60 == 0 or not info[0].isdigit():
             print(time.strftime("%H:%M:%S"), info, flush=True)
