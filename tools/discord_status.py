@@ -4,7 +4,7 @@
 Reads the public Roblox API (players online, servers, visits, likes, favourites) and, with an Open Cloud key, the
 faction record of the game (data store NaranxiaRP_Factions_1, key "world", written by RPFactions) to show the faction
 that holds the throne with its banner. Edits the same message of the status webhook, so the channel always shows one
-up-to-date card. Run by .github/workflows/discord-status.yml: each run loops, updating every 10 seconds, for a little
+up-to-date card. Run by .github/workflows/discord-status.yml: each run loops, checking every 10 seconds, for a little
 under 6 hours (GitHub's job limit); the hourly schedule queues the next run, which takes over when this one ends.
 
 Environment:
@@ -13,9 +13,10 @@ Environment:
                ROBLOX_API_KEY; never printed). Without it the card shows no reigning faction
   MESSAGE_ID   id of the message to edit (variable STATUS_MESSAGE_ID), else the id kept in ID_FILE
   ID_FILE      file keeping the message id between runs (actions cache)
-  EVERY        seconds between updates (10); RUN_FOR: seconds to keep looping (0: one update)
+  EVERY        seconds between checks (10); RUN_FOR: seconds to keep looping (0: one update)
 """
 import json
+import math
 import os
 import re
 import struct
@@ -31,7 +32,6 @@ import zlib
 UNIVERSE = "10781031535"
 PLACE = "98517967214956"
 GAME_URL = f"https://www.roblox.com/games/{PLACE}"
-IMAGE = "https://raw.githubusercontent.com/Naraige/naranxia/main/announce/img/status-throne.png"
 FACTION_STORE, FACTION_KEY = "NaranxiaRP_Factions_1", "world"
 SHOWN_SERVERS = 8
 GOLD = 0xD6A034
@@ -304,8 +304,7 @@ def short(n):
 
 
 def status_png(d, servers, reign, label, scale=4):
-    """The whole card as one 16:9 picture (the shape of the throne room picture under it, so both embeds are as wide),
-    in the game's gold pixel letters: the title, the numbers in a row, the throne on the left, the servers on the right."""
+    """Draw the stats, throne and servers together on a single 16:9 card."""
     W, H = 320, 180
     playing = int(d.get("playing") or 0)
     cap = int(d.get("maxPlayers") or 200)
@@ -406,7 +405,7 @@ def join_link(job_id):
 
 
 def card(d):
-    """Two embeds: the drawn card (everything in the game's lettering), then the links, which a picture cannot hold."""
+    """One live card with the game and server links below it."""
     playing = int(d.get("playing") or 0)
     servers = sorted(_slow["servers"], key=lambda s: -s.get("playing", 0))
     reign = _slow["reign"] or _slow["last"] or DEFAULT_REIGN
@@ -415,13 +414,6 @@ def card(d):
 
     colour = GOLD if playing else GREY
     top = {"color": colour, "url": GAME_URL, "image": {"url": "attachment://status.png"}}
-    # no url on the second embed: two embeds with the same url are merged by Discord into one gallery
-    bottom = {
-        "color": colour,
-        "image": {"url": IMAGE},
-        "footer": {"text": "Updated every 10 seconds"},
-        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-    }
     # the links are buttons under the message, side by side, left to right: Play, then one per server (5 per row)
     cap = int(d.get("maxPlayers") or 200)
     buttons = [{"type": 2, "style": 5, "label": "Play Naranxia", "url": GAME_URL}]
@@ -429,10 +421,52 @@ def card(d):
         n, top_ = int(s.get("playing", 0)), int(s.get("maxPlayers") or cap)
         buttons.append({"type": 2, "style": 5, "label": f"Server {i}  {n}/{top_}", "url": join_link(s.get("id", ""))})
     components = [{"type": 1, "components": buttons[k:k + 5]} for k in range(0, len(buttons), 5)]
-    return [top, bottom], png, components
+    return [top], png, components
 
 
 # ===== Discord =====
+def seconds(value):
+    try:
+        n = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    return n if math.isfinite(n) and n > 0 else 0
+
+
+def response(code, headers, raw):
+    try:
+        msg = json.loads(raw)
+    except (ValueError, UnicodeError):  # some 429 responses are HTML
+        msg = {}
+    if not isinstance(msg, dict):
+        msg = {}
+    delay = 0
+    if headers.get("X-RateLimit-Remaining") == "0":
+        delay = seconds(headers.get("X-RateLimit-Reset-After"))
+    if code == 429:
+        delay = max(delay, seconds(headers.get("Retry-After")), seconds(msg.get("retry_after"))) or 60
+    elif code in (401, 403, 404) and not (code == 404 and msg.get("code") == 10008):
+        delay = max(delay, 300)
+    # Round up fractional seconds. Never log Discord's response or the webhook.
+    return code, msg, math.ceil(delay)
+
+
+def deadline(path):
+    if path:
+        try:
+            with open(path) as f:
+                return seconds(f.read())
+        except FileNotFoundError:
+            pass
+    return 0
+
+
+def save(path, value):
+    with open(path + ".tmp", "w") as f:
+        f.write(str(value))
+    os.replace(path + ".tmp", path)
+
+
 def send(method, url, body, png):
     if png is None:
         body = {**body, "attachments": []}
@@ -448,28 +482,36 @@ def send(method, url, body, png):
     req = urllib.request.Request(url, data=data, headers={**UA, "Content-Type": ctype}, method=method)
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
-            return r.status, json.loads(r.read() or b"{}")
+            return response(r.status, r.headers, r.read())
     except urllib.error.HTTPError as e:
-        return e.code, {}
+        with e:
+            return response(e.code, e.headers, e.read())
 
 
-def update(hook, mid):
-    """One update; returns the id of the message shown (a new one is posted only if the old one is gone)."""
+def update(hook, mid, last):
+    """Check every cycle, only edit on change or after five minutes."""
     d = read_all()
     embeds, png, components = card(d)
+    # Compare visible content only. The PNG includes the stats, banner and throne holder.
+    visible = (embeds, png, components)
+    if mid and last and last[0] == visible and time.time() < last[1]:
+        return mid, "0 changes", 0, last
     body = {"username": "Naranxia", "embeds": embeds, "components": components, "allowed_mentions": {"parse": []}}
     if mid:
-        code, _ = send("PATCH", f"{hook}/messages/{mid}?with_components=true", body, png)
+        code, msg, delay = send("PATCH", f"{hook}/messages/{mid}?with_components=true", body, png)
         if code == 200:
-            return mid, f"{d.get('playing', 0)} players, {len(_slow['servers'])} servers"
-        if code != 404:  # rate limit or Discord hiccup: keep the message, try again next time
-            return mid, f"edit failed ({code})"
+            info = f"{d.get('playing', 0)} players, {len(_slow['servers'])} servers"
+            return mid, info, delay, (visible, time.time() + 300)
+        # Recreate only a confirmed deleted message, never an unknown webhook.
+        if code != 404 or msg.get("code") != 10008 or delay:
+            return mid, f"edit failed ({code})", delay, None
+        if os.environ.get("MESSAGE_ID", "").strip():
+            return mid, "deleted status message: clear STATUS_MESSAGE_ID to replace it", 300, None
         print("the status message is gone: posting a new one")
-    code, msg = send("POST", f"{hook}?wait=true&with_components=true", body, png)
-    if code != 200:
-        return mid, f"post failed ({code})"
-    print(f"NEW MESSAGE ID: {msg.get('id')}")
-    return msg.get("id"), "posted"
+    code, msg, delay = send("POST", f"{hook}?wait=true&with_components=true", body, png)
+    if code != 200 or not msg.get("id"):
+        return mid, f"post failed ({code})", delay, None
+    return msg["id"], "posted", delay, (visible, time.time() + 300)
 
 
 def main():
@@ -481,30 +523,48 @@ def main():
     keep = os.environ.get("ID_FILE", "")
     mid = os.environ.get("MESSAGE_ID", "").strip()
     if not mid and keep and os.path.exists(keep):
-        mid = open(keep).read().strip()
+        with open(keep) as f:
+            mid = f.read().strip()
     every = float(os.environ.get("EVERY", "10"))
     stop = time.time() + float(os.environ.get("RUN_FOR", "0"))
     if not os.environ.get("ROBLOX_KEY", "").strip():
         print("no ROBLOX_API_KEY: the reigning faction is not shown")
+    # Both processes in the workflow share .status, restored by the next run too.
+    retry_file = keep + ".retry_at" if keep else ""
+    resume = deadline(retry_file)
+    last = None
     n = 0
     while True:
         t0 = time.time()
+        if t0 < resume:
+            if n == 0:
+                print(f"Discord cooldown: {math.ceil(resume - t0)}s left", flush=True)
+            if resume >= stop:
+                return
+            time.sleep(resume - t0)
+            continue
         try:
             old = mid
-            mid, info = update(hook, mid)
+            mid, info, delay, last = update(hook, mid, last)
+            if delay:
+                resume = time.time() + delay
+                info += f", next Discord request in at least {delay}s"
+                if retry_file:
+                    save(retry_file, resume)
             if keep and mid and mid != old:
-                with open(keep, "w") as f:
-                    f.write(mid)
-        except urllib.error.HTTPError as e:  # Roblox API down or rate limited: the next round tries again
+                save(keep, mid)
+        except urllib.error.HTTPError as e:
             info = f"Roblox API error {e.code}"
         except Exception as e:
             info = f"error: {type(e).__name__}"
         n += 1
         if n == 1 or n % 60 == 0 or not info[0].isdigit():
             print(time.strftime("%H:%M:%S"), info, flush=True)
-        if time.time() >= stop:
+        now = time.time()
+        wake = max(now + 1, t0 + every, resume)
+        if wake >= stop:
             return
-        time.sleep(max(1.0, every - (time.time() - t0)))
+        time.sleep(wake - now)
 
 
 if __name__ == "__main__":
