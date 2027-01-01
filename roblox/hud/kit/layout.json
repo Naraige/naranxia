@@ -1,119 +1,260 @@
 {
- "about": "Naranxia HUD, HD set. Sizes are pixels at 1920 x 1080; frames are drawn at twice that size, icons at 512. Use ScaleType Fit and normal filtering. Each group keeps its size and is anchored to an edge of the screen.",
- "bottom centre": {
-  "size": [
-   550,
-   118
+ "about": "Naranxia HUD, Minecraft pixel art. Every measure is in dots of the art. One dot = k screen pixels, k = max(1, round(3 * screen height / 1080)), always a whole number. The PNG files are drawn at 8 pixels per dot. In Roblox: ImageLabel.ResampleMode = Pixelated, ScaleType = Stretch, sizes in Offset.",
+ "sizes": {
+  "sword": [
+   26,
+   26
   ],
-  "bar": "bar",
-  "slots": {
+  "bow": [
+   26,
+   26
+  ],
+  "roll": [
+   26,
+   26
+  ],
+  "upgrade": [
+   26,
+   26
+  ],
+  "castle": [
+   20,
+   20
+  ],
+  "emote": [
+   20,
+   20
+  ],
+  "helmet": [
+   20,
+   20
+  ],
+  "armour": [
+   20,
+   20
+  ],
+  "dice": [
+   16,
+   16
+  ],
+  "luck": [
+   16,
+   16
+  ],
+  "coin": [
+   15,
+   15
+  ],
+  "crown": [
+   20,
+   17
+  ],
+  "sky": [
+   24,
+   24
+  ],
+  "roll1": [
+   26,
+   26
+  ],
+  "roll2": [
+   26,
+   26
+  ],
+  "roll3": [
+   26,
+   26
+  ],
+  "heart_full": [
+   60,
+   54
+  ],
+  "heart_empty": [
+   60,
+   54
+  ],
+  "heart_trace": [
+   60,
+   54
+  ],
+  "heart_rim": [
+   60,
+   54
+  ],
+  "bar": [
+   200,
+   42
+  ],
+  "active": [
+   34,
+   34
+  ],
+  "btn": [
+   28,
+   28
+  ],
+  "btn_s": [
+   22,
+   22
+  ],
+  "plate_coin": [
+   66,
+   19
+  ],
+  "plate_time": [
+   72,
+   30
+  ],
+  "portrait": [
+   34,
+   34
+  ],
+  "rule": [
+   121,
+   9
+  ],
+  "key": [
+   9,
+   11
+  ],
+  "hidden": [
+   11,
+   11
+  ]
+ },
+ "bottom centre": {
+  "from the bottom edge": 48,
+  "bar": [
+   0,
+   0
+  ],
+  "slots of 30": {
    "weapon 1": [
-    17,
-    17,
-    84
+    7,
+    6
    ],
    "weapon 2": [
-    113,
-    17,
-    84
+    39,
+    6
    ],
    "roll": [
-    353,
-    17,
-    84
+    131,
+    6
    ],
    "upgrade": [
-    449,
-    17,
-    84
+    163,
+    6
    ]
   },
-  "chosen weapon frame": {
-   "image": "active",
-   "size": 100,
-   "offset": [
-    -8,
-    -8
-   ]
-  },
+  "icon inside a slot": [
+   2,
+   2
+  ],
+  "chosen weapon frame, from the slot": [
+   -2,
+   -2
+  ],
+  "key plate, from the slot": [
+   11,
+   -11
+  ],
+  "waiting bar, from the slot": [
+   3,
+   25,
+   24,
+   3
+  ],
   "heart": {
-   "box": [
-    190,
-    -44,
-    170
+   "at": [
+    70,
+    -20
    ],
-   "layers": [
+   "layers from back to front": [
     "heart_empty",
+    "heart_trace",
     "heart_full",
-    "heart_gloss",
-    "heart_frame"
+    "heart_rim"
    ],
-   "full level from top, percent": [
-    18.2,
-    81.8
-   ]
+   "rows cut from the top at health h (0 to 1)": "round(4 + (1 - h) * 46)",
+   "number": "centred, 9 dots high, line box from y = 17"
   }
  },
  "top left": {
+  "margin": 5,
   "portrait": [
    0,
-   0,
-   98
+   0
   ],
-  "face window": [
-   10,
-   10,
-   78
+  "face of the player": [
+   5,
+   5,
+   24,
+   24
   ],
   "crowns plate": [
-   84,
-   27,
-   158,
-   44
+   30,
+   8
   ],
   "coin": [
-   101,
-   32,
-   34
+   37,
+   10
+  ],
+  "amount": [
+   56,
+   11
   ]
  },
  "top right": {
-  "compass": [
+  "margin": 5,
+  "day dial": [
    0,
-   4,
-   60
+   3
   ],
   "clock plate": [
-   74,
-   0,
-   202,
-   68
+   27,
+   0
   ],
   "crown": [
-   87,
-   9,
-   50
+   31,
+   6
+  ],
+  "label and time": "centred on x = 53 to 96, line boxes from y = 2 and y = 14"
+ },
+ "top centre": {
+  "name of the place": 7,
+  "rule": 21,
+  "note": "fades after 5 seconds"
+ },
+ "left, middle": {
+  "margin": 5,
+  "castle": -31,
+  "emotes": 3
+ },
+ "right, middle": {
+  "margin": 5,
+  "helmet": -31,
+  "armour": 3,
+  "key H, from the button": [
+   -11,
+   8
   ]
  },
- "left": {
-  "castle": 74,
-  "emotes": 74,
-  "frame": "btn"
- },
- "right": {
-  "helmet": 74,
-  "armour": 74,
-  "frame": "btn"
- },
  "bottom right": {
-  "auto roll": 56,
-  "luck": 56,
-  "frame": "btn_s"
+  "margin": 5,
+  "auto roll": [
+   0,
+   0
+  ],
+  "luck": [
+   25,
+   0
+  ]
  },
  "motion": {
-  "hit": "the red drops in 0.45 s, a pale trace follows",
-  "waiting": "icon at 42 % with a thin bar",
-  "roll": "one turn of the die, 0.5 s",
-  "news": "one line of text for 1.7 s"
+  "hit": "heart flashes 0.09 s, the red falls in 0.3 s, the pale trace follows in 0.45 s",
+  "waiting": "icon at 45 % and a thin bar that fills",
+  "roll": "roll1, roll2, roll3 in turn for 0.48 s, then roll",
+  "news": "one line of text for 1.7 s",
+  "30 health or less": "faint red at the edges of the screen"
  }
 }
