@@ -1,87 +1,87 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Naranxia HUD</title>
-<meta name="claude:search" content="Playable preview of the HUD of Naranxia, a medieval roleplay game in the Minecraft style: a blocky heart for health between two weapon slots, the roll and the upgrade, on a dark wooden bar with a thin gold line, with crowns, a day and night dial, the throne clock and side buttons over a night castle scene. Buttons show a hit, healing, a roll and the throne hour. Also a sheet of pixel art icons drawn on one grid. Voxel game interface, heads-up display, hotbar.">
+<meta name="claude:search" content="Playable preview of the HUD of Naranxia, a medieval roleplay game on Roblox, in the manner of the default Roblox menu: dark see-through rounded panels, white line icons, a blue main button. Player card with health and crowns, name of the place, night dial, throne clock, two weapon slots, roll, upgrade and side buttons over a night castle scene. Buttons show a hit, healing, a roll and the throne hour. Also a sheet of the line icons. Game interface, heads-up display, hotbar.">
 <style>
-/*FONTS*/
-body{--bg:#1a0f10;--ink:#f3e6d0;--dim:#b79f8b;--gold:#ffbe2e;color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-*{box-sizing:border-box;min-width:0}
-h1,h2{font-family:Crown,monospace;font-weight:400;line-height:1;margin:0;color:var(--gold)}
-.w{max-width:1240px;margin:auto;padding-inline:16px}
-button{color:inherit;border:0;background:none;padding:0;cursor:pointer;font:inherit}button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.b{min-height:44px;padding:0 14px;background:#5b2d20;border:2px solid #1a0c10;box-shadow:inset 2px 2px #83483499,inset -2px -2px #3d1c1499;color:#ffe9c0;font:32px/1 Squire,monospace}.b:hover{background:#6d3827}
+@font-face{font-family:Figtree;src:url(data:font/woff2;base64,{{FONT}}) format("woff2");font-weight:300 900;font-display:block}
+body{--bg:#121215;--ink:#f7f7f8;--dim:#babbc1;--fill:#d0d9fb1f;--line:#d0d9fb29;--main:#335fff;color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}svg{display:block;width:100%;height:100%}
+h1,h2{font-weight:700;line-height:1.2;margin:0}.w{max-width:1240px;margin:auto;padding-inline:16px}
+button{color:inherit;border:0;background:none;padding:0;cursor:pointer;font:inherit}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.b{min-height:44px;padding:0 16px;border-radius:8px;background:var(--fill)}.b:hover{background:#d0d9fb33}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:12px}header h1{font-size:48px;white-space:nowrap}header .b{white-space:nowrap}@media(max-width:520px){header h1{font-size:32px}#fs{display:none}}
-/* --k is one dot of the art: a whole number of screen dots, the same for frames, icons and letters */
-#st{--k:3px;position:relative;width:100%;height:min(72vw,calc(100vh - 184px));min-height:420px;overflow:hidden;background:#0b0d2a url(scene.jpg) center/cover;user-select:none;-webkit-user-select:none}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:14px}header h1{font-size:24px}
+/* sizes are those of the Roblox menu at 1080p, in em of 16; the script sets the size of one em for the window */
+#st{position:relative;width:100%;height:min(72vw,calc(100vh - 176px));min-height:420px;overflow:hidden;background:#0b0d2a url(scene.jpg) center/cover;user-select:none;-webkit-user-select:none;line-height:1}
 #st:fullscreen{height:100vh;width:100vw}
-#st *{position:absolute}#st img{display:block;image-rendering:pixelated;pointer-events:none;left:0;top:0;width:100%;height:100%}
-.r{left:calc(var(--x,0)*var(--k));top:calc(var(--y,0)*var(--k));width:calc(var(--w)*var(--k));height:calc(var(--h,var(--w))*var(--k))}
-.low{inset:0;box-shadow:inset 0 0 120px #a50d22;opacity:0;transition:opacity .5s;pointer-events:none}
-/* letters: 16 dots to the em, so that one dot of the type is one dot of the art; outlined as the icons are */
-.t{font:calc(16*var(--k))/calc(13*var(--k)) Squire,monospace;white-space:nowrap;color:#fff6de;--o:#1a0c10;text-shadow:var(--k) 0 var(--o),calc(-1*var(--k)) 0 var(--o),0 var(--k) var(--o),0 calc(-1*var(--k)) var(--o),var(--k) var(--k) var(--o),calc(-1*var(--k)) var(--k) var(--o),var(--k) calc(-1*var(--k)) var(--o),calc(-1*var(--k)) calc(-1*var(--k)) var(--o),0 calc(2*var(--k)) var(--o)}
-.c{font-family:Crown,monospace}.y{color:#ffbe2e}
-/* gold letters: lit on top, deeper at the foot */
-#st .g2::after{content:attr(data-t);position:absolute;inset:0;text-shadow:none;color:transparent;background:linear-gradient(#ffe27a calc(5*var(--k)),#ffbe2e 0 calc(8*var(--k)),#e38a1b 0) 0 0/100% calc(13*var(--k));-webkit-background-clip:text;background-clip:text}#st .g2.op::after{background-image:linear-gradient(#ffc2ae calc(5*var(--k)),#ff6a5c 0 calc(8*var(--k)),#e62a38 0)}.ctr{left:0;right:0;text-align:center}
-.k:hover{filter:brightness(1.16)}.k:active{filter:brightness(.86)}
-.im{transition:opacity .15s}.wait .im{opacity:.45}.off .im{opacity:.45}
-.cd{background:#1a0c10;display:none}.wait .cd{display:block}.cd i{left:0;top:0;bottom:0;width:0;background:#ffe27a}
-.kc b{left:0;right:0;top:0;text-align:center;font:calc(16*var(--k))/calc(13*var(--k)) Squire,monospace;color:#ffbe2e;text-indent:var(--k)}
-.no{display:none}.off .no{display:block}
-#act{pointer-events:none}#st.nar #zone{top:calc(38*var(--k))!important}#st.nar #say{top:calc(64*var(--k))!important}#st.sm #B{bottom:calc(75*var(--k))!important}
-#heart.hit #hf{filter:brightness(1.7)}
-.say{opacity:0;transition:opacity .3s}.say.on{opacity:1}
+#st>*{position:absolute}.p{background:#121215db;border-radius:.75em}
+.row{display:flex;align-items:center}.i{display:block;flex:none;width:1.5em;height:1.5em}
+.mute{color:var(--dim)}.num{font-variant-numeric:tabular-nums}
+.t{border-radius:.625em;position:relative;display:grid;place-items:center;transition:background .12s}.t:hover{background:#d0d9fb1f}.t:active{background:#d0d9fb38}
+.tip{position:absolute;padding:.5em .7em;border-radius:.5em;background:#121215f2;font-size:.875em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s}.k:hover .tip,.k:focus-visible .tip{opacity:1}
+.off .on,.k:not(.off) .of{display:none}.off .i{opacity:.6}
+/* a key, as on Leave [L] and Respawn [R] */
+.key{display:grid;place-items:center;width:1.715em;height:1.715em;font-size:.875em;font-weight:700;border:.13em solid #dfe0e4;border-radius:.22em;color:#dfe0e4}
+#me{left:.75em;top:4.25em;width:17.5em;padding:.625em;gap:.75em;display:flex}
+#me .face{width:3.25em;height:3.25em;border-radius:.5em;flex:none;image-rendering:pixelated}
+.hp{height:.5em;border-radius:1em;background:#d0d9fb33;overflow:hidden;flex:1}.hp i{display:block;height:100%;border-radius:1em;background:#1bfc6b;transition:width .25s ease-out,background .25s}
+#top{left:0;right:0;top:.625em;display:flex;flex-direction:column;align-items:center;gap:.5em;pointer-events:none}
+.pill{height:2.75em;border-radius:1.375em;padding:0 1.15em 0 .9em;gap:.55em}.fade{opacity:0;transition:opacity .3s}.fade.on{opacity:1}
+#say{height:2.25em;padding:0 1em 0 .8em}#say i{width:.65em;height:.65em;border-radius:50%}
+#tr{right:.75em;top:.625em;gap:.5em}
+#dial{width:2.75em;height:2.75em;border-radius:50%;position:relative;display:grid;place-items:center}#dial .arc{position:absolute;inset:.16em;width:auto;height:auto}
+.tools{padding:.25em;display:flex;flex-direction:column;gap:.25em;top:50%;transform:translateY(-50%)}.tools .t{width:2.875em;height:2.875em}
+#L{left:.75em}#L .tip{left:calc(100% + .7em)}#R{right:.75em}#R .tip{right:calc(100% + .7em)}#R .key{position:absolute;right:calc(100% + .75em);top:.55em}#hel .tip{right:calc(100% + 2.9em)}
+#B{right:.75em;bottom:1em;padding:.25em;gap:.25em}#B .t{width:2.5em;height:2.5em}#B .i{width:1.375em;height:1.375em}#B .tip{bottom:calc(100% + .7em);right:0}
+#D{bottom:1em;left:50%;transform:translateX(-50%);display:grid;gap:.625em}
+.acts{display:grid;grid-template-columns:2.75em 1fr;gap:.5em}.acts .t{height:2.75em}
+#upg{background:#121215db}#upg:hover{background:#2c2d33f0}#upg .tip{right:calc(100% + .5em)}
+#roll{background:var(--main);font-weight:600;display:flex;justify-content:center;gap:.5em;overflow:hidden}#roll:hover{background:#4a72ff}#roll:active{background:#2a50db}
+#roll>*{position:relative}#roll u{position:absolute;inset:0;right:auto;width:0;background:var(--main)}#roll.wait{background:#26335fe6;cursor:default}
+.slots{display:flex;gap:.5em}.slot{width:4.75em;height:4.75em;border-radius:.625em;background:#121215db;position:relative;box-shadow:inset 0 0 0 1px var(--line);display:grid;place-items:center}.slot:hover{background:#232428e6}
+.slot b{position:absolute;left:.55em;top:.5em;font-size:.875em;font-weight:700;color:#f7f7f8;z-index:1}.slot img{width:78%;height:78%;object-fit:contain;display:block;transform:translateY(.12em)}
+.slot.sel{background:#2a2b31e6;box-shadow:inset 0 0 0 .14em #fff}.slot u{position:absolute;left:.5em;right:.5em;bottom:.4em;height:.22em;border-radius:1em;background:#d0d9fb33;overflow:hidden;opacity:0}.slot.wait u{opacity:1}.slot u i{display:block;height:100%;width:0;background:#fff;border-radius:1em}.slot.wait img{opacity:.45}
+#hurt{inset:0;box-shadow:inset 0 0 7em #ff1c00;opacity:0;pointer-events:none;transition:opacity .6s}#hurt.on{opacity:.55;transition:none}
+#rbx{left:.75em;top:.625em;padding:0 .35em;gap:.1em;height:2.75em;border-radius:1.375em}#rbx span{width:2.5em;height:2.5em;display:grid;place-items:center}
+#st.nar #top{top:8.9em}
 </style>
 <header class="w"><h1>Naranxia HUD</h1><button class="b" id="fs">Full screen</button></header>
 <div id="st">
-<div class="low" id="low"></div>
-<div style="left:calc(5*var(--k));top:calc(5*var(--k))"><div class="r" style="--x:30;--y:8;--w:66;--h:19"><img src="i/plate_coin.png" alt=""></div><div class="r" style="--x:0;--y:0;--w:34;background:#1a0c10;box-shadow:none"></div><div class="r" style="--x:5;--y:5;--w:24"><img src="i/face.png" alt=""></div><div class="r" style="--x:0;--y:0;--w:34"><img src="i/portrait.png" alt="King Naraige"></div><div class="r" style="--x:37;--y:10;--w:15"><img src="i/coin.png" alt="Crowns"></div><div class="t y" id="cv" style="left:calc(56*var(--k));top:calc(11*var(--k))">10 359</div></div>
-<div class="ctr say on" id="zone" style="top:calc(7*var(--k));height:calc(24*var(--k))"><div class="t c y ctr g2" id="zn"></div><img id="rl" src="i/rule.png" alt="" style="width:calc(121*var(--k));height:calc(9*var(--k));top:calc(14*var(--k))"></div>
-<div class="ctr say t c" id="say" style="top:calc(36*var(--k))"></div>
-<div id="tr" style="right:calc(5*var(--k));top:calc(5*var(--k));width:calc(99*var(--k));height:calc(30*var(--k))"><div class="r" style="--x:0;--y:3;--w:24"><img src="i/sky.png" alt="Night"></div><div class="r" style="--x:27;--y:0;--w:72;--h:30"><img src="i/plate_time.png" alt=""></div><div class="r" style="--x:31;--y:6;--w:20;--h:17"><img src="i/crown.png" alt=""></div><div class="t" id="tl" style="left:calc(53*var(--k));width:calc(43*var(--k));text-align:center;top:calc(2*var(--k));color:#ecd6ab">Next</div><div class="t c y g2" id="tv" style="left:calc(53*var(--k));width:calc(43*var(--k));text-align:center;top:calc(14*var(--k))"></div></div>
-<div id="L" style="left:calc(5*var(--k));top:50%"></div><div id="R" style="right:calc(33*var(--k));top:50%"></div><div id="B" style="right:calc(52*var(--k));bottom:calc(27*var(--k))"></div>
-<div id="D" style="bottom:calc(48*var(--k))"><div class="r" style="--w:200;--h:42"><img src="i/bar.png" alt=""></div><div class="r" id="act" style="--x:5;--y:4;--w:34"><img src="i/active.png" alt=""></div><div class="r" id="heart" style="--x:70;--y:-20;--w:60;--h:54"><img src="i/heart_empty.png" alt=""><img id="hg" src="i/heart_trace.png" alt=""><img id="hf" src="i/heart_full.png" alt=""><img src="i/heart_rim.png" alt="Health"><div class="ctr t c" id="hn" style="top:calc(17*var(--k))">100</div></div></div>
+<div id="hurt"></div>
+<div id="rbx" class="p row" aria-hidden="true"><span><i class="i">{{menu}}</i></span><span><i class="i">{{chat}}</i></span></div>
+<div id="me" class="p"><img class="face" src="{{FACE}}" alt="King Naraige"><div style="flex:1;display:grid;align-content:space-between;padding-block:.2em"><div class="row" style="gap:.5em"><i class="i" style="width:1.1em;height:1.1em">{{health+}}</i><div class="hp"><i id="hb" style="width:100%"></i></div><b class="num" id="hn" style="width:1.9em;text-align:right;font-weight:700">100</b></div><div class="row" style="gap:.4em"><i class="i" style="width:1.3em;height:1.3em;margin-left:-.1em">{{crowns}}</i><b class="num" id="cv" style="font-size:1.125em;font-weight:700">427 219</b></div></div></div>
+<div id="top"><div class="p row pill fade on" id="zone"><i class="i" style="width:1.25em;height:1.25em">{{place}}</i><b id="zn" style="font-size:1.125em;font-weight:700"></b></div><div class="p row pill fade" id="say"><i></i><span></span></div></div>
+<div id="tr" class="row"><div id="dial" class="p" title="Night"><svg class="arc" viewBox="0 0 40 40" fill="none" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="20" cy="20" r="18" stroke="#d0d9fb2e"/><circle cx="20" cy="20" r="18" stroke="#f7f7f8" stroke-dasharray="48 200" transform="rotate(-90 20 20)"/></svg><i class="i" style="width:1.25em;height:1.25em">{{night+}}</i></div><div class="p row pill"><i class="i" style="width:1.375em;height:1.375em">{{crown+}}</i><span class="mute" id="tl" style="font-size:.9375em">Next</span><b class="num" id="tv" style="font-size:1.125em;font-weight:700">14:55</b></div></div>
+<div id="L" class="p tools">{{b:cas:castle:Castle}}{{b:emo:emotes:Emotes}}</div>
+<div id="R" class="p tools">{{b:hel:helmet:Helmet:off:H}}{{b:arm:armour:Armour}}</div>
+<div id="B" class="p row">{{b:auto:auto_roll:Auto roll}}{{b:luck:luck:Luck}}</div>
+<div id="D"><div class="acts"><button class="t k" id="upg" aria-label="Upgrade"><i class="i">{{upgrade}}</i><span class="tip">Upgrade</span></button><button class="t k" id="roll"><u></u><i class="i" id="die">{{roll}}</i><span>Roll</span></button></div><div class="slots"><button class="slot k sel" id="w1" aria-label="Sword and shield, key 1"><b>1</b><img src="{{W1}}" alt=""><u><i></i></u></button><button class="slot k" id="w2" aria-label="Bow, key 2"><b>2</b><img src="{{W2}}" alt=""><u><i></i></u></button></div></div>
 </div>
-<style>.do{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-block:14px 6px}.nt{text-align:center;color:var(--dim);font-size:14px;margin:0;padding:0 16px 28px}</style>
-<div class="w do" id="do"></div><p class="nt">Click a slot, or press 1, 2 and H. Values are samples.</p>
-<style>.ic{background:#3a1912;padding-block:32px 48px}.ic h2{font-size:32px;margin-bottom:22px}.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 14px}.gr figure{margin:0;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.gr img{image-rendering:pixelated;display:block;margin:0 auto 12px}.gr figcaption{font-size:15px;color:#e2cdb2}</style>
-<section class="ic"><div class="w"><h2>Icons</h2><div class="gr" id="gr"></div></div></section>
+<style>.do{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-block:14px 8px}.nt{text-align:center;color:var(--dim);font-size:14px;margin:0;padding:0 16px 28px}</style>
+<div class="w do" id="do"></div><p class="nt">Click a button, or press 1, 2 and H. Values are samples. The two buttons at the top left stand for Roblox's own.</p>
+<style>.ic{padding-block:24px 48px;border-top:1px solid var(--line)}.ic h2{font-size:20px;margin-bottom:14px}.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}.gr figure{margin:0;padding:22px 8px 14px;text-align:center;background:#1c1d21;border-radius:8px}.gr figure>div{display:flex;justify-content:center;gap:16px;margin-bottom:14px}.gr figure>div>i{width:36px;height:36px}.gr figcaption{font-size:14px;color:var(--dim)}</style>
+<section class="ic"><div class="w"><h2>Icons</h2><div class="gr">{{SHEET}}</div></div></section>
 <script>{
-const $=i=>document.getElementById(i),st=$('st');const SZ=/*SIZES*/;const FR=/*FRAMES*/;
-// one dot of art is always a whole number of screen dots, so nothing is ever blurred
-let k=3;const fit=()=>{const w=st.clientWidth,h=st.clientHeight,d=devicePixelRatio||1,s=Math.max(.4,Math.min(w/860,h/600,w>1700?1.1:1)),n=Math.max(1,Math.round(3*s*d));k=n/d;st.style.setProperty('--k',k+'px');const mid=a=>Math.round((w-a*k)/2*d)/d+'px';$('D').style.left=mid(200);$('rl').style.left=mid(121);st.classList.toggle('nar',w/k<400);st.classList.toggle('sm',w/k<312)};
-new ResizeObserver(fit).observe(st);fit();
-const img=(n,x,y)=>`<img src="i/${n}.png" alt="" style="left:calc(${x}*var(--k));top:calc(${y}*var(--k));width:calc(${SZ[n][0]}*var(--k));height:calc(${SZ[n][1]}*var(--k))">`;
-const key=(c,x,y)=>`<span class="kc r" style="--x:${x};--y:${y};--w:9;--h:11"><img src="i/key.png" alt=""><b>${c}</b></span>`;
-const btn=(id,x,y,w,ic,n,o={})=>`<button class="r k ${o.off?'off':''}" id="${id}" aria-label="${n}" title="${n}" style="--x:${x};--y:${y};--w:${w}">${o.f?`<img src="i/${o.f}.png" alt="">`:''}<span class="im" style="inset:0">${img(ic,Math.floor((w-SZ[ic][0])/2),Math.floor((w-SZ[ic][1])/2))}</span>${o.cd?'<span class="cd r" style="--x:3;--y:25;--w:24;--h:3"><i></i></span>':''}${o.key?key(o.key,o.kx,o.ky):''}${o.hide?`<span class="no r" style="--x:${w-10};--y:${w-10};--w:11"><img src="i/hidden.png" alt=""></span>`:''}</button>`;
-$('D').insertAdjacentHTML('beforeend',btn('w1',7,6,30,'sword','Sword',{key:1,cd:1,kx:11,ky:-11})+btn('w2',39,6,30,'bow','Bow',{key:2,cd:1,kx:11,ky:-11})+btn('roll',131,6,30,'roll','Roll',{cd:1})+btn('upg',163,6,30,'upgrade','Upgrade'));
-$('L').innerHTML=btn('cas',0,-31,28,'castle','Castle',{f:'btn'})+btn('emo',0,3,28,'emote','Emotes',{f:'btn'});
-$('R').innerHTML=btn('hel',0,-31,28,'helmet','Helmet',{f:'btn',key:'H',kx:-11,ky:8,off:1,hide:1})+btn('arm',0,3,28,'armour','Armour',{f:'btn',hide:1});
-$('B').innerHTML=btn('auto',0,0,22,'dice','Auto roll',{f:'btn_s',hide:1})+btn('luck',25,0,22,'luck','Luck',{f:'btn_s',hide:1});
-const gz=()=>Math.max(1,Math.round(5*(devicePixelRatio||1)))/(devicePixelRatio||1);
-$('gr').innerHTML=['sword:Sword','bow:Bow','roll:Roll','upgrade:Upgrade','castle:Castle','emote:Emotes','helmet:Helmet','armour:Armour','dice:Auto roll','luck:Luck','crown:Throne','coin:Crowns','sky:Day and night'].map(t=>t.split(':')).map(([f,n])=>`<figure><img src="i/${f}.png" alt="" width="${SZ[f][0]*gz()}" height="${SZ[f][1]*gz()}"><figcaption>${n}</figcaption></figure>`).join('');
-const gold=(i,t)=>{const e=$(i);e.textContent=t;e.dataset.t=t};
-// health: the red falls dot by dot, a pale trace follows and goes
-let hp=100,lv=100,tr=100;const cut=v=>`inset(calc(${Math.round(4+(1-v/100)*46)}*var(--k)) 0 0 0)`;const draw=()=>{$('hf').style.clipPath=cut(lv);$('hg').style.clipPath=cut(Math.max(lv,tr))};
+const $=i=>document.getElementById(i),st=$('st');
+const fit=()=>{const w=st.clientWidth,h=st.clientHeight,s=Math.max(.62,Math.min(w/900,h/600,w>1700?1.15:1));st.style.fontSize=16*s+'px';st.classList.toggle('nar',w/s<900)};new ResizeObserver(fit).observe(st);fit();
 const run=(ms,f,end)=>{const t0=performance.now(),g=t=>{const q=Math.min(1,Math.max(0,(t-t0)/ms));f(q);q<1?requestAnimationFrame(g):end?.()};requestAnimationFrame(g)};
-let hv=0;const health=v=>{const o=lv,b=tr,me=++hv;hp=Math.max(0,Math.min(100,v));$('hn').textContent=hp;$('low').style.opacity=hp<=30?.5:0;if(hp<o){$('heart').classList.add('hit');setTimeout(()=>$('heart').classList.remove('hit'),90)}run(300,q=>{if(me==hv){lv=o+(hp-o)*q;draw()}},()=>{if(me==hv)run(450,q=>{if(me==hv){tr=Math.max(hp,b+(hp-b)*q);draw()}})})};draw();
-// one line of news at a time, then silence
-let st1,st2;const say=(t,c='#ffbe2e')=>{const e=$('say');e.textContent=t;e.style.color=c;e.classList.add('on');clearTimeout(st1);st1=setTimeout(()=>e.classList.remove('on'),1700)};
-const Z=["King's Overlook",'Grand Hall','Throne Room','Colosseum','Tavern'];let zi=0;const zone=i=>{zi=i%Z.length;gold('zn',Z[zi]);$('zone').classList.add('on');clearTimeout(st2);st2=setTimeout(()=>$('zone').classList.remove('on'),5000)};
-// waiting: the icon dims and a thin bar fills
-const busy={};const wait=(id,ms)=>{const e=$(id),i=e.querySelector('.cd i');busy[id]=1;e.classList.add('wait');run(ms,q=>i.style.width=`calc(${Math.round(q*24)}*var(--k))`,()=>{e.classList.remove('wait');busy[id]=0})};
-let cr=10359,cs=10359;const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,' ');const gain=n=>{const a=cs;cr+=n;const b=cr;run(600,q=>{if(cr==b){cs=a+(b-a)*q;$('cv').textContent=fmt(cs)}})};
-const pick=id=>$('act').style.setProperty('--x',id=='w1'?5:37);
-const RA=[['Epic','#d3b0ff'],['Rare','#8fe540'],['Legendary','#ffbe2e'],['Common','#dbe4f4']];let ri=0;
-// the die shows other faces for half a second, drawn frame by frame
-const DO={w1(){pick('w1');wait('w1',800)},w2(){pick('w2');wait('w2',1200)},roll(){const e=$('roll').querySelector('.im img'),o=FR[0];busy.roll=1;run(480,q=>{e.src=q<1?FR[1+Math.floor(q*6)%3]:o},()=>{const r=RA[ri++%4];say(r[0],r[1]);wait('roll',2200)})},cas(){zone(zi+1)}};
+// health: the colours of Roblox's own bar, green then yellow then red, and its red flash on a hit
+const mix=(a,b,q)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*q))})`,GR=[27,252,107],YE=[250,235,0],RE=[255,28,0];
+let hp=100;const health=v=>{const o=hp;hp=Math.max(0,Math.min(100,v));const q=hp/100,b=$('hb');b.style.width=hp+'%';b.style.background=q>=.8?mix(GR,GR,0):q>=.5?mix(YE,GR,(q-.5)/.3):mix(RE,YE,Math.max(0,(q-.1)/.4));$('hn').textContent=hp;if(hp<=o-10){$('hurt').classList.add('on');setTimeout(()=>$('hurt').classList.remove('on'),90)}};
+let s1,s2;const say=(t,c)=>{const e=$('say');e.children[1].textContent=t;e.children[0].style.background=c;e.classList.add('on');clearTimeout(s1);s1=setTimeout(()=>e.classList.remove('on'),1900)};
+const Z=["King's Overlook",'Grand Hall','Throne Room','Colosseum','Tavern'];let zi=0;const zone=i=>{zi=i%Z.length;$('zn').textContent=Z[zi];$('zone').classList.add('on');clearTimeout(s2);s2=setTimeout(()=>$('zone').classList.remove('on'),5000)};
+let cr=427219,cs=cr;const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,' ');const gain=n=>{const a=cs;cr+=n;const b=cr;run(500,q=>{if(cr==b){cs=a+(b-a)*q;$('cv').textContent=fmt(cs)}})};
+const busy={};const wait=(id,ms)=>{const e=$(id),b=e.querySelector(id=='roll'?'u':'u i');busy[id]=1;e.classList.add('wait');run(ms,q=>b.style.width=q*100+'%',()=>{e.classList.remove('wait');b.style.width=0;busy[id]=0})};
+const arm=id=>{for(const i of['w1','w2'])$(i).classList.toggle('sel',i==id)};
+const RA=[['Epic','#a873f0'],['Rare','#3b8cff'],['Legendary','#ffbe2e'],['Common','#babbc1']];let ri=0;
+const DO={w1(){arm('w1');wait('w1',800)},w2(){arm('w2');wait('w2',1200)},roll(){wait('roll',2400);const r=RA[ri++%4];setTimeout(()=>say(r[0],r[1]),350)},cas(){zone(zi+1)}};
 for(const t of['hel','arm','auto','luck'])DO[t]=()=>$(t).setAttribute('aria-pressed',!$(t).classList.toggle('off'));
 const go=id=>{if(!busy[id]&&DO[id])DO[id]()};document.querySelectorAll('.k').forEach(b=>b.addEventListener('click',()=>go(b.id)));
 addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const id={1:'w1',2:'w2',h:'hel'}[e.key.toLowerCase()];if(id)go(id)});
-let tt=895,open=false;const clock=()=>gold('tv',String(tt/60|0).padStart(2,'0')+':'+String(tt%60).padStart(2,'0'));const throne=()=>{open=!open;tt=open?600:3000;$('tl').textContent=open?'Open':'Next';$('tv').classList.toggle('op',open);clock();if(open)say('The throne is open')};setInterval(()=>{if(tt-->0)clock();else throne()},1000);
+let tt=895,open=false;const clock=()=>$('tv').textContent=String(tt/60|0).padStart(2,'0')+':'+String(tt%60).padStart(2,'0');const throne=()=>{open=!open;tt=open?600:3000;$('tl').textContent=open?'Open':'Next';$('tl').style.color=open?'#1bfc6b':'';clock();if(open)say('The throne is open','#1bfc6b')};setInterval(()=>{if(tt-->0)clock();else throne()},1000);
 [['Take a hit',()=>health(hp>0?hp-25:100)],['Heal',()=>health(hp+35)],['Roll',()=>go('roll')],['Earn 250 crowns',()=>gain(250)],['Change zone',()=>zone(zi+1)],['Throne hour',throne]].forEach(([n,f])=>{const b=document.createElement('button');b.className='b';b.textContent=n;b.onclick=f;$('do').append(b)});
 $('fs').onclick=()=>{const p=st.requestFullscreen?.();p?.catch?.(()=>{})};
-zone(0);clock();window.hud={health,go,gain,zone,throne,say};
+zone(0);window.hud={health,go,gain,zone,throne,say};
 }</script></body></html>

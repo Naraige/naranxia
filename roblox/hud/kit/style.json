@@ -1,0 +1,112 @@
+{
+ "about": "Naranxia HUD in the manner of the default Roblox menu. Sizes are pixels at 1920 x 1080; one UIScale on the ScreenGui follows the window: clamp(min(width/900, height/600, 1), 0.62, 1), 1.15 above 1700 pixels wide.",
+ "fonts": {
+  "text": "Enum.Font.BuilderSansMedium",
+  "bold": "Enum.Font.BuilderSansBold",
+  "icons": "rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json (Regular: line, Bold: full; Text = name of the icon). Roblox does not document it and can change it: test each name in Studio, keep the PNG of this kit as the fallback."
+ },
+ "colours": {
+  "panel": "#121215 at 86 %",
+  "panel hover": "#D0D9FB at 12 %",
+  "line": "#D0D9FB at 16 %",
+  "text": "#F7F7F8",
+  "second text": "#BABBC1",
+  "main button": "#335FFF",
+  "health full / half / low": [
+   "#1BFC6B",
+   "#FAEB00",
+   "#FF1C00"
+  ],
+  "hit flash": "#FF1C00"
+ },
+ "radius": {
+  "panel": 12,
+  "button": 10,
+  "slot": 10,
+  "pill": "half of the height"
+ },
+ "places": {
+  "player card": {
+   "from top left": [
+    12,
+    68
+   ],
+   "size": [
+    280,
+    72
+   ],
+   "face": 52,
+   "health bar height": 8
+  },
+  "place name": {
+   "top centre": 10,
+   "height": 44,
+   "fades after seconds": 5
+  },
+  "news": {
+   "under the place name": 8,
+   "height": 36,
+   "stays seconds": 1.9
+  },
+  "day dial": {
+   "size": 44
+  },
+  "throne clock": {
+   "from top right": [
+    12,
+    10
+   ],
+   "height": 44
+  },
+  "left tools": {
+   "from left": 12,
+   "middle": true,
+   "button": 46,
+   "gap": 4,
+   "list": [
+    "castle",
+    "emotes"
+   ]
+  },
+  "right tools": {
+   "from right": 12,
+   "middle": true,
+   "button": 46,
+   "gap": 4,
+   "list": [
+    "helmet (key H)",
+    "armour"
+   ]
+  },
+  "corner tools": {
+   "from bottom right": [
+    12,
+    16
+   ],
+   "button": 40,
+   "list": [
+    "auto_roll",
+    "luck"
+   ]
+  },
+  "slots": {
+   "bottom centre": 16,
+   "size": 76,
+   "gap": 8,
+   "chosen": "white line of 2 pixels"
+  },
+  "actions": {
+   "above the slots": 10,
+   "upgrade": 44,
+   "roll": [
+    108,
+    44
+   ]
+  }
+ },
+ "motion": {
+  "hit of 10 or more": "red flash at the edges for 0.09 s, gone in 0.6 s",
+  "health bar": "0.25 s",
+  "waiting": "the blue fills the roll button again; a thin white bar in the slots"
+ }
+}

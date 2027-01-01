@@ -1,14 +1,16 @@
-import cv2,os,re,json,base64,shutil
-import art,ui
-os.makedirs('site',exist_ok=True);os.makedirs('m',exist_ok=True)
-SP={**{n:f() for n,f in art.A.items()},**{n:f() for n,f in art.FR.items()},**{n:f() for n,f in ui.U.items()}}
-uri={}
-for n,s in SP.items():
-    ok,b=cv2.imencode('.png',s.im(),[cv2.IMWRITE_PNG_COMPRESSION,9]);open(f'm/{n}.png','wb').write(b.tobytes());uri[n]='data:image/png;base64,'+base64.b64encode(b.tobytes()).decode()
-h=open('page.html').read().replace('/*FONTS*/',open('fonts.css').read())
-h=h.replace('/*SIZES*/',json.dumps({n:[s.w,s.h] for n,s in SP.items()},separators=(',',':'))).replace('/*FRAMES*/',json.dumps([uri[n] for n in('roll','roll1','roll2','roll3')]))
-h=re.sub(r'src="i/([a-z0-9_]+)\.png"',lambda m:f'src="{uri[m[1]]}"',h)
-# sprites used from the script come from one table
-h=h.replace('src="i/${n}.png"','src="${IM[n]}"').replace('src="i/${o.f}.png"','src="${IM[o.f]}"').replace('src="i/${f}.png"','src="${IM[f]}"')
-h=h.replace("const $=i=>document","const IM="+json.dumps({n:uri[n] for n in SP if n not in('bar','active','heart_full','heart_empty','heart_trace','heart_rim','portrait','plate_coin','plate_time','rule','roll1','roll2','roll3','key','hidden')},separators=(',',':'))+";\nconst $=i=>document",1)
-open('site/index.html','w').write(h);shutil.copy('/home/claude/hd/site/scene.jpg','site/scene.jpg');print(len(h)//1024,'KB',len(SP),'sprites','i/' in re.sub(r'data:[^"]+','',h) and re.findall(r'i/[a-z_$]+[^"]{0,12}',re.sub(r'data:[^"\']+','',h))[:5])
+import re,os,base64,shutil
+from icons import I,svg
+b64=lambda p:base64.b64encode(open(p,'rb').read()).decode()
+def button(m):
+    a=m[1].split(':');i,ic,n=a[:3];off='off' in a[3:];key=a[-1] if len(a)>4 else ''
+    return (f'<button class="t k{" off" if off else ""}" id="{i}" aria-label="{n}"><i class="i on">{svg(ic,full=ic in("helmet","armour","auto_roll","luck"))}</i>'
+            +(f'<i class="i of">{svg(ic,off=True)}</i>' if ic in('helmet','armour','auto_roll','luck') else '')+f'<span class="tip">{n}</span>'+(f'<span class="key">{key}</span>' if key else '')+'</button>')
+h=open('page.html').read()
+h=re.sub(r'\{\{b:([^}]+)\}\}',button,h)
+NAMES={'castle':'Castle','emotes':'Emotes','helmet':'Helmet','armour':'Armour','upgrade':'Upgrade','roll':'Roll','auto_roll':'Auto roll','luck':'Luck','crowns':'Crowns','crown':'Throne','health':'Health','place':'Place','night':'Night','day':'Day'}
+sheet=''.join(f'<figure><div><i>{svg(n)}</i>'+(f'<i>{svg(n,True)}</i>' if I[n][1] else '')+f'</div><figcaption>{t}</figcaption></figure>' for n,t in NAMES.items())
+h=h.replace('{{SHEET}}',sheet).replace('{{FONT}}',b64('fig/figtree-latin-wght-normal.woff2'))
+h=h.replace('{{FACE}}','data:image/png;base64,'+b64('face.png')).replace('{{W1}}','data:image/png;base64,'+b64('w1.png')).replace('{{W2}}','data:image/png;base64,'+b64('w2.png'))
+h=re.sub(r'\{\{([a-z_]+)(\+?)\}\}',lambda m:svg(m[1],full=bool(m[2])),h)
+assert '{{' not in h,re.findall(r'\{\{[^}]*',h)[:3]
+os.makedirs('site',exist_ok=True);open('site/index.html','w').write(h);shutil.copy('scene.jpg','site/scene.jpg');print(len(h)//1024,'KB')

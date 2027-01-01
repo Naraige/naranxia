@@ -4,6 +4,13 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2027-01-02 · Roblox RP: nouvel ATH (aperçu, pas encore dans la place)
+- Le Roi: « Can you make a custom ATH », puis quatre essais: château en pixels (trop chargé, trop animé), HD peint (« ne ressemble pas à du Minecraft »), pixel art Minecraft, enfin « transforme le tout par du roblox par default » avec une capture du menu Roblox.
+- Retenu: style du menu Roblox par défaut (panneaux noirs translucides, icônes blanches au trait, Builder Sans, un bouton bleu), sa disposition, presque aucune animation. Aperçu: artifact « Naranxia HUD ». Tout est dans `roblox/hud/` (README, style.json, icônes).
+- Le cadran en haut à droite est un cadran jour/nuit, pas une boussole. Roblox embarque ses icônes de menu sous forme de police (BuilderIcons), non documentée: à tester dans Studio, PNG de secours dans le kit.
+- Vérifié dans le navigateur: 390, 760, 1100 et 1920 px, touches 1, 2, H, tous les boutons. Pas vérifié dans Roblox (aucune place ouverte dans Studio).
+- Reste: lire le `RPHud` actuel dans Studio, garder ses fonctions, poser le nouveau style, confirmer les noms Roll, Upgrade, Auto roll, Luck.
+
 ## 2026-12-02 · v109
 - Le Roi: « améliore la qualité visuelle générale, les effets et tous les VFX, puis publie une mise à jour ».
 - Bloom (post-processing.js): passe de luminosité (seuil doux, couleurs chaudes et saturées favorisées) dans une cible au quart, flou gaussien 9 points deux fois dans chaque sens, ajouté dans la passe FXAA; plus fort la nuit (0,3 le jour, 1 la nuit). Option « Halo du feu et de la lumière » (pref glow, activée si la fenêtre fait plus de 700 px).
