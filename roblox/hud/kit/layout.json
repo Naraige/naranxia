@@ -1,0 +1,207 @@
+{
+ "about": "Naranxia HUD, drawn on a 480 x 270 grid (1 grid pixel = 4 screen pixels at 1920 x 1080). Images are at native size: show them with ResampleMode Pixelated.",
+ "anchors": {
+  "portrait, crowns": "top left",
+  "place name": "top centre",
+  "clock, compass": "top right",
+  "dock": "bottom centre"
+ },
+ "pieces": {
+  "portrait": {
+   "image": "portrait",
+   "x": 5,
+   "y": 17,
+   "w": 38,
+   "h": 38
+  },
+  "face": {
+   "image": "face",
+   "x": 10,
+   "y": 22,
+   "w": 28,
+   "h": 28
+  },
+  "crowns": {
+   "image": "plate_coin",
+   "x": 40,
+   "y": 27,
+   "w": 72,
+   "h": 17
+  },
+  "coin": {
+   "image": "coin",
+   "x": 43,
+   "y": 27,
+   "w": 17,
+   "h": 17
+  },
+  "pennant_left": {
+   "image": "pennant",
+   "x": 12,
+   "y": 53,
+   "w": 25,
+   "h": 50,
+   "frames": 8,
+   "seconds": 1.1
+  },
+  "rule": {
+   "image": "rule",
+   "x": 154.5,
+   "y": 21,
+   "w": 171,
+   "h": 13
+  },
+  "clock": {
+   "image": "plate_time",
+   "x": 377,
+   "y": 4,
+   "w": 98,
+   "h": 34
+  },
+  "crown": {
+   "image": "crown",
+   "x": 383,
+   "y": 10,
+   "w": 22,
+   "h": 22
+  },
+  "compass": {
+   "image": "map",
+   "x": 346,
+   "y": 7,
+   "w": 28,
+   "h": 28
+  },
+  "pennant_right_1": {
+   "image": "pennant",
+   "x": 381,
+   "y": 35,
+   "w": 25,
+   "h": 50,
+   "frames": 8,
+   "seconds": 1.25
+  },
+  "pennant_right_2": {
+   "image": "pennant",
+   "x": 446,
+   "y": 35,
+   "w": 25,
+   "h": 50,
+   "frames": 8,
+   "seconds": 1.1
+  },
+  "flag_left": {
+   "image": "flag",
+   "x": 120,
+   "y": 159,
+   "w": 24,
+   "h": 26,
+   "frames": 8,
+   "seconds": 0.9
+  },
+  "flag_right": {
+   "image": "flag",
+   "x": 354,
+   "y": 159,
+   "w": 24,
+   "h": 26,
+   "frames": 8,
+   "seconds": 1
+  },
+  "dock": {
+   "image": "dock",
+   "x": 100,
+   "y": 181,
+   "w": 280,
+   "h": 88
+  },
+  "glass_health": {
+   "image": "glass_health",
+   "x": 110,
+   "y": 208,
+   "w": 26,
+   "h": 30,
+   "fill": "up"
+  },
+  "glass_roll": {
+   "image": "glass_roll",
+   "x": 344,
+   "y": 208,
+   "w": 26,
+   "h": 30,
+   "fill": "up"
+  },
+  "bar_health": {
+   "image": "seg_health",
+   "x": 150,
+   "y": 220,
+   "w": 70,
+   "h": 9,
+   "segments": 10,
+   "empty": "seg_empty",
+   "lost": "seg_ghost"
+  },
+  "bar_roll": {
+   "image": "seg_roll",
+   "x": 260,
+   "y": 220,
+   "w": 70,
+   "h": 9,
+   "segments": 10,
+   "empty": "seg_empty",
+   "fromRight": true
+  },
+  "throne_strip": {
+   "image": "seg_throne",
+   "x": 146,
+   "y": 235,
+   "w": 188,
+   "h": 2
+  },
+  "crest": {
+   "image": "crest",
+   "x": 219,
+   "y": 199,
+   "w": 41,
+   "h": 41,
+   "glow": "crest_glow"
+  },
+  "ribbon": {
+   "image": "ribbon_epic",
+   "x": 124,
+   "y": 40,
+   "w": 232,
+   "h": 36,
+   "variants": [
+    "common",
+    "rare",
+    "epic",
+    "legend",
+    "throne"
+   ]
+  }
+ },
+ "slot": {
+  "size": 23,
+  "icon": 19,
+  "icon_offset": 2,
+  "frame": "slot_on",
+  "frame_offset": [
+   -2,
+   -5
+  ],
+  "y": 242
+ },
+ "slots": {
+  "castle": 111,
+  "sword": 148,
+  "bow": 171,
+  "helmet": 194,
+  "armour": 217,
+  "upgrade": 240,
+  "auto": 263,
+  "luck": 286,
+  "emotes": 309,
+  "roll": 345
+ }
+}
