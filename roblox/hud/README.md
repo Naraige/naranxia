@@ -1,10 +1,9 @@
-# Naranxia HUD (pixel art set)
+# Naranxia HUD (HD set)
 
-The HUD of the Roblox place redrawn as the castle: two towers whose stained glass windows are the health and the roll charge, battlements, a crowned crest, a wooden drawbridge of slots. HUD parts only, no menus.
+Dark walnut, one thin gold trim, painted HD icons. The King's rules for it: high quality, few elements, little motion, his own layout.
 
-- `kit/`: native-size PNG for Roblox (show with `ResampleMode.Pixelated`), animation sheets (8 frames side by side), fonts, and `layout.json` (positions on a 480 x 270 grid, 1 grid pixel = 4 screen pixels at 1080p).
-- `preview/`: the animated page (serve the folder and open `index.html`).
-- `src/`: the scripts that draw everything. Order: `draw.py` (icons, SVG to `big/`), `dock.py`, `pieces.py`, `icons2.py`, `fonts.py`. They expect the folders `big pix site/i font`.
+- `kit/`: PNG for Roblox (`icons/` 512 px, `frames/` at twice the size used at 1080p) and `layout.json` (places, sizes, motion).
+- `preview/`: the page shown to the King (serve the folder, open `index.html`).
+- `src/`: the painter. `paint.py` (engine), `icons.py` + `run.py` (icons to `m/`), `ui.py` (frames), `fonts.py`, `page.html` + `build.py`.
 
-Roblox takes no custom font: titles and numbers need glyph images, or the pixel font the place already uses.
-Not in the place yet: read the current `RPHud` in Studio before wiring it.
+Not in the place yet: read the current `RPHud` in Studio before wiring it. The equipped weapon icons come from the game; those here are samples.

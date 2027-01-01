@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naranxia HUD</title>
+<meta name="claude:search" content="Playable preview of the HUD of Naranxia, a medieval roleplay game: a ruby heart for health between two weapon slots, the roll and the upgrade, set in dark walnut with a thin gold trim, with crowns, throne clock and side buttons over a night castle scene. Buttons show a hit, healing, a roll and the throne hour. Also a sheet of hand-painted HD icons. Calm dungeon crawler interface, heads-up display.">
+<style>
+/*FONTS*/
+body{--bg:#1c1013;--ink:#f3e6d0;--dim:#b79f8b;--gold:#ffd34d;color-scheme:dark;margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+*{box-sizing:border-box;min-width:0}
+h1,h2{font-family:Crown,monospace;font-weight:400;line-height:1;margin:0;color:var(--gold)}
+.w{max-width:1240px;margin:auto;padding-inline:16px}
+button{color:inherit;border:0;background:none;padding:0;cursor:pointer;font:inherit}button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.b{min-height:44px;padding:0 16px;background:#3b2018;border:1px solid #7c5426;color:#ffe9c0;font-size:15px}.b:hover{background:#4c2b1f}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding-block:12px}header h1{font-size:32px}
+/* --s scales the HUD with the window, as in the game; --f is one dot of the lettering, always a whole number of screen dots */
+#st{--s:1;--f:2px;position:relative;width:100%;height:min(72vw,calc(100vh - 176px));min-height:420px;overflow:hidden;background:#0b0d2a url(scene.jpg) center/cover;user-select:none;-webkit-user-select:none}
+#st:fullscreen{height:100vh;width:100vw}
+#st *{position:absolute}#st img{width:100%;height:100%;inset:0;pointer-events:none;display:block}
+#st .g{position:absolute}
+.r{left:calc(var(--x)*var(--s)*1px);top:calc(var(--y)*var(--s)*1px);width:calc(var(--w)*var(--s)*1px);height:calc(var(--h,var(--w))*var(--s)*1px)}
+.sh{inset:0;background:linear-gradient(#0905127a,#09051200 16%,#09051200 78%,#09051299);pointer-events:none}
+.low{inset:0;box-shadow:inset 0 0 140px #b3081f;opacity:0;transition:opacity .5s;pointer-events:none}
+.t{font-family:Squire,monospace;font-size:calc(16*var(--f));line-height:calc(13*var(--f));white-space:nowrap;color:#fff4dc;--o:#14080b;text-shadow:var(--f) 0 var(--o),calc(-1*var(--f)) 0 var(--o),0 var(--f) var(--o),0 calc(-1*var(--f)) var(--o),var(--f) var(--f) var(--o),calc(-1*var(--f)) var(--f) var(--o)}
+.c{font-family:Crown,monospace}.y{color:#ffd964}
+.ctr{left:0;right:0;text-align:center}
+/* slots and buttons */
+.k{transition:filter .12s}.k:hover{filter:brightness(1.18)}.k:active{filter:brightness(.88)}
+.k .im{transition:opacity .2s,filter .2s}.k.wait .im{opacity:.42}.k.off .im{opacity:.5;filter:saturate(.5)}
+.cd{height:calc(6*var(--s)*1px);background:#0009;opacity:0;transition:opacity .15s}.wait .cd{opacity:1}.cd i{left:0;top:0;bottom:0;width:100%;background:#ffbf3a;transform-origin:0 50%}
+.key{width:calc(12*var(--f));height:calc(13*var(--f));background:#170b0d;border:1px solid #80592a;color:#ffd34d;font-family:Squire,monospace;font-size:calc(16*var(--f));line-height:calc(12*var(--f));text-align:center;text-indent:var(--f)}
+.no{right:calc(3*var(--s)*1px);bottom:calc(3*var(--s)*1px);width:calc(20*var(--s)*1px);height:calc(20*var(--s)*1px);background:#170b0d;border:1px solid #80592a;display:none}.no::after{content:"";position:absolute;left:20%;right:20%;top:42%;height:16%;background:#ffd34d}.off .no{display:block}
+#act{pointer-events:none;transition:left .1s}
+/* the heart */
+#hf,#hg{clip-path:inset(18.2% 0 0 0)}#hf{transition:clip-path .45s ease-out,filter .25s}#hg{filter:brightness(2.3) saturate(.25);opacity:.85;transition:clip-path .8s ease .35s}
+.hit #hf{filter:brightness(1.7);transition:clip-path .45s ease-out,filter 0s}
+#roll.turn .im{animation:tn .5s ease-out}@keyframes tn{from{transform:rotate(-360deg)}}
+.say{opacity:0;transition:opacity .35s}.say.on{opacity:1}
+.ln{height:1px;background:linear-gradient(90deg,#ffd34d00,#ffd34dcc,#ffd34d00)}
+</style>
+<header class="w"><h1>Naranxia HUD</h1><button class="b" id="fs">Full screen</button></header>
+<div id="st">
+<div class="sh"></div><div class="low" id="low"></div>
+<div class="g" style="left:calc(14*var(--s)*1px);top:calc(14*var(--s)*1px)"><div class="r" style="--x:84;--y:27;--w:158;--h:44"><img src="i/plate_coin.webp" alt=""></div><div class="r" style="--x:10;--y:10;--w:78;overflow:hidden"><img src="i/face.webp" alt="" style="width:118%;height:118%;left:-9%;top:-10%;right:auto;bottom:auto"></div><div class="r" style="--x:0;--y:0;--w:98"><img src="i/portrait.webp" alt="King Naraige"></div><div class="r" style="--x:101;--y:32;--w:34"><img src="i/coin.webp" alt="Crowns"></div><div class="t y" id="cv" style="left:calc(142*var(--s)*1px);top:calc(49*var(--s)*1px);transform:translateY(-46%)">10 359</div></div>
+<div class="ctr say on" id="zone" style="top:calc(20*var(--s)*1px)"><div class="t c y" id="zn" style="position:static">King's Overlook</div><div class="ln" style="position:static;width:calc(300*var(--s)*1px);margin:calc(4*var(--s)*1px) auto 0"></div></div>
+<div class="ctr say t c" id="say" style="top:calc(84*var(--s)*1px)"></div>
+<div class="g" style="right:calc(14*var(--s)*1px);top:calc(14*var(--s)*1px);width:calc(276*var(--s)*1px);height:calc(68*var(--s)*1px)"><div class="r" style="--x:0;--y:4;--w:60"><img src="i/compass.webp" alt="Compass"></div><div class="r" style="--x:74;--y:0;--w:202;--h:68"><img src="i/plate_time.webp" alt=""></div><div class="r" style="--x:87;--y:9;--w:50"><img src="i/crown.webp" alt=""></div><div class="t" id="tl" style="left:calc(140*var(--s)*1px);width:calc(126*var(--s)*1px);text-align:center;top:calc(20*var(--s)*1px);transform:translateY(-50%);color:#e9cfa4">Next</div><div class="t c y" id="tv" style="left:calc(140*var(--s)*1px);width:calc(126*var(--s)*1px);text-align:center;top:calc(45*var(--s)*1px);transform:translateY(-46%)">14:55</div></div>
+<div class="g" id="L" style="left:calc(14*var(--s)*1px);top:50%"></div><div class="g" id="R" style="right:calc(88*var(--s)*1px);top:50%"></div><div class="g" id="B" style="right:calc(138*var(--s)*1px);bottom:calc(72*var(--s)*1px)"></div>
+<div class="g" id="D" style="left:50%;bottom:calc(132*var(--s)*1px);margin-left:calc(-275*var(--s)*1px)"><div class="r" style="--x:0;--y:0;--w:550;--h:118"><img src="i/bar.webp" alt=""></div><div class="r" id="act" style="--x:9;--y:9;--w:100"><img src="i/active.webp" alt=""></div><div class="r" id="heart" style="--x:190;--y:-44;--w:170"><img src="i/heart_empty.webp" alt=""><img id="hg" src="i/heart_full.webp" alt=""><img id="hf" src="i/heart_full.webp" alt=""><img src="i/heart_gloss.webp" alt=""><img src="i/heart_frame.webp" alt="Health"><div class="ctr t c" id="hn" style="top:46%;transform:translateY(-50%)">100</div></div></div>
+</div>
+<style>.do{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding-block:14px 6px}.nt{text-align:center;color:var(--dim);font-size:14px;margin:0;padding:0 16px 28px}</style>
+<div class="w do" id="do"></div><p class="nt">Click a slot, or press 1, 2 and H. Values are samples.</p>
+<style>.ic{background:#281619;padding-block:32px 48px}.ic h2{font-size:32px;margin-bottom:18px}.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 14px}.gr figure{margin:0;text-align:center}.gr img{width:136px;height:136px;display:block;margin:0 auto 8px}.gr figcaption{font-size:15px;color:#dcc7ae}</style>
+<section class="ic"><div class="w"><h2>Icons</h2><div class="gr" id="gr"></div></div></section>
+<script>{
+const $=i=>document.getElementById(i),st=$('st');
+// the HUD keeps its true size and holds on to the edges of the window
+const fit=()=>{const w=st.clientWidth,h=st.clientHeight,d=devicePixelRatio||1,s=Math.max(.42,Math.min(w/900,h/640,w>1700?1.15:1));st.style.setProperty('--s',s);st.style.setProperty('--f',Math.max(1,Math.round(2.05*s*d))/d+'px')};
+new ResizeObserver(fit).observe(st);fit();
+const btn=(id,x,y,w,im,n,o={})=>`<button class="r k ${o.off?'off':''}" id="${id}" aria-label="${n}" title="${n}" style="--x:${x};--y:${y};--w:${w}">${o.f?`<img src="i/${o.f}.webp" alt="">`:''}<span class="im" style="inset:${o.p||12}%"><img src="i/${im}.webp" alt=""></span>${o.cd?'<span class="cd" style="left:9%;right:9%;bottom:7%"><i></i></span>':''}${o.key?`<span class="key" style="left:${o.kx||0};top:${o.ky||0}">${o.key}</span>`:''}<span class="no"></span></button>`;
+$('D').insertAdjacentHTML('beforeend',btn('w1',17,17,84,'sword','Sword',{key:1,cd:1,p:9,kx:'3%',ky:'3%'})+btn('w2',113,17,84,'bow','Bow',{key:2,cd:1,p:9,kx:'3%',ky:'3%'})+btn('roll',353,17,84,'roll','Roll',{cd:1,p:9})+btn('upg',449,17,84,'upgrade','Upgrade',{p:12}));
+$('L').innerHTML=btn('cas',0,-82,74,'castle','Castle',{f:'btn',p:17})+btn('emo',0,8,74,'emote','Emotes',{f:'btn',p:19});
+$('R').innerHTML=btn('hel',0,-82,74,'helmet','Helmet',{f:'btn',p:17,key:'H',kx:'-22%',ky:'32%',off:1})+btn('arm',0,8,74,'armour','Armour',{f:'btn',p:17});
+$('B').innerHTML=btn('auto',0,0,56,'dice','Auto roll',{f:'btn_s',p:20})+btn('luck',66,0,56,'luck','Luck',{f:'btn_s',p:20});
+$('gr').innerHTML=['sword:Sword','bow:Bow','helmet:Helmet','armour:Armour','roll:Roll','dice:Auto roll','upgrade:Upgrade','luck:Luck','castle:Castle','emote:Emotes','crown:Throne','coin:Crowns','compass:Compass','face:King Naraige'].map(t=>t.split(':')).map(([f,n])=>`<figure><img src="b/${f}.webp" alt="" loading="lazy"><figcaption>${n}</figcaption></figure>`).join('');
+// health: the red falls, a pale trace follows and goes
+let hp=100;const health=v=>{const o=hp;hp=Math.max(0,Math.min(100,v));const c=`inset(${18.2+(1-hp/100)*63.6}% 0 0 0)`;$('hf').style.clipPath=c;$('hg').style.clipPath=c;$('hn').textContent=hp;$('low').style.opacity=hp<=30?.55:0;if(hp<o){$('heart').classList.add('hit');setTimeout(()=>$('heart').classList.remove('hit'),90)}};
+// one line of news at a time, then silence
+let st1,st2;const say=(t,c='#ffd964')=>{const e=$('say');e.textContent=t;e.style.color=c;e.classList.add('on');clearTimeout(st1);st1=setTimeout(()=>e.classList.remove('on'),1700)};
+const Z=["King's Overlook",'Grand Hall','Throne Room','Colosseum','Tavern'];let zi=0;const zone=i=>{zi=i%Z.length;$('zn').textContent=Z[zi];$('zone').classList.add('on');clearTimeout(st2);st2=setTimeout(()=>$('zone').classList.remove('on'),5000)};
+// waiting: the icon dims and a thin bar fills
+const busy={};const wait=(id,ms)=>{const e=$(id),i=e.querySelector('.cd i'),t0=performance.now();busy[id]=1;e.classList.add('wait');const f=t=>{const k=Math.min(1,(t-t0)/ms);i.style.transform=`scaleX(${Math.max(0,k)})`;if(k<1)requestAnimationFrame(f);else{e.classList.remove('wait');busy[id]=0}};requestAnimationFrame(f)};
+let cr=10359,cs=10359;const fmt=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g,' ');const gain=n=>{const a=cs,t0=performance.now();cr+=n;const b=cr,f=t=>{const k=Math.min(1,(t-t0)/600);cs=a+(b-a)*k;$('cv').textContent=fmt(cs);if(k<1&&cr==b)requestAnimationFrame(f)};requestAnimationFrame(f)};
+const pick=id=>$('act').style.setProperty('--x',id=='w1'?9:105);
+const RA=[['Epic','#c9a2ff'],['Rare','#8fe07a'],['Legendary','#ffc13a'],['Common','#d5dbe8']];let ri=0;
+const DO={w1(){pick('w1');wait('w1',800)},w2(){pick('w2');wait('w2',1200)},roll(){const e=$('roll');e.classList.remove('turn');void e.offsetWidth;e.classList.add('turn');wait('roll',2600);const r=RA[ri++%4];setTimeout(()=>say(r[0],r[1]),450)},cas(){zone(zi+1)}};
+for(const t of['hel','arm','auto','luck'])DO[t]=()=>$(t).setAttribute('aria-pressed',!$(t).classList.toggle('off'));
+const go=id=>{if(!busy[id]&&DO[id])DO[id]()};document.querySelectorAll('.k').forEach(b=>b.addEventListener('click',()=>go(b.id)));
+addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const id={1:'w1',2:'w2',h:'hel'}[e.key.toLowerCase()];if(id)go(id)});
+let tt=895,open=false;const clock=()=>$('tv').textContent=String(tt/60|0).padStart(2,'0')+':'+String(tt%60).padStart(2,'0');const throne=()=>{open=!open;tt=open?600:3000;$('tl').textContent=open?'Open':'Next';$('tv').style.color=open?'#ff9d6b':'';clock();if(open)say('The throne is open')};setInterval(()=>{if(tt-->0)clock();else throne()},1000);
+[['Take a hit',()=>health(hp>0?hp-25:100)],['Heal',()=>health(hp+35)],['Roll',()=>go('roll')],['Earn 250 crowns',()=>gain(250)],['Change zone',()=>zone(zi+1)],['Throne hour',throne]].forEach(([n,f])=>{const b=document.createElement('button');b.className='b';b.textContent=n;b.onclick=f;$('do').append(b)});
+$('fs').onclick=()=>{const p=st.requestFullscreen?.();p?.catch?.(()=>{})};
+zone(0);window.hud={health,go,gain,zone,throne,say};
+}</script></body></html>
