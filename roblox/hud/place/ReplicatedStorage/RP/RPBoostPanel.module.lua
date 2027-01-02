@@ -123,6 +123,7 @@ end
 -- One card per potion: the bottle, what it does, how many are left, and a
 -- button. While it works its border takes its colour and the time runs.
 local function shelf(parent,w,lp,getRolls,drink)
+    local every,everyWord,everyTone,waiting
     local cols=w>=430 and 6 or 3
     local gap=5
     local cw=(w+gap)/cols-gap
@@ -182,11 +183,52 @@ local function shelf(parent,w,lp,getRolls,drink)
             tone2(have>0 and UI.color.main or UI.color.raised,have>0 and UI.color.over or UI.color.raised)
         end}
     end
+    -- One click for the whole shelf.
+    local aw=108
+    every=Instance.new("TextButton")
+    every.Name="DrinkAll" every.Text="" every.BorderSizePixel=0
+    every.Position,every.Size=K.U2(w-aw-1,height),K.U2(aw,20)
+    every:SetAttribute("Illuminated",true)
+    UI.round(every,8)
+    every.Parent=parent
+    everyTone=UI.states(every,UI.color.main,UI.color.over)
+    everyWord=Guide.text(every,"Drink all",2,0,aw-4,20,11.5,ivory)
+    local told
+    every.Activated:Connect(function()
+        if busy or not every.Parent or (waiting or 0)<1 or not drink then return end
+        busy=true
+        everyWord.Text="…"
+        local ok,msg=drink("all")
+        busy=false
+        if not every.Parent then return end
+        waiting=nil
+        told=os.clock()
+        local mine=told
+        local note=parent:FindFirstChild("Sources")
+        if note and msg then
+            note.Text=msg note.TextColor3=ok and mint or ivory
+            task.delay(4,function()
+                if told==mine and note.Parent then note.Text=note:GetAttribute("Plain") note.TextColor3=muted end
+            end)
+        end
+        local raw=lp:GetAttribute("PotionShelf")
+        local n=0
+        for _,v in raw and Http:JSONDecode(raw) or {} do n+=v end
+        everyWord.Text=n>0 and "Drink all  ×"..n or "Drink all"
+    end)
     return height,function(now)
         local raw=lp:GetAttribute("PotionShelf")
         local owned=raw and Http:JSONDecode(raw) or {}
         local rolls=getRolls()
         local running=false
+        local sum=0
+        for _,n in owned do sum+=n end
+        if sum~=waiting and not busy then
+            waiting=sum
+            everyWord.Text=sum>0 and "Drink all  ×"..sum or "Drink all"
+            everyWord.TextColor3=sum>0 and ivory or hex("868891")
+            everyTone(sum>0 and UI.color.main or UI.color.raised,sum>0 and UI.color.over or UI.color.raised)
+        end
         for id,cell in cells do
             local left=(lp:GetAttribute(cell.potion.untilKey) or 0)-now
             if left>0 then running=true end
@@ -231,8 +273,10 @@ function Panel.mount(p,c,lp,getState,drink)
         local state=latest(getState and getState(),snapshot)
         return state and state.rolls
     end,drink)
-    Guide.text(body,"Found in rolls, around the castle, in quests and events.",1,potionsH-1,w-9,13,10,muted,left).Name="Sources"
-    potionsH+=17
+    local source=Guide.text(body,"Found in rolls, around the castle, in quests and events.",1,potionsH+3,w-126,14,10,muted,left)
+    source.Name="Sources"
+    source:SetAttribute("Plain",source.Text)
+    potionsH+=26
 
     local cells,order={},{}
     local emptyState

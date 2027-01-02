@@ -817,7 +817,8 @@ function ACT.resident(plr,p,a)
     return {ok=true,msg=msg,balance=p.crowns}
 end
 function ACT.drink(plr,p,id)
-    local ok,msg=Rewards.drink(p,id,os.time())
+    local ok,msg
+    if id=="all" then ok,msg=Rewards.drinkAll(p,os.time()) else ok,msg=Rewards.drink(p,id,os.time()) end
     if ok then
         syncContracts(plr,p)
         task.spawn(save,plr,false)

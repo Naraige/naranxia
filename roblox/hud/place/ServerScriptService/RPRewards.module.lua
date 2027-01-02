@@ -136,6 +136,18 @@ function R.visit(plr,p,a)
         (done.." / "..#I.dailyQuests.." daily quests  ·  Finish all for ×2 Luck and 2 potions.")
 end
 -- Open a bottle from the shelf. A second one of the same kind adds its time.
+-- Every bottle of the shelf. Time adds up; what would pass two hours stays.
+function R.drinkAll(p,now)
+    local drunk,held=0,0
+    for _,drink in Potions.list do
+        while Potions.count(p,drink.id)>0 do
+            if not R.drink(p,drink.id,now) then held+=Potions.count(p,drink.id) break end
+            drunk+=1
+        end
+    end
+    if drunk==0 then return false,held>0 and "Your potions already last two hours." or "You have no potions." end
+    return true,"Drank "..drunk..(drunk==1 and " potion" or " potions")..(held>0 and "  ·  "..held.." kept, two hours is the limit" or "")
+end
 function R.drink(p,id,now)
     local drink=Potions.byId[id]
     if not drink then return false,"Unknown potion." end
