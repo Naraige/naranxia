@@ -1199,7 +1199,7 @@ do
 	local hit=new("TextLabel",{Name="HitFeedback",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.5,-33),
 		Size=UDim2.fromOffset(150,24),BackgroundTransparency=1,Font=Enum.Font.GothamBold,
 		TextSize=17,TextStrokeTransparency=.12,Visible=false},gui)
-	local colors={DOWNED=Color3.fromHex("ff8274"),PARRY=Color3.fromHex("77edce"),PARRIED=Color3.fromHex("F7F7F8")}
+	local colors={DOWNED=Color3.fromHex("ff8274"),PARRY=Color3.fromHex("77edce"),PARRIED=Color3.fromHex("F7F7F8"),["TOO FAR"]=Color3.fromHex("BABBC1")}
 	local marks={}
 	for _,x in {-1,1} do
 		for _,y in {-1,1} do
@@ -1237,6 +1237,8 @@ do
 		hit.Visible=true
 		for _,mark in marks do
 			mark.fade:Cancel()
+			-- No hit marks for a swing that touched nobody.
+			if txt=="TOO FAR" then mark.bar.Visible=false continue end
 			mark.bar.Position=mark.start
 			mark.bar.BackgroundColor3=hit.TextColor3
 			mark.bar.BackgroundTransparency=0

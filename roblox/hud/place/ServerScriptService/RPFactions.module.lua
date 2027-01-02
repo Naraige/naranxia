@@ -1178,6 +1178,10 @@ if not sight:FindFirstChild("ColosseumSand") then
 end
 local fallen={}
 local guards=setmetatable({},{__mode="k"})
+local Trail=require(script.Parent:WaitForChild("RPHitTrail"))
+Trail.start()
+-- Hits landed in a row by a character, and the moment a parry opens a counter.
+local chains,counters=setmetatable({},{__mode="k"}),setmetatable({},{__mode="k"})
 local draws=setmetatable({},{__mode="k"})
 local function busyHands(c,now)
     -- A prompt still awaiting validation owns the hands until stopAssist.
@@ -1432,7 +1436,10 @@ local function drawString(plr,on)
     c:SetAttribute("DrawAt",stamp)
 end
 local function applyHit(plr,target,zone,weapon,b,source,attacker)
-	if fallen[target] or plr.Character~=attacker or not Guard.position(target) then return end
+	if fallen[target] or plr.Character~=attacker then return end
+	-- Check the place of the target too, but a correction of his own movement
+	-- must not make him untouchable for a third of a second.
+	Guard.position(target)
 	local tc,tHum,tr=opponent(plr,target,zone)
 	if not tc then return end
 	local free=zone=="sand"
@@ -1442,6 +1449,12 @@ local function applyHit(plr,target,zone,weapon,b,source,attacker)
   plr:SetAttribute("Aggro_"..uidOf(target),workspace:GetServerTimeNow()+90)
  end
  local dmg=b.dmg
+ local swing=workspace:GetServerTimeNow()
+ local count=not weapon.ranged and strikeTiming.chain(chains[attacker],swing) or 0
+ local finisher=count==3
+ local counter=not weapon.ranged and (counters[attacker] or 0)>swing
+ if counter then dmg*=strikeTiming.counter counters[attacker]=nil
+ elseif finisher then dmg*=strikeTiming.finisher end
     -- Visual feedback is only sent after the server has validated a real target.
     local cut=not weapon.ranged and attacker:GetAttribute("SwingAt")
     if cut then attacker:SetAttribute("ContactSwing",cut) end
@@ -1466,13 +1479,21 @@ local function applyHit(plr,target,zone,weapon,b,source,attacker)
                 tc:SetAttribute("GuardImpact",-impactAt)
                 fight:FireClient(target,"feedback","PARRY")
                 fight:FireClient(plr,"feedback","PARRIED")
-                return
+                if cut then
+                    chains[attacker]=nil
+                    counters[tc]=impactAt+strikeTiming.counterTime
+                    nextBlow[plr]=math.max(nextBlow[plr] or 0,os.clock()+strikeTiming.stagger)
+                    attacker:SetAttribute("NextStrikeAt",math.max(attacker:GetAttribute("NextStrikeAt") or 0,impactAt+strikeTiming.stagger))
+                end
+                return false
             end
+            if finisher and not counter then factor=strikeTiming.blockedFinisher end
             tc:SetAttribute("GuardImpact",impactAt)
             dmg*=factor
         end
     end
-	if dmg==b.dmg then
+	if count>0 then chains[attacker]={count=count,at=swing} end
+	if not guarded then
   tc:SetAttribute("HitMetal",defender~=nil and defender.gear~=nil and defender.gear.armour~=nil)
   tc:SetAttribute("HitWeapon",weapon.model)
   tc:SetAttribute("Hit",now)
@@ -1482,7 +1503,7 @@ local function applyHit(plr,target,zone,weapon,b,source,attacker)
 		fight:FireClient(plr,"feedback","DOWNED")
 	else
 		tHum:TakeDamage(dmg)
-		fight:FireClient(plr,"feedback","+"..math.round(dmg),guarded)
+		fight:FireClient(plr,"feedback","+"..math.round(dmg)..(counter and " COUNTER" or finisher and " FINISHER" or count==2 and " ×2" or ""),guarded)
 	end
 	return true,guarded
 end
@@ -1619,6 +1640,7 @@ local function strike(plr,aim,ticket)
     -- Sample the short contact phase instead of a single frame. A miss can
     -- become a graze during follow-through. A hit or parry ends the swing.
     local endAt=stamp+strikeTiming.impact+strikeTiming.window
+    local lag=Trail.delay(plr:GetNetworkPing())
     repeat
         me=root.CFrame
         local target,best=nil,math.huge
@@ -1631,6 +1653,12 @@ local function strike(plr,aim,ticket)
             if not pivot then continue end
             local position=pivot.Position
             local score=strikeTiming.candidate(me,committed,position,b.reach,stage,weapon.model)
+            if not score and (position-me.Position).Magnitude<=b.reach+3.5 then
+                -- Judge the swing on what the attacker had on screen.
+                local seen=Trail.at(body,os.clock()-lag)
+                score=seen and strikeTiming.candidate(me,committed,seen,b.reach,stage,weapon.model)
+                if score then position=seen end
+            end
             if not score or score>=best then continue end
             local oc,oh,orr=opponent(plr,other,zone)
             if not oc or orr~=pivot or (zone=="sand" and oh.SeatPart) then continue end
@@ -1639,8 +1667,7 @@ local function strike(plr,aim,ticket)
             target,best=other,score
         end
         if target then
-            applyHit(plr,target,zone,weapon,b,me.Position,char)
-            return
+            if applyHit(plr,target,zone,weapon,b,me.Position,char)~=nil then return end
         end
         if workspace:GetServerTimeNow()>=endAt then break end
         game:GetService("RunService").Heartbeat:Wait()
@@ -1648,6 +1675,19 @@ local function strike(plr,aim,ticket)
         local body,_,_,place,current=readied(plr)
         if body~=char or place~=zone or current~=weapon then break end
     until false
+    -- The swing touched nobody: the row of hits starts again. Say so when an
+    -- opponent stood just out of reach.
+    chains[char]=nil
+    if not remainsInBattle() then return end
+    for _,other in Players:GetPlayers() do
+        local pivot=other~=plr and not fallen[other] and other.Character and other.Character:FindFirstChild("HumanoidRootPart")
+        local away=pivot and pivot.Position-root.Position
+        if away and away.Magnitude>b.reach and away.Magnitude<=b.reach+5 and root.CFrame.LookVector:Dot(away.Unit)>.6
+            and opponent(plr,other,zone) then
+            fight:FireClient(plr,"feedback","TOO FAR")
+            return
+        end
+    end
 end
 
 local function hasShield(plr: Player)
