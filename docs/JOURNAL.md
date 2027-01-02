@@ -4,6 +4,14 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2027-01-02 · Roblox RP: nouveau système de faction et nouvelles bannières (à tester en jeu, pas enregistré)
+- Le Roi: « refait moi un meilleur system de faction avec de meilleur preset de banner ».
+- Bannières: les 60 motifs redessinés en 20×30 (au lieu de 8×12) dans `RPHeraldry` (`art`, `rects`, `cloth`), 12 bordures, 14 couleurs (6 de plus), 24 modèles prêts à l'emploi (`H.houses`), bouton Random. Mêmes noms de motifs: les factions déjà créées gardent leur bannière. La grille 8×12 reste pour habits, boucliers, fanions et plaques de nom. Dessins: `roblox/factions/art.py`.
+- Page en onglets: Members, Recruit, Banner, Factions, Settings; sans faction: Browse, Invitations, Create.
+- Serveur (`RPFactions`): liste des factions, entrée libre / sur demande / sur invitation (`f.join`, « ask » par défaut), demandes (3 au plus, valables dans ce château), passer la tête à un officier, succession à un officier d'abord. Requêtes `joinFaction`, `answer`, `joinMode`, `transfer` ajoutées à `RPGuardRules`.
+- Retour arrière: `ServerStorage.BeforeFactionUpdate`.
+- Vérifié hors jeu: tous les onglets construits en 3 tailles d'écran, tests `RPHeraldCourt` et `RPFactionOfficers` sur copies. Pas encore vu en jeu: le Roi avait une partie test ouverte. Pour tester sans toucher à la vraie sauvegarde: attribut `IsolatedPlaytest=true` sur ServerStorage.
+
 ## 2027-01-02 · Roblox RP: previews retirées de Studio, style Roblox par défaut posé partout (rien d'enregistré par nous)
 - Le Roi: « retire toutes les preview dans studio je lag beaucoup trop ». `Workspace.Showcase` (469 617 objets) est vide: Rooms, Characters et Menus supprimés (349 301 objets, à refaire avec `require(game.ServerStorage.RPShowcase)("all")`); les mannequins et évolutions faits main (120 316 objets) rangés dans `ServerStorage.Showcase`, à glisser dans Workspace pour les revoir. C'est cette charge qui empêchait Studio d'afficher la 3D.
 - Supprimés aussi de ServerStorage, avec son accord (« yes »): 5 anciennes copies de previews (88 023 objets), `AtelierUV_Reserve` (304 402) et `NaranxiaArchives` (270 592: anciens châteaux, métiers, atlas). ServerStorage passe de 911 241 à 248 222 objets (120 316 sont les mannequins gardés, le reste des sauvegardes d'armures). Retour possible par l'historique des versions de la place.

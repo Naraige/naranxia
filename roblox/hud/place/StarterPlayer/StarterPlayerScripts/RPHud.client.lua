@@ -2595,6 +2595,7 @@ function BUILD.faction(p,c)
     end
     local links={roleChanged,
         lp:GetAttributeChangedSignal("Invited"):Connect(membershipChanged),
+        lp:GetAttributeChangedSignal("FactionAsks"):Connect(membershipChanged),
         lp:GetAttributeChangedSignal("Faction"):Connect(membershipChanged),
         lp:GetAttributeChangedSignal("FactionTag"):Connect(membershipChanged),
         lp:GetAttributeChangedSignal("FactionId"):Connect(membershipChanged),
@@ -2650,7 +2651,7 @@ function BUILD.faction(p,c)
             if op=="changeFactionTag" then scrollPositions.retag=nil end
             pendingKick,pendingLeave=nil,false
             if op=="banner" then bannerEdit=nil end
-            if op=="accept" or op=="found" or op=="leaveFaction" then
+            if op=="accept" or op=="found" or op=="leaveFaction" or reply.joined then
                 table.clear(scrollPositions)
                 bannerEdit,confirm=nil,nil
             end
@@ -2701,7 +2702,8 @@ function BUILD.faction(p,c)
     navigation.factionEntry=require(RP.RPFactionPage).draw(sf,c,{
         data=fdata,support=support,positions=scrollPositions,send=action,
         design=mine and bannerEdit or draft,changed=editDraft,preview=factionPreview,field=field,
-        kick=kick,leave=leave,kickUid=pendingKick,leaving=pendingLeave,
+        kick=kick,leave=leave,kickUid=pendingKick,leaving=pendingLeave,redraw=draw,
+        reset=function() if not sending then bannerEdit=nil draw() end end,
         founder=founder,unlock=unlock,buy=affordable and buy or nil,cost=cost,
         costLabel=function(label) purchaseLabel=label end,
     })
@@ -3574,6 +3576,10 @@ end)
 lp:GetAttributeChangedSignal("Invited"):Connect(function()
 	local n = tostring(lp:GetAttribute("Invited") or ""):match("^(.*)|[%d%.]+$")
 	if n then crier("Invite · "..n.." · Reply in Faction.",10) end
+end)
+lp:GetAttributeChangedSignal("FactionAsk"):Connect(function()
+	local n = tostring(lp:GetAttribute("FactionAsk") or ""):match("^(.*)|[%d%.]+$")
+	if n then crier(n.." asks to join · Answer in Faction.",10) end
 end)
 lp:GetAttributeChangedSignal("Income"):Connect(function()
 	local v = tostring(lp:GetAttribute("Income") or ""):match("^(%d+)@")

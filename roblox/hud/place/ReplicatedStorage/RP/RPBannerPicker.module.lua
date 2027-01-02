@@ -75,7 +75,7 @@ function Picker.draw(parent,c,w,height,state,data,preview,changed)
         mirror={railW-railH*.8,2,railH*.8,railH-4}
     else
         local body=railH-diceH-24
-        local worn=body>=150
+        local worn=body>=115
         flagH=math.floor(math.min(worn and body*.58 or body-4,(railW-8)*1.5)) flagW=math.floor(flagH*2/3)
         names={2,flagH+6,railW-4}
         dice={2,railH-diceH-1,railW-6,diceH}

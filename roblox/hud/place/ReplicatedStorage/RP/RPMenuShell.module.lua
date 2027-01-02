@@ -183,7 +183,7 @@ function Shell.home(p,c,links,open,hasTrade,resume)
         local sx=stacked and (tw-size)/2 or 5
         local sy=stacked and (th-size-grid.label-4)/2 or (th-size)/2
         focusModel=Style.card(b,link.id,sx,sy,size,tw,th,stacked)
-        local pending=link.id=="trade" and hasTrade or link.id=="faction" and player and player:GetAttribute("Invited")
+        local pending=link.id=="trade" and hasTrade or link.id=="faction" and player and (player:GetAttribute("Invited") or (player:GetAttribute("FactionAsks") or 0)>0)
         local key=keys and link.key and (stacked or tw>=125)
         local lx=stacked and 3 or sx+size+4
         local tail=stacked and 3 or pending and 18 or key and 24 or 4
