@@ -302,7 +302,8 @@ local function refreshCuffs()
 	local root=char and char:FindFirstChild("HumanoidRootPart")
 	local selected,anchor
 	local best=7.01
- if root and not incapacitated(char) and lp:GetAttribute("Room")~="Colosseum" and lp:GetAttribute("RoyalCombat") and not timer.Visible and not char:GetAttribute("AtStation") then
+ -- No arrests during the Crown War, only executions.
+ if root and not string.find(RP:GetAttribute("Throne") or "",'"open":true',1,true) and not incapacitated(char) and lp:GetAttribute("Room")~="Colosseum" and lp:GetAttribute("RoyalCombat") and not timer.Visible and not char:GetAttribute("AtStation") then
 		for _,p in Players:GetPlayers() do
 			if p==lp or (locked and locked~=p) or p:GetAttribute("FactionId")==lp:GetAttribute("FactionId") or (p:GetAttribute("CuffSafe") or 0)>now or p:GetAttribute("JailUntil") then continue end
    if (p:GetAttribute("WantedUntil") or 0)<=now and (p:GetAttribute("Aggro_"..lp.UserId) or 0)<=now then continue end
@@ -330,6 +331,7 @@ local function refreshCuffs()
 	end
 end
 task.spawn(function() while gui.Parent do refreshCuffs() task.wait(.18) end end)
+require(RP:WaitForChild("RPChains")).start()
 do
  local tags=game:GetService("CollectionService")
  local tween=game:GetService("TweenService")
@@ -1076,6 +1078,21 @@ Motion.onPose("body",function(dt)
 			offsets["Right Shoulder"]=A(1.04,.47,-.22)
 			offsets["Left Shoulder"]=A(1.04,-.47,.22)
 		end
+  -- The guard keeps the chain in the right hand.
+  if able and not armed and not seated and aid<.01 then
+   local holder=Players:GetPlayerFromCharacter(char)
+   if holder and holder:GetAttribute("Escorting") then
+    gait["Right Shoulder"]=nil
+    -- Back towards a prisoner who follows, forward when he walks ahead.
+    local held=Players:GetPlayerByUserId(holder:GetAttribute("Escorting"))
+    local body,root=held and held.Character,char:FindFirstChild("HumanoidRootPart")
+    local mark=body and body:FindFirstChild("HumanoidRootPart")
+    local way=mark and root and root.CFrame:PointToObjectSpace(mark.Position)
+    local ahead=way and -way.Z/math.max(1,way.Magnitude) or -1
+    s.leash=(s.leash or ahead)+(ahead-(s.leash or ahead))*(1-math.exp(-dt*8))
+    offsets["Right Shoulder"]=A(.15+.55*s.leash+.02*sin(clock),0,.16)
+   end
+  end
 
   local prone=char:GetAttribute("Downed")~=nil
   s.prone=(s.prone or 0)+((prone and 1 or 0)-(s.prone or 0))*(1-math.exp(-dt*12))

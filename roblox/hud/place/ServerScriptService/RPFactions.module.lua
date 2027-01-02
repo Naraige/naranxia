@@ -1704,6 +1704,8 @@ local function sector(pos)
     if q.Z<=-320 and q.Z>=-336 and math.abs(q.X-320)<=64 and q.Y>=0 and q.Y<80 then return "hall" end
 end
 local function canCuff(p,t,now)
+ -- The Crown War is settled by executions only: nobody is taken prisoner.
+ if openNow() then return false end
 	local id=W.reign
 	local f=id and W.list[id]
  if not f or not f.leader or not f.members[f.leader] or not f.members[uidOf(p)] or p:GetAttribute("FactionId")~=id then return false end
@@ -1714,9 +1716,6 @@ local function canCuff(p,t,now)
 	local a,h,r=alive(p)
 	local b,j,s=alive(t)
  if not a or not b or h.Sit or j.Sit or r.Anchored or s.Anchored or escorting[p] or escorting[t] then return false end
- if openNow() and (inZone(r.Position) or inZone(s.Position)) then
-  if not fallen[t] or (t:GetAttribute("Aggro_"..uidOf(p)) or 0)<=now then return false end
- end
  for _,c in {a,b} do
 		if protected(c) or c:FindFirstChildOfClass("ForceField") or c:GetAttribute("AtStation") then return false end
 	end
@@ -1733,7 +1732,7 @@ local function cuffs(c,on)
 		if old then continue end
 		local band=Instance.new("Part")
 		band.Name="RoyalCuff"
-		band.Size=Vector3.new(.98,.29,.98)
+		band.Size=Vector3.new(1.16,.32,1.28)
 		band.Color=Color3.fromRGB(57,62,76)
 		band.Material=Enum.Material.Metal
 		band.CanCollide=false band.CanQuery=false band.CanTouch=false band.Massless=true
@@ -1811,6 +1810,7 @@ local function supervise(t,now)
   local gc,gh,gr=alive(p)
   if not gc or gc~=v.leaderBody or p.Parent~=Players or fallen[p] or p:GetAttribute("FactionId")~=W.reign
    or not p:GetAttribute("RoyalCombat") or gc:GetAttribute("AtStation") or now>=v.deadline
+   or openNow() -- an escort still on its way ends when the war begins
    or (gr.Position-r.Position).Magnitude>24 then release(t,v) return end
   local q=Castle.ROOMS.prison.base:PointToObjectSpace(gr.Position)/P
   if not v.cell and q.Y>=0 and q.Y<48 and rel.Y>=0 and rel.Y<48 then
