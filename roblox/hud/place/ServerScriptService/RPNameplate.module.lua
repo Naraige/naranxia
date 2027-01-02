@@ -127,30 +127,13 @@ return function(head,display,roles,subtitle,team,colors,controls,title)
         -- The first colour glows from the side of the banner.
         local glow=rect("Glow",x0+line,rise+line,cardW-2*line,cardH-2*line,Color3.new(1,1,1),3,0,.18)
         wash(glow,bright(c1),bright(c1),0,NumberSequence.new({NumberSequenceKeypoint.new(0,.35),NumberSequenceKeypoint.new(.55,.9),NumberSequenceKeypoint.new(1,1)}))
-        local fw,fh=.54,.81
-        local fx,fy=x0+.15,rise+(cardH-fh)/2
+        local fw,fh=.58,.87
+        local fx,fy=x0+.12,rise+(cardH-fh)/2
         rect("Standard",fx-.03,fy-.03,fw+.06,fh+.06,page,4,0,.08)
         rect("Dye",fx,fy,fw,fh,c1,5)
-        local paint=Heraldry.grid[pat] or Heraldry.grid.pale
-        -- Merge matching runs vertically. One solid field takes one part.
-        local last={}
-        for row=0,11 do
-            local col=0
-            local runs={}
-            while col<8 do
-                if not paint(col,row) then col+=1 continue end
-                local first=col
-                repeat col+=1 until col>=8 or not paint(col,row)
-                local k=first*9+col
-                local previous=last[k]
-                if previous then
-                    previous[1].Size=UDim2.fromScale(fw*(col-first)/8/w,fh*(row-previous[2]+1)/12/h)
-                    runs[k]=previous
-                else
-                    runs[k]={rect("Thread",fx+first*fw/8,fy+row*fh/12,fw*(col-first)/8,fh/12,c2,6),row}
-                end
-            end
-            last=runs
+        -- The same 20 by 30 drawing as the banner of the faction page.
+        for _,r in Heraldry.rects(pat) do
+            rect("Thread",fx+r[1]*fw/Heraldry.W,fy+r[2]*fh/Heraldry.H,r[3]*fw/Heraldry.W,r[4]*fh/Heraldry.H,c2,6)
         end
     end
     local tx=x0+.16+flagW+(hasTeam and .12 or 0)

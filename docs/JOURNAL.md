@@ -10,6 +10,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Divine: 1 sur 100 000 de base dans les tirages normaux, une pièce (l'Envoyée donnait un ensemble). Envoyée et vente de potions à la taverne retirées.
 - Potions (`RPPotions`): 6, gardées dans `p.potions`, page Potions; trouvées dans les tirages, 4 flacons au sol, quêtes, saison, cérémonie, pluie de potions.
 - Serveur: `RPHourEvents` (5 événements, :30 à :35), `ceremony` dans `RPFactions` (40 s après la bataille), rangs de faction sans droits (`f.ranks`, `f.titles`), `GiveUpAt`, drapeau `Typing`. Client: `RPCeremony`, `RPRareGlow`, `RPTyping`.
+- Nametag: « cela ne ressemble pas a ma bannière »: il prenait encore le motif 8×12 (`H.grid`); il dessine maintenant la bannière 20×30 (`H.rects`). Vu dans Studio sur 6 modèles. Vêtements et boucliers gardent le 8×12.
 - Soleil et lune: `Sky` n'affiche pas une image faite en jeu; ce sont maintenant deux panneaux lointains (`RPCelestial`).
 - Retour arrière: `ServerStorage.BeforeUpgradeUpdate`. Essai sans toucher à la vraie sauvegarde: `IsolatedPlaytest` + `TestProfile` (JSON) sur ServerStorage.
 - Vérifié en jeu (1234×809, iPhone 16 Pro): toutes les pages ci-dessus, flacon ramassé, potion bue, fusion, cérémonie lancée à la main. Test `RPUpgradeUpdate` 8/8.
