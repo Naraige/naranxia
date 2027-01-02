@@ -426,9 +426,23 @@ local function layoutStatus()
  end
  local offset=math.max(52,math.ceil(gui.AbsoluteSize.Y*.096/scale.Scale),math.ceil((math.max(lp:GetAttribute("RoyalInset") or 0,lp:GetAttribute("HandsInset") or 0)+8)/scale.Scale))
  local initial=offset
+ local actions=gui:FindFirstChild("FightActions")
  local function stack(frame)
   frame.AnchorPoint=Vector2.new(.5,1)
-  frame.Position=UDim2.new(.5,0,1,-offset)
+  -- On a narrow phone the thumb buttons share this row: step aside for them.
+  local shift=0
+  if actions and actions.Visible and frame.Visible then
+   local unit,view=scale.Scale,gui.AbsoluteSize
+   local at=actions.AbsolutePosition-gui.AbsolutePosition
+   local low=view.Y-offset*unit
+   local high=low-frame.Size.Y.Offset*unit
+   if high<at.Y+actions.AbsoluteSize.Y and low>at.Y then
+    local half=frame.Size.X.Offset*unit*.5
+    shift=math.min(0,at.X-8-half-view.X*.5)
+    shift=math.max(shift,math.min(0,half+6-view.X*.5))/unit
+   end
+  end
+  frame.Position=UDim2.new(.5,shift,1,-offset)
   if frame.Visible then offset+=frame.Size.Y.Offset+4 end
  end
  if respawn then stack(respawn) end
@@ -618,6 +632,7 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(touchLayout)
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(touchLayout)
 UIS:GetPropertyChangedSignal("PreferredInput"):Connect(touchLayout)
 scale:GetPropertyChangedSignal("Scale"):Connect(touchLayout)
+for _,key in {"Visible","AbsolutePosition","AbsoluteSize"} do touch:GetPropertyChangedSignal(key):Connect(layoutStatus) end
 touch:GetPropertyChangedSignal("Visible"):Connect(layoutStatus)
 touch:GetPropertyChangedSignal("Position"):Connect(layoutStatus)
 sb.InputBegan:Connect(function(io)
