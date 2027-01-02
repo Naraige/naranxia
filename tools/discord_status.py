@@ -35,7 +35,7 @@ PLACE = "98517967214956"
 GAME_URL = f"https://www.roblox.com/games/{PLACE}"
 FACTION_STORE, FACTION_KEY = "NaranxiaRP_Factions_1", "world"
 SHOWN_SERVERS = 8
-BLUE, DARK = 0x335FFF, 0x27292F  # the button and the raised panel of the game's menus
+GOLD = 0xE2B43C  # the edge of the card and the stripe beside it
 UA = {"User-Agent": "naranxia-discord-status/1.1"}
 # until the game's record names another, the throne is Naranxia's (the King's house: the castle's purple and gold chevron)
 DEFAULT_REIGN = {"name": "Naranxia", "tag": "NARA", "c1": "6a2c8a", "c2": "e2b43c", "pat": "chevron"}
@@ -254,8 +254,7 @@ def status_png(d, servers, reign, label):
     playing = int(d.get("playing") or 0)
     cap = int(d.get("maxPlayers") or 200)
     up, down = _slow["likes"], _slow["dislikes"]
-    im = art("backdrop.jpg").convert("RGB")
-    panel(im, 20, 20, W - 40, H - 40, 26, PAGE, .88, 0)
+    im = Image.new("RGB", (W, H), PAGE)
 
     # the game
     im.paste(art("icon.jpg").resize((92, 92), Image.LANCZOS), (48, 46), rounded(92, 92, 20))
@@ -338,8 +337,15 @@ def status_png(d, servers, reign, label):
         if full:
             im.paste(MAIN, (gx, y - gh // 2), rounded(full, gh, gh // 2))
         words(im, f"{n} / {room}", sx + sw - 24, y, size, bold=True, anchor="rm")
+    # a gold edge, and nothing at all outside it
+    m, rim = 20, 5
+    w, h = W - 2 * m, H - 2 * m
+    done = Image.new("RGBA", (w, h), (*GOLD.to_bytes(3, "big"), 0))
+    done.putalpha(rounded(w, h, 26))
+    inside = im.crop((m + rim, m + rim, W - m - rim, H - m - rim))
+    done.paste(inside, (rim, rim), rounded(w - 2 * rim, h - 2 * rim, 26 - rim))
     out = io.BytesIO()
-    im.save(out, "PNG", compress_level=6)
+    done.save(out, "PNG", compress_level=6)
     return out.getvalue()
 
 
@@ -350,14 +356,12 @@ def join_link(job_id):
 
 def card(d):
     """One live card with the game and server links below it."""
-    playing = int(d.get("playing") or 0)
     servers = sorted(_slow["servers"], key=lambda s: -s.get("playing", 0))
     reign = _slow["reign"] or _slow["last"] or DEFAULT_REIGN
     label = "Last on the throne" if not _slow["reign"] and _slow["last"] else "On the throne"
     png = status_png(d, servers, reign, label)
 
-    colour = BLUE if playing else DARK
-    top = {"color": colour, "url": GAME_URL, "image": {"url": "attachment://status.png"}}
+    top = {"color": GOLD, "url": GAME_URL, "image": {"url": "attachment://status.png"}}
     # the links are buttons under the message, side by side, left to right: Play, then one per server (5 per row)
     cap = int(d.get("maxPlayers") or 200)
     buttons = [{"type": 2, "style": 5, "label": "Play Naranxia", "url": GAME_URL}]
