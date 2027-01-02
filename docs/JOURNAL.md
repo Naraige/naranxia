@@ -8,6 +8,7 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Le Roi: longue liste (rangs, pose des armures, fusion, raretés, sac, nametag, lueur Mythic+, améliorations, potions, Dawn Envoy, cérémonie, événement, soleil/lune), puis en cours de route: quête hebdo et quêtes plus dures, abandon après 10 s, pas de Respawn, bulle « … » quand on écrit.
 - Améliorations (`RPRollTree`, `RPRollPanel`): 6 lignes de gauche à droite (24 améliorations, 66 rangs), tirage en grand à gauche avec les derniers tirages. Les rangs déjà achetés restent; `dawn` = Divinity, `tonic` = Potency, `cider` = Forager. L'ancien arbre hexagonal est dans la sauvegarde.
 - Ensuite, « retire tout ça dans upgrade »: la colonne du tirage (image, derniers tirages, Pause, Fusion) est retirée, les lignes prennent toute la page. Vu en jeu sur ordinateur.
+- Puis « effet moins important »: un drop Mythic ou plus ne fait plus qu'un trait fin (2 px) autour de l'écran pendant 3 s, sans lueur ni texte. Vu en jeu.
 - Divine: 1 sur 100 000 de base dans les tirages normaux, une pièce (l'Envoyée donnait un ensemble). Envoyée et vente de potions à la taverne retirées.
 - Potions (`RPPotions`): 6, gardées dans `p.potions`, page Potions; trouvées dans les tirages, 4 flacons au sol, quêtes, saison, cérémonie, pluie de potions.
 - Serveur: `RPHourEvents` (5 événements, :30 à :35), `ceremony` dans `RPFactions` (40 s après la bataille), rangs de faction sans droits (`f.ranks`, `f.titles`), `GiveUpAt`, drapeau `Typing`. Client: `RPCeremony`, `RPRareGlow`, `RPTyping`.

@@ -2801,8 +2801,7 @@ RP:WaitForChild("RollUpdate").OnClientEvent:Connect(function(state,result)
     local accepted,gained,sold=receipts:update(profile,state,result)
     local drop=result and result.drop
     if drop and drop.tier>=6 and setting("hideRolls")~=true then
-        local chance=result.itemChance
-        require(RP.RPRareGlow).show(lp,ITEMS.byId[drop.id],chance and chance>0 and "1 in "..RollTree.money.format(math.round(1/chance)) or nil)
+        require(RP.RPRareGlow).show(lp,ITEMS.byId[drop.id])
     end
     if result and result.potion then crier("Found a potion  ·  "..RollTree.drinks[result.potion].name,4) end
     if result and result.gifts then task.delay(3,crier,"Potions  ·  "..result.gifts,6) end
