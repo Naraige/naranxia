@@ -4,6 +4,15 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2027-01-02 · Roblox RP: style Roblox par défaut posé dans la place (EN COURS, rien d'enregistré)
+- Le Roi: « ok j'ai ouvert studio garde cette idée et adapte tout comme tu l'as fait ». Lu comme: l'ATH et tous les menus.
+- Retour arrière: `ServerStorage.BeforeRobloxStyle` (171 scripts d'avant, plus le test du dé). Nouveau module `RP.RPRobloxUI`: couleurs, panneaux, touches, infobulles, icônes (police BuilderIcons de Roblox, dessins maison en secours).
+- Fait: ATH complet (`RPCompact`, `RPQuickHands`, `RPRollActions`, `RPRollGlyphs`, `RPQuestTracker`, cadran jour/nuit et liste des joueurs dans `RPHud`, `RPFight`), coque des menus (`RPMenuShell`, `RPBookStyle`, `RPMenuScene`, `NaranxiaUI`, `RPMenuStyle`, `RPBlockUI`, `RPVector`, `RPGrimoire`), couleurs neutres dans 34 scripts.
+- Vrais noms: château = Menu, flèche = Upgrades, dé en bas à droite = Daily ×2 Luck, feuille = Total Luck, cadran = jour/nuit.
+- Vérifié en jeu (1234×809, sans tirage ni achat de ma part): ATH, accueil, Faction, Fusion, Bag, Collections, Looks, Trade, Season, Settings, Upgrades, Boosts, Throne, Emotes s'ouvrent, aucune erreur en console.
+- À corriger: le survol reste allumé au retour d'un menu; carré à la place de la lune et du sablier; anciens décors sur Faction, Upgrades, Looks, Collections, Season, Bag.
+- Pas encore vu: écran tactile, manette, comptoirs (banque, marchand, enchères, Dawn Envoy), quêtes, classements, visite; tests unitaires (celui du dé réécrit: il ne tourne plus).
+
 ## 2027-01-02 · Roblox RP: nouvel ATH (aperçu, pas encore dans la place)
 - Le Roi: « Can you make a custom ATH », puis quatre essais: château en pixels (trop chargé, trop animé), HD peint (« ne ressemble pas à du Minecraft »), pixel art Minecraft, enfin « transforme le tout par du roblox par default » avec une capture du menu Roblox.
 - Retenu: style du menu Roblox par défaut (panneaux noirs translucides, icônes blanches au trait, Builder Sans, un bouton bleu), sa disposition, presque aucune animation. Aperçu: artifact « Naranxia HUD ». Tout est dans `roblox/hud/` (README, style.json, icônes).
