@@ -215,24 +215,25 @@ function Q.effects(player,data,now,likesUntil,state)
     local mult,n=Items.rollLuck(data,now,likesUntil)
     local daily=n==questCount
     local effects={}
-    local function add(name,title,detail,colour)
-        table.insert(effects,{name,title,detail,colour})
+    -- left is the time that stays, written under the icon.
+    local function add(name,title,detail,colour,left)
+        table.insert(effects,{name,title,detail,colour,left=left})
     end
     if mult>1 then
         local source=daily and "Daily" or ""
         if (likesUntil or 0)>now then source=daily and "Likes + Daily" or "Likes" end
         add("Luck","×"..mult.." Luck",source,"FFCF75")
-        if (likesUntil or 0)>now then add("Likes","Likes",countdown(likesUntil-now),"F9B8CB") end
+        if (likesUntil or 0)>now then add("Likes","Likes",countdown(likesUntil-now),"F9B8CB",likesUntil-now) end
     end
     local crowned=player:GetAttribute("CrownLuck")==true
     if crowned then add("CrownLuck","×2 Luck","Crowned faction","FFDA83") end
     local key,ends=Tree.event(now)
-    if key then add("Event",events[key][1].."  ·  "..events[key][2],"Event  ·  "..countdown(ends-now),"FFD54A") end
+    if key then add("Event",events[key][1].."  ·  "..events[key][2],"Event  ·  "..countdown(ends-now),"FFD54A",ends-now) end
     for _,drink in require(script.Parent.RPPotions).list do
         local left=(player:GetAttribute(drink.untilKey) or 0)-now
         if left>0 then
             add(named(drink.id),drink.name,string.format(drink.effect,Tree.strength(state and state.rolls,drink.id)).."  ·  "..countdown(left),
-                Color3.fromHex(drink.colour):Lerp(Color3.new(1,1,1),.35):ToHex())
+                Color3.fromHex(drink.colour):Lerp(Color3.new(1,1,1),.35):ToHex(),left)
         end
     end
     return effects,daily,crowned
@@ -240,7 +241,18 @@ end
 
 -- Each source has one icon. Text is displayed only while inspecting it.
 local icons=table.freeze({TotalLuck="hudLeaf",CrownLuck="hudCrown",DailyLuck="daily",Likes="hudLikes",Event="star",Tonic="spicedTea",Cider="appleCider",
-    Haste="rapid",Twin="replay",Sage="season",Starlight="star"})
+    Haste="rapid",Twin="replay",Sage="season",Starlight="star",Potions="alchemy"})
+local function short(left)
+    left=math.ceil(left)
+    return left>=3600 and math.floor(left/3600).."h" or left>=60 and math.floor(left/60).."m" or left.."s"
+end
+-- Bottles the player still has to drink.
+local function bottles(player)
+    local ok,shelf=pcall(Http.JSONDecode,Http,player:GetAttribute("PotionShelf") or "{}")
+    local n=0
+    if ok and type(shelf)=="table" then for _,v in shelf do if type(v)=="number" then n+=v end end end
+    return n
+end
 Q.icons=icons
 local function num(value,places)
     return string.format("%."..places.."f",value):gsub("0+$",""):gsub("%.$","")
@@ -291,6 +303,10 @@ function Q.badges(player,data,now,likesUntil,state)
         end
     end
     table.insert(list,1,total)
+    local waiting=bottles(player)
+    if waiting>0 then
+        table.insert(list,2,{"Potions","Potions  ·  "..waiting.." to drink","Click to open your potions","F7F7F8",badge="×"..waiting})
+    end
     return list,timed
 end
 
@@ -561,7 +577,7 @@ function Q.mountEffects(layer,player,width,height,touch,scale,phone,openBoosts,r
         b.SelectionGained:Connect(function() inspect(id) end)
         b.SelectionLost:Connect(function() hide(id) end)
         b.Activated:Connect(function(input)
-            if id=="TotalLuck" and openBoosts then
+            if (id=="TotalLuck" or id=="Potions") and openBoosts then
                 hide()
                 openBoosts()
                 return
@@ -619,9 +635,26 @@ function Q.mountEffects(layer,player,width,height,touch,scale,phone,openBoosts,r
             if cell.width~=w then
                 if cell.icon then cell.icon:Destroy() end
                 cell.width=w
-                local d=math.round(w*.6)
-                cell.icon=UI.icon(b,icons[id],math.round((w-d)*.5),math.round((w-d)*.5),d,nil,true)
+                local noted=v.left or v.badge
+                local d=math.round(w*(noted and .5 or .6))
+                cell.icon=UI.icon(b,icons[id],math.round((w-d)*.5),noted and math.round(w*.06) or math.round((w-d)*.5),d,nil,true)
+                cell.icon.ImageColor3=Color3.fromHex(v[4])
+                if cell.note then cell.note:Destroy() cell.note=nil end
+                if noted then
+                    local t=Instance.new("TextLabel")
+                    t.Name="Left"
+                    t.BackgroundTransparency=1
+                    t.Position=UDim2.fromScale(0,.6)
+                    t.Size=UDim2.fromScale(1,.36)
+                    t.FontFace=UI.bold
+                    t.TextScaled=true
+                    t.TextColor3=C.text
+                    t.Active=false
+                    t.Parent=b
+                    cell.note=t
+                end
             end
+            if cell.note then cell.note.Text=v.badge or short(v.left) end
         end
         for id,cell in cells do if not showing[id] then cell.button.Visible=false end end
         if activeId then inspect(activeId) end
@@ -768,7 +801,7 @@ function Q.mountEffects(layer,player,width,height,touch,scale,phone,openBoosts,r
         attach(ui:FindFirstChild("RPFight"))
         bind(ui.ChildAdded,attach)
     end
-    for _,key in {"QuestProgress","TonicUntil","CiderUntil","HasteUntil","TwinUntil","SageUntil","StarlightUntil","CrownLuck"} do
+    for _,key in {"QuestProgress","PotionShelf","TonicUntil","CiderUntil","HasteUntil","TwinUntil","SageUntil","StarlightUntil","CrownLuck"} do
         bind(player:GetAttributeChangedSignal(key),refresh)
     end
     if player.Character then bind(player.Character:GetAttributeChangedSignal("Drawn"),queue) end
