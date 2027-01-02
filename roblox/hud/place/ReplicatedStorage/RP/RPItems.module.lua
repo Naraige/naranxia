@@ -820,7 +820,7 @@ evolvedKit("zenithStandard","uvLance",8,"Zenith Standard",0.2,"Solar Aegis",0,0)
 -- Infernal. The seraph that fell: same wings, flight and grip as the Angel,
 -- but no recipe leads here and none leaves. Rolls are the only way.
 descendant("fallenSeraph","seraphArmour",9,34,"Fallen Seraph")
-evolvedKit("hellblade","seraphSpear",9,"Hellblade",36,"Devouring Eye",0,0)
+evolvedKit("hellblade","seraphSpear",9,"Ravenblade",36,"Grinning Halo",0,0)
 for _,id in {"fallenSeraph","hellblade"} do
     local item=I.byId[id]
     item.family="Fallen" item.angel=true item.infernal=true
