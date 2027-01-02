@@ -817,13 +817,15 @@ evolvedKit("dawnLance","uvLance",7,"Dawn Lance",0.2,"Dawn Pavise",0,0)
 descendant("zenithKnight","march",8,33,"Zenith Knight")
 evolvedKit("zenithStar","uvCrimsonSword",8,"Zenith Star",1.35,"Solar Aegis",0,0)
 evolvedKit("zenithStandard","uvLance",8,"Zenith Standard",0.2,"Solar Aegis",0,0)
--- Infernal. The seraph that fell: same wings, flight and grip as the Angel,
+-- Infernal. The seraph that fell: same wings and flight as the Angel,
 -- but no recipe leads here and none leaves. Rolls are the only way.
 descendant("fallenSeraph","seraphArmour",9,34,"Fallen Seraph")
-evolvedKit("hellblade","seraphSpear",9,"Ravenblade",36,"Grinning Halo",0,0)
-for _,id in {"fallenSeraph","hellblade"} do
+evolvedKit("ravenScythe","uvDrake",9,"Raven Scythe",32,nil,0,0)
+for _,id in {"fallenSeraph","ravenScythe"} do
     local item=I.byId[id]
-    item.family="Fallen" item.angel=true item.infernal=true
+    item.family="Fallen" item.infernal=true
+    -- The suit flies like the Angel. The scythe swings like the Lava Cleaver.
+    item.angel=id=="fallenSeraph" or nil
 end
 local function line(family,ids)
     local previous
