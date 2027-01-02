@@ -10,14 +10,14 @@ local echo=Random.new()
 local Rolls={}
 local pools={Weapons={},Armour={}}
 for _,item in Items.LIST do
-    if item.uv and (item.tier==8 or not item.exclusive) then
+    if item.uv and (item.tier>=8 or not item.exclusive) then
         local group=pools[item.kind=="armour" and "Armour" or "Weapons"]
         group[item.tier]=group[item.tier] or {}
         table.insert(group[item.tier],item.id)
     end
 end
 for _,group in pools do
-    for i=1,8 do assert(group[i] and #group[i]>0,"Empty roll tier "..i) end
+    for i=1,9 do assert(group[i] and #group[i]>0,"Empty roll tier "..i) end
 end
 
 local function whole(value,cap)
@@ -127,7 +127,7 @@ local function selectItem(p,rng,luck,spinPool)
     local odds=Tree.chances(s,luck)
     local roll=rng:NextNumber()
     local tier=1
-    for i=8,2,-1 do
+    for i=9,2,-1 do
         if roll<odds[i] then tier=i break end
         roll-=odds[i]
     end

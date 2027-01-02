@@ -245,13 +245,13 @@ function Tree.chances(state,mult)
     local mythic=high*(1+gain(state,"ascend")/100)*(1+live(state,"mythic")/100)
     local divine=mythic*(1+gain(state,"dawn")/100)*(1+live(state,"divine")/100)
     local odds={0,0,.135*(1+gain(state,"quality")/100),.006*luck*boost,
-        .001*high*boost,.00012*mythic*boost,.000015*mythic*boost,.000002*divine*boost}
+        .001*high*boost,.00012*mythic*boost,.000015*mythic*boost,.000002*divine*boost,.0000004*mythic*boost}
     local low=1
-    for i=3,8 do low-=odds[i] end
+    for i=3,9 do low-=odds[i] end
     -- Leave room for both low tiers even with future equipment bonuses.
     if low<.02 then
         local factor=.98/(1-low)
-        for i=3,8 do odds[i]*=factor end
+        for i=3,9 do odds[i]*=factor end
         low=.02
     end
     odds[1]=.645*low
@@ -261,7 +261,7 @@ end
 -- Fortune and Radiance affect different tiers. Express the net gain
 -- relative to a base Epic-or-better roll, after the shared probability cap.
 local function high(odds)
-    return odds[4]+odds[5]+odds[6]+odds[7]+odds[8]
+    return odds[4]+odds[5]+odds[6]+odds[7]+odds[8]+odds[9]
 end
 local baseline=high(Tree.chances({ranks={}},1))
 function Tree.luckInfo(data)
@@ -269,7 +269,7 @@ function Tree.luckInfo(data)
     local boost=validBoost(data.luck)
     local odds=Tree.chances(data.rolls,boost)
     local epic=high(odds)
-    return {boost=boost,epic=epic,relic=odds[7],divine=odds[8],total=epic/baseline}
+    return {boost=boost,epic=epic,relic=odds[7],divine=odds[8],infernal=odds[9],total=epic/baseline}
 end
 -- The random event of :30 (RPHourEvents on the server).
 function Tree.event(now)

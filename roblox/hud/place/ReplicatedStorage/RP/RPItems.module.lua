@@ -124,9 +124,9 @@ end
 -- than another (same damage per second), an empty hand fights like a one-handed weapon, armour protects no better
 I.BLOW = { [1] = { dmg = 25, every = 0.6, reach = 7 }, [2] = { dmg = 34, every = 0.9, reach = 7 }, pole = { dmg = 25, every = 0.6, reach = 10 } }
 -- All three legacy grades identify copies of the same rarity.
-I.quality={"Common","Uncommon","Rare","Epic","Legendary","Mythic","Relic","Divine"}
+I.quality={"Common","Uncommon","Rare","Epic","Legendary","Mythic","Relic","Divine","Infernal"}
 -- One clear colour per rarity: grey, green, blue, violet, orange, red, turquoise, white gold.
-I.tint={"a9adb8","4fd67a","4b9dff","b66bff","ffa726","ff3355","2fe6d0","fff1a8"}
+I.tint={"a9adb8","4fd67a","4b9dff","b66bff","ffa726","ff3355","2fe6d0","fff1a8","ff3b14"}
 local Daily=require(script.Parent:WaitForChild("RPDailyQuests"))
 I.dailyQuests=Daily.keys
 function I.rollLuck(contracts,now,likesUntil)
@@ -256,7 +256,7 @@ end
 -- comes from the original catalogue entry and can be higher than Common.
 local function gradeTier(code)
     local v=tonumber(plainGrade(code))
-    if not v or v%1~=0 or v<1 or v>24 then return nil end
+    if not v or v%1~=0 or v<1 or v>27 then return nil end
     return math.ceil(v/3)
 end
 local function rarityBonus(tier)
@@ -566,7 +566,7 @@ function I.effectiveLuck(p,now,likesUntil,crown)
 end
 function I.grantRoll(p,id,rng)
 	local item=assert(I.byId[id])
-	assert(item.tier==8 or not item.exclusive,"Exclusive weapon")
+	assert(item.tier>=8 or not item.exclusive,"Exclusive weapon")
 	local tier=item.tier
 	local code=tostring((tier-1)*3+rng:NextInteger(1,3))
     code=I.addReward(p,{id=id,code=code})
@@ -703,8 +703,8 @@ local function kit(id,name,kind,t,asset,handle,side,extra)
  local base=I.byId[id]
  local source=I.byId[kind]
  local item={id=id,kind="weapon",model=kind,hand=source and source.hand or 1,
-  name=name,tier=t,price=base and base.price or ({70,115,155,220,345,430,710,5000})[t],
-  pattern=asset,handle=handle,guard=side,exclusive=t==8,text=name}
+  name=name,tier=t,price=base and base.price or ({70,115,155,220,345,430,710,5000,20000})[t],
+  pattern=asset,handle=handle,guard=side,exclusive=t>=8,text=name}
  if extra then for key,v in extra do item[key]=v end end
  if item.ranged then
     item.kind="ranged"
@@ -765,12 +765,12 @@ local function descendant(id,prototype,tier,index,title)
     local base=assert(I.byId[prototype])
     local nextItem=table.clone(base)
     nextItem.id=id nextItem.prototype=prototype nextItem.name=title
-    nextItem.tier=tier nextItem.exclusive=tier==8
+    nextItem.tier=tier nextItem.exclusive=tier>=8
     nextItem.text=title.." • Complete armour"
     nextItem.arm=table.clone(base.arm) nextItem.helm=table.clone(base.helm)
     nextItem.arm.tier=tier
     nextItem.pattern="A"..index nextItem.number=index
-    nextItem.price=({70,120,190,350,490,700,1100,5000})[tier]
+    nextItem.price=({70,120,190,350,490,700,1100,5000,20000})[tier]
     register(nextItem) I.sets[id]=nextItem
 end
 local function evolvedKit(id,prototype,tier,pattern,handle,side,x,z,book)
@@ -817,6 +817,14 @@ evolvedKit("dawnLance","uvLance",7,"Dawn Lance",0.2,"Dawn Pavise",0,0)
 descendant("zenithKnight","march",8,33,"Zenith Knight")
 evolvedKit("zenithStar","uvCrimsonSword",8,"Zenith Star",1.35,"Solar Aegis",0,0)
 evolvedKit("zenithStandard","uvLance",8,"Zenith Standard",0.2,"Solar Aegis",0,0)
+-- Infernal. The seraph that fell: same wings, flight and grip as the Angel,
+-- but no recipe leads here and none leaves. Rolls are the only way.
+descendant("fallenSeraph","seraphArmour",9,34,"Fallen Seraph")
+evolvedKit("hellblade","seraphSpear",9,"Hellblade",36,"Devouring Eye",0,0)
+for _,id in {"fallenSeraph","hellblade"} do
+    local item=I.byId[id]
+    item.family="Fallen" item.angel=true item.infernal=true
+end
 local function line(family,ids)
     local previous
     for _,id in ids do

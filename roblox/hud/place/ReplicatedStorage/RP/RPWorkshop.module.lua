@@ -346,7 +346,7 @@ function UV.repaint(paints,fc,coloursChanged)
  end
 end
 
-local flying={A13=true,A27=true,A28=true}
+local flying={A13=true,A27=true,A28=true,A34=true}
 function UV.render(key,cf,icon,hide,standing,fc,folded,paints,onlyBone,iconScale,snapshot)
  local m=Instance.new("Model") m.Name=key m.WorldPivot=CFrame.identity
  local t=pattern(key,snapshot)

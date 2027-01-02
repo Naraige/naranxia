@@ -2054,7 +2054,7 @@ local function inventory(p,c,id)
                 frame:SetAttribute("Tier",row.s.tier)
                 frame.LayoutOrder=i
                 local col=hex(row.s.color)
-                local divine=row.s.tier==8
+                local divine=row.s.tier>=8
                 local glow=exhibit.tile(frame,w,bh,row==chosen,col)
 
 

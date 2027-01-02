@@ -27,10 +27,10 @@ local function preview(frame,it,uid)
  frame.CurrentCamera=cam
 end
 return function(board,owner,it,code,userId,count,fullSet)
- local divine=it.tier==8
+ local divine=it.tier>=8
  local pieces=fullSet and divine and Items.divineSets[it.id] or nil
  local span=pieces and 79 or 50
- local tint=Color3.fromHex(divine and "ECF7FF" or "EDC77D")
+ local tint=Color3.fromHex(it.tier==9 and "FF5A36" or divine and "ECF7FF" or "EDC77D")
  board.Size=UDim2.new(pieces and .94 or .88,0,0,58)
  board.BackgroundColor3=Color3.fromHex("121215")
  board.BackgroundTransparency=.05 board.BorderSizePixel=0
@@ -44,7 +44,7 @@ return function(board,owner,it,code,userId,count,fullSet)
   l.Text=s l.TextColor3=color
   Instance.new("UITextSizeConstraint",l).MaxTextSize=max
  end
- label("@"..owner.."  ·  "..(divine and "DIVINE" or "RELIC"),6,14,tint)
+ label("@"..owner.."  ·  "..Items.quality[it.tier]:upper(),6,14,tint)
  local amount=type(count)=="number" and count>1 and count%1==0 and count or 1
  board:SetAttribute("CopyCount",amount)
  local title=pieces and (it.name.." set · "..#pieces.." items") or ((amount>1 and ("×"..amount.."  ") or "")..it.name)

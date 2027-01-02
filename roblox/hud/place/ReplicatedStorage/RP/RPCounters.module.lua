@@ -79,10 +79,10 @@ end
 
 local function stackTile(tile,g,w,h,bh,view,pixels)
     local colour=hex(g.s.color)
-    local divine=g.s.tier==8
+    local divine=g.s.tier>=8
     local rim=hex("27292F")
     local fill=Art.panel(tile,.8,.8,w-1.6,h-1.6,rim,2.5)
-    if g.s.tier>1 then Art.panel(tile,w*.5-6,bh-1.6,12,.9,divine and hex("F7F7F8") or colour,.5).Name="Rarity" end
+    if g.s.tier>1 then Art.panel(tile,w*.5-6,bh-1.6,12,.9,g.s.tier==8 and hex("F7F7F8") or colour,.5).Name="Rarity" end
     local side=math.min(w-3,bh-3)
     view(tile,(w-side)*.5,(bh-side)*.5,side,side,g.it,g.code,false)
     if g.favourite or divine then
