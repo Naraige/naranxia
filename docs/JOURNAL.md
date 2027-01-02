@@ -4,15 +4,15 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
-## 2027-01-02 · Roblox RP: style Roblox par défaut posé dans la place (EN COURS, rien d'enregistré)
-- Le Roi: « garde cette idée et adapte tout comme tu l'as fait » (ATH et tous les menus), puis quatre retouches, faites et vues en jeu: infobulle de chance réduite à « Total Luck ×… »; un seul bouton casque caché → armure cachée → normal (touche H); les icônes de l'aperçu dans le jeu; un seul dé avec l'auto à gauche et les améliorations à droite, sans le mot Roll.
-- Retour arrière: `ServerStorage.BeforeRobloxStyle` (les scripts d'avant, plus le test du dé, réécrit car le dé ne tourne plus). Module commun: `RP.RPRobloxUI` (couleurs, panneaux, touches, infobulles, icônes).
-- 49 scripts changés, plus le test du dé. Copie complète dans `roblox/hud/place/` (mêmes chemins que dans Studio, qui reste la référence).
-- Vérifié en jeu (1234×809, sans tirage, achat ni vente de ma part): ATH, accueil, Faction, Fusion, Bag, Collections, Looks, Trade vide, Season, Settings, Upgrades, Throne, quêtes, banque, marchand, Dawn Envoy, enchères (Browse, Sell), Rewards, classements. Tests unitaires: 104 sur 104 (avant les dernières retouches).
-- Posé mais pas encore vu: lignes arrondies des classements, barre bleue de Rewards, cases des comptoirs, boutons du Dawn Envoy, lignes des enchères, visite du château, guide du trône, bouton de course.
-- Pas encore vu du tout: tactile, manette, bataille du trône et ATH de combat (mettre `ArenaCombat` et `RP.Throne` côté client), échange réel, annonces.
-- Studio n'affiche plus la 3D depuis 02:25, même en édition sans script: c'est Studio, pas le jeu. Enregistrer puis relancer Studio.
-- Couleurs du monde et des objets rendues telles qu'avant (médailles, sol de la Royal Way, gemmes, yeux, lumières des vitrines d'objets).
+## 2027-01-02 · Roblox RP: previews retirées de Studio, style Roblox par défaut posé partout (rien d'enregistré par nous)
+- Le Roi: « retire toutes les preview dans studio je lag beaucoup trop ». `Workspace.Showcase` (469 617 objets) est vide: Rooms, Characters et Menus supprimés (349 301 objets, à refaire avec `require(game.ServerStorage.RPShowcase)("all")`); les mannequins et évolutions faits main (120 316 objets) rangés dans `ServerStorage.Showcase`, à glisser dans Workspace pour les revoir. C'est cette charge qui empêchait Studio d'afficher la 3D.
+- Pas supprimé, accord du Roi à demander: dans ServerStorage, 5 anciennes copies de previews (88 023 objets), `AtelierUV_Reserve` (304 402) et `NaranxiaArchives` (270 592). Aucun script du jeu ne les ouvre, mais les vrais serveurs les chargent aussi.
+- Le Roi: « garde cette idée et adapte tout comme tu l'as fait » (ATH et tous les menus), puis quatre retouches, faites: infobulle « Total Luck ×… » seule; un seul bouton casque caché → armure cachée → normal (touche H); les icônes de l'aperçu; un seul dé avec l'auto à gauche et les améliorations à droite, sans le mot Roll.
+- Retour arrière: `ServerStorage.BeforeRobloxStyle`. Module commun: `RP.RPRobloxUI`. 50 scripts changés, plus le test du dé (il ne tourne plus): copie dans `roblox/hud/place/`.
+- Bug trouvé et corrigé: `RPFight` prenait sa taille quand la fenêtre mesurait encore 1×1; tout l'ATH de combat (score du trône, FREE PVP, prison, réapparition) restait alors invisible. Le bandeau de réapparition ne couvre plus le dé.
+- Téléphone: croix de fermeture, coches et couronnes du sac agrandies, « Next » et l'heure ne se touchent plus, bouton de course comme ses voisins.
+- Vérifié en jeu (1234×809 et iPhone 16 Pro, sans tirage, achat ni vente de ma part): ATH, accueil, Bag, Upgrades, Boosts, Emotes, Settings, récompenses, Dawn Envoy, marchand, enchères (3 onglets), visite du château, bataille et guide du trône (simulés côté client), annonce de mise à jour, carte de butin. Tests unitaires: 104 sur 104. Console sans erreur.
+- Vus avant les dernières retouches, pas revus: classements (lignes arrondies), banque. Pas vus: manette, échange réel entre deux joueurs. Connu: en portrait, le score du trône touche le bouton Shield.
 
 ## 2027-01-02 · Roblox RP: nouvel ATH (aperçu, pas encore dans la place)
 - Le Roi: « Can you make a custom ATH », puis quatre essais: château en pixels (trop chargé, trop animé), HD peint (« ne ressemble pas à du Minecraft »), pixel art Minecraft, enfin « transforme le tout par du roblox par default » avec une capture du menu Roblox.

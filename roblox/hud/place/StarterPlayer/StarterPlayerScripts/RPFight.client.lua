@@ -78,11 +78,20 @@ local function rescale()
  local cam=workspace.CurrentCamera
  if not cam then return end
  local v=cam.ViewportSize
+ -- The view measures 1x1 until its first frame: wait for the real size.
+ if math.min(v.X,v.Y)<50 then return end
  scale.Scale=math.min(math.max(.65,v.Y/720),v.X/374,v.Y/424)
 end
-rescale()
+local viewLink
+local function watchView()
+ if viewLink then viewLink:Disconnect() viewLink=nil end
+ local cam=workspace.CurrentCamera
+ if cam then viewLink=cam:GetPropertyChangedSignal("ViewportSize"):Connect(rescale) end
+ rescale()
+end
+watchView()
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
-workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(rescale)
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchView)
 local function new(class, props, parent)
 	local o = Instance.new(class)
 	for k, v in pairs(props) do (o :: any)[k] = v end
@@ -415,7 +424,6 @@ local function layoutStatus()
     local fit=f:FindFirstChild("StatusFit")
     if fit then fit:Destroy() end
  end
- if respawn then respawn.Position=UDim2.fromScale(.5,.8) end
  local offset=math.max(52,math.ceil(gui.AbsoluteSize.Y*.096/scale.Scale),math.ceil((math.max(lp:GetAttribute("RoyalInset") or 0,lp:GetAttribute("HandsInset") or 0)+8)/scale.Scale))
  local initial=offset
  local function stack(frame)
@@ -423,6 +431,7 @@ local function layoutStatus()
   frame.Position=UDim2.new(.5,0,1,-offset)
   if frame.Visible then offset+=frame.Size.Y.Offset+4 end
  end
+ if respawn then stack(respawn) end
  if flag then stack(flag) end
  stack(timer)
  stack(gauges)

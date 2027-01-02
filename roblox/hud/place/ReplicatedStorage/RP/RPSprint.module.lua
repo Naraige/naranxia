@@ -15,7 +15,7 @@ function S.mount(player,context,uis)
  local function refresh()
   local active=movement.running
   if button and button.Parent then
-   button.BackgroundColor3=Color3.fromHex(active and "335FFF" or "27292F")
+   button.BackgroundColor3=Color3.fromHex(active and "335FFF" or "121215")
    button.Running.Visible=active
   end
  end
@@ -39,9 +39,9 @@ function S.mount(player,context,uis)
   b.BorderSizePixel=0 b.Font=Enum.Font.BuilderSansBold b.TextSize=size*.26
   b.BackgroundTransparency=.08 b.AutoButtonColor=false
   b.Text=""
-  require(script.Parent.RPBlockUI).hud(b,nil,7)
-  local sign=require(script.Parent.RPVector).draw(b,"hudSprint",0,0,size/3)
-  sign.Position=UDim2.fromScale(1/6,1/6)
+  require(script.Parent.RPBlockUI).hud(b,nil,7).Transparency=1
+  local sign=require(script.Parent.RPVector).draw(b,"hudSprint",0,0,size*.22)
+  sign.Position=UDim2.fromScale(.28,.28)
   local line=Instance.new("Frame")
   line.Name="Running" line.Position=UDim2.fromScale(.2,.82)
   line.Size=UDim2.fromScale(.6,.06) line.BorderSizePixel=0

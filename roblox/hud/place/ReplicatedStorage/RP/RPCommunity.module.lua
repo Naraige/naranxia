@@ -313,8 +313,9 @@ function S.draw(p,c,K,profile,ask)
 
    end
   end
-  art.text(f,row[2],x,y+3,w-x-110,18,11.8,K.KC.gold,Enum.TextXAlignment.Left)
-  K.para(f,row[3],x,y+23,w-x-110,height-29,c.mobile and 1.04 or .78,K.KC.txt)
+  local top=c.mobile and 3 or math.max(3,math.floor((height-4)/2-18))
+  art.text(f,row[2],x,y+top,w-x-110,18,11.8,K.KC.gold,Enum.TextXAlignment.Left)
+  K.para(f,row[3],x,y+top+20,w-x-110,height-26-top,c.mobile and 1.04 or .78,K.KC.dim)
   local function render()
    if flags[key] then
     art.text(f,"Claimed",w-101,y+height/2-11,94,18,11,K.KC.dim)

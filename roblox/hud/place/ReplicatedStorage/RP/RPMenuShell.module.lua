@@ -124,12 +124,13 @@ function Shell.mount(holder,w,h,id,title,fromHome,back,close,short)
     heading.Name="Title"
     local exit=button(f,"Close",x+width-closeWidth,y,closeWidth,th,close)
     local withKey=pad and not hasBack and returnKey(exit,closeWidth,th)
-    local size=withKey and 13 or math.min(13,th*.5)
+    local sign=math.min(math.max(13,22/unit),th*.55)
+    local size=withKey and 13 or sign
     icon(exit,"close",withKey and 5 or (closeWidth-size)/2,(th-size)/2,size,ivory)
     if hasBack then
         local b=button(f,"Back",x,y,backWidth,th,back)
         local prompt=pad and returnKey(b,backWidth,th)
-        local side=math.min(13,th*.5)
+        local side=prompt and math.min(13,th*.5) or sign
         icon(b,"returnArrow",prompt and 5 or (backWidth-side)*.5,(th-side)/2,side,gold)
         b.NextSelectionRight,exit.NextSelectionLeft=exit,b
     end

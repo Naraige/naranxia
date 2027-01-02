@@ -244,9 +244,11 @@ function H.summary(K,p,UW,d,go)
     local clock=K.box(p,tx,ty,width,21)
     clock.Name="CrownClock"
     local face=UI.panel(clock,"Plate",0,0,width*2,42,UDim.new(.5,0))
-    UI.icon(clock,"hudCrown",13,11,19,C.text,true)
-    UI.label(clock,"Phase","Next",38,0,38,42,14,C.soft,false)
-    local timer=UI.label(clock,"Time","00:00",70,0,width*2-83,42,18,C.text,true,Enum.TextXAlignment.Right)
+    local cell=d.phone and d.phone.CrownClock
+    local tight=cell~=nil and cell.w<width*1.8
+    UI.icon(clock,"hudCrown",tight and 9 or 13,11,19,C.text,true)
+    UI.label(clock,"Phase","Next",tight and 30 or 38,0,38,42,14,C.soft,false)
+    local timer=UI.label(clock,"Time","00:00",70,0,width*2-(tight and 79 or 83),42,18,C.text,true,Enum.TextXAlignment.Right)
     local throne=hit(K,clock,"Throne",0,0,width,25,function() go("throne") end)
     bindFocus(throne,function(on) face.BackgroundColor3=on and C.raised or C.page end)
 

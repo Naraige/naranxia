@@ -2086,11 +2086,13 @@ local function inventory(p,c,id)
                     number.ZIndex=4
                 end
                 if row.on then
-                    UI.round(K.R(frame,2.5,2.5,8,8,UI.color.main),UDim.new(.5,0))
-                    require(RP.RPVector).draw(frame,"check",3.9,3.9,5.2,KC.gold)
+                    local disc=math.max(8,13/pixels)
+                    UI.round(K.R(frame,2.5,2.5,disc,disc,UI.color.main),UDim.new(.5,0))
+                    require(RP.RPVector).draw(frame,"check",2.5+disc*.175,2.5+disc*.175,disc*.65,KC.gold)
                 end
                 if row.favorite or divine then
-                    require(RP.RPVector).draw(frame,row.favorite and "star" or "crown",w-10.5,2.8,7.5,KC.gold)
+                    local sign=math.max(7.5,12/pixels)
+                    require(RP.RPVector).draw(frame,row.favorite and "star" or "crown",w-sign-3,2.8,sign,KC.gold)
                 end
 				local hit=Instance.new("TextButton")
 				hit.Name=row.it.name hit.Text="" hit.BackgroundTransparency=1 hit.Size=UDim2.fromScale(1,1) hit.ZIndex=5 hit.Parent=frame

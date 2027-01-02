@@ -6,7 +6,7 @@ Dark see-through rounded panels, white line icons, Builder Sans, one blue main b
 - `kit/style.json`: fonts, colours, radii, places and motion for Roblox. `kit/icons/`: white PNG, 192 px (`_on` = full, `_off` = struck through).
 - `preview/`: the page shown to the King (serve the folder, open `index.html`). Its font is Figtree (OFL), close to Builder Sans, which may only be used on Roblox.
 - `src/`: `icons.py` (drawings), `page.html` + `build.py`.
-- `place/`: the 50 scripts of the place changed for this style, same paths as in Studio. Studio is the source of truth. Copy of 2027-01-02.
+- `place/`: the 51 scripts of the place changed for this style (one is a unit test), same paths as in Studio. Studio is the source of truth. Copy of 2027-01-02.
 
 To put it in the place: read the current `RPHud` in Studio first and keep its functions. Build it with plain Frames, UICorner and UIStroke; no picture is
 needed except the icons that Roblox's own icon font does not have. That font is not documented: keep the PNG as the fallback.
