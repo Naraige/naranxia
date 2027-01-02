@@ -397,7 +397,7 @@ function UV.render(key,cf,icon,hide,standing,fc,folded,paints,onlyBone,iconScale
   local p=part(m,r[1],size,cf*localCF,dye or base or r[5],r[2])
   if not icon then
     p:SetAttribute("WorkshopRow",row)
-    if r.raise then p:SetAttribute("ForgedRim",true) end
+    if r.raise and not r.flush then p:SetAttribute("ForgedRim",true) end
     -- Only the exposed edges catch the light. The painted surfaces and
     -- the folded pennant keep their own materials.
     if r.plume then
