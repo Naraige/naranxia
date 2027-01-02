@@ -3,7 +3,6 @@ local RP=script.Parent
 local K=require(game.ReplicatedStorage:WaitForChild("NaranxiaUI"))
 local Vector=require(RP.RPVector)
 local Guide=require(RP.RPGuideArt)
-local Items=require(RP.RPItems)
 local Fusion=require(RP.RPFusion)
 local Tree=require(RP.RPRollTree)
 local Money=Tree.money
@@ -13,9 +12,6 @@ local hex=Color3.fromHex
 local ivory,brass,muted=hex("F7F7F8"),hex("F7F7F8"),hex("BABBC1")
 local UI=require(RP.RPRobloxUI)
 local rose=UI.color.bad
-local ink,page,leather=hex("121215"),hex("27292F"),hex("363841")
-local gold=hex("F7F7F8")
-local Showcase=require(RP.RPBagShowcase)
 local left,right=Enum.TextXAlignment.Left,Enum.TextXAlignment.Right
 local panel=Guide.panel
 local function label(...)
@@ -33,36 +29,9 @@ end
 local function crowns(n)
     return Money.short(n or 0)
 end
-local function timeLeft(data)
-    local remain=math.max(0,(data.due or 0)-clock())
-    local period=math.max(.01,data.period or Tree.delay(data.rolls))
-    return remain,math.clamp(1-remain/period,0,1)
-end
--- The last rolls of this session, newest first, sold ones included.
-X.history={}
-local historyTotal=-1
-local function remember(total,result)
-    if not result or not result.drop or total<=historyTotal then return end
-    historyTotal=total
-    table.insert(X.history,1,{id=result.drop.id,code=result.drop.code,sold=result.sold,chance=result.itemChance,total=total,at=os.clock()})
-    for i=#X.history,25,-1 do X.history[i]=nil end
-end
-local function auto(s)
-    return Tree.level(s,"auto")>0 and s.enabled
-end
-local function reason(data)
-    local why=data.reason
-    if why=="Paused" or why=="Manual" then return nil end
-    return why
-end
-local function luckText(data)
-    local n=string.format("%.3f",Tree.luckInfo(data).total):gsub("0+$",""):gsub("%.$","")
-    return "×"..n.." Epic+"
-end
 function X.update(data,result)
     if not data or not data.rolls then return end
     local total=data.rolls.total
-    remember(total,result)
     if snapshot and total<snapshot.rolls.total then return end
     local latest=data.latest
     if not snapshot or total~=snapshot.rolls.total or (receipt and (data.at or 0)>=(snapshot.at or 0)
@@ -93,19 +62,6 @@ function X.observe(callback)
     local link=event.Event:Connect(callback)
     if snapshot then callback(snapshot) end
     return link
-end
-local function button(p,name,x,y,w,h,fn)
-    local b=Instance.new("TextButton")
-    b.Name=name b.Text="" b.AutoButtonColor=true
-    b.Size=K.U2(w,h) b.Position=K.U2(x,y)
-    b.Font=Enum.Font.Arcade
-    b.BorderSizePixel=0 b.BackgroundColor3=leather
-    Instance.new("UICorner",b).CornerRadius=UDim.new(0,9)
-    b.Parent=p
-    b.Activated:Connect(function()
-        if b.Parent then fn() end
-    end)
-    return b
 end
 local function bind(root,f)
     local elapsed=.2
@@ -197,52 +153,10 @@ function X.draw(p,c,profile,ask,itemView,localState,openFusion,visitAuction)
         return b,l,tone
     end
 
-    -- ===== the roll itself =====
-    local stageW=wide and math.clamp(math.floor(w*.29),122,168) or w
-    local stageH=wide and h or math.clamp(math.floor(h*.34),92,112)
-    local stage=card(root,"RecentRoll",0,0,stageW,stageH)
-    local buttons=tap
-    local strip=wide and math.clamp(math.floor((stageW-10)/5)-3,16,30) or 20
-    local twoRows=wide and h>=232
-    local stripH=wide and (strip+3)*(twoRows and 2 or 1) or strip
-    local side,nameY,textX,textW,align
-    if wide then
-        side=math.max(34,math.min(stageW-12,h-stripH-buttons-(h<190 and 44 or 76)))
-        textX,textW,align=5,stageW-10,Enum.TextXAlignment.Center
-        nameY=side+8
-    else
-        side=stageH-strip-16
-        textX,textW,align=side+12,stageW-side-17,left
-        nameY=5
-    end
-    local frame=K.box(stage,wide and (stageW-side)*.5 or 5,5,side,side)
-    frame.Name="RolledItem"
-    local kicker=label(stage,"",textX,nameY,textW,12,10.5,muted,align)
-    local title=label(stage,"",textX,nameY+12,textW,15,13.5,ivory,align)
-    local line=label(stage,"",textX,nameY+27,textW,12,10.2,muted,align)
-    local odds=wide and h>=190 and label(stage,"",textX,nameY+41,textW,11,9.6,muted,align) or nil
-    kicker.Name,title.Name,line.Name="Rarity","ItemName","RollDetails"
-    local barY=wide and nameY+(odds and 55 or 40) or nameY+41
-    local track=UI.round(K.R(stage,textX,barY,textW,2,hex("363841")),2)
-    local fill=UI.round(K.R(track,0,0,0,2,UI.color.text),2)
-    fill.Name="RollProgress"
-    local bx=wide and 5 or textX
-    local bw=(wide and stageW-10 or textW)
-    local buttonY=wide and stageH-buttons-5 or math.max(barY+5,stageH-strip-buttons-12)
-    if not wide then buttonY=barY+5 end
-    local toggle,toggleText,toggleTone=press(stage,"AutoRoll",bx,buttonY,(bw-4)*.5,wide and buttons or math.min(buttons,stageH-strip-10-buttonY),"Roll",11.5,function() localState.toggleRoll() end)
-    press(stage,"OpenFusion",bx+(bw+4)*.5,buttonY,(bw-4)*.5,wide and buttons or math.min(buttons,stageH-strip-10-buttonY),"Fusion",11.5,function() if openFusion then openFusion() end end)
-    local stripY=wide and stageH-buttons-stripH-8 or stageH-strip-5
-    local history=K.box(stage,5,stripY,stageW-10,stripH)
-    history.Name="LastRolls"
-    local columns=math.floor((stageW-10+3)/(strip+3))
-
     -- ===== the lanes =====
-    local tx=wide and stageW+gap or 0
-    local tw=w-tx
-    local ty=wide and 0 or stageH+gap
+    local tx,tw,ty=0,w,0
     local offerH=touch and math.max(38,tap+8) or 38
-    local areaH=h-ty-offerH-gap
+    local areaH=h-offerH-gap
     local labelW=wide and tw>=360 and 62 or 0
     local headH=labelW>0 and 0 or 13
     local most=0
@@ -358,11 +272,6 @@ function X.draw(p,c,profile,ask,itemView,localState,openFusion,visitAuction)
         render()
         return reply.ok
     end
-    localState.toggleRoll=function()
-        local s=data.rolls
-        if Tree.level(s,"auto")>0 then request({op="enable",enabled=not s.enabled})
-        else request({op="roll"}) end
-    end
     local buy,caption,buyTone=press(offer,"PurchaseUpgrade",tw-buyW-5,5,buyW,offerH-10,"",12.5,function()
         local s=data.rolls
         local cost,lock=Tree.offer(s,selected)
@@ -378,74 +287,13 @@ function X.draw(p,c,profile,ask,itemView,localState,openFusion,visitAuction)
         end
         request({op="buy",id=selected.id,price=cost,rank=Tree.level(s,selected.id)})
     end)
-    local shownRoll,shownStrip
-    local function paintRoll()
-        local last=X.history[1]
-        local latest=data.latest
-        local record=last or (latest and {id=latest.id,code=latest.code,total=0})
-        local item=record and Items.byId[record.id]
-        local key=item and item.id.."/"..tostring(record.total) or "empty"
-        if key~=shownRoll then
-            local first=shownRoll==nil
-            shownRoll=key
-            frame:ClearAllChildren()
-            local color=item and hex(Items.tint[item.tier]) or nil
-            Showcase.tile(frame,side,side,false,color,item==nil)
-            if item then
-                itemView(frame,side*.06,side*.06,side*.88,side*.88,item,record.code,false,true)
-                if not first and Player and not Player:GetAttribute("P_rm") then
-                    local pop=Instance.new("UIScale",frame)
-                    pop.Scale=.9
-                    game:GetService("TweenService"):Create(pop,TweenInfo.new(.22,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
-                end
-            else Vector.draw(frame,"rolls",side*.3,side*.3,side*.4,muted) end
-            kicker.Text=item and Items.quality[item.tier] or "Ready"
-            kicker.TextColor3=color or muted
-            title.Text=item and item.name or "Roll your first item"
-        end
-        local stamp=last and last.total or 0
-        if stamp~=shownStrip then
-            shownStrip=stamp
-            history:ClearAllChildren()
-            for i=2,math.min(#X.history,columns*(twoRows and 2 or 1)+1) do
-                local row=X.history[i]
-                local it=Items.byId[row.id]
-                local n=i-2
-                local cell=K.box(history,n%columns*(strip+3),math.floor(n/columns)*(strip+3),strip,strip)
-                cell.Name="Roll_"..row.total
-                Showcase.tile(cell,strip,strip,false,hex(Items.tint[it.tier]))
-                itemView(cell,1,1,strip-2,strip-2,it,row.code,false,true)
-                if row.sold and row.sold~=0 then
-                    local veil=UI.round(K.R(cell,0,0,strip,strip,UI.color.page,.45),8)
-                    veil.Name="Sold" veil.ZIndex=4
-                end
-            end
-        end
-    end
     local function showTime()
         local note=localState.notice
         if note and clock()>=note[2] then localState.notice=nil render() end
-        local _,pct=timeLeft(data)
-        fill.Size=UDim2.fromScale(data.due and pct or 0,1)
     end
     render=function()
         local s=data.rolls
         local balance=data.balance or 0
-        paintRoll()
-        local last=X.history[1]
-        local why=reason(data)
-        line.Text=why=="Bag full" and "Bag full  ·  sell, fuse or upgrade" or why
-            or last and last.sold and last.sold~=0 and "Sold  +"..crowns(last.sold).." crowns"
-            or last and last.chance and last.chance>0 and "1 in "..Money.format(math.round(1/last.chance))
-            or "+"..crowns(Tree.nextIncome(data)).." crowns per roll"
-        line.TextColor3=why and rose or muted
-        if odds then
-            local info=Tree.luckInfo(data)
-            odds.Text=string.format("Relic 1 in %s  ·  Divine 1 in %s",Money.format(math.round(1/info.relic)),Money.format(math.round(1/info.divine)))
-        end
-        local owned=Tree.level(s,"auto")>0
-        toggleText.Text=owned and (s.enabled and "Pause" or "Start auto") or "Roll"
-        toggleTone(owned and s.enabled and UI.color.raised or UI.color.main,owned and s.enabled and UI.color.press or UI.color.over)
         local hint=suggestion(s)
         for _,cell in cells do cell.paint(s,balance,hint) end
         local rank=Tree.level(s,selected.id)
