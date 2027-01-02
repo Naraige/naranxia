@@ -1707,7 +1707,8 @@ local function inventory(p,c,id)
     if not wide and not low then
   local luck,gold=ITEMS.bonus(profile) local tabWidth=math.min(96,c.w*.30)
         if c.w<370 then
-            Guide.money(p,c.x,y,tabWidth,18,profile.crowns)
+            local purse=Guide.money(p,c.x,y,tabWidth,18,profile.crowns)
+            if purse then purse.Name="Crowns" end
         else title(p,"Equipment",c.x,y+4,tabWidth,KC.gold) end
         local total=rewardText(luck,gold)
         if total~="" then
@@ -1863,7 +1864,8 @@ local function inventory(p,c,id)
             y+=ph+5
         else
             if tactile then
-                Guide.text(p,RollTree.money.short(profile.crowns).." cr",c.x+3,y+ph-19,pane-6,17,11.8,KC.gold)
+                local purse=Guide.text(p,RollTree.money.short(profile.crowns).." cr",c.x+3,y+ph-19,pane-6,17,11.8,KC.gold)
+                purse.Name="Crowns" purse:SetAttribute("Suffix"," cr")
             else title(p,RollTree.money.short(profile.crowns).." crowns",c.x+3,y+ph-16,pane-6,KC.gold) end
             left+=pane+6
         end
@@ -1872,6 +1874,7 @@ local function inventory(p,c,id)
     local q=scrollPositions.query or ""
     local rows=BagGrid.stacks(src,filter,q,scrollPositions.onlyFav)
     scrollPositions.bagChanged=nil
+    scrollPositions.bagSync=nil
     local width=c.x+c.w-left
     local dx,dw=left,width
     if wide then width,dx,dw=wide.width,wide.dx,wide.dw end
@@ -1972,7 +1975,12 @@ local function inventory(p,c,id)
     local slots={}
     local offset=0
     local sections={}
+    local decor={}
     local headH=math.max(wide and 17 or 15,tactile and 17 or 0)
+    local function arrange()
+    slots,offset,sections={},0,{}
+    for _,obj in decor do obj:Destroy() end
+    table.clear(decor)
     for _,group in {{"armour","Armour","cuirass"},{"weapon","Weapons","drawSword"},{"ranged","Ranged","bow"}} do
         local first,total=#slots,0
         local top=offset
@@ -1987,6 +1995,7 @@ local function inventory(p,c,id)
         sections[group[1]]=top
         local head=K.box(list,0,top,width-7,headH)
         head.Name="Section_"..group[1]
+        table.insert(decor,head)
         require(RP.RPVector).draw(head,group[3],1,(headH-10)*.5,10,KC.gold)
         Guide.text(head,group[2],15,0,width*.6,headH,12,KC.txt,Enum.TextXAlignment.Left).Name="Title"
         Guide.text(head,total==0 and "None yet" or total==1 and "1 item" or total.." items",width*.6,0,width*.4-9,headH,10.5,KC.dim,Enum.TextXAlignment.Right).Name="Total"
@@ -1996,9 +2005,16 @@ local function inventory(p,c,id)
                 local w=pitch-(wide and 4 or 2)
                 local empty=K.box(list,i*pitch,slots[#slots].y,w,bh)
                 empty.Name="EmptySlot"
+                table.insert(decor,empty)
                 exhibit.tile(empty,w,bh,false,nil,true)
             end
         end
+    end
+    end
+    arrange()
+    -- What a tile shows. A tile with the same mark is never drawn again.
+    local function mark(row)
+        return table.concat({row.key,row.primary.key,row.count,tostring(row.locked),tostring(row.on),tostring(row.favorite)},"|")
     end
     if wide then
         list.ScrollBarThickness=math.max(3,math.round(2*pixels))
@@ -2010,13 +2026,13 @@ local function inventory(p,c,id)
 	list.CanvasSize=K.U2(0,offset)
 	local function unit() return math.max(.01,list.AbsoluteCanvasSize.Y/math.max(height,offset)) end
     local firstDrawn,lastDrawn=1,0
-	local function paint()
+	local function paint(force)
         local topY=list.CanvasPosition.Y/unit()
         local first,last=1,0
         for i,slot in slots do
             if slot.y+stride<topY-stride then first=i+1 elseif slot.y<=topY+height+stride then last=i else break end
         end
-        if first==firstDrawn and last==lastDrawn then return end
+        if not force and first==firstDrawn and last==lastDrawn then return end
         for i=firstDrawn,lastDrawn do
             if i>=first and i<=last then continue end
             local old=slots[i]
@@ -2030,6 +2046,7 @@ local function inventory(p,c,id)
                 local w=pitch-(wide and 4 or 2)
 				local frame=K.box(list,x,top,w,bh)
 				slot.frame=frame
+                slot.mark=mark(row)
                 frame:SetAttribute("ItemKey",row.key)
                 frame:SetAttribute("CopyCount",row.count)
                 local copy=row==chosen and picked or row.primary
@@ -2133,6 +2150,59 @@ local function inventory(p,c,id)
 		paint()
 	end)
 	paint()
+    -- A roll only changes the tiles it touches: the page, the character, the
+    -- item on show and the place in the list all stay. False asks for a redraw.
+    if id=="bag" then
+        scrollPositions.bagSync=function()
+            if not list:IsDescendantOf(mroot) then return false end
+            local fresh=BagGrid.stacks(profile,filter,q,scrollPositions.onlyFav)
+            if #slots==0 or #fresh==0 then return false end
+            if chosen then
+                local at
+                for i,row in fresh do if row.key==chosen.key then at=i break end end
+                local row=at and fresh[at]
+                if not row or #row.copies~=#chosen.copies or row.on~=chosen.on
+                    or row.locked~=chosen.locked or row.favorite~=chosen.favorite then return false end
+                for i,copy in row.copies do
+                    if copy.key~=chosen.copies[i].key then return false end
+                end
+                chosen.count=row.count
+                fresh[at]=chosen
+            end
+            local u=unit()
+            local seen=list.CanvasPosition.Y/u
+            local kept,anchor={},nil
+            for _,slot in slots do
+                if not slot.frame then continue end
+                kept[slot.row.key]=slot
+                if not anchor and slot.y+bh>seen then anchor=slot end
+            end
+            rows=fresh
+            arrange()
+            local shift=0
+            for i,slot in slots do
+                local old=kept[slot.row.key]
+                if not old then continue end
+                if old==anchor and seen>1 then shift=slot.y-old.y end
+                if old.mark==mark(slot.row) then
+                    slot.frame,slot.mark=old.frame,old.mark
+                    slot.frame.Position=K.U2(slot.x,slot.y)
+                    slot.frame.LayoutOrder=i
+                    kept[slot.row.key]=nil
+                end
+            end
+            for _,old in kept do old.frame:Destroy() end
+            firstDrawn,lastDrawn=1,#slots
+            list.CanvasSize=K.U2(0,offset)
+            if shift~=0 then list.CanvasPosition+=Vector2.new(0,shift*u) end
+            paint(true)
+            local purse=p:FindFirstChild("Crowns",true)
+            if purse and purse:IsA("TextLabel") then
+                purse.Text=RollTree.money.short(profile.crowns or 0)..(purse:GetAttribute("Suffix") or "")
+            end
+            return true
+        end
+    end
 
   if #slots>0 and not chosen then return end
     if wide and not chosen then
@@ -2837,7 +2907,7 @@ RP:WaitForChild("RollUpdate").OnClientEvent:Connect(function(state,result)
     end
     if ((current=="bag" or current=="bank") and not reviewing and not sending
         and not UIS:GetFocusedTextBox() and not scrollPositions.bagPress and not confirm) then
-        openMenu(current,true)
+        if current~="bag" or not scrollPositions.bagSync or not scrollPositions.bagSync() then openMenu(current,true) end
     elseif not current and not lp:GetAttribute("RoyalFocus") then
         local book=ITEMS.collectionBook
         local set=result.newCollection and book.byId[result.newCollection]

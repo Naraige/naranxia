@@ -268,6 +268,15 @@ function UV.foldWing(p,compact)
  p.Size*=factor
  if p:FindFirstChildOfClass("SurfaceGui") then syncPart(p,pattern(p.Parent:GetAttribute("WorkshopUV") or "A13")) end
 end
+-- On a tile the wings open to both sides, clear of the shoulders.
+function UV.openWing(p)
+ if not p:IsA("BasePart") or not p.Name:find("aile",1,true) or p.Name:find("Fixation",1,true) then return end
+ local side=math.sign(p.Position.X)
+ local pin=CFrame.new(UV.wingAnchor(side,p.Name:find("Grande",1,true)~=nil).Position)
+ local rel=CFrame.Angles(0,side*.4,0)*pin:ToObjectSpace(p.CFrame)
+ p.CFrame=pin*CFrame.new(rel.Position*.475)*rel.Rotation
+ p.Size*=.475
+end
 -- Repaint only explicit details. Many untouched parts share their original colour.
 local function track(paints,key,body)
  if not paints or not body then return end
@@ -417,7 +426,7 @@ function UV.render(key,cf,icon,hide,standing,fc,folded,paints,onlyBone,iconScale
    end
    continue
   end
-  if folded then UV.foldWing(p,false) end
+  if folded then if icon then UV.openWing(p) else UV.foldWing(p,false) end end
   if r[7] then p:SetAttribute("CapeUV",true) end
   local fold=lance and tonumber(r[1]:match("Bannière • pli (%d+)$") or "")
   if fold then
@@ -601,7 +610,7 @@ function UV.poseIcon(model,it,tilt)
  local suit=it.kind=="armour"
  local kit=it.second or it.guard or it.quiver or it.book
  local pitch=math.rad(suit and -6 or -12)
- local yaw=math.rad(suit and 22 or kit and 14 or 17)
+ local yaw=math.rad(suit and (it.angel and 0 or 22) or kit and 14 or 17)
  local turn=CFrame.Angles(pitch,0,0)*CFrame.Angles(0,yaw,0)
  if tilt and (it.kind=="weapon" or it.kind=="ranged") then
   local _,size=UV.previewBounds(model)
@@ -609,9 +618,9 @@ function UV.poseIcon(model,it,tilt)
  end
  model:PivotTo(turn*model:GetPivot())
  local box,size=UV.previewBounds(model)
- -- Every suit stands in the same frame, feet on the same line: the tallest
- -- plume and the widest wings fit, and no armour is drawn larger than another.
- if suit then return CFrame.new(0,.53,box.Z),Vector3.new(6.95,6.95,size.Z) end
+ -- Every suit is drawn at one scale, its body on the middle of the tile and
+ -- as much room above as below. Winged suits face forward to show both wings.
+ if suit then return CFrame.new(0,box.Y,box.Z),Vector3.new(6.95,6.95,size.Z) end
  return box,size
 end
 function UV.mannequin(it,cf,fc)

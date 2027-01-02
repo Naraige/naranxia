@@ -15,7 +15,10 @@ local Actions={}
 local UI=require(RP.RPRobloxUI)
 local C=UI.color
 local UIS=game:GetService("UserInputService")
+local Items=require(RP.RPItems)
 local snapshot,active,preview,lastResult
+-- The rarity of the last drop, and when it fell. They outlive a new HUD.
+local dropTier,droppedAt
 -- The HUD can be rebuilt while a server request is still in flight.
 local pending=false
 local focused
@@ -61,6 +64,7 @@ function Actions.update(data,result)
         -- The die never covers itself with the item. A Mythic or better lights
         -- the edges of the whole screen instead (RPRareGlow).
         lastResult=total
+        dropTier,droppedAt=result.drop.tier,os.clock()
     end
     syncVisuals()
     if active then active.refresh() end
@@ -202,6 +206,13 @@ function Actions.mount(layer,gear,UW,UH,scale,touch,pad,rollClick,openUpgrades,i
     gauge.Visible=false
     local charge=UI.panel(gauge,"Fill",0,0,0,3,UDim.new(.5,0),C.text,0)
     charge.ZIndex=3
+    -- The case of the die wears the colour of the last drop: the line itself,
+    -- and a dark one inside that keeps it apart from the blue button.
+    local seam=UI.line(roll,C.page,1,1.5)
+    seam.Name="DropSeam"
+    local edge=UI.line(roll,C.text,1,3)
+    edge.Name="DropEdge"
+    edge.BorderStrokePosition=Enum.BorderStrokePosition.Outer
     local mood
     local function dress(ready,label,progress,lit)
         local key=label.."/"..tostring(ready).."/"..tostring(lit)
@@ -650,6 +661,55 @@ function Actions.mount(layer,gear,UW,UH,scale,touch,pad,rollClick,openUpgrades,i
         end
         refresh()
     end
+    -- At the end of a roll the die shakes through its faces, then lands on one
+    -- with the drop. At rest it does not move.
+    local resting,painted,turned,landed=true,nil,0,droppedAt
+    local function animate()
+        if active~=current or not bar.Parent or not bar.Visible or (screen and not screen.Enabled) then return end
+        local hidden=player and player:GetAttribute("P_hideRolls")==true
+        local still=player and player:GetAttribute("P_rm")==true
+        local tier=dropTier or (snapshot and snapshot.latest and Items.byId[snapshot.latest.id] and Items.byId[snapshot.latest.id].tier)
+        local look=hidden and 0 or tier or 0
+        if painted~=look then
+            painted=look
+            edge.Transparency=look==0 and 1 or 0
+            seam.Transparency=look==0 and 1 or 0
+            if look>0 then edge.Color=Color3.fromHex(Items.tint[look]) end
+        end
+        local now=os.clock()
+        if droppedAt and droppedAt~=landed then
+            landed=droppedAt
+            die:face((die.shown+math.random(0,4))%6+1)
+        end
+        local since=landed and now-landed or math.huge
+        if since<.32 then
+            local u=since/.32
+            local back=(1-u)^2
+            edge.Thickness=3+2.5*back
+            if not still then die:pose(-40*back,1+.26*math.sin(math.pi*u)) end
+            resting=false
+            return
+        end
+        local due=snapshot and snapshot.due
+        local period=snapshot and snapshot.period or 3
+        local window=math.min(.8,period*.35)
+        local left=due and due-clock() or nil
+        if left and left<window and left>-.5 and not hidden then
+            if now-turned>.085 then
+                turned=now
+                die:face((die.shown+math.random(0,4))%6+1)
+            end
+            if not still then
+                local u=1-math.clamp(left/window,0,1)
+                die:pose(math.sin(now*34)*(5+11*u),1+.07*math.sin(now*26)*u)
+            end
+            resting=false
+        elseif not resting then
+            resting=true
+            edge.Thickness=3
+            die:pose(0,1)
+        end
+    end
     current.refresh=refresh
     table.insert(links,roll:GetAttributeChangedSignal("Lit"):Connect(refresh))
     if player then
@@ -692,6 +752,7 @@ function Actions.mount(layer,gear,UW,UH,scale,touch,pad,rollClick,openUpgrades,i
     bar:GetPropertyChangedSignal("Visible"):Connect(function() place() refresh() end)
     local elapsed=0
     table.insert(links,Run.Heartbeat:Connect(function(dt)
+        animate()
         elapsed+=dt
         local due=snapshot and snapshot.due
         if elapsed<(due and 1/30 or .085) and not (due and action=="Rolling" and clock()>=due) then return end

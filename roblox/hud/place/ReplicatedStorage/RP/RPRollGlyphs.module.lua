@@ -15,15 +15,34 @@ function Die:update(full)
     full=full==true
     if self.full==full then return end
     self.full=full
-    self.die.Visible=not full
+    self:face(self.shown)
     self.bag.Visible=full
 end
+-- Which of the six faces looks up.
+function Die:face(n)
+    self.shown=n
+    for i,f in self.faces do f.Visible=i==n and not self.full end
+end
+-- Degrees and size around the middle of its case. Zero and one at rest.
+function Die:pose(turn,size)
+    for _,f in self.faces do
+        f.Rotation=turn
+        f.Size=UDim2.fromScale(size,size)
+    end
+end
 function Die:tint(color)
-    self.die.ImageColor3=color
+    for _,f in self.faces do f.ImageColor3=color end
     self.bag.ImageColor3=color
 end
 function Glyphs.die(host)
-    local die=setmetatable({die=icon(host,"hudDie","Die"),bag=icon(host,"bag","Bag")},Die)
+    local faces={}
+    for n=1,6 do
+        local f=icon(host,"die"..n,n==5 and "Die" or "Face"..n)
+        f.AnchorPoint=Vector2.new(.5,.5)
+        f.Position=UDim2.fromScale(.5,.5)
+        faces[n]=f
+    end
+    local die=setmetatable({die=faces[5],faces=faces,shown=5,bag=icon(host,"bag","Bag")},Die)
     die:update(false)
     return die
 end

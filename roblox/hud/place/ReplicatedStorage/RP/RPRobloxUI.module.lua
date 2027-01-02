@@ -229,6 +229,17 @@ local mine={
     appleCider="bottle",cider="bottle",job="hammer",blacksmith="hammer",alchemy="potion",boosts="potion",water="potion",
     glass="hourglass",tempo="hourglass",
 }
+-- The six faces of the die of the HUD, die1 to die6.
+do
+    local a,b,m,r=8.3,15.7,12,1.35
+    local spots={{{m,m}},{{a,a},{b,b}},{{a,a},{m,m},{b,b}},{{a,a},{b,a},{a,b},{b,b}},{{a,a},{b,a},{m,m},{a,b},{b,b}},
+        {{a,a-.4},{a,m},{a,b+.4},{b,a-.4},{b,m},{b,b+.4}}}
+    for n,list in spots do
+        local dots={}
+        for i,p in list do dots[i]={p[1],p[2],r} end
+        drawings["die"..n]={line=CUBE,dots=dots}
+    end
+end
 -- RPVector lends its stroke drawings here (weapons, maps and small marks).
 UI.strokes={}
 
