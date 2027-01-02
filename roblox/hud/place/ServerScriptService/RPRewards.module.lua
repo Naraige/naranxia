@@ -136,24 +136,23 @@ function R.visit(plr,p,a)
         (done.." / "..#I.dailyQuests.." daily quests  ·  Finish all for ×2 Luck and 2 potions.")
 end
 -- Open a bottle from the shelf. A second one of the same kind adds its time.
--- Every bottle of the shelf. Time adds up; what would pass two hours stays.
+-- Every bottle of the shelf. Time adds up without a limit.
 function R.drinkAll(p,now)
-    local drunk,held=0,0
+    local drunk=0
     for _,drink in Potions.list do
         while Potions.count(p,drink.id)>0 do
-            if not R.drink(p,drink.id,now) then held+=Potions.count(p,drink.id) break end
+            if not R.drink(p,drink.id,now) then break end
             drunk+=1
         end
     end
-    if drunk==0 then return false,held>0 and "Your potions already last two hours." or "You have no potions." end
-    return true,"Drank "..drunk..(drunk==1 and " potion" or " potions")..(held>0 and "  ·  "..held.." kept, two hours is the limit" or "")
+    if drunk==0 then return false,"You have no potions." end
+    return true,"Drank "..drunk..(drunk==1 and " potion" or " potions")
 end
 function R.drink(p,id,now)
     local drink=Potions.byId[id]
     if not drink then return false,"Unknown potion." end
     if Potions.count(p,id)<1 then return false,"You have no "..drink.name.."." end
     local left=math.max(0,(p[id] or 0)-now)
-    if left>7200 then return false,drink.name.." already lasts two hours." end
     p.potions[id]-=1
     p[id]=now+left+Tree.potionDuration(p.rolls,drink.seconds)
     return true,drink.name.."  ·  "..string.format(drink.effect,Tree.strength(p.rolls,id))
