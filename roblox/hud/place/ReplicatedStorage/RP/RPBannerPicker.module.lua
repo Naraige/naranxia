@@ -1,193 +1,240 @@
--- Faction colours and insignia. Only the draft changes here.
+-- Faction colours and insignia. Only the draft changes here: an approved
+-- design name and two palette entries ever reach the server.
 local RP=script.Parent
 local K=require(game.ReplicatedStorage.NaranxiaUI)
 local Boards=require(RP.RPBoards)
 local Heraldry=require(RP.RPHeraldry)
+local UI=require(RP.RPRobloxUI)
 local U,hex=K.U2,Color3.fromHex
-local gold,ivory=hex("F7F7F8"),hex("F7F7F8")
-local ink,wood=hex("121215"),hex("27292F")
+local C=UI.color
 local Picker={}
+local tabs={{"houses","Presets"},{"motif","Symbol"},{"trim","Border"},{"dyes","Colours"}}
 
-local function caption(parent,x,y,w,h,size,color)
+local function caption(parent,name,body,x,y,w,h,size,color,align)
     local text=Instance.new("TextLabel")
-    text.Position,text.Size=U(x,y),U(w,h)
+    text.Name=name
+    text.Position,text.Size=U(x,y),U(math.max(1,w),h)
     text.BackgroundTransparency=1
-    text.Font=Enum.Font.Arcade
+    text.Font=Enum.Font.BuilderSansBold
     text.TextScaled=true
-    text.TextColor3=color
+    text.TextColor3=color or C.text
+    text.TextXAlignment=align or Enum.TextXAlignment.Center
+    text.Text=body
     local max=Instance.new("UITextSizeConstraint")
-    max.MaxTextSize=size*2
+    max.MaxTextSize,max.MinTextSize=math.round(size*2),7
     max.Parent=text
     text.Parent=parent
     return text
 end
-
-local function button(parent,name,x,y,w,h,fn)
+-- A choice: a flat tile, with a white line round the current one.
+local function choice(parent,name,x,y,w,h,fn,tone)
     local b=Instance.new("TextButton")
-    b.Name=name
-    b.Text=""
-    b.Font=Enum.Font.Arcade
+    b.Name,b.Text=name,""
     b.AutoButtonColor=false
     b.BorderSizePixel=0
-    b.BackgroundColor3=ink
+    b:SetAttribute("Illuminated",true)
+    UI.round(b,8)
+    b.BackgroundColor3=tone or C.raised
     b.Position,b.Size=U(x,y),U(w,h)
+    local line=UI.line(b,C.text,1,2)
+    b.MouseEnter:Connect(function() if not tone then b.BackgroundColor3=C.press end end)
+    b.MouseLeave:Connect(function() if not tone then b.BackgroundColor3=C.raised end end)
     b.Activated:Connect(function() if b.Parent then fn() end end)
     b.Parent=parent
-    return b
+    return b,function(on)
+        line.Transparency=on and 0 or 1
+        b:SetAttribute("Chosen",on)
+    end
+end
+local function flagOn(parent,look,x,y,w,h)
+    local flag=Boards.banner(parent,look,U(x,y),U(w,h))
+    local edge=flag:FindFirstChildOfClass("UIStroke")
+    if edge then edge.Color,edge.Transparency=C.line,.7 end
+    return flag
 end
 
-
--- Both choices are indices into a finite designer-made catalogue. The
--- server receives only an approved pattern name and two palette entries.
 local selectedTab=setmetatable({},{__mode="k"})
 function Picker.draw(parent,c,w,height,state,data,preview,changed)
     local palette=data.palette
-    local motifs=data.patterns or Heraldry.list
-    local motif,trim=Heraldry.parts(state.pat)
-    local trims=selectedTab[state]==true
     local host=K.box(parent,0,0,w,height)
     host.Name="BannerPicker"
-    local tall=c.mobile and height>w
-    local side=math.floor(math.min(w*.245,height*.43,73))
-    local railH=tall and math.floor(math.min(height*.29,w*.42)) or height
-    local rail=K.box(host,0,0,tall and w or side,railH)
-    local flagH=math.floor(tall and railH-12 or math.min(height*.43,(side-7)*1.5))
-    local flagW=math.floor(flagH*2/3)
-    local left=tall and 10 or (side-flagW)*.5
-    local flagY=tall and 7 or 3
-    local titleH=tall and 25 or math.clamp(math.floor(height*.09),11,16)
-    local top=flagH+titleH*2+5
-    local mirrorW=tall and railH*.79 or side-2
-    local mirrorH=tall and railH-4 or math.max(1,height-top-1)
-    local nameX=tall and left+flagW+6 or 1
-    local nameY=tall and railH/2-titleH or flagH+4
-    local nameW=tall and w-nameX-mirrorW-4 or side-2
-    local name=caption(rail,nameX,nameY,nameW,titleH,tall and 14 or 10,gold)
-    name.Name="PatternName"
-    local border=caption(rail,nameX,nameY+titleH,nameW,titleH,tall and 12 or 9,ivory)
-    border.Name="TrimName"
-    local mirror=K.box(rail,tall and w-mirrorW-1 or 1,tall and 2 or top,mirrorW,mirrorH)
-    mirror.Name="ArmourPreview"
-    local x=tall and 0 or side+4
-    local firstY=tall and railH+4 or 0
+    local tab=selectedTab[state] or "houses"
+    local tall=height>w*.95
+    local tap=c.mobile and math.clamp(math.ceil(36/c.pixels),20,38) or 20
+
+    -- The draft, large, beside the armour that will wear it.
+    local railW=tall and w or math.floor(math.clamp(w*.27,72,150))
+    local railH=tall and math.floor(math.min(height*.33,w*.5)) or height
+    local rail=K.box(host,0,0,railW,railH)
+    local diceH=math.min(tap,22)
+    local flagH,flagW,names,mirror,dice
+    if tall then
+        flagH=railH-8 flagW=math.floor(flagH*2/3)
+        names={flagW+14,railH*.14,railW-flagW-20-railH*.8}
+        dice={names[1],railH-diceH-6,names[3],diceH}
+        mirror={railW-railH*.8,2,railH*.8,railH-4}
+    else
+        local body=railH-diceH-24
+        local worn=body>=150
+        flagH=math.floor(math.min(worn and body*.58 or body-4,(railW-8)*1.5)) flagW=math.floor(flagH*2/3)
+        names={2,flagH+6,railW-4}
+        dice={2,railH-diceH-1,railW-6,diceH}
+        mirror=worn and {2,flagH+26,railW-6,railH-diceH-flagH-30} or nil
+    end
+    local name=caption(rail,"PatternName","",names[1],names[2],names[3],17,11,nil,tall and Enum.TextXAlignment.Left or nil)
+    local stage=mirror and K.box(rail,mirror[1],mirror[2],mirror[3],mirror[4])
+    if stage then stage.Name="ArmourPreview" end
+
+    local x=tall and 0 or railW+5
+    local y=tall and railH+4 or 0
     local width=w-x
-    local swatchH=c.mobile and math.clamp(math.floor((height-firstY)*.154),16,math.ceil(42/c.pixels))
-        or math.clamp(math.floor(height*.146),15,22)
-    local keyW=math.clamp(math.floor(width*.075),9,15)
-    local pitch=(width-keyW)/#palette
-    local colors,tiles={},{}
+    local refresh
+    local function edit(c1,c2,pat)
+        if state.c1==c1 and state.c2==c2 and state.pat==pat then return end
+        state.c1,state.c2,state.pat=c1,c2,pat
+        refresh(true)
+        changed()
+    end
+    local random=choice(rail,"Random",dice[1],dice[2],math.max(40,dice[3]),dice[4],function()
+        local pick=math.random
+        local c1=palette[pick(#palette)]
+        local function light(v) local _,_,l=hex(v):ToHSV() return l end
+        local c2
+        for _=1,24 do
+            c2=palette[pick(#palette)]
+            if c2~=c1 and math.abs(light(c1)-light(c2))>.25 then break end
+        end
+        if c2==c1 then c2=palette[c1==palette[1] and 2 or 1] end
+        edit(c1,c2,Heraldry.mix(Heraldry.list[pick(#Heraldry.list)],Heraldry.trims[pick(#Heraldry.trims)]))
+    end)
+    caption(random,"Label","Random",3,0,math.max(40,dice[3])-6,dice[4],9.5)
+
+    local list
+    local marks={}
     local current
-    local function refresh(recolor)
-        if recolor then
-            for _,chip in colors do
-                local active=state[chip.key]==chip.value
-                chip.button.BackgroundColor3=active and gold or hex("1C1D21")
-                chip.marker.Visible=active
-            end
-        end
-        for id,tile in tiles do
-            local selected=id==(trims and trim or motif)
-            tile.button.BackgroundColor3=selected and gold or wood
-            tile.button:SetAttribute("Chosen",selected)
-            if recolor then
-                tile.flag.BackgroundColor3=hex(state.c1)
-                for _,run in tile.flag:GetChildren() do
-                    if run:IsA("Frame") then run.BackgroundColor3=hex(state.c2) end
-                end
-            end
-        end
+    function refresh(recolor)
         if current then current:Destroy() end
-        current=Boards.banner(rail,state,U(left,flagY),U(flagW,flagH))
-        name.Text=Heraldry.names[motif]
-        border.Text=Heraldry.trimNames[trim]
-        mirror:ClearAllChildren()
-        if preview and mirrorH>=23 then
-            preview(mirror,0,0,mirrorW,mirrorH,state.c1,state.c2,state.pat)
+        current=flagOn(rail,state,tall and 5 or (railW-flagW)*.5-1,3,flagW,flagH)
+        local motif,trim=Heraldry.parts(state.pat)
+        local label=Heraldry.names[motif]..(trim~="plain" and "  ·  "..Heraldry.trimNames[trim] or "")
+        for _,house in Heraldry.houses do
+            if house[2]==state.c1 and house[3]==state.c2 and house[4]==state.pat then label=house[1] end
         end
+        name.Text=label
+        if stage then
+            stage:ClearAllChildren()
+            if preview then preview(stage,0,0,mirror[3],mirror[4],state.c1,state.c2,state.pat) end
+        end
+        for _,m in marks do m(recolor) end
     end
 
-    for row,key in {"c1","c2"} do
-        local y=firstY+(row-1)*swatchH
-        caption(host,x,y,keyW,swatchH,10,ivory).Text=tostring(row)
-        local other=row==1 and "c2" or "c1"
-        for i,tone in palette do
-            local b=button(host,"Colour_"..key.."_"..tone,x+keyW+(i-1)*pitch,y,pitch-1,swatchH-1,function()
-                if state[key]==tone then return end
-                -- Selecting the other dye swaps both colours in one edit.
-                if state[other]==tone then state[other]=state[key] end
-                state[key]=tone
-                refresh(true)
-                changed()
-            end)
-            K.R(b,1.5,1.5,pitch-4,swatchH-4,hex(tone))
-            local mark=K.R(b,(pitch-7)/2,(swatchH-7)/2,6,6,ink)
-            K.R(mark,1.5,1.5,3,3,ivory)
-            colors[#colors+1]={button=b,key=key,value=tone,marker=mark}
-        end
+    local heads={}
+    local gap=3
+    local tw=(width-gap*3)/4
+    local listY=y+tap+5
+    local room=height-listY
+    local function grid(count,wanted,ratio)
+        local cols=math.max(2,math.floor((width-5)/wanted))
+        local dx=(width-5)/cols
+        local dy=math.min(dx*ratio,math.max(30,room))
+        list.CanvasSize=U(0,math.ceil(count/cols)*dy)
+        return function(i) return (i-1)%cols*dx,math.floor((i-1)/cols)*dy,dx-3,dy-3 end
     end
-    local tabY=firstY+swatchH*2+2
-    local tabH=math.min(swatchH+2,math.floor(height*.19))
-    local start=tabY+tabH+3
-    local available=height-start
-    local list=Instance.new("ScrollingFrame")
-    list.Name="Patterns"
-    list.Position,list.Size=U(x,start),U(width,available)
-    list.ScrollingDirection=Enum.ScrollingDirection.Y
-    list.ScrollBarThickness=4 list.ScrollBarImageColor3=gold
-    list.BorderSizePixel=0 list.BackgroundTransparency=1
-    list.Parent=host
-    local tabs={}
-    local function populate()
-        list:ClearAllChildren()
-        table.clear(tiles)
-        for i,b in tabs do
-            local on=(i==2)==trims
-            b.BackgroundColor3=on and gold or hex("363841")
-            b.Label.TextColor3=on and ink or ivory
-        end
-        local options=trims and Heraldry.trims or motifs
-        local wanted=c.mobile and math.clamp(40/c.pixels,21,44) or 20
-        local cols=math.clamp(math.floor((width-4)/wanted),3,c.mobile and 12 or 9)
-        if trims then cols=math.min(cols,(width>available*2 and 6 or 4)) end
-        local dx=(width-4)/cols
-        local rows=math.ceil(#options/cols)
-        local target=math.min(c.mobile and wanted*1.22 or 40,dx*1.35)
-        local visible=math.clamp(math.floor(available/target+.24),1,rows)
-        if trims and available/rows>=wanted*.95 then visible=rows end
-        local dy=available/visible
-        list.CanvasSize=U(0,rows*dy)
-        local size=math.max(3,math.min(dx-5,(dy-5)*2/3))
+    local function flags(options,code)
+        local at=grid(#options,c.mobile and math.max(34,40/c.pixels) or 38,1.36)
+        local now=1
         for i,id in options do
-            local code=trims and Heraldry.mix(motif,id) or Heraldry.mix(id,trim)
-            local b=button(list,(trims and "Trim_" or "Pattern_")..id,(i-1)%cols*dx,math.floor((i-1)/cols)*dy,dx-1,dy-1,function()
-                if state.pat==code then return end
-                state.pat=code
-                motif,trim=Heraldry.parts(code)
-                refresh(false)
-                changed()
+            local bx,by,bw,bh=at(i)
+            local flag
+            local b,mark=choice(list,(tab=="trim" and "Trim_" or "Pattern_")..id,bx+1,by+1,bw,bh,function()
+                edit(state.c1,state.c2,code(id))
             end)
-            b:SetAttribute("Illuminated",true)
-            local flag=Boards.banner(b,{c1=state.c1,c2=state.c2,pat=code},
-                U((dx-1-size)/2,(dy-1-size*1.5)/2),U(size,size*1.5))
-            tiles[id]={button=b,flag=flag}
+            local fh=math.min(bh-6,(bw-8)*1.5)
+            local shown
+            marks[#marks+1]=function()
+                local pat=code(id)
+                local key=state.c1..state.c2..pat
+                if shown~=key then
+                    shown=key
+                    if flag then flag:Destroy() end
+                    flag=flagOn(b,{c1=state.c1,c2=state.c2,pat=pat},(bw-fh*2/3)*.5,(bh-fh)*.5,fh*2/3,fh)
+                end
+                mark(pat==state.pat)
+            end
+            if code(id)==state.pat then now=by end
         end
-        local selected=math.floor(((table.find(options,trims and trim or motif) or 1)-1)/cols)
-        local pixels=list.AbsoluteSize.Y>0 and list.AbsoluteSize.Y/available or c.pixels or 1
-        list.CanvasPosition=Vector2.new(0,math.round(math.max(0,selected-visible+1)*dy*pixels))
-        refresh(true)
+        return now
     end
-    for i,title in {"Motif","Trim"} do
-        local tw=(width-3)/2
-        local tab=button(host,"Choose"..title,x+(tw+3)*(i-1),tabY,tw,tabH,function()
-            if trims==(i==2) then return end
-            trims=i==2
-            selectedTab[state]=trims
+    local function populate()
+        if list then list:Destroy() end
+        table.clear(marks)
+        list=Instance.new("ScrollingFrame")
+        list.Name="Patterns"
+        list.Position,list.Size=U(x,listY),U(width,room)
+        list.ScrollingDirection=Enum.ScrollingDirection.Y
+        list.ScrollBarThickness=4 list.ScrollBarImageColor3=C.soft
+        list.BorderSizePixel=0 list.BackgroundTransparency=1
+        list.Parent=host
+        for id,head in heads do
+            head.BackgroundColor3=id==tab and C.main or C.raised
+        end
+        local scroll=0
+        if tab=="houses" then
+            local at=grid(#Heraldry.houses,c.mobile and 62 or 66,1.24)
+            for i,house in Heraldry.houses do
+                local bx,by,bw,bh=at(i)
+                local b,mark=choice(list,"House_"..house[1]:gsub(" ",""),bx+1,by+1,bw,bh,function() edit(house[2],house[3],house[4]) end)
+                local fh=math.min(bh-20,(bw-8)*1.5)
+                flagOn(b,{c1=house[2],c2=house[3],pat=house[4]},(bw-fh*2/3)*.5,4,fh*2/3,fh)
+                caption(b,"Name",house[1],2,bh-15,bw-4,13,8.5)
+                marks[#marks+1]=function() mark(state.c1==house[2] and state.c2==house[3] and state.pat==house[4]) end
+            end
+        elseif tab=="dyes" then
+            local cols=#palette
+            while (width-5)/cols<(c.mobile and 36/c.pixels or 20) do cols=math.ceil(cols/2) end
+            local rows=math.ceil(#palette/cols)
+            local dx=(width-5)/cols
+            local dy=math.clamp((room-36)/(rows*2),tap*.9,34)
+            list.CanvasSize=U(0,rows*2*dy+34)
+            for part,key in {"c1","c2"} do
+                local top=(part-1)*(rows*dy+17)
+                caption(list,"Label_"..key,part==1 and "Cloth" or "Symbol",2,top,width-10,14,10,C.soft,Enum.TextXAlignment.Left)
+                local other=part==1 and "c2" or "c1"
+                for i,tone in palette do
+                    local _,mark=choice(list,"Colour_"..key.."_"..tone,(i-1)%cols*dx+1,top+16+math.floor((i-1)/cols)*dy,dx-3,dy-3,function()
+                        -- Picking the other dye swaps the two.
+                        local swap=state[other]==tone and state[key] or state[other]
+                        edit(part==1 and tone or swap,part==1 and swap or tone,state.pat)
+                    end,hex(tone))
+                    marks[#marks+1]=function() mark(state[key]==tone) end
+                end
+            end
+        elseif tab=="motif" then
+            scroll=flags(Heraldry.list,function(id) local _,trim=Heraldry.parts(state.pat) return Heraldry.mix(id,trim) end)
+        else
+            scroll=flags(Heraldry.trims,function(id) return Heraldry.mix((Heraldry.parts(state.pat)),id) end)
+        end
+        refresh(true)
+        local px=list.AbsoluteSize.Y>0 and list.AbsoluteSize.Y/room or c.pixels or 1
+        list.CanvasPosition=Vector2.new(0,math.max(0,(scroll-room*.4)*px))
+    end
+    for i,entry in tabs do
+        local id=entry[1]
+        local b=Instance.new("TextButton")
+        b.Name,b.Text="Choose_"..id,""
+        b.AutoButtonColor=false b.BorderSizePixel=0
+        b:SetAttribute("Illuminated",true)
+        UI.round(b,8)
+        b.Position,b.Size=U(x+(i-1)*(tw+gap),y),U(tw,tap)
+        caption(b,"Label",entry[2],3,0,tw-6,tap,10)
+        b.Activated:Connect(function()
+            if tab==id or not b.Parent then return end
+            tab=id
+            selectedTab[state]=id
             populate()
         end)
-        local label=caption(tab,2,0,tw-4,tabH,11,ivory)
-        label.Text=title
-        label.Name="Label"
-        tabs[i]=tab
+        b.Parent=host
+        heads[id]=b
     end
     populate()
     return host

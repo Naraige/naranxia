@@ -1,11 +1,10 @@
--- Faction ledger. Requests, confirmation state and navigation stay in RPHud.
--- Panels own independent lists so a long roster never pushes a control off screen.
+-- Faction page: one banner on top, then one tab at a time. Requests,
+-- confirmation state and navigation stay in RPHud.
 local RP=script.Parent
 local K=require(game.ReplicatedStorage.NaranxiaUI)
 local V=require(RP.RPVector)
 local marks=require(RP.RPBoards)
 local picker=require(RP.RPBannerPicker)
-local heraldry=require(RP.RPHeraldry)
 local U,hex=K.U2,Color3.fromHex
 local ivory,gold,muted=hex("F7F7F8"),hex("F7F7F8"),hex("BABBC1")
 local UI=require(RP.RPRobloxUI)
@@ -113,13 +112,13 @@ function Page.draw(root,c,api)
     p.Name="FactionLedger"
     local ledger=p
     local touch=c.mobile
-    local portrait=w<393 or (h>w*1.16 and w<510)
     local compact=h<270
     local gap=compact and 4 or 6
     local tap=touch and math.clamp(math.ceil((compact and 30 or 34)/c.pixels),22,35) or 20
     local head=compact and 18 or touch and 22 or 21
     local hero=math.max(compact and 32 or 43,tap+8)
-    local start=hero+gap
+    local bar=tap+2
+    local start=hero+gap+bar+gap
     local free=h-start
     local entry=nil
     local function priority(b)
@@ -131,16 +130,13 @@ function Page.draw(root,c,api)
     local side=math.floor((hero-8)*.67)
     local left=side+16
     local present=0
-    local leave
     if mine then
         for _,m in mine.members do if m.online then present+=1 end end
         marks.banner(K.box(header,7,3,side+2,hero-6),mine,U(1,1),U(side,hero-8))
         summary=title(mine)
         local rank=mine.leader and (mine.reign and "King" or "Leader") or mine.officer and "Officer" or "Member"
         subtitle=rank.."  /  "..(mine.reign and "Holds the throne" or mine.hours.." h of reign")
-        local bw=math.min(103,w*.235)
-        leave=button(header,"LeaveFaction",api.leaving and "Confirm leave" or (touch and w<400 and "Leave" or "Leave faction"),w-bw-6,(hero-tap)*.5,bw,tap,api.leaving and "stop" or "warn",api.leave,9.5)
-        local stop=w-bw-12
+        local stop=w-6
         if w>428 then
             local stats=math.min(166,math.floor(w*.32))
             local sw=stats*.5
@@ -161,7 +157,7 @@ function Page.draw(root,c,api)
         V.draw(header,"faction",9,(hero-s)*.5,s,gold)
         local x=s+18
         text(header,"FactionTitle","Join or create a faction",x,1,w-x-8,hero*.55,14,ivory)
-        text(header,"MyRank",support.id and ("Helping ["..support.tag.."] until battle ends") or "Join by invitation or fly your own banner.",x,hero*.5,w-x-8,hero*.44,10,gold)
+        text(header,"MyRank",support.id and ("Helping ["..support.tag.."] until battle ends") or "Browse the factions, or raise your own banner.",x,hero*.5,w-x-8,hero*.44,10,gold)
     end
     local function roster(x,y,width,height)
         local body=card(p,"Roster",x,y,width,height)
@@ -228,178 +224,215 @@ function Page.draw(root,c,api)
             task.delay(30,tickClock)
         end
     end
-    local function invites(x,y,width,height)
-        local rows=mine and data.present or data.invites
-        local n=#rows
+    -- One line per player or faction, with its buttons on the right.
+    local function rows(box,name,top,height,items,empty,pitch,paint)
+        if #items==0 then
+            text(box,"Empty",empty,8,top,box.Size.X.Offset/2-16,height,10,muted,center)
+            return
+        end
+        local sf,sw=scroll(box,name,4,top+2,box.Size.X.Offset/2-8,height-5,pitch,#items,positions)
+        for i,item in items do
+            local row=K.R(sf,0,(i-1)*pitch,sw,pitch-3,wood)
+            row:SetAttribute("Illuminated",true)
+            UI.round(row,8)
+            paint(row,item,sw,pitch-3)
+        end
+    end
+    local function invitations(x,y,width,height)
         local box=card(p,"Invitations",x,y,width,height)
-        caption(box,width,head,"faction",mine and "Invite players" or "Invitations",tostring(n),28)
-        if n==0 then
-            text(box,"Empty",mine and "No free players in this server" or "No pending invitations",6,head,width-12,height-head,10,muted,center)
-            return
-        end
-        local pitch=tap+(compact and 3 or 5)
-        local sf,sw=scroll(box,"InviteList",3,head+1,width-6,height-head-3,pitch,n,positions)
-        for i,item in rows do
-            local y0=(i-1)*pitch
-            local ready=mine or not support.id or support.id==item.id
-            local bw=math.min(sw*.36,86)
-            local who=mine and item.name or title(item)
-            text(sf,"Player",who,4,y0,sw-bw-11,pitch-1,10.5,ivory)
-            local action=if ready then function() api.send(mine and "invite" or "accept",mine and item.uid or item.id) end else nil
-            local b=button(sf,mine and "Invite_"..item.uid or "Join_"..item.id,not ready and "After battle" or mine and "Invite" or "Join",sw-bw-2,y0+2,bw,tap,ready and "brass" or "normal",action)
+        caption(box,width,head,"faction","Invitations",tostring(#data.invites),28)
+        rows(box,"InviteList",head,height-head,data.invites,"No invitation yet. Ask to join from Browse.",tap+10,function(row,item,sw,rh)
+            row.Name="Invitation_"..item.id
+            local bh=rh-6
+            marks.banner(row,item,U(5,3),U(bh*2/3,bh))
+            local ready=not support.id or support.id==item.id
+            local bw=math.min(sw*.3,86)
+            text(row,"Player",title(item),bh*.67+12,0,sw-bw-bh*.67-20,rh,11,ivory)
+            local b=button(row,"Join_"..item.id,ready and "Join" or "After battle",sw-bw-4,(rh-tap)*.5,bw,tap,ready and "brass" or "normal",ready and function() api.send("accept",item.id) end or nil)
             if ready then priority(b) end
-        end
+        end)
     end
-
-    local function identity(x,y,width,height)
-        local box=card(p,"Identity",x,y,width,height)
-        local state=api.design
-        local dest=mine and (touch and "Identity" or "Name and banner") or "Create faction"
-        local titleH=math.max(head,tap+4)
-        local actionW=math.min(width*.38,84)
-        if not mine and (support.id or not api.founder) then
-            caption(box,width,head,"faction",dest)
-            local target=math.min(height-head-tap-30,width*.3,34)
-            if target>20 then V.draw(box,"faction",(width-target)*.5,head+(height-head-tap-23-target)*.5,target,gold) end
-            if support.id then
-                text(box,"Locked","Create after battle",5,height-tap-18,width-10,tap,11,muted,center)
-            else
-                text(box,"Cost",data.cost.." crowns",6,height-tap-26,width-12,18,11,gold,center)
-                priority(button(box,"FounderUpgrades","Unlock Founder  /  Upgrades",5,height-tap-5,width-10,tap,"brass",api.unlock,10))
+    local function directory(x,y,width,height)
+        local all=data.directory or {}
+        local box=card(p,"Directory",x,y,width,height)
+        local searchW=math.min(150,width*.42)
+        caption(box,width,tap+5,"map","Factions")
+        local list=K.box(box,0,tap+5,width,height-tap-5)
+        list.Name="Results"
+        local pitch=math.max(tap+13,compact and 32 or 40)
+        local function show(query)
+            list:ClearAllChildren()
+            local found={}
+            for _,f in all do
+                if query=="" or (f.name.." "..f.tag):lower():find(query,1,true) then found[#found+1]=f end
             end
-            return
-        end
-        local bottom=not mine and tap+5 or 0
-        local need=mine and 2 or 1
-        local base=need*(tap+3)
-        local room=height-titleH-6-bottom
-        local expand=touch and (room-base)*c.pixels<260
-        local total=math.max(room,base+(expand and tap+7 or 112))
-        local body,bw=scroll(box,"IdentityFields",4,titleH+3,width-8,room,total,1,positions)
-        caption(box,width,titleH,"faction",dest,nil,(mine and not expand) and actionW+4 or 0)
-        if mine then
-            if not expand then
-                local save=button(box,"SaveBanner",touch and "Save" or "Save banner",width-actionW-3,2,actionW,tap,"brass",function() api.send("banner",state) end)
-                priority(save)
-            end
-            local action=math.min(bw*.36,72)
-            local name=api.field(body,1,0,bw-action-6,tap,positions.rename or mine.name,"Name",24,function(t) positions.rename=t end)
-            button(body,"RenameFaction","Rename",bw-action-1,0,action,tap,"normal",function() api.send("renameFaction",name.Text) end)
-            local tag=api.field(body,1,tap+3,bw-action-6,tap,positions.retag or mine.tag,"Tag",4,function(t) positions.retag=t:upper() end)
-            button(body,"ChangeTag","Set tag",bw-action-1,tap+3,action,tap,"normal",function() api.send("changeFactionTag",tag.Text:upper()) end)
-        else
-            local tagW=math.min(74,bw*.30)
-            api.field(body,1,0,bw-tagW-5,tap,state.name,"Faction name",24,function(t) state.name=t api.changed() end)
-            api.field(body,bw-tagW,0,tagW-1,tap,state.tag,"Tag",4,function(t) state.tag=t:upper() api.changed() end)
-            local btn,l=button(box,"FoundFaction",api.cost,5,height-tap-4,width-10,tap,api.buy and "brass" or "normal",api.buy)
-            if api.buy then priority(btn) end
-            api.costLabel(l)
-        end
-        -- The picker previews the draft only. Server data drives the large
-        -- banner until the save succeeds.
-        local pickH=total-base
-        local host=K.box(body,0,base,bw,pickH)
-        if not expand then
-            picker.draw(host,c,bw,pickH,state,data,api.preview,api.changed)
-            return
-        end
-
-        -- On narrow screens give the colour rows the full safe width.
-        -- Keep the live faction and the creation form intact until Apply.
-        local open
-        local function summary()
-            local old=open:FindFirstChild("Insignia")
-            if old then old:Destroy() end
-            local fh=math.min(pickH-12,bw*.30,92)
-            local emblem=marks.banner(open,state,U(7,(pickH-4-fh)*.5),U(fh*2/3,fh))
-            emblem.Name="Insignia"
-            local label=open.Label
-            local roomy=pickH>=59
-            local rightSpace=roomy and fh or 6
-            local start=fh*.72+9
-            local area=bw-start-rightSpace-8
-            label.Position=U(start,roomy and pickH*.17 or 0)
-            label.Size=U(area,roomy and pickH*.34 or pickH-5)
-            label.Text="Choose banner"
-            if roomy then
-                local info=open:FindFirstChild("CurrentDyes")
-                if info then info:Destroy() end
-                info=K.box(open,0,0,bw-2,pickH-4)
-                info.Name="CurrentDyes"
-                text(info,"Combination",heraldry.names[state.pat] or "",start,pickH*.50,area,pickH*.28,9,gold,center)
-                if api.preview then api.preview(info,bw-fh-5,(pickH-4-fh)*.5,fh,fh,state.c1,state.c2,state.pat) end
-            end
-        end
-        local function browse()
-            if not ledger.Visible then return end
-            local draft=table.clone(state)
-            local vw,vh=c.w-2,c.h-1
-            local view=card(root,"BannerChoices",1,0,vw,vh)
-            local foot=math.max(tap,math.ceil(40/c.pixels))
-            local split=math.floor((vw-16)*.36)
-            local gs=game:GetService("GuiService")
-            local pad=gs.SelectedObject==open
-            local function done(apply)
-                if not view.Parent then return end
-                view:Destroy()
-                ledger.Visible=true
-                if pad and open.Parent then gs.SelectedObject=open end
-                if apply then
-                    state.c1,state.c2,state.pat=draft.c1,draft.c2,draft.pat
-                    api.changed()
-                    summary()
-                    if mine then api.send("banner",state) end
+            rows(list,"FactionRows",0,height-tap-5,found,query=="" and "No faction yet. Be the first!" or "No faction with that name.",pitch,function(row,f,sw,rh)
+                row.Name="Faction_"..f.id
+                local bh=rh-6
+                marks.banner(row,f,U(6,3),U(bh*2/3,bh))
+                local left=bh*.67+14
+                local own=mine and mine.id==f.id
+                local bw=math.min(sw*.27,88)
+                local room=sw-left-bw-12
+                text(row,"Title",title(f),left,2,room,rh*.5,11.5,ivory)
+                local about=f.members..(f.members==1 and " member" or " members").."  ·  "..f.here.." here"
+                if f.reign then about="Holds the throne  ·  "..about
+                elseif f.hours>0 and sw>300 then about..="  ·  "..f.hours.." h of reign" end
+                text(row,"About",about,left,rh*.5,room,rh*.42,9,f.reign and ivory or muted)
+                local label,kind,action="Invite only","normal",nil
+                if own then label="Your faction"
+                elseif mine then label=f.mode=="open" and "Open" or f.mode=="ask" and "On request" or label
+                elseif support.id and support.id~=f.id then label="After battle"
+                elseif f.invited then label,kind,action="Join","brass",function() api.send("accept",f.id) end
+                elseif f.mode=="open" then label,kind,action="Join","brass",function() api.send("joinFaction",f.id) end
+                elseif f.asked then label="Asked"
+                elseif f.mode=="ask" then
+                    if f.staff then label,kind,action="Ask to join","brass",function() api.send("joinFaction",f.id) end
+                    else label="No officer here" end
                 end
+                if kind=="normal" then
+                    text(row,"State",label,sw-bw-6,0,bw,rh,9.5,muted,right)
+                else
+                    priority(button(row,"Join_"..f.id,label,sw-bw-5,(rh-tap)*.5,bw,tap,kind,action,10))
+                end
+            end)
+        end
+        local seek=api.field(box,width-searchW-4,3,searchW,tap,positions.seek or "","Search",24,function(t)
+            positions.seek=t
+            show(t:lower())
+        end)
+        seek.Name="FactionSearch"
+        show((positions.seek or ""):lower())
+    end
+    -- Who may come in, who asks, and who is free in this castle.
+    local modes={{"open","Open","Anyone can join at once."},{"ask","On request","Players ask, you or an officer answer."},
+        {"closed","Invite only","Only invited players can join."}}
+    local function recruit(x,y,width,height)
+        local top=head+tap+(compact and 6 or 22)
+        local box=card(p,"JoinMode",x,y,width,top)
+        caption(box,width,head,"faction","Who can join")
+        local each=(width-16)/3
+        for i,m in modes do
+            local on=mine.mode==m[1]
+            button(box,"Mode_"..m[1],m[2],5+(i-1)*(each+3),head+3,each,tap,on and "brass" or "normal",
+                mine.leader and function() if not on then api.send("joinMode",m[1]) end end or nil,10)
+            if on and not compact then text(box,"ModeHint",m[3],8,head+tap+4,width-16,16,9,muted) end
+        end
+        local ly=y+top+gap
+        local lh=height-top-gap
+        local stacked=width<330
+        local cw=stacked and width or (width-gap)*.5
+        local ch=stacked and (lh-gap)*.5 or lh
+        local asks=card(p,"Requests",x,ly,cw,ch)
+        caption(asks,cw,head,"talk","Requests",tostring(#data.requests),28)
+        rows(asks,"RequestList",head,ch-head,data.requests,"Nobody is asking to join.",tap+7,function(row,item,sw,rh)
+            local bw=math.min(sw*.27,62)
+            text(row,"Player",item.name,8,0,sw-bw*2-18,rh,10.5,ivory)
+            priority(button(row,"Accept_"..item.uid,"Accept",sw-bw*2-8,(rh-tap)*.5,bw,tap,"brass",function() api.send("answer",{uid=item.uid,enabled=true}) end))
+            button(row,"Decline_"..item.uid,"Decline",sw-bw-4,(rh-tap)*.5,bw,tap,"warn",function() api.send("answer",{uid=item.uid,enabled=false}) end)
+        end)
+        local ix,iy=stacked and x or x+cw+gap,stacked and ly+ch+gap or ly
+        local free2=card(p,"Invitations",ix,iy,cw,ch)
+        caption(free2,cw,head,"friends","Players without a faction",tostring(#data.present),28)
+        rows(free2,"InviteList",head,ch-head,data.present,"No free players in this server.",tap+7,function(row,item,sw,rh)
+            local bw=math.min(sw*.34,74)
+            text(row,"Player",item.name,8,0,sw-bw-14,rh,10.5,ivory)
+            priority(button(row,"Invite_"..item.uid,"Invite",sw-bw-4,(rh-tap)*.5,bw,tap,"brass",function() api.send("invite",item.uid) end))
+        end)
+    end
+    local function banner(x,y,width,height)
+        local state=api.design
+        local foot=tap+6
+        local box=card(p,"Identity",x,y,width,height)
+        picker.draw(K.box(box,5,5,width-10,height-foot-8),c,width-10,height-foot-8,state,data,api.preview,api.changed)
+        priority(button(box,"SaveBanner","Save banner",width*.5,height-tap-4,width*.5-5,tap,"brass",function() api.send("banner",state) end,11))
+        button(box,"ResetBanner","Undo changes",5,height-tap-4,width*.5-9,tap,"normal",api.reset,10)
+    end
+    local function create(x,y,width,height)
+        local box=card(p,"Identity",x,y,width,height)
+        if support.id or not api.founder then
+            local mid=height*.5
+            V.draw(box,"faction",(width-34)*.5,mid-46,34,gold)
+            text(box,"Cost",support.id and "You can create a faction after this battle." or "Unlock Founder to raise your own banner.  "..data.cost.." crowns",8,mid-4,width-16,18,11,ivory,center)
+            if not support.id then
+                local bw=math.min(230,width-16)
+                priority(button(box,"FounderUpgrades","Unlock Founder in Upgrades",(width-bw)*.5,mid+20,bw,tap,"brass",api.unlock,10.5))
             end
-            picker.draw(K.box(view,5,4,vw-10,vh-foot-13),c,vw-10,vh-foot-13,draft,data,api.preview,function() end)
-            local cancel=button(view,"CancelBanner","Cancel",5,vh-foot-4,split,foot,"normal",function() done(false) end,11)
-            button(view,mine and "SaveBanner" or "UseBanner",mine and "Save banner" or "Use banner",split+11,vh-foot-4,vw-split-16,foot,
-                "brass",function() done(true) end,11)
-            ledger.Visible=false
-            if pad then gs.SelectedObject=cancel end
+            return
         end
-        open=button(host,"ChooseBanner","",1,2,bw-2,pickH-4,"normal",browse,11)
-        priority(open)
-        summary()
+        local state=api.design
+        local tagW=math.min(90,width*.26)
+        api.field(box,5,5,width-tagW-14,tap,state.name,"Faction name",24,function(t) state.name=t api.changed() end)
+        api.field(box,width-tagW-5,5,tagW,tap,state.tag,"Tag",4,function(t) state.tag=t:upper() api.changed() end)
+        local top=tap+10
+        local pickH=height-top-tap-8
+        picker.draw(K.box(box,5,top,width-10,pickH),c,width-10,pickH,state,data,api.preview,api.changed)
+        local btn,l=button(box,"FoundFaction",api.cost,5,height-tap-4,width-10,tap,api.buy and "brass" or "normal",api.buy,11)
+        if api.buy then priority(btn) end
+        api.costLabel(l)
     end
-    local edit=not mine or mine.leader
-    local inviting=not mine or mine.canInvite
-    -- The public standings live in the rankings. Give their old space to
-    -- predefined banners or to the roster for other members.
-    if portrait then
-        local inviteH=inviting and (head+(tap+5)*2+5) or 0
-        local rosterH=mine and (head+math.max(3,math.min(5,#mine.members))*(tap+5)+4) or 0
-        local editH=edit and math.max(210,head+2*tap+145) or 0
-        local sections=(mine and 1 or 0)+(inviting and 1 or 0)+(edit and 1 or 0)
-        local wanted=rosterH+inviteH+editH+math.max(0,sections-1)*gap
-        if wanted>free then
-            p=scroll(p,"FactionSections",0,start,w,free,wanted,1,positions)
-            w-=5 start=0
-        elseif edit then editH+=free-wanted
-        else rosterH+=free-wanted end
-        if mine then roster(0,start,w,rosterH) start+=rosterH+gap end
-        if inviting then invites(0,start,w,inviteH) start+=inviteH+gap end
-        if edit then identity(0,start,w,editH) end
+    local function settings(x,y,width,height)
+        local box=card(p,"Settings",x,y,width,height)
+        local heirs={}
+        for _,m in mine.members do if m.officer then heirs[#heirs+1]=m end end
+        local line=tap+6
+        local total=line+12+(mine.leader and line*2+head+20+math.max(1,#heirs)*line or 0)
+        local sf,sw=scroll(box,"SettingsList",6,6,width-12,height-12,total,1,positions)
+        local at=0
+        if mine.leader then
+            local action=math.min(sw*.28,92)
+            local name=api.field(sf,1,at,sw-action-8,tap,positions.rename or mine.name,"Name",24,function(t) positions.rename=t end)
+            button(sf,"RenameFaction","Rename",sw-action-1,at,action,tap,"normal",function() api.send("renameFaction",name.Text) end)
+            at+=line
+            local tag=api.field(sf,1,at,sw-action-8,tap,positions.retag or mine.tag,"Tag",4,function(t) positions.retag=t:upper() end)
+            button(sf,"ChangeTag","Set tag",sw-action-1,at,action,tap,"normal",function() api.send("changeFactionTag",tag.Text:upper()) end)
+            at+=line+4
+            text(sf,"Heir","Hand over the faction",3,at,sw-6,head-4,11,ivory)
+            at+=head
+            if #heirs==0 then
+                text(sf,"NoHeir","Make a member an officer first. An officer can become the leader.",3,at,sw-6,line-4,9.5,muted)
+                at+=line
+            end
+            for _,m in heirs do
+                local armed=positions.heir==m.uid
+                text(sf,"Player",m.name,3,at,sw-action-50,tap,10.5,ivory)
+                button(sf,"Transfer_"..m.uid,armed and "Confirm" or "Make leader",sw-action-1,at,action,tap,armed and "stop" or "normal",function()
+                    if armed then positions.heir=nil api.send("transfer",m.uid)
+                    else positions.heir=m.uid api.redraw() end
+                end)
+                at+=line
+            end
+            at+=10
+        end
+        local bw=math.min(sw-2,190)
+        priority(button(sf,"LeaveFaction",api.leaving and "Confirm leave" or "Leave faction",1,at,bw,tap,api.leaving and "stop" or "warn",api.leave,10.5))
+    end
+
+    local tabs
+    if mine then
+        tabs={{"members","Members",roster}}
+        if mine.canInvite then tabs[#tabs+1]={"recruit",#data.requests>0 and "Recruit  "..#data.requests or "Recruit",recruit} end
+        if mine.leader then tabs[#tabs+1]={"banner","Banner",banner} end
+        tabs[#tabs+1]={"browse","Factions",directory}
+        tabs[#tabs+1]={"settings","Settings",settings}
     else
-        local need=head+tap+6
-        if inviting and mine then need+=head+tap+6+gap end
-        if edit then need=math.max(need,head+2*tap+65) end
-        if free<need then
-            p=scroll(p,"FactionSections",0,start,w,free,need,1,positions)
-            start,free,w=0,need,w-5
-        end
-        local rw=edit and math.max(187,math.floor(w*(mine and .46 or .53))) or 0
-        local lw=edit and w-rw-gap or w
-        if mine then
-            local inviteH=inviting and math.max(head+tap+6,math.min(100,math.floor(free*.29))) or 0
-            local rosterH=inviting and free-inviteH-gap or free
-            roster(0,start,lw,rosterH)
-            if inviting then invites(0,start+rosterH+gap,lw,inviteH) end
-        else
-            invites(0,start,lw,free)
-        end
-        if edit then identity(lw+gap,start,rw,free) end
+        tabs={{"browse","Browse",directory},{"invites",#data.invites>0 and "Invitations  "..#data.invites or "Invitations",invitations},{"create","Create",create}}
     end
+    local open=tabs[1]
+    for _,t in tabs do if positions.tab==t[1] then open=t end end
+    local each=(w-(#tabs-1)*3)/#tabs
+    for i,t in tabs do
+        button(ledger,"Tab_"..t[1],t[2],(i-1)*(each+3),hero+gap,each,bar,t==open and "brass" or "normal",function()
+            if t==open then return end
+            positions.tab,positions.heir=t[1],nil
+            api.redraw()
+        end,10.5)
+    end
+    if free<(compact and 110 or 130) then
+        p=scroll(p,"FactionSections",0,start,w,free,150,1,positions)
+        start,free,w=0,150,w-5
+    end
+    open[3](0,start,w,free)
     return entry
 end
 return table.freeze(Page)
