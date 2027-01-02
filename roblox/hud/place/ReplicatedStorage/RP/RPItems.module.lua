@@ -858,6 +858,49 @@ table.sort(I.LIST,function(a,b)
     return a.name<b.name
 end)
 I.collectionBook=require(script.Parent.RPCollectionLuck)(I.LIST)
+-- Appearance. A piece can wear the look of another one its owner has in the
+-- bag or the vault. Damage, speed, reach, shield and bonuses never change, so
+-- a weapon only borrows a look held and swung the same way.
+function I.sameStyle(real,look)
+ if not real or not look or not real.uv or not look.uv or real.kind~=look.kind then return false end
+ if real.kind=="armour" then return true end
+ if real.kind=="ranged" then return real.model==look.model end
+ return real.hand==look.hand and (real.paired==true)==(look.paired==true)
+  and not (real.guard and I.twoHanded(look))
+end
+function I.holds(p,id)
+ local vault=p.bank and p.bank.inv
+ return (p.inv and p.inv[id] or vault and vault[id])==true
+end
+function I.skins(p)
+ local out={}
+ for slot,id in p.skins or {} do
+  local real=I.byId[(p.gear or {})[slot] or ""]
+  if real and real.id~=id and I.sameStyle(real,I.byId[id]) and I.holds(p,id) then out[slot]=id end
+ end
+ return out
+end
+function I.setSkin(p,slot,id)
+ local real=I.byId[(p.gear or {})[slot] or ""]
+ if not real then return false,"Equip an item first." end
+ p.skins=p.skins or {}
+ if id==nil or id==real.id then p.skins[slot]=nil return true,"Original look." end
+ local look=I.byId[id]
+ if not look or not I.holds(p,id) then return false,"You do not own that item." end
+ if not I.sameStyle(real,look) then return false,"That look does not fit this weapon." end
+ p.skins[slot]=id
+ return true,real.name.." now looks like "..look.name.."."
+end
+function I.skinChoices(p,slot)
+ local real=I.byId[(p.gear or {})[slot] or ""]
+ local out={}
+ if not real then return out end
+ for _,it in I.LIST do
+  if it.id~=real.id and I.sameStyle(real,it) and I.holds(p,it.id) then table.insert(out,it) end
+ end
+ table.sort(out,function(a,b) if a.tier~=b.tier then return a.tier>b.tier end return a.name<b.name end)
+ return out
+end
 function I.active(p)
  if not p or not p.gear then return nil end
  local g=p.gear

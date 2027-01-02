@@ -234,7 +234,8 @@ local function validBoost(value)
     return type(value)=="number" and value>0 and value<math.huge and value or 1
 end
 -- First choose a rarity, then a group and an item within it. Multipliers
--- increase the displayed probabilities directly. Common and Uncommon
+-- increase the displayed probabilities directly. The last four rarities
+-- start low because their upgrades, potions and events multiply together. Common and Uncommon
 -- share the remainder. The legal maximum (three ×2 boosts, gear and tonic)
 -- keeps every tier ordered and all three doublings exact.
 function Tree.chances(state,mult)
@@ -244,7 +245,7 @@ function Tree.chances(state,mult)
     local mythic=high*(1+gain(state,"ascend")/100)*(1+live(state,"mythic")/100)
     local divine=mythic*(1+gain(state,"dawn")/100)*(1+live(state,"divine")/100)
     local odds={0,0,.135*(1+gain(state,"quality")/100),.006*luck*boost,
-        .0015*high*boost,.0003*mythic*boost,.00005*mythic*boost,.00001*divine*boost}
+        .001*high*boost,.00012*mythic*boost,.000015*mythic*boost,.000002*divine*boost}
     local low=1
     for i=3,8 do low-=odds[i] end
     -- Leave room for both low tiers even with future equipment bonuses.

@@ -985,7 +985,7 @@ root.UIScale:GetPropertyChangedSignal("Scale"):Connect(requestDraw)
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(requestDraw)
 game:GetService("GuiService"):GetPropertyChangedSignal("TopbarInset"):Connect(requestDraw)
 UIS:GetPropertyChangedSignal("PreferredInput"):Connect(requestDraw)
-for _,a in {"Look","Gear","FactionColours","HideHelmet","HideArmour"} do lp:GetAttributeChangedSignal(a):Connect(requestDraw) end
+for _,a in {"Look","Gear","Skin","FactionColours","HideHelmet","HideArmour"} do lp:GetAttributeChangedSignal(a):Connect(requestDraw) end
 -- RPCompact reserves a fixed, scaled title box even if another overlay
 -- borrows it. A room crossing changes only its caption.
 lp:GetAttributeChangedSignal("Room"):Connect(function()
@@ -1127,6 +1127,7 @@ local function backMenu()
     if current=="auction" and scrollPositions.auction and scrollPositions.auction.back then scrollPositions.auction.back() return end
     if current=="bag" and navigation.index and navigation.index.bagPrompt then navigation.index.bagPrompt() return end
 
+    if current=="bag" and scrollPositions.skin then scrollPositions.skin=nil openMenu("bag",true) return end
     if current=="bag" and navigation.dismissBag and navigation.dismissBag() then return end
     if current and navigation.fromHome then openMenu("home") else closeMenu() end
 end
@@ -1751,7 +1752,7 @@ local function inventory(p,c,id)
 			local worn=ITEMS.byId[(src.gear or {})[slot]]
 			local code=(src.worn or {})[slot] or "base"
 			local hidden=slot=="armour" and lp:GetAttribute("HideArmour")
-			if slot=="armour" and not hidden then armour=worn end
+			if slot=="armour" and not hidden then armour=worn and ITEMS.byId[(src.skins or {}).armour or ""] or worn end
 			local x=compact and (c.x+pane*.21+(i-1)*pitch+(pitch-size)*.5) or low and (c.x+3+(i-1)*pitch+(pitch-size)/2) or c.x+5
    local top=compact and (y+(ph-size)*.5) or low and (y+ph-size-21) or y+20+(i-1)*pitch+(pitch-size)*.5
             if wide then
@@ -2339,9 +2340,18 @@ local function inventory(p,c,id)
                 if usable() and scrollPositions.bagChanged then openMenu(id,true) end
             end)
         end
-        action("EquipCopy",0,hasToggle and equipW*.55 or equipW,a.on and "Remove" or "Equip",function()
+        local equipSpan=hasToggle and equipW*.55 or equipW
+        -- What is worn can take the look of another piece.
+        local lookW=a.on and id=="bag" and equipSpan*.48 or 0
+        action("EquipCopy",0,equipSpan-lookW-(lookW>0 and 3 or 0),a.on and "Remove" or "Equip",function()
             request(id,"equip",{id=a.it.id,code=a.code})
         end,true)
+        if lookW>0 then
+            action("ChangeLook",equipSpan-lookW,lookW,"Look",function()
+                scrollPositions.skin=slot
+                openMenu(id,true)
+            end,false)
+        end
         if armourToggle then
             local hidden=lp:GetAttribute("HideArmour")
             action("ArmourVisibility",equipW*.55+3,equipW*.45-3,hidden and "Show" or "Hide",function()
@@ -2379,7 +2389,25 @@ local function inventory(p,c,id)
     end
     showCopy()
 end
-for _,id in {"bag","trade"} do BUILD[id]=function(p,c) inventory(p,c,id) end end
+for _,id in {"bag","trade"} do BUILD[id]=function(p,c)
+    if id=="bag" and scrollPositions.skin then
+        scrollPositions.bagSync=function() return true end
+        require(RP.RPLookPanel).mount(p,c,lp,{
+            profile=function() return profile end,
+            slot=scrollPositions.skin,
+            back=function() scrollPositions.skin=nil openMenu("bag",true) end,
+            icon=iconView,
+            select=function(slot) scrollPositions.skin=slot openMenu("bag",true) end,
+            apply=function(slot,look)
+                local r=ask("skin",{slot=slot,id=look})
+                if r.ok and r.crowns~=nil then profile=receipts:full(profile,r) end
+                return r.ok,r.msg
+            end,
+        })
+        return
+    end
+    inventory(p,c,id)
+end end
 local invite
 RP:WaitForChild("Exchange").OnClientEvent:Connect(function(state,msg)
  local old=deal

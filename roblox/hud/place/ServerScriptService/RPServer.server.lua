@@ -349,13 +349,16 @@ local function publish(plr: Player, p: Profile)
 	ITEMS.loadout(p)
  local hand=(p :: any).activeHand
  local gearJson=HttpService:JSONEncode(p.gear or {})
-	if plr.Character and (plr:GetAttribute("Gear")~=gearJson or plr:GetAttribute("ActiveHand")~=hand) then
+	local skins=ITEMS.skins(p)
+	local skinJson=next(skins) and HttpService:JSONEncode(skins) or nil
+	if plr.Character and (plr:GetAttribute("Gear")~=gearJson or plr:GetAttribute("Skin")~=skinJson or plr:GetAttribute("ActiveHand")~=hand) then
 		plr.Character:SetAttribute("Drawn",nil)
 		plr.Character:SetAttribute("Blocking",nil)
 	end
 	syncSeraphin(plr,p)
  plr:SetAttribute("ActiveHand",hand)
  plr:SetAttribute("Gear",gearJson)
+ plr:SetAttribute("Skin",skinJson)
 	plr:SetAttribute("ArmourVariant",HttpService:JSONEncode(p.worn or {}))
 	plr:SetAttribute("HiddenSlots",HttpService:JSONEncode((p :: any).hiddenSlots or {}))
 	plr:SetAttribute("ShieldVariant",nil)
@@ -1014,7 +1017,7 @@ function ACT.profile(plr: Player, p: Profile)
     local state=rollState(plr,p)
     local day=today()
 	return { ok = true, crowns = p.crowns, rollState=state, today = day, renown = p.renown, streak = (p.rollDay or -1) >= day - 1 and (p.streak or 0) or 0, settings = p.settings or {}, lookSlots=(p.settings or {}).lookSlots or {}, saving = plr:GetAttribute("Saving"), inv = p.inv, gear = p.gear, activeHand=(p :: any).activeHand,
-		season=(p :: any).season, contracts=state.contracts, hiddenSlots=(p :: any).hiddenSlots or {}, bank=Bank.summary(p,os.time()), stacks=p.stacks or {}, worn=p.worn or {}, latest=p.latest, outfits = p.outfits or {}, first = p.first, last = p.last, look = p.look }
+		season=(p :: any).season, contracts=state.contracts, hiddenSlots=(p :: any).hiddenSlots or {}, bank=Bank.summary(p,os.time()), stacks=p.stacks or {}, worn=p.worn or {}, skins=ITEMS.skins(p), latest=p.latest, outfits = p.outfits or {}, first = p.first, last = p.last, look = p.look }
 end
 do
     local Awards=require(script.Parent.RPSeasonAwards)
@@ -1406,6 +1409,18 @@ function ACT.equip(plr: Player, p: Profile, id: any)
 	local r = ACT.profile(plr, p)
 	task.spawn(save,plr,false)
 	r.msg = off and ("You took off the " .. it.name .. ".") or ("You wear the " .. it.name .. ".")
+	return r
+end
+
+-- Change only how an equipped piece looks.
+function ACT.skin(plr: Player, p: Profile, a: any)
+	if p.swap then return {ok=false,msg="Finish the current exchange first."} end
+	local ok,msg=ITEMS.setSkin(p,a.slot,a.id)
+	if not ok then return {ok=false,msg=msg} end
+	publish(plr,p)
+	local r=ACT.profile(plr,p)
+	task.spawn(save,plr,false)
+	r.msg=msg
 	return r
 end
 

@@ -76,7 +76,7 @@ local text={visibility=true,selectHand=true,community=true,accept=true,renameFac
 -- request must pass the handler's own ownership and pricing checks.
 local layout={
     saveLookSlot="slot look",createCharacter="look",editCharacter="look",setting="k v",
-    favorite="id code on",saleLock="id code locked",equip="id code",autoSell="kind tier id on",
+    favorite="id code on",saleLock="id code locked",equip="id code",skin="slot id",autoSell="kind tier id on",
     resident="key cost",bank="withdraw amount id code",banner="c1 c2 pat id",officer="uid enabled",rank="op uid name",answer="uid enabled",
     found="name tag c1 c2 pat",rollControl="op id rank price enabled",
     trade="op target key rev id code index",auction="op key rev id code price",
@@ -161,6 +161,9 @@ function Rules.request(op,a)
     if op=="rollControl" then return validRoll(a) end
     if op=="autoSell" then return require(game:GetService("ReplicatedStorage").RP.RPAutoSell).valid(a) end
     if op=="equip" then return item(a) end
+    if op=="skin" then
+        return (a.slot=="armour" or a.slot=="weapon" or a.slot=="ranged") and (a.id==nil or stringOK(a.id,64))
+    end
     if op=="favorite" then return item(a) and type(a.on)=="boolean" end
     if op=="saleLock" then return item(a) and type(a.locked)=="boolean" end
     if op=="setting" then return stringOK(a.k,48) and a.v~=nil and type(a.v)~="table" end
