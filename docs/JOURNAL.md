@@ -4,6 +4,18 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2027-01-02 · Roblox RP: améliorations en lignes, potions, fusion à la roue, cérémonie, événement de :30 (essayé en jeu, pas enregistré par nous)
+- Le Roi: longue liste (rangs, pose des armures, fusion, raretés, sac, nametag, lueur Mythic+, améliorations, potions, Dawn Envoy, cérémonie, événement, soleil/lune), puis en cours de route: quête hebdo et quêtes plus dures, abandon après 10 s, pas de Respawn, bulle « … » quand on écrit.
+- Améliorations (`RPRollTree`, `RPRollPanel`): 6 lignes de gauche à droite (24 améliorations, 66 rangs), tirage en grand à gauche avec les derniers tirages. Les rangs déjà achetés restent; `dawn` = Divinity, `tonic` = Potency, `cider` = Forager. L'ancien arbre hexagonal est dans la sauvegarde.
+- Divine: 1 sur 100 000 de base dans les tirages normaux, une pièce (l'Envoyée donnait un ensemble). Envoyée et vente de potions à la taverne retirées.
+- Potions (`RPPotions`): 6, gardées dans `p.potions`, page Potions; trouvées dans les tirages, 4 flacons au sol, quêtes, saison, cérémonie, pluie de potions.
+- Serveur: `RPHourEvents` (5 événements, :30 à :35), `ceremony` dans `RPFactions` (40 s après la bataille), rangs de faction sans droits (`f.ranks`, `f.titles`), `GiveUpAt`, drapeau `Typing`. Client: `RPCeremony`, `RPRareGlow`, `RPTyping`.
+- Soleil et lune: `Sky` n'affiche pas une image faite en jeu; ce sont maintenant deux panneaux lointains (`RPCelestial`).
+- Retour arrière: `ServerStorage.BeforeUpgradeUpdate`. Essai sans toucher à la vraie sauvegarde: `IsolatedPlaytest` + `TestProfile` (JSON) sur ServerStorage.
+- Vérifié en jeu (1234×809, iPhone 16 Pro): toutes les pages ci-dessus, flacon ramassé, potion bue, fusion, cérémonie lancée à la main. Test `RPUpgradeUpdate` 8/8.
+- Pas vu: bataille puis cérémonie en vrai et son cadeau, rang donné à un autre joueur, un vrai K.O. entre deux joueurs, Respawn bloqué dans le menu Roblox.
+- Reste: une trentaine d'anciens tests (`RPRolls`, `RPAutoSell`, `RPDay`, `RPDayRollover`, `RPGuardRules`, `RPTotalLuck`, `RPBoostPanel`, `RPBonusIcons`, `RPCollectionLuck`) attendent encore les anciens chiffres ou la taverne; 4 modules périmés rangés dans la sauvegarde. « Texture bug »: pas de détail, demander une image.
+
 ## 2027-01-02 · Roblox RP: nouveau système de faction et nouvelles bannières (à tester en jeu, pas enregistré)
 - Le Roi: « refait moi un meilleur system de faction avec de meilleur preset de banner ».
 - Bannières: les 60 motifs redessinés en 20×30 (au lieu de 8×12) dans `RPHeraldry` (`art`, `rects`, `cloth`), 12 bordures, 14 couleurs (6 de plus), 24 modèles prêts à l'emploi (`H.houses`), bouton Random. Mêmes noms de motifs: les factions déjà créées gardent leur bannière. La grille 8×12 reste pour habits, boucliers, fanions et plaques de nom. Dessins: `roblox/factions/art.py`.

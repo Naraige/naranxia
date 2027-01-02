@@ -9,9 +9,7 @@ local Panel={}
 local function prize(row)
     if row.kind=="potion" then
         local drink=Tree.drinks[row.drink]
-        local tea=row.drink=="tonic"
-        local title="+"..drink.percent..(tea and "% Luck" or "% Crowns")
-        return title,math.floor(row.seconds/60).." min",tea and A.mint or A.gold
+        return drink.name,"×"..row.count,hex(drink.colour):Lerp(A.white,.35)
     end
     return A.short(row.name),Items.quality[row.tier],A.rarity(row)
 end
@@ -19,9 +17,9 @@ local function rewardArt(p,row,x,y,side,icon)
     if row.kind=="item" then
         icon(p,x,y,side,side,Items.byId[row.id],tostring(row.tier*3))
     else
-        local key=row.kind=="divine" and "divine" or row.drink=="tonic" and "potion" or "alchemy"
+        local key=row.kind=="divine" and "divine" or Tree.drinks[row.drink].icon
         local size=math.min(side*.5,26)
-        A.art(p,key,x+(side-size)*.5,y+(side-size)*.5,size,A.gold)
+        A.art(p,key,x+(side-size)*.5,y+(side-size)*.5,size,row.kind=="potion" and hex(Tree.drinks[row.drink].colour):Lerp(A.white,.25) or A.gold)
     end
 end
 
@@ -80,7 +78,7 @@ function Panel.draw(p,c,profile,icon,redeem)
         if row.kind=="divine" then
             status.Text="1 random Divine  ·  1 in "..#Pass.divine.." each"
         elseif row.kind=="potion" then
-            status.Text=row.name.."  ·  "..title.."  ·  "..extra.." on claim"
+            status.Text=row.name.." "..extra.."  ·  "..string.format(Tree.drinks[row.drink].effect,Tree.drinks[row.drink].percent).." for 10 min"
         else
             status.Text=row.name.."  ·  "..extra
         end

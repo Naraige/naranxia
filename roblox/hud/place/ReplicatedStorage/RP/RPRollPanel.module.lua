@@ -15,7 +15,7 @@ local UI=require(RP.RPRobloxUI)
 local rose=UI.color.bad
 local ink,page,leather=hex("121215"),hex("27292F"),hex("363841")
 local gold=hex("F7F7F8")
-local Hex=require(RP:WaitForChild("RPHexTree"))
+local Showcase=require(RP.RPBagShowcase)
 local left,right=Enum.TextXAlignment.Left,Enum.TextXAlignment.Right
 local panel=Guide.panel
 local function label(...)
@@ -24,23 +24,6 @@ local function label(...)
     return text
 end
 
--- The last roll above and the offer below are two plain cards.
-local function plate(p)
-    p.BackgroundColor3=UI.color.card
-    p:SetAttribute("Illuminated",true)
-    UI.round(p,8)
-end
-local function emptyRoll(inner,header)
-    local art=RP:FindFirstChild("RPGrimoire")
-    if art then
-        -- The atlas takes literal pixels. K.U2 uses twice the design units.
-        local ok,book=pcall(function()
-            return require(art).draw(inner,"rolls",4,4,2*(header-13)-8)
-        end)
-        if ok and book then return end
-    end
-    Vector.draw(inner,"rolls",6,6,header-25,brass)
-end
 local X={}
 local event=Instance.new("BindableEvent")
 local snapshot,receipt
@@ -54,6 +37,15 @@ local function timeLeft(data)
     local remain=math.max(0,(data.due or 0)-clock())
     local period=math.max(.01,data.period or Tree.delay(data.rolls))
     return remain,math.clamp(1-remain/period,0,1)
+end
+-- The last rolls of this session, newest first, sold ones included.
+X.history={}
+local historyTotal=-1
+local function remember(total,result)
+    if not result or not result.drop or total<=historyTotal then return end
+    historyTotal=total
+    table.insert(X.history,1,{id=result.drop.id,code=result.drop.code,sold=result.sold,chance=result.itemChance,total=total,at=os.clock()})
+    for i=#X.history,25,-1 do X.history[i]=nil end
 end
 local function auto(s)
     return Tree.level(s,"auto")>0 and s.enabled
@@ -70,6 +62,7 @@ end
 function X.update(data,result)
     if not data or not data.rolls then return end
     local total=data.rolls.total
+    remember(total,result)
     if snapshot and total<snapshot.rolls.total then return end
     local latest=data.latest
     if not snapshot or total~=snapshot.rolls.total or (receipt and (data.at or 0)>=(snapshot.at or 0)
@@ -114,20 +107,6 @@ local function button(p,name,x,y,w,h,fn)
     end)
     return b
 end
-local function outline(b,colour)
-    local border=Instance.new("UIStroke")
-    border.Color=colour border.Thickness=1.5
-    border.ApplyStrokeMode=Enum.ApplyStrokeMode.Border
-    border.Parent=b
-    return border
-end
-local function track(p,x,y,w,h,tint)
-    local bar=panel(p,x,y,w,h,hex("363841"),2)
-    return panel(bar,0,0,w,h,tint,2)
-end
-local function amount(bar,value)
-    bar.Size=UDim2.fromScale(math.clamp(value,0,1),1)
-end
 local function bind(root,f)
     local elapsed=.2
     local loop=Run.Heartbeat:Connect(function(dt)
@@ -152,6 +131,36 @@ function X.auctionAction(state,player)
     return "guide","Show route"
 end
 
+local roman={"I","II","III","IV","V"}
+local function rankName(node,rank)
+    return node.name..(#node.cost==1 and "" or " "..roman[math.clamp(rank,1,#node.cost)])
+end
+-- What the next rank brings, with the numbers of this player.
+local function benefit(node,rank,s)
+    local nextRank=math.min(rank+1,#node.cost)
+    if node.id=="fusion" then
+        return Fusion.required(nextRank).." copies  ·  Relic "..Fusion.required(nextRank,7).."  ·  Divine "..Fusion.required(nextRank,8)
+    elseif node.id=="bag" then
+        return Tree.slots(rank).." → "..Tree.slots(nextRank).." slots"
+    elseif node.seconds then
+        local now=Tree.delay(s)
+        return node.effect.."  ·  "..string.format("%.2fs",now).." now"
+    elseif node.step and rank>0 and rank<#node.cost then
+        return node.effect.."  ·  "..(rank*node.step).." → "..(nextRank*node.step)
+    end
+    return node.effect
+end
+-- The cheapest upgrade that can still be bought: the page points at it.
+local function suggestion(s)
+    local best,price
+    for _,node in Tree.nodes do
+        local cost,lock=Tree.offer(s,node)
+        if cost and not lock and (not price or cost<price) then best,price=node,cost end
+    end
+    return best
+end
+local laneIcons={Speed="speed",Luck="clover",Crowns="coin",Forge="fusion",Potions="alchemy",Court="crown"}
+
 function X.draw(p,c,profile,ask,itemView,localState,openFusion,visitAuction)
     localState=localState or {}
     X.update(profile.rollState)
@@ -160,287 +169,312 @@ function X.draw(p,c,profile,ask,itemView,localState,openFusion,visitAuction)
         label(p,"Loading rolls…",c.x,c.y,c.w,44,13,brass)
         return
     end
-    local mobile=c.mobile or c.touch
     local pixels=math.max(.5,c.pixels or 1)
-    local compact=c.h<276
-    local tap=mobile and math.clamp(math.ceil(40/pixels),26,46) or compact and 22 or 26
-    local header=mobile and math.max(54,tap+24) or compact and 49 or 54
-    local bottomH=mobile and math.max(48,tap+8) or compact and 42 or 48
-    -- Size the entire tree together before allowing vertical scrolling. The
-    -- recent roll can scroll out of the way, but the offer stays reachable.
-    local min=mobile and math.clamp(math.ceil(40/(pixels*.866)),32,56) or 31
-    local _,_,needed=Hex.size(c.w-8,0,min)
-    local pin=mobile and c.h>=header+bottomH+needed+8 and header+3 or 0
-    local body=c.h-pin
-    local treeY=pin>0 and 0 or header+3
-    local flow=mobile and pin==0 and body>=bottomH+tap+6
-    local free=body-(flow and 0 or treeY)-bottomH-5
-    local rows,diameter,treeH=Hex.size(c.w-8,free,min)
-    local bottom=treeY+treeH+3
-    local height=bottom+bottomH
-    local sticky=(mobile and body>=bottomH+tap+6) or (height+2>body and body>=bottomH+82)
-    local short=mobile and pin==0 and sticky
-    local areaH=sticky and body-bottomH-3 or body
-    local canvasH=sticky and bottom or height+2
-    local sf=Instance.new("ScrollingFrame")
-    sf.BackgroundTransparency=1 sf.BorderSizePixel=0
-    sf.Name="RollTree"
-    sf.Position=K.U2(c.x,c.y+pin) sf.Size=K.U2(c.w,areaH)
-    sf.ScrollBarThickness=4 sf.ScrollBarImageColor3=brass
-    sf.ScrollingDirection=Enum.ScrollingDirection.Y
-    sf.CanvasSize=K.U2(0,canvasH) sf.Parent=p
-    local w=c.w-((mobile or canvasH>areaH) and 7 or 2)
-    if mobile then sf.ElasticBehavior=Enum.ElasticBehavior.Never end
-    local selected=localState.node=="auction" and Hex.auction or Tree.byId[localState.node] or Tree.byId.auto
-    local level=math.min(#selected.cost,Tree.level(data.rolls,selected.id)+1)
-    if localState.nodeRank then level=math.clamp(localState.nodeRank,1,#selected.cost) end
-    local locked=false
-    local render
-    local notice,untilTime
-    local function choose(node,rank)
-        selected=node level=rank localState.node=node.id
-        notice=nil untilTime=nil
-        render()
+    local touch=c.mobile or c.touch
+    local root=K.box(p,c.x,c.y,c.w,c.h)
+    root.Name="UpgradesPage"
+    local w,h=c.w,c.h
+    local wide=w>=400
+    local gap=6
+    local tap=touch and math.clamp(math.ceil(38/pixels),20,40) or 20
+    local function card(parent,name,x,y,cw,ch)
+        local f=panel(parent,x,y,cw,ch,UI.color.card,4)
+        f.Name=name
+        f:SetAttribute("Illuminated",true)
+        UI.round(f,10)
+        return f
     end
+    local function press(parent,name,x,y,bw,bh,text,size,fn)
+        local b=Instance.new("TextButton")
+        b.Name=name b.Text="" b.BorderSizePixel=0
+        b.Position,b.Size=K.U2(x,y),K.U2(bw,bh)
+        b:SetAttribute("Illuminated",true)
+        UI.round(b,8)
+        b.Parent=parent
+        local tone=UI.states(b,UI.color.raised,UI.color.press)
+        local l=label(b,text,3,0,bw-6,bh,size or 11,ivory)
+        b.Activated:Connect(function() if b.Parent then fn() end end)
+        return b,l,tone
+    end
+
+    -- ===== the roll itself =====
+    local stageW=wide and math.clamp(math.floor(w*.29),122,168) or w
+    local stageH=wide and h or math.clamp(math.floor(h*.34),92,112)
+    local stage=card(root,"RecentRoll",0,0,stageW,stageH)
+    local buttons=tap
+    local strip=wide and math.clamp(math.floor((stageW-10)/5)-3,16,30) or 20
+    local twoRows=wide and h>=232
+    local stripH=wide and (strip+3)*(twoRows and 2 or 1) or strip
+    local side,nameY,textX,textW,align
+    if wide then
+        side=math.max(34,math.min(stageW-12,h-stripH-buttons-(h<190 and 44 or 76)))
+        textX,textW,align=5,stageW-10,Enum.TextXAlignment.Center
+        nameY=side+8
+    else
+        side=stageH-strip-16
+        textX,textW,align=side+12,stageW-side-17,left
+        nameY=5
+    end
+    local frame=K.box(stage,wide and (stageW-side)*.5 or 5,5,side,side)
+    frame.Name="RolledItem"
+    local kicker=label(stage,"",textX,nameY,textW,12,10.5,muted,align)
+    local title=label(stage,"",textX,nameY+12,textW,15,13.5,ivory,align)
+    local line=label(stage,"",textX,nameY+27,textW,12,10.2,muted,align)
+    local odds=wide and h>=190 and label(stage,"",textX,nameY+41,textW,11,9.6,muted,align) or nil
+    kicker.Name,title.Name,line.Name="Rarity","ItemName","RollDetails"
+    local barY=wide and nameY+(odds and 55 or 40) or nameY+41
+    local track=UI.round(K.R(stage,textX,barY,textW,2,hex("363841")),2)
+    local fill=UI.round(K.R(track,0,0,0,2,UI.color.text),2)
+    fill.Name="RollProgress"
+    local bx=wide and 5 or textX
+    local bw=(wide and stageW-10 or textW)
+    local buttonY=wide and stageH-buttons-5 or math.max(barY+5,stageH-strip-buttons-12)
+    if not wide then buttonY=barY+5 end
+    local toggle,toggleText,toggleTone=press(stage,"AutoRoll",bx,buttonY,(bw-4)*.5,wide and buttons or math.min(buttons,stageH-strip-10-buttonY),"Roll",11.5,function() localState.toggleRoll() end)
+    press(stage,"OpenFusion",bx+(bw+4)*.5,buttonY,(bw-4)*.5,wide and buttons or math.min(buttons,stageH-strip-10-buttonY),"Fusion",11.5,function() if openFusion then openFusion() end end)
+    local stripY=wide and stageH-buttons-stripH-8 or stageH-strip-5
+    local history=K.box(stage,5,stripY,stageW-10,stripH)
+    history.Name="LastRolls"
+    local columns=math.floor((stageW-10+3)/(strip+3))
+
+    -- ===== the lanes =====
+    local tx=wide and stageW+gap or 0
+    local tw=w-tx
+    local ty=wide and 0 or stageH+gap
+    local offerH=touch and math.max(38,tap+8) or 38
+    local areaH=h-ty-offerH-gap
+    local labelW=wide and tw>=360 and 62 or 0
+    local headH=labelW>0 and 0 or 13
+    local most=0
+    local lanes={}
+    for _,name in Tree.lanes do
+        local list={}
+        for _,node in Tree.nodes do if node.lane==name then table.insert(list,node) end end
+        most=math.max(most,#list)
+        table.insert(lanes,{name=name,nodes=list})
+    end
+    local rowMin=touch and math.max(34,tap+2) or 33
+    local rowH=math.clamp(math.floor((areaH+4)/#lanes)-4-headH,rowMin,headH>0 and 52 or 48)
+    local total=#lanes*(rowH+headH+4)-4
+    local sf=Instance.new("ScrollingFrame")
+    sf.Name="RollTree"
+    sf.BackgroundTransparency=1 sf.BorderSizePixel=0
+    sf.Position,sf.Size=K.U2(tx,ty),K.U2(tw,areaH)
+    sf.ScrollingDirection=Enum.ScrollingDirection.Y
+    sf.ScrollBarThickness=4 sf.ScrollBarImageColor3=muted
+    sf.ElasticBehavior=Enum.ElasticBehavior.Never
+    sf.CanvasSize=K.U2(0,total>areaH and total or 0)
+    sf.Parent=root
+    local usable=tw-(total>areaH and 7 or 1)
+    local link=labelW>0 and 10 or 6
+    local nodeW=math.floor((usable-labelW+link)/most)-link
+    local selected=Tree.byId[localState.node] or suggestion(data.rolls) or Tree.byId.auto
+    local render
+    local cells={}
+    for i,lane in lanes do
+        local y=(i-1)*(rowH+headH+4)
+        local head=K.box(sf,0,y,labelW>0 and labelW or usable,labelW>0 and rowH or headH)
+        head.Name="Lane_"..lane.name
+        Vector.draw(head,laneIcons[lane.name],2,((labelW>0 and rowH or headH)-11)*.5,11,ivory)
+        label(head,lane.name,16,0,(labelW>0 and labelW-18 or 90),labelW>0 and rowH or headH,11.5,ivory,left)
+        for k,node in lane.nodes do
+            local x=labelW+(k-1)*(nodeW+link)
+            local joint
+            if k>1 and node.parent==lane.nodes[k-1].id then
+                joint=K.R(sf,x-link,y+headH+rowH*.5-.75,link,1.5,hex("363841"))
+                joint.Name="Path"
+            end
+            local b=Instance.new("TextButton")
+            b.Name="Node_"..node.id b.Text="" b.BorderSizePixel=0
+            b.Position,b.Size=K.U2(x,y+headH),K.U2(nodeW,rowH)
+            b:SetAttribute("Illuminated",true) b:SetAttribute("UpgradeName",node.name)
+            UI.round(b,8)
+            b.Parent=sf
+            local tone=UI.states(b,UI.color.card,UI.color.raised)
+            local rim=UI.line(b,UI.color.line,.9,1)
+            local tight=nodeW<74
+            local s0=tight and math.min(13,rowH*.38) or math.min(16,rowH-16)
+            local name,icon
+            local n=#node.cost
+            local pipW=math.min(tight and 6 or 9,(nodeW-8)/n-2)
+            local function glyph(color)
+                if icon and icon.ImageColor3==color then return end
+                if icon then icon:Destroy() end
+                icon=Vector.draw(b,node.icon,tight and (nodeW-s0)*.5 or 5,tight and 3 or (rowH-8-s0)*.5+1,s0,color)
+            end
+            name=label(b,node.name,tight and 2 or s0+9,tight and s0+4 or 2,tight and nodeW-4 or nodeW-s0-12,tight and rowH-s0-11 or rowH-10,tight and 9.2 or 11,ivory,not tight and left or nil)
+            local pips={}
+            local start=tight and (nodeW-n*(pipW+2)+2)*.5 or 5
+            for r=1,n do pips[r]=UI.round(K.R(b,start+(r-1)*(pipW+2),rowH-6,pipW,2,hex("363841")),2) pips[r].Name="Rank_"..r end
+            local cell={node=node,button=b}
+            b.Activated:Connect(function()
+                if not b.Parent then return end
+                selected=node localState.node=node.id
+                localState.notice=nil
+                render()
+            end)
+            function cell.paint(s,balance,hint)
+                local rank=Tree.level(s,node.id)
+                local cost,lock=Tree.offer(s,node)
+                local done=not cost
+                local can=cost and not lock and Money.cmp(balance,cost)>=0
+                local closed=lock~=nil and rank==0
+                tone(can and UI.color.dim or done and UI.color.raised or UI.color.card,can and UI.color.main or UI.color.press)
+                local active=node==selected
+                rim.Color=active and ivory or can and UI.color.over or UI.color.line
+                rim.Transparency=active and 0 or can and .25 or .9
+                rim.Thickness=active and 2 or 1
+                glyph(closed and UI.color.faint or ivory)
+                name.TextColor3=closed and UI.color.faint or ivory
+                for r,pip in pips do pip.BackgroundColor3=r<=rank and (done and UI.color.ok or ivory) or hex("3E4049") end
+                if joint then joint.BackgroundColor3=closed and hex("363841") or ivory end
+                local tag=b:FindFirstChild("Next")
+                if node==hint and not done and not tag then
+                    tag=UI.round(K.R(b,nodeW-9,3,6,6,UI.color.ok),UDim.new(.5,0))
+                    tag.Name="Next"
+                elseif node~=hint and tag then tag:Destroy() end
+            end
+            table.insert(cells,cell)
+        end
+    end
+    if localState.treeY then sf.CanvasPosition=Vector2.new(0,localState.treeY) end
+    sf:GetPropertyChangedSignal("CanvasPosition"):Connect(function() if sf.Parent then localState.treeY=sf.CanvasPosition.Y end end)
+
+    -- ===== the offer =====
+    local offer=card(root,"Offer",tx,h-offerH,tw,offerH)
+    local buyW=math.clamp(math.floor(tw*.32),84,150)
+    local pick=label(offer,"",8,3,tw-buyW-18,(offerH-6)*.52,13,ivory,left)
+    local detail=label(offer,"",8,3+(offerH-6)*.52,tw-buyW-18,(offerH-6)*.48,10.8,muted,left)
+    pick.Name,detail.Name="UpgradeName","Effect"
+    local locked=false
     local function request(payload)
         if locked then return end
         locked=true
-        local node,rank=selected,level
-        local reply=ask("rollControl",payload) or {msg="Unable to update."}
+        local reply=ask("rollControl",payload) or {msg="Try again."}
         locked=false
-        if reply.rollState then
-            -- The HUD merges receipts and balances before passing us this reply.
-            X.update(reply.rollState)
-            data=snapshot
-        end
-        if not sf.Parent then return end
-        -- A reply still updates the wallet and ranks when the player has
-        -- moved on. Keep the active offer and its instructions in that case.
-        local here=selected==node and level==rank
-        if here then notice=reply.msg untilTime=clock()+2.1 end
+        if reply.rollState then X.update(reply.rollState) data=snapshot end
+        if not root.Parent then return end
+        localState.notice=not reply.ok and {reply.msg or "Try again.",clock()+2.5} or nil
         render()
-        return here
+        return reply.ok
     end
-    local foot=panel(sticky and p or sf,sticky and c.x+1 or 1,sticky and c.y+c.h-bottomH or bottom,w-1,bottomH,page)
-    foot.Name="Offer"
-    plate(foot)
-    local top=panel(pin>0 and p or sf,pin>0 and c.x+1 or 1,pin>0 and c.y+1 or 1,w-1,header-2,page)
-    top.Name="RecentRoll"
-    plate(top)
-    local picture=panel(top,5,5,header-13,header-13,ink)
-    local edge=outline(picture,gold)
-    local infoX=header-2
-    local slim=short and w<355
-    local function shortage(cost)
-        local missing=crowns(Money.sub(cost,data.balance or 0))
-        return slim and (missing.." cr short") or ("Need "..missing.." more crowns")
+    localState.toggleRoll=function()
+        local s=data.rolls
+        if Tree.level(s,"auto")>0 then request({op="enable",enabled=not s.enabled})
+        else request({op="roll"}) end
     end
-    local sw=slim and 51 or math.floor(math.clamp(w*.20,54,short and 67 or 94))
-    local summaryWidth=math.floor((w-infoX-sw-13)*.47)
-    local span=w-infoX-sw-summaryWidth-13
-    local bodyH=header-11
-    local stacked=mobile and span*pixels<124
-    local split1,split2=stacked and .25 or .29,stacked and .59 or .71
-    local kicker=label(top,"",infoX,2,span,bodyH*split1,9.2,brass,left)
-    local name=label(top,"",infoX,2+bodyH*split1,span,bodyH*(split2-split1),13.4,ivory,left)
-    local below=label(top,"",infoX,2+bodyH*split2,span,bodyH*(1-split2),9.2,muted,left)
-    if stacked then below.TextWrapped=true end
-    local start=button(short and foot or top,"OpenFusion",short and 4 or w-sw-7,short and (bottomH-tap)*.5 or 5,sw,tap,function()
-        if locked then return end
-        if openFusion then openFusion() else choose(Tree.byId.fusion,1) end
-    end)
-    start.BackgroundColor3=hex("363841")
-    label(start,"Fusion",3,0,sw-6,tap,11.3,ivory)
-    local timer=label(top,"",w-sw-7,short and 2 or 5+tap,sw,short and header-11 or math.max(1,header-tap-13),mobile and 10 or 9.2,ivory)
-    if short then timer.TextWrapped=true end
-    local progress=track(top,infoX,header-7,w-infoX-8,1.5,ivory)
-    local sx=infoX+span+3
-    local money=label(top,"",sx,2,summaryWidth-7,bodyH*.36,11.7,ivory,right)
-    local status=label(top,"",sx,2+bodyH*.36,summaryWidth-7,bodyH*.34,10.3,brass,right)
-    local counters=label(top,"",sx,2+bodyH*.70,summaryWidth-7,bodyH*.30,9.2,muted,right)
-    local grid=K.box(sf,1,treeY,w-1,treeH)
-    grid.Name="Branches"
-    local buy
-    local function focusButton(target)
-        if target and target.Parent and game:GetService("UserInputService").PreferredInput==Enum.PreferredInput.Gamepad then
-            game:GetService("GuiService").SelectedObject=target
-        end
-    end
-    local refreshTree=Hex.draw(grid,w-1,treeH,rows,diameter,{
-        select=choose,
-        pixels=mobile and pixels or nil,
-        toggle=function()
-            if locked then return end
-            choose(Tree.byId.auto,1)
-            if Tree.level(data.rolls,"auto")>0 then
-                request({op="enable",enabled=not data.rolls.enabled})
-            end
-        end,
-    })
-    local actionWidth=slim and 88 or mobile and math.clamp(math.floor(w*.33),87,139) or math.floor(w*.33)
-    local function centerSelection()
-        if not mobile or canvasH<=areaH then return end
-        local key=selected.id=="auto" and "AutoRoll" or "Node_"..selected.id..(level==1 and "" or "_"..level)
-        local tile=grid:FindFirstChild(key)
-        if tile then
-            -- U2 offsets are double design units. CanvasPosition uses the
-            -- physical pixel scale of this viewport after the parent UIScale.
-            local center=(grid.Position.Y.Offset+tile.Position.Y.Offset)*.5
-            local scale=sf.AbsoluteSize.Y>0 and sf.AbsoluteSize.Y/areaH or pixels
-            local y=short and treeH<=areaH and (canvasH-areaH) or math.clamp(center-areaH*.5,0,canvasH-areaH)
-            sf.CanvasPosition=Vector2.new(0,math.round(y*scale))
-        end
-    end
-    buy=button(foot,"PurchaseUpgrade",w-actionWidth-6,(bottomH-tap-4)*.5,actionWidth,tap+4,function()
-        if locked then return end
-        if selected==Hex.auction then
-            local action=X.auctionAction(data.rolls,Player)
-            if action=="merchant" then
-                choose(Tree.byId.merchant,1)
-                centerSelection()
-                focusButton(grid:FindFirstChild("Node_merchant"))
-            elseif visitAuction then
-                visitAuction(action)
-            end
+    local buy,caption,buyTone=press(offer,"PurchaseUpgrade",tw-buyW-5,5,buyW,offerH-10,"",12.5,function()
+        local s=data.rolls
+        local cost,lock=Tree.offer(s,selected)
+        if selected.id=="merchant" and not cost then
+            if visitAuction then visitAuction((X.auctionAction(s,Player))) end
             return
         end
-        local cost,lock=Tree.offer(data.rolls,selected)
-        local current=Tree.level(data.rolls,selected.id)
-        if selected.id=="auto" and current>0 then
-            request({op="enable",enabled=not data.rolls.enabled})
-            return
-        end
-        if level<=current and cost then level=current+1 render() centerSelection() return end
-        if not cost or lock or level~=current+1 then return end
+        if not cost or lock then return end
         if Money.cmp(data.balance or 0,cost)<0 then
-            notice=shortage(cost) untilTime=clock()+2.15 render() return
+            localState.notice={"Need "..crowns(Money.sub(cost,data.balance or 0)).." more crowns",clock()+2.5}
+            render()
+            return
         end
-        local here=request({op="buy",id=selected.id,price=cost,rank=current})
-        if here and Tree.level(data.rolls,selected.id)>current then
-            level=math.min(current+2,#selected.cost) render() centerSelection()
-        end
+        request({op="buy",id=selected.id,price=cost,rank=Tree.level(s,selected.id)})
     end)
-    local caption=label(buy,"",3,0,actionWidth-6,tap+4,11.4,ivory)
-    -- A false TextWrapped also disables TextScaled on desktop.
-    caption.Name="ActionLabel"
-    local fx=short and sw+10 or 8
-    local fw=w-actionWidth-12-fx
-    local textH=bottomH-4
-    local pick=label(foot,"",fx,2,fw,textH*.36,11.2,ivory,left)
-    local effect=label(foot,"",fx,2+textH*.36,fw,textH*.33,9.8,brass,left)
-    local hint=label(foot,"",fx,2+textH*.69,fw,textH*.31,9.2,muted,left)
-    local prev
-    local function showTime()
-        if selected==Hex.auction then
-            local _,text=X.auctionAction(data.rolls,Player)
-            if caption.Text~=text then caption.Text=text end
+    local shownRoll,shownStrip
+    local function paintRoll()
+        local last=X.history[1]
+        local latest=data.latest
+        local record=last or (latest and {id=latest.id,code=latest.code,total=0})
+        local item=record and Items.byId[record.id]
+        local key=item and item.id.."/"..tostring(record.total) or "empty"
+        if key~=shownRoll then
+            local first=shownRoll==nil
+            shownRoll=key
+            frame:ClearAllChildren()
+            local color=item and hex(Items.tint[item.tier]) or nil
+            Showcase.tile(frame,side,side,false,color,item==nil)
+            if item then
+                itemView(frame,side*.06,side*.06,side*.88,side*.88,item,record.code,false,true)
+                if not first and Player and not Player:GetAttribute("P_rm") then
+                    local pop=Instance.new("UIScale",frame)
+                    pop.Scale=.9
+                    game:GetService("TweenService"):Create(pop,TweenInfo.new(.22,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
+                end
+            else Vector.draw(frame,"rolls",side*.3,side*.3,side*.4,muted) end
+            kicker.Text=item and Items.quality[item.tier] or "Ready"
+            kicker.TextColor3=color or muted
+            title.Text=item and item.name or "Roll your first item"
         end
-        if untilTime and clock()>=untilTime then notice=nil untilTime=nil render() end
-        local remain,pct=timeLeft(data)
-        local mode=auto(data.rolls) and "Auto" or data.due and "Rolling" or "Manual"
-        timer.Text=reason(data) or mode.." · "..(data.due and (remain>0 and math.ceil(remain).."s" or "…") or "Ready")
-        amount(progress,data.due and pct or 0)
+        local stamp=last and last.total or 0
+        if stamp~=shownStrip then
+            shownStrip=stamp
+            history:ClearAllChildren()
+            for i=2,math.min(#X.history,columns*(twoRows and 2 or 1)+1) do
+                local row=X.history[i]
+                local it=Items.byId[row.id]
+                local n=i-2
+                local cell=K.box(history,n%columns*(strip+3),math.floor(n/columns)*(strip+3),strip,strip)
+                cell.Name="Roll_"..row.total
+                Showcase.tile(cell,strip,strip,false,hex(Items.tint[it.tier]))
+                itemView(cell,1,1,strip-2,strip-2,it,row.code,false,true)
+                if row.sold and row.sold~=0 then
+                    local veil=UI.round(K.R(cell,0,0,strip,strip,UI.color.page,.45),8)
+                    veil.Name="Sold" veil.ZIndex=4
+                end
+            end
+        end
+    end
+    local function showTime()
+        local note=localState.notice
+        if note and clock()>=note[2] then localState.notice=nil render() end
+        local _,pct=timeLeft(data)
+        fill.Size=UDim2.fromScale(data.due and pct or 0,1)
     end
     render=function()
         local s=data.rolls
-        localState.nodeRank=level
-        -- A sold roll never replaces latest, even if its temporary grade
-        -- happened to match the copy that was previously kept.
-        local detail=data.latest
-        local item=detail and Items.byId[detail.id]
-        local st=item and {color=Items.tint[item.tier]}
-        local full=data.reason=="Bag full"
-        edge.Color=st and hex(st.color) or brass
-        if prev~=(item and item.id or "empty") then
-            local old=picture:FindFirstChild("Content")
-            if old then old:Destroy() end
-            local inner=K.box(picture,0,0,header-13,header-13)
-            inner.Name="Content"
-            if item then itemView(inner,1,1,header-15,header-15,item,detail.code,false,true)
-            else emptyRoll(inner,header) end
-            prev=item and item.id or "empty"
+        local balance=data.balance or 0
+        paintRoll()
+        local last=X.history[1]
+        local why=reason(data)
+        line.Text=why=="Bag full" and "Bag full  ·  sell, fuse or upgrade" or why
+            or last and last.sold and last.sold~=0 and "Sold  +"..crowns(last.sold).." crowns"
+            or last and last.chance and last.chance>0 and "1 in "..Money.format(math.round(1/last.chance))
+            or "+"..crowns(Tree.nextIncome(data)).." crowns per roll"
+        line.TextColor3=why and rose or muted
+        if odds then
+            local info=Tree.luckInfo(data)
+            odds.Text=string.format("Relic 1 in %s  ·  Divine 1 in %s",Money.format(math.round(1/info.relic)),Money.format(math.round(1/info.divine)))
         end
-        kicker.TextColor3=st and hex(st.color) or brass
-        kicker.Text=(item and Items.quality[item.tier] or "Bag").."  ·  "..data.size.."/"..(data.capacity or Tree.capacity(s))
-        name.Text=item and (stacked and item.name:match("^(.-)%s+&%s+") or item.name) or (auto(s) and "Auto roll" or "Manual roll")
-        local separator=stacked and "\n" or "  ·  "
-        below.Text=full and (Tree.level(s,"bag")<3 and "Bag full"..separator.."Upgrade Bag" or "Fuse, store or sell items")
-            or s.total..(s.total==1 and " roll" or " rolls")..separator..luckText(data)
-        below.TextColor3=full and rose or muted
-        status.Text=Tree.count(s).."/"..Tree.maxRanks.." ranks"
-        local payout=Tree.nextIncome(data)
-        counters.Text=notice or (receipt and receipt.text)
-            or ("+"..Money.short(payout).." cr  ·  "..(s.fused or 0).." fused")
-        money.Text=crowns(data.balance).." crowns"
-        refreshTree(s,selected,level,data.balance or 0)
-        if selected==Hex.auction then
-            local action,text=X.auctionAction(s,Player)
-            local owned=action~="merchant"
-            pick.Text=owned and "Auction House  ·  Unlocked" or "Auction House"
-            effect.Text=owned and "Buy and list equipment" or "Included with Merchant"
-            hint.Text=owned and "Grand Hall  ·  Auction counter" or "Requires Merchant"
-            caption.Text=text
-            caption.TextColor3=ivory
-            buy.BackgroundColor3=UI.color.main
-            return
-        end
-        local cost,lock=Tree.offer(s,selected)
+        local owned=Tree.level(s,"auto")>0
+        toggleText.Text=owned and (s.enabled and "Pause" or "Start auto") or "Roll"
+        toggleTone(owned and s.enabled and UI.color.raised or UI.color.main,owned and s.enabled and UI.color.press or UI.color.over)
+        local hint=suggestion(s)
+        for _,cell in cells do cell.paint(s,balance,hint) end
         local rank=Tree.level(s,selected.id)
-        local owned=level<=rank
-        local skip=level>rank+1
-        local ready=not skip and not owned and cost and not lock and Money.cmp(data.balance or 0,cost)>=0
-        local total=#selected.cost
-        pick.Text=selected.name..(total==1 and "" or " "..({"I","II","III"})[level]).."  ·  "..rank.."/"..total..(mobile and "" or " owned")
-        effect.Text=selected.effect
-        if selected.id=="luck" or selected.id=="quality" or selected.id=="relic" then
-            effect.Text=slim and selected.effect:gsub(" odds$","").." / rank" or selected.effect.." per rank"
-        elseif selected.id=="fusion" then
-            effect.Text=Fusion.required(level).." copies  ·  Relic "..Fusion.required(level,7).."  ·  Divine "..Fusion.required(level,8)
-        elseif selected.id=="bag" then
-            local from,to=Tree.slots(level-1),Tree.slots(level)
-            effect.Text=from.." → "..to.." slots  ·  +"..(to-from)
-        elseif selected.id=="tempo" or selected.id=="rapid" or selected.id=="swift" then
-            effect.Text=selected.effect.."   ·   "..string.format("%.2fs",Tree.delay(s)).." now"
-        elseif selected.id=="alchemy" then
-            local prior=(level-1)*selected.step
-            effect.Text=(slim and "Duration " or "Potion duration ").."+"..prior.."% → +"..(prior+selected.step).."%"
-        elseif selected.id=="auto" and owned then
-            hint.Text=(short and notice) or (s.enabled and "Auto roll is running." or "Auto roll is off.")
-            caption.Text=s.enabled and "Pause" or "Start auto"
+        local cost,lock=Tree.offer(s,selected)
+        pick.Text=rankName(selected,cost and rank+1 or rank)..(#selected.cost>1 and "   "..rank.." / "..#selected.cost or "")
+        detail.Text=localState.notice and localState.notice[1] or lock and "Needs "..lock.."  ·  "..selected.effect or benefit(selected,rank,s)
+        detail.TextColor3=(localState.notice or lock) and rose or muted
+        local can=cost and not lock and Money.cmp(balance,cost)>=0
+        if selected.id=="merchant" and not cost then
+            local _,text=X.auctionAction(s,Player)
+            caption.Text=text
+            buyTone(UI.color.main,UI.color.over)
             caption.TextColor3=ivory
-            buy.BackgroundColor3=s.enabled and leather or UI.color.main
-            return
-        end
-        if owned then
-            hint.Text=total==1 and "Unlocked." or cost and (slim and "Choose the next rank." or "Choose the next rank to upgrade.") or "Fully upgraded."
-        elseif skip then
-            hint.Text="Needs "..selected.name.." "..({"I","II"})[level-1].."  ·  "..crowns(selected.cost[level]).." cr"
-        elseif lock then
-            hint.Text="Needs "..tostring(lock).."  ·  "..crowns(selected.cost[level]).." cr"
         else
-            hint.Text=Money.cmp(data.balance or 0,cost)<0 and shortage(cost)
-                or (selected.id=="auto" and "Buy once. Start and pause freely." or total==1 and "Permanent unlock." or "Buy this rank with crowns.")
+            caption.Text=not cost and "Max rank" or lock and "Locked" or "Buy  ·  "..crowns(cost)
+            buyTone(can and UI.color.main or UI.color.raised,can and UI.color.over or UI.color.press)
+            caption.TextColor3=can and ivory or UI.color.faint
         end
-        if short and ready then hint.Text=slim and (crowns(data.balance).." cr available") or (money.Text.." available") end
-        if short and notice then hint.Text=notice end
-        caption.Text=owned and (total==1 and "Unlocked" or cost and "Next rank" or "Max rank") or (skip or lock) and "Locked"
-            or ((mobile and (actionWidth-6)*pixels<130) and "Buy\n" or "Buy · ")..crowns(cost).." cr"
-        buy.BackgroundColor3=ready and UI.color.main or leather
-        caption.TextColor3=(ready or owned and cost) and ivory or not (owned or skip or lock) and rose or muted
     end
-    if not Player then
-        render() showTime() centerSelection()
-        return
-    end
+    if not Player then render() showTime() return end
     local sync=event.Event:Connect(function(nextState)
-        if not sf.Parent then return end
+        if not root.Parent then return end
         data=nextState render() showTime()
     end)
     local wallet=Player:GetAttributeChangedSignal("Crowns"):Connect(function()
-        if sf.Parent then data.balance=Player:GetAttribute("Crowns") or data.balance render() end
+        if root.Parent then data.balance=Player:GetAttribute("Crowns") or data.balance render() end
     end)
-    sf.Destroying:Once(function() sync:Disconnect() wallet:Disconnect() end)
-    render() showTime() centerSelection()
-    bind(sf,showTime)
+    root.Destroying:Once(function() sync:Disconnect() wallet:Disconnect() end)
+    render() showTime()
+    bind(root,showTime)
 end
 return X

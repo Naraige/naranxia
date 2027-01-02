@@ -163,7 +163,7 @@ local glyphs={
     menu="three-bars-horizontal",home="house",bag="backpack",codex="book-open",setBook="book-open",study="book-open",
     character="person",trade="two-arrows-left-right",season="circle-star",award="circle-star",founder="circle-star",
     settings="gear",pass="calendar",daily="calendar",quests="calendar",dailyLuck="calendar",
-    boosts="lightning-bolt",rapid="lightning-bolt",speed="lightning-bolt",shop="building-store",merchant="building-store",
+    rapid="lightning-bolt",speed="lightning-bolt",shop="building-store",merchant="building-store",
     ranking="trophy",rank="trophy",community="gift-box",gift="gift-box",
     star="star",merit="star",bonus="star",relic="diamond",trinket="diamond",quality="diamond",
     close="x",check="check",stamp="check",tick="check",returnArrow="arrow-large-left",previous="chevron-large-left",
@@ -226,7 +226,7 @@ local mine={
     hudPlate="suit",cuirass="suit",armour="suit",hudRise="rise",hudDie="die",rolls="die",hudLeaf="leaf",clover="leaf",luck="leaf",
     hudCrown="crown",royalClock="crown",throne="crown",thanks="heart",night="moon",day="sun",dawn="sun",divine="sun",sunburst="sun",
     income="coin",fusion="anvil",auction="gavel",spicedTea="cup",tonic="cup",
-    appleCider="bottle",cider="bottle",job="hammer",blacksmith="hammer",alchemy="potion",water="potion",
+    appleCider="bottle",cider="bottle",job="hammer",blacksmith="hammer",alchemy="potion",boosts="potion",water="potion",
     glass="hourglass",tempo="hourglass",
 }
 -- RPVector lends its stroke drawings here (weapons, maps and small marks).

@@ -38,6 +38,8 @@ local History=require(script.Parent.RPThroneHistory)
 local Officers=require(script.Parent.RPFactionOfficers)
 local Seen=require(script.Parent.RPFactionPresence)
 local Rewards=require(script.Parent.RPRewards)
+local Potions=require(RP:WaitForChild("RPPotions"))
+local giftRng=Random.new()
 local W = { list = {}, reign = nil }
 local function worldState() return W end
 local allies = require(script.Parent.RPThroneAllies).new(worldState)
@@ -98,6 +100,9 @@ local function merge(remote, before, after)
 				live.c1,live.c2,live.pat=f.c1,f.c2,f.pat
 			end
             if live.leader==base.leader and f.join~=base.join then live.join=f.join end
+            if live.leader==base.leader and f.rankStamp~=base.rankStamp then
+                live.ranks,live.titles,live.rankStamp=f.ranks,f.titles,f.rankStamp
+            end
 			for uid, name in pairs(f.members) do
 				if base.members[uid] ~= name and live.members[uid] == base.members[uid] then live.members[uid] = name end
 			end
@@ -185,10 +190,19 @@ local function setReign()
 	end
  if orders then orders.sync() end
 end
+-- The rank name a leader gave to an ordinary member. The list of a faction
+-- and its members are replaced as a whole, never edited in place.
+F.MAXRANKS=8
+function F.title(f,uid)
+    local title=type(f.titles)=="table" and f.titles[uid]
+    if type(title)~="string" or uid==f.leader or Officers.grant(f,uid) then return nil end
+    return type(f.ranks)=="table" and table.find(f.ranks,title) and title or nil
+end
 -- what a player shows of his faction: name and tag on his name tag, colours on his shield
 local function show(plr: Player, id: string?, batch: boolean?)
 	local f = id and W.list[id]
     if f and not f.members[uidOf(plr)] then f=nil end
+    plr:SetAttribute("FactionTitle",f and F.title(f,uidOf(plr)) or nil)
 	plr:SetAttribute("FactionId", f and id or nil)
     royalStatus(plr,id,f)
 	plr:SetAttribute("Faction", f and f.name or "")
@@ -326,7 +340,7 @@ function ACT.factions(plr: Player, p: any)
 		for _, o in ipairs(present) do here[uidOf(o)] = true end
         for uid,nm in pairs(f.members) do
             list[#list+1]={uid=uid,name=nm,leader=uid==f.leader,online=here[uid]==true,lastSeen=Seen.at(f,uid),
-                officer=uid~=f.leader and Officers.grant(f,uid)~=nil}
+                officer=uid~=f.leader and Officers.grant(f,uid)~=nil,title=F.title(f,uid)}
         end
         table.sort(list,function(a,b)
             if a.leader~=b.leader then return a.leader end
@@ -338,6 +352,8 @@ function ACT.factions(plr: Player, p: any)
         r.mine.officer=grant~=nil and grant~="leader"
         r.mine.canInvite=grant~=nil
         r.mine.mode=modeOf(f)
+        r.mine.ranks=type(f.ranks)=="table" and f.ranks or {}
+        r.mine.maxRanks=F.MAXRANKS
         if r.mine.canInvite then
             for _,entry in asking(id) do table.insert(r.requests,{uid=uidOf(entry.plr),name=nameOf(entry.plr)}) end
 			for _, o in ipairs(present) do
@@ -517,6 +533,47 @@ function ACT.officer(plr,p,arg)
     if not grant then revokeInvites(id,member) end
     refresh(id)
     return {ok=true,msg=f.members[member]..(grant and " is now an officer." or " is now a member."),board=ACT.factions(plr,p)}
+end
+function ACT.rank(plr,p,arg)
+    local id=plr:GetAttribute("FactionId")
+    local f=id and W.list[id]
+    local leader=uidOf(plr)
+    if not loaded or joining[plr] or not f or p.faction~=id or f.leader~=leader then
+        return {ok=false,msg="Only the faction leader can change the ranks."}
+    end
+    local ranks=table.clone(type(f.ranks)=="table" and f.ranks or {})
+    local titles=table.clone(type(f.titles)=="table" and f.titles or {})
+    local msg
+    if arg.op=="add" then
+        if #ranks>=F.MAXRANKS then return {ok=false,msg=F.MAXRANKS.." ranks at most."} end
+        local name=clean(plr,arg.name,2,16)
+        if W.list[id]~=f or f.leader~=leader then return {ok=false,msg="Reopen your faction."} end
+        if not name then return {ok=false,msg="Use 2 to 16 letters accepted by the filter."} end
+        ranks=table.clone(type(f.ranks)=="table" and f.ranks or {})
+        for _,taken in {"leader","officer","member","king","owner","royal guard"} do
+            if name:lower()==taken then return {ok=false,msg="That rank already exists."} end
+        end
+        for _,old in ranks do if old:lower()==name:lower() then return {ok=false,msg="That rank already exists."} end end
+        table.insert(ranks,name)
+        msg="Rank "..name.." added."
+    elseif arg.op=="remove" then
+        local at=table.find(ranks,arg.name)
+        if not at then return {ok=false,msg="That rank is gone."} end
+        table.remove(ranks,at)
+        for uid,title in titles do if title==arg.name then titles[uid]=nil end end
+        msg="Rank removed."
+    elseif arg.op=="set" then
+        local uid=tostring(arg.uid)
+        if not f.members[uid] or uid==f.leader or Officers.grant(f,uid) then return {ok=false,msg="Choose a member."} end
+        if arg.name and not table.find(ranks,arg.name) then return {ok=false,msg="That rank is gone."} end
+        titles[uid]=arg.name
+        msg=f.members[uid].."  ·  "..(arg.name or "Member")
+    else return {ok=false,msg="Invalid choice."} end
+    for uid in titles do if not f.members[uid] then titles[uid]=nil end end
+    f.ranks,f.titles,f.rankStamp=ranks,titles,HttpService:GenerateGUID(false)
+    changed()
+    refresh(id)
+    return {ok=true,msg=msg,board=ACT.factions(plr,p)}
 end
 function ACT.invite(plr: Player, p: any, uid: any)
 	local id = plr:GetAttribute("FactionId")
@@ -766,6 +823,30 @@ local ring
 local scores: { [string]: number } = {}
 local wasOpen = openNow()
 local fell: { [Player]: boolean } = {}
+-- The Crown Ceremony: forty seconds in the Throne Room once the battle is over.
+-- Whoever is still there when the crown comes down goes home with a potion
+-- and a few crowns. RPCeremony draws it on every client.
+local CEREMONY={wait=8,length=40,crowns=50}
+local function ceremony(f,crowned)
+    local starts=workspace:GetServerTimeNow()+CEREMONY.wait
+    RP:SetAttribute("Ceremony",HttpService:JSONEncode({at=starts,length=CEREMONY.length,king=tonumber(f.leader),name=f.members[f.leader] or "The King",
+        faction=f.name,tag=f.tag,c1=f.c1,c2=f.c2,pat=f.pat,new=crowned}))
+    crier("The Crown Ceremony begins in the Throne Room. Stay for a gift!")
+    task.delay(CEREMONY.wait+CEREMONY.length-8,function()
+        for _,plr in Players:GetPlayers() do
+            local char,_,root=alive(plr)
+            local p=root and api.profile(plr)
+            if not p or not roomHas("throne",root.Position) or char:GetAttribute("Downed") or plr:GetAttribute("JailUntil") then continue end
+            local got=Potions.gift(p,giftRng,1)
+            Rewards.credit(p,CEREMONY.crowns)
+            Rewards.showPotions(plr,p)
+            api.publish(plr,p)
+            plr:SetAttribute("CeremonyGift",(next(got) and Potions.names(got).."  ·  " or "").."+"..CEREMONY.crowns.." crowns|"..os.clock())
+            if api.save then task.defer(api.save,plr,false) end
+        end
+    end)
+end
+F.ceremony=function(id) local f=W.list[id or W.reign] if f then ceremony(f,true) end end
 local function step()
 	local open = openNow()
 	ring.Transparency = open and .87 or 1
@@ -842,6 +923,7 @@ local function step()
             crier(result..(W.reign and " The reign continues." or " The throne stays empty."))
 		end
 		setReign()
+		if W.reign and W.list[W.reign] then ceremony(W.list[W.reign],best~=nil) end
 		scores = {}
 		RP:SetAttribute("Throne", HttpService:JSONEncode({open=false,winner=best,winnerName=best and W.list[best].name,tied=tied,claimed=W.reign~=nil,ended=workspace:GetServerTimeNow()}))
 	end
@@ -1160,6 +1242,8 @@ local function down(plr,c,h,by,zone)
 	end)
 	c:SetAttribute("Drawn",nil) c:SetAttribute("Blocking",nil) c:SetAttribute("Emote",nil)
 	c:SetAttribute("WarDown",openNow() and inZone(root.Position) or nil)
+ -- Ten seconds for a friend to come before the fallen player may give up.
+ c:SetAttribute("GiveUpAt",workspace:GetServerTimeNow()+10)
  c:SetAttribute("Downed",workspace:GetServerTimeNow()+45)
     prompt.ActionText="Revive"
     prompt.ObjectText=plr.DisplayName
@@ -2004,7 +2088,8 @@ fight.OnServerEvent:Connect(function(plr, what, arg, ticket)
 		return
 	end
 	if fallen[plr] then
-		if what=="giveUp" then resolveDown(plr,true) end
+		local body=plr.Character
+		if what=="giveUp" and workspace:GetServerTimeNow()>=((body and body:GetAttribute("GiveUpAt") or 0)-.25) then resolveDown(plr,true) end
 		return
 	end
  if plr.Character and plr.Character:GetAttribute("Finishing") then return end

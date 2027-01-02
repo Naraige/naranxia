@@ -18,20 +18,33 @@ local UI=require(RP.RPRobloxUI)
 local function line(p,x,y,w,h)
     return K.R(p,x,y,w,h,UI.color.line,.14)
 end
--- One slot: a flat square, its rarity as a short line at the foot, and a white
--- outline around what is chosen.
+-- One slot: its whole case wears the colour of the rarity, border and light
+-- from below. What is chosen gets a white border and a stronger light.
 function B.tile(f,w,h,active,col,empty)
-    local base=K.R(f,0,0,w,h,empty and UI.color.card or UI.color.raised,empty and .5 or .96)
+    local white=Color3.new(1,1,1)
+    local base=K.R(f,0,0,w,h,empty and UI.color.card or white,empty and .5 or 1)
     base:SetAttribute("Illuminated",true)
     UI.round(base,8)
     local edge=UI.line(base)
     edge.Name="SlotRim"
-    if not empty and col and col~=hex("FFFFFF") then
-        UI.round(K.R(base,w*.5-math.min(9,w*.2),h-2.5,math.min(18,w*.4),1,col),2).Name="Rarity"
-    end
+    local rarity=not empty and col or nil
+    local light
+    if rarity then
+        light=Instance.new("UIGradient")
+        light.Name="Rarity"
+        light.Rotation=90
+        light.Parent=base
+    elseif not empty then base.BackgroundColor3=UI.color.raised end
     local function paint(over)
         local lit=active or over
-        edge.Color=lit and ivory or UI.color.line
+        if rarity then
+            edge.Color=active and white or rarity
+            edge.Transparency=0
+            edge.Thickness=active and 3 or over and 3 or 2
+            light.Color=ColorSequence.new(UI.color.card:Lerp(rarity,lit and .24 or .1),UI.color.card:Lerp(rarity,lit and .62 or .42))
+            return
+        end
+        edge.Color=lit and white or UI.color.line
         edge.Transparency=active and 0 or over and .45 or empty and .94 or .9
         edge.Thickness=active and 2 or 1
         base.BackgroundColor3=empty and UI.color.card or over and UI.color.press or UI.color.raised
@@ -109,35 +122,6 @@ function B.symbol(p,id,x,y,side,color)
     end
     return layer
 end
-function B.tabs(p,v,y,filter,favorite,hold,change)
-    local w=v.width/5
-    local h=v.tabH
-    local side=math.floor(math.min(w*.51,h*.63))
-    for i,kind in {"all","weapon","ranged","armour","fav"} do
-        local active=filter==kind or (kind=="fav" and favorite)
-        local b=Instance.new("TextButton")
-        b.Name=kind=="fav" and "BagFavorites" or kind==filter and "BagType" or "Filter_"..kind
-        b:SetAttribute("Filter",kind)
-        b.Position=K.U2(v.left+(i-1)*w,y) b.Size=K.U2(w,h)
-        b.BackgroundTransparency=1 b.BorderSizePixel=0 b.Text="" b.Parent=p
-        b.AutoButtonColor=false
-        local color=active and (kind=="fav" and gold or ivory) or hex("BABBC1")
-        local glyph=B.symbol(b,kind,(w-side)*.5,(h-side)*.4,side,color)
-        local bar=UI.round(K.R(b,w*.3,h-2,w*.4,1,active and gold or soft),2)
-        bar.Visible=active==true
-        local function highlight(yes)
-            bar.Visible=yes or active==true
-            glyph.Position=K.U2((w-side)*.5,(h-side)*.4-(yes and 1 or 0))
-        end
-        b.MouseEnter:Connect(function() highlight(true) end)
-        b.MouseLeave:Connect(function() highlight(false) end)
-        b.SelectionGained:Connect(function() highlight(true) end)
-        b.SelectionLost:Connect(function() highlight(false) end)
-        b.InputBegan:Connect(hold)
-        b.Activated:Connect(function() change(kind) end)
-    end
-end
-
 function B.detail(v,a,icon,actionsH)
     local p=v.panel
     p:ClearAllChildren()
@@ -145,7 +129,7 @@ function B.detail(v,a,icon,actionsH)
     local w=v.dw
     local short=h<174
     local it=a.it
-    local accent=it.tier==8 and gold or hex(a.s.color)
+    local accent=hex(a.s.color)
     local group=Sets.byId[it.id]
     local kind=it.kind=="armour" and "Armour" or it.kind=="ranged" and "Ranged" or "Melee"
     local head=short and 12 or 15
@@ -161,9 +145,7 @@ function B.detail(v,a,icon,actionsH)
     if previewH>=19 then
         local size=math.min(previewH,w*.9)
         -- A card of its own keeps a dark armour readable.
-        local stage=K.R(p,0,top,w,previewH,UI.color.card)
-        stage:SetAttribute("Illuminated",true)
-        UI.round(stage,12)
+        B.tile(K.box(p,0,top,w,previewH),w,previewH,false,accent)
         size*=.92
         icon(p,(w-size)*.5,top+(previewH-size)*.5,size,size,it,a.code)
     end

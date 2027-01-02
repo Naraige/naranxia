@@ -58,18 +58,8 @@ function Actions.update(data,result)
     end
     if snapshot.due and (not previous or not previous.due) then preview=nil end
     if result and result.drop and total~=lastResult then
-        -- A sale changes the balance and the index without an item card.
-        preview=Reveal.new(data,result)
-        if preview then
-            preview.started=nil
-            if result.kept=="locked" then
-                preview.receipt="Locked"
-            elseif result.kept=="paused" then
-                preview.receipt="Paused"
-            else
-                preview.odds=chanceText(result.itemChance)
-            end
-        end
+        -- The die never covers itself with the item. A Mythic or better lights
+        -- the edges of the whole screen instead (RPRareGlow).
         lastResult=total
     end
     syncVisuals()

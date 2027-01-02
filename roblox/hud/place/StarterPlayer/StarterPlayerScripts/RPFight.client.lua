@@ -1254,7 +1254,28 @@ do
 	scale:GetPropertyChangedSignal("Scale"):Connect(layoutDown)
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutDown)
 	UIS:GetPropertyChangedSignal("PreferredInput"):Connect(layoutDown)
-	give.Activated:Connect(function() fight:FireServer("giveUp") end)
+	local function giveUp()
+		local c=lp.Character
+		if not give.Visible or not c or workspace:GetServerTimeNow()<(c:GetAttribute("GiveUpAt") or 0) then return end
+		fight:FireServer("giveUp")
+	end
+	-- The Respawn of the Roblox menu is no way out of a fight: it is off while
+	-- the player is down, cuffed, being finished or in the throne battle.
+	task.spawn(function()
+		local allowed
+		while gui.Parent do
+			local c=lp.Character
+			local free=not (c and (c:GetAttribute("Downed") or c:GetAttribute("Cuffed") or c:GetAttribute("Finishing") or c:GetAttribute("BeingFinished")))
+				and not lp:GetAttribute("ArenaCombat") and not lp:GetAttribute("JailUntil") and not lp:GetAttribute("EscortedBy")
+			if free~=allowed and pcall(function() game:GetService("StarterGui"):SetCore("ResetButtonCallback",free) end) then allowed=free end
+			task.wait(.15)
+		end
+	end)
+	give.Activated:Connect(giveUp)
+	UIS.InputBegan:Connect(function(input)
+		if UIS:GetFocusedTextBox() then return end
+		if input.KeyCode==Enum.KeyCode.G or input.KeyCode==Enum.KeyCode.ButtonB then giveUp() end
+	end)
     -- Only the attacker has this local second button. It shares the exact
     -- lifetime of the server's revival prompt and never turns E into a kill.
     local function execution(pr,root)
@@ -1286,7 +1307,10 @@ do
 			give.Visible=deadline~=nil and not c:GetAttribute("BeingFinished") and not lp:GetAttribute("MenuVisible")
 			if deadline then
 				local seconds=math.max(0,math.ceil(deadline-workspace:GetServerTimeNow()))
-				give.Text=(give.TextWrapped and "Give up\n" or "Give up   |   ")..seconds.."s to revive"
+				local early=math.ceil((c:GetAttribute("GiveUpAt") or 0)-workspace:GetServerTimeNow())
+				local key=UIS.PreferredInput==Enum.PreferredInput.KeyboardAndMouse and " [G]" or UIS.PreferredInput==Enum.PreferredInput.Gamepad and " [B]" or ""
+				give.Text=(early>0 and "Give up in "..early.."s" or "Give up"..key)..(give.TextWrapped and "\n" or "   |   ")..seconds.."s to revive"
+				give.TextTransparency=early>0 and .45 or 0
 			end
 			for body in rigStates do
 				if not body:GetAttribute("Downed") then continue end

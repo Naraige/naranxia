@@ -174,7 +174,7 @@ function Page.draw(root,c,api)
             row:SetAttribute("Illuminated",true)
             UI.round(row,8)
             row.Name="FactionMember_"..m.uid
-            local role=m.leader and (mine.reign and "King" or "Leader") or m.officer and "Officer" or "Member"
+            local role=m.leader and (mine.reign and "King" or "Leader") or m.officer and "Officer" or m.title or "Member"
             local col=m.leader and gold or m.officer and blue or muted
             local size=math.min(14,pitch-8)
             V.draw(row,m.leader and "crown" or m.officer and "shield" or "visor",7,(pitch-2-size)*.5,size,col)
@@ -191,6 +191,15 @@ function Page.draw(root,c,api)
                     api.send("officer",{uid=m.uid,enabled=not m.officer})
                 end)
                 priority(b)
+                -- One press gives the next rank name: a word, no rights.
+                if not m.officer and #mine.ranks>0 then
+                    local tw=math.min(sw*.2,72)
+                    pos-=tw+4
+                    local at=m.title and table.find(mine.ranks,m.title) or 0
+                    button(row,"Rank_"..m.uid,m.title or "Set rank",pos,top,tw,tap,m.title and "cool" or "normal",function()
+                        api.send("rank",{op="set",uid=m.uid,name=mine.ranks[at+1]})
+                    end)
+                end
                 pos-=5
             end
             local startX=size+14
@@ -376,7 +385,7 @@ function Page.draw(root,c,api)
         local heirs={}
         for _,m in mine.members do if m.officer then heirs[#heirs+1]=m end end
         local line=tap+6
-        local total=line+12+(mine.leader and line*2+head+20+math.max(1,#heirs)*line or 0)
+        local total=line+12+(mine.leader and line*3+head*2+34+math.max(1,#heirs)*line+#mine.ranks*line or 0)
         local sf,sw=scroll(box,"SettingsList",6,6,width-12,height-12,total,1,positions)
         local at=0
         if mine.leader then
@@ -387,6 +396,24 @@ function Page.draw(root,c,api)
             local tag=api.field(sf,1,at,sw-action-8,tap,positions.retag or mine.tag,"Tag",4,function(t) positions.retag=t:upper() end)
             button(sf,"ChangeTag","Set tag",sw-action-1,at,action,tap,"normal",function() api.send("changeFactionTag",tag.Text:upper()) end)
             at+=line+4
+            text(sf,"Ranks","Rank names  ·  "..#mine.ranks.." / "..mine.maxRanks,3,at,sw-6,head-4,11,ivory)
+            at+=head
+            if #mine.ranks<mine.maxRanks then
+                local rank=api.field(sf,1,at,sw-action-8,tap,positions.newRank or "","New rank name",16,function(t) positions.newRank=t end)
+                button(sf,"AddRank","Add rank",sw-action-1,at,action,tap,"brass",function()
+                    positions.newRank=nil
+                    api.send("rank",{op="add",name=rank.Text})
+                end)
+            else text(sf,"RanksFull","Remove a rank to add another one.",3,at,sw-6,line-4,9.5,muted) end
+            at+=line
+            for i,rank in mine.ranks do
+                local used=0
+                for _,m in mine.members do if m.title==rank then used+=1 end end
+                text(sf,"RankName",rank.."   ·   "..used..(used==1 and " member" or " members"),3,at,sw-action-14,tap,10.5,ivory)
+                button(sf,"RemoveRank_"..i,"Remove",sw-action-1,at,action,tap,"warn",function() api.send("rank",{op="remove",name=rank}) end)
+                at+=line
+            end
+            at+=10
             text(sf,"Heir","Hand over the faction",3,at,sw-6,head-4,11,ivory)
             at+=head
             if #heirs==0 then

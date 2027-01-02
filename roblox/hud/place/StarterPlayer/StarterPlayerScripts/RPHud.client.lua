@@ -122,15 +122,16 @@ local MENUS = {
     {id="bag",label="Bag",key="B"},
     {id="codex",label="Collections",icon="codex",key="C",tint="92DBBC"},
     {id="character",label="Looks",icon="visor"},
+    {id="boosts",label="Potions",icon="alchemy"},
     {id="trade",label="Trade",tint="A2D8CE"},
     {id="season",label="Season",icon="award"},
     {id="settings",label="Settings",tint="BED3EA"},
 }
 local TITLES = {
-    home="Naranxia", emotes="Emotes", auction="Auction House", bank="Bank", shop="Merchant", divine="Dawn Envoy",
+    home="Naranxia", emotes="Emotes", auction="Auction House", bank="Bank", shop="Merchant",
     community="Rewards",
     -- Opened directly by the tracked objectives and the castle register.
-    pass="Daily Quests", boosts="Active Boosts", ranking="Ranks",
+    pass="Quests", boosts="Potions", ranking="Ranks",
 }
 for _, entry in MENUS do TITLES[entry.id]=entry.label end
 TITLES.rolls="Upgrades"
@@ -1103,7 +1104,7 @@ end
 -- needs immediate access to the revive countdown and Give up button.
 do
     local function counterOpen()
-        return current=="auction" or current=="shop" or current=="bank" or current=="community" or current=="divine"
+        return current=="auction" or current=="shop" or current=="bank" or current=="community"
     end
     local function watchCharacter(body)
         local function check()
@@ -1759,7 +1760,7 @@ local function inventory(p,c,id)
    local active=worn and src.activeHand==slot
 			local tint=worn and hex(ITEMS.tint[worn.tier]) or hex("27292F")
 			local cell=K.box(p,x,top,size,size)
-            local focusSlot=exhibit.tile(cell,size,size,filter==slot or active,worn and tint or hex("82828D"))
+            local focusSlot=exhibit.tile(cell,size,size,active,worn and tint or nil,false)
 
 			if worn then
 				iconView(cell,1,1,size-2,size-(tactile and 15 or 12),worn,code)
@@ -1808,8 +1809,8 @@ local function inventory(p,c,id)
     end
 
     scrollPositions.onlyFav=nil scrollPositions.query=""
-    filter=(worn or filter==slot) and "all" or slot
-    scrollPositions[id..filter]=0
+    filter="all"
+    scrollPositions.section=slot
 				selected=worn and worn.id..":"..code or nil confirm=nil
 				openMenu(id,true)
 			end)
@@ -1902,10 +1903,7 @@ local function inventory(p,c,id)
     local hideSearch=not wide and tactile and chosen and c.y+c.h-y < rowH*2+detailH+15+math.ceil(50/pixels)
     if not hideSearch then
 		local search=Instance.new("TextBox")
-        local buttonW=math.floor(width*.26)
-        local typeW=math.floor(width*.24)
-        local typeX=left+width-buttonW-typeW-4
-        if wide then typeX=left+width+4 end
+        local typeX=left+width+4
         search.Name="ItemSearch" search.Position=K.U2(left,y) search.Size=K.U2(typeX-left-4,rowH)
 		search.Text=q search.PlaceholderText="Search" search.ClearTextOnFocus=false
 		search.TextColor3=KC.txt search.PlaceholderColor3=KC.dim search.BackgroundColor3=hex("1C1D21") search.BorderSizePixel=0
@@ -1913,7 +1911,7 @@ local function inventory(p,c,id)
         if wide then
             search.BackgroundColor3=hex("121215")
             search.BackgroundTransparency=.24
-            search.PlaceholderText=({all="Search all",armour="Search armour",weapon="Search melee",ranged="Search ranged"})[filter] or "Search"
+            search.PlaceholderText="Search the bag"
             search.PlaceholderColor3=hex("BABBC1")
             search.TextColor3=hex("F7F7F8")
             local pad=Instance.new("UIPadding")
@@ -1931,58 +1929,11 @@ local function inventory(p,c,id)
             elseif scrollPositions.bagChanged and not sending and not confirm then openMenu(id,true) end
         end
         search.FocusLost:Connect(function() task.defer(finishSearch) end)
-        local function holdFilter(input)
-            local t=input.UserInputType
-            if t~=Enum.UserInputType.Touch and t~=Enum.UserInputType.MouseButton1 and input.KeyCode~=Enum.KeyCode.ButtonA then return end
-            if scrollPositions.bagPress then return end
-            scrollPositions.bagPress=input
-            local watch,unmount
-            local function release()
-                if watch then watch:Disconnect() watch=nil end
-                if unmount then unmount:Disconnect() unmount=nil end
-                if scrollPositions.bagPress~=input then return end
-                scrollPositions.bagPress=nil
-                task.defer(finishSearch)
-            end
-            watch=input:GetPropertyChangedSignal("UserInputState"):Connect(function()
-                if input.UserInputState==Enum.UserInputState.End or input.UserInputState==Enum.UserInputState.Cancel then release() end
-            end)
-            unmount=search.Destroying:Once(release)
-        end
 
-        if wide then
-            exhibit.tabs(p,wide,y+rowH+1,filter,scrollPositions.onlyFav,holdFilter,function(kind)
-                if sending or current~=id or not search:IsDescendantOf(mroot) then return end
-                if kind=="fav" then scrollPositions.onlyFav=not scrollPositions.onlyFav
-                else filter=kind end
-                scrollPositions[id..filter]=0
-                reset()
-            end)
-        else
-        local labels={all="All",armour="Armour",weapon="Melee",ranged="Ranged"}
-        local cycle={all="armour",armour="weapon",weapon="ranged",ranged="all"}
-        local kind=btn(typeX,y,typeW,(labels[filter] or "All").." ›",function()
-            if sending or current~=id or not search:IsDescendantOf(mroot) then return end
-            filter=cycle[filter] or "all"
-            scrollPositions[id..filter]=0
-            reset()
-        end,filter~="all")
-        kind.Name="BagType"
-        kind:SetAttribute("Filter",filter)
-        local fav=btn(left+width-buttonW,y,buttonW,"Favorites",function()
-            if sending or current~=id or not search:IsDescendantOf(mroot) then return end
-            scrollPositions.onlyFav=not scrollPositions.onlyFav
-            reset()
-        end,scrollPositions.onlyFav)
-        fav.Name="BagFavorites"
-        kind.InputBegan:Connect(holdFilter)
-        fav.InputBegan:Connect(holdFilter)
-        end
     end
     -- Category changes never switch weapons or unequip a worn copy.
     local bottom=c.y+c.h-rowH-2
     local listY=hideSearch and y or y+rowH+4
-    if wide then listY+=wide.tabH end
     local height=math.max(18,c.y+c.h-listY-4-(not wide and selected and rowH+detailH+7 or 0))
     local cols,pitch,bh=BagGrid.dimensions(width,pixels,tactile)
     local stride=bh+2
@@ -2017,21 +1968,41 @@ local function inventory(p,c,id)
 	list.ScrollingDirection=Enum.ScrollingDirection.Y
 	list.CanvasSize=UDim2.new()
 	list.Parent=p
+    -- Everything on one page: armour, then weapons, then ranged weapons.
     local slots={}
-    for i,row in rows do
-        slots[i]={row=row,x=(i-1)%cols*pitch,y=math.floor((i-1)/cols)*stride}
+    local offset=0
+    local sections={}
+    local headH=math.max(wide and 17 or 15,tactile and 17 or 0)
+    for _,group in {{"armour","Armour","cuirass"},{"weapon","Weapons","drawSword"},{"ranged","Ranged","bow"}} do
+        local first,total=#slots,0
+        local top=offset
+        for _,row in rows do
+            if row.it.kind~=group[1] then continue end
+            local n=#slots-first
+            table.insert(slots,{row=row,x=n%cols*pitch,y=top+headH+math.floor(n/cols)*stride})
+            total+=row.count
+        end
+        local n=#slots-first
+        if n==0 and (q~="" or #rows==0) then continue end
+        sections[group[1]]=top
+        local head=K.box(list,0,top,width-7,headH)
+        head.Name="Section_"..group[1]
+        require(RP.RPVector).draw(head,group[3],1,(headH-10)*.5,10,KC.gold)
+        Guide.text(head,group[2],15,0,width*.6,headH,12,KC.txt,Enum.TextXAlignment.Left).Name="Title"
+        Guide.text(head,total==0 and "None yet" or total==1 and "1 item" or total.." items",width*.6,0,width*.4-9,headH,10.5,KC.dim,Enum.TextXAlignment.Right).Name="Total"
+        offset=top+headH+math.ceil(n/cols)*stride+(n>0 and 5 or 2)
+        if n>0 and n%cols~=0 then
+            for i=n%cols,cols-1 do
+                local w=pitch-(wide and 4 or 2)
+                local empty=K.box(list,i*pitch,slots[#slots].y,w,bh)
+                empty.Name="EmptySlot"
+                exhibit.tile(empty,w,bh,false,nil,true)
+            end
+        end
     end
-    local offset=math.ceil(#rows/cols)*stride+(c.landscape and 0 or 2)
     if wide then
         list.ScrollBarThickness=math.max(3,math.round(2*pixels))
         list.ScrollBarImageColor3=hex("BABBC1")
-        local capacity=math.max(cols,math.floor((height+2)/stride)*cols)
-        local endSlot=math.max(capacity,math.ceil(#rows/cols)*cols)
-        for i=#rows+1,endSlot do
-            local empty=K.box(list,(i-1)%cols*pitch,math.floor((i-1)/cols)*stride,pitch-4,bh)
-            empty.Name="EmptySlot"
-            exhibit.tile(empty,pitch-4,bh,false,nil,true)
-        end
         if not chosen and rows[1] then exhibit.detail(wide,rows[1].primary,iconView,0) end
     end
 	list.Active=true
@@ -2041,7 +2012,10 @@ local function inventory(p,c,id)
     local firstDrawn,lastDrawn=1,0
 	local function paint()
         local topY=list.CanvasPosition.Y/unit()
-        local first,last=BagGrid.window(topY,height,#slots,cols,stride)
+        local first,last=1,0
+        for i,slot in slots do
+            if slot.y+stride<topY-stride then first=i+1 elseif slot.y<=topY+height+stride then last=i else break end
+        end
         if first==firstDrawn and last==lastDrawn then return end
         for i=firstDrawn,lastDrawn do
             if i>=first and i<=last then continue end
@@ -2063,12 +2037,13 @@ local function inventory(p,c,id)
                 frame.LayoutOrder=i
                 local col=hex(row.s.color)
                 local divine=row.s.tier==8
-                local glow=exhibit.tile(frame,w,bh,row==chosen,divine and hex("F7F7F8") or col)
+                local glow=exhibit.tile(frame,w,bh,row==chosen,col)
 
 
 
 
-                local side=math.min(w,bh)*(wide and .83 or .88)
+                -- The frame of a suit already keeps room for plumes and wings.
+                local side=math.min(w,bh)*(row.it.kind=="armour" and .99 or wide and .83 or .88)
                 local iconX,iconY=(w-side)*.5,(bh-side)*.5
                 iconView(frame,iconX,iconY,side,side,row.it,copy.code)
                 if row==chosen then frame.Name="SelectedItem" end
@@ -2148,9 +2123,9 @@ local function inventory(p,c,id)
             break
         end
     end
-    if not wide and c.landscape then
-        local step=stride*unit()
-        restored=math.round(restored/step)*step
+    if scrollPositions.section then
+        restored=math.min((sections[scrollPositions.section] or 0),math.max(0,offset-height))*unit()
+        scrollPositions.section=nil
     end
     list.CanvasPosition=Vector2.new(0,restored)
 	list:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
@@ -2601,6 +2576,7 @@ function BUILD.faction(p,c)
         lp:GetAttributeChangedSignal("FactionId"):Connect(membershipChanged),
         lp:GetAttributeChangedSignal("FactionLeader"):Connect(membershipChanged),
         lp:GetAttributeChangedSignal("FactionOfficer"):Connect(membershipChanged),
+        lp:GetAttributeChangedSignal("FactionTitle"):Connect(membershipChanged),
         lp:GetAttributeChangedSignal("FactionColours"):Connect(membershipChanged),
         RP:GetAttributeChangedSignal("Reign"):Connect(membershipChanged)}
     -- Only subscribe while this page is visible. Coalesce arrivals, departures
@@ -2723,12 +2699,13 @@ local function contractRow(sf,y,w,height)
     local fill=Guide.panel(track,0,0,1,1.5,KC.gold,1)
     track.Name,fill.Name="Track","Fill"
     local picture,art
-    local illustrations={daily="rolls",weapons="drawSword",armour="cuirass",pairs="trade",distinct="bag"}
+    local illustrations={daily="rolls",weapons="drawSword",armour="cuirass",pairs="trade",distinct="bag",rolls="award",rare="award"}
     entry.Visible=false
     return function(r)
         entry.Visible=r~=nil
         if not r then return end
         entry.Name="Quest_"..r.id
+        if r.id=="weekly" then entry.BackgroundColor3=UI.color.dim end
         local tint=r.done and UI.color.ok or KC.gold
         local icon=r.done and "stamp" or illustrations[r.kind]
         if icon~=art then
@@ -2815,7 +2792,7 @@ function BUILD.fusion(p,c)
         profile=receipts:full(profile,r)
         RollPanel.update(r.rollState)
         if current=="fusion" then
-            status=r.msg or ""
+            status="" -- the wheel shows the result itself
             openMenu("fusion",true)
         end
     end,saved)
@@ -2823,6 +2800,12 @@ end
 RP:WaitForChild("RollUpdate").OnClientEvent:Connect(function(state,result)
     local accepted,gained,sold=receipts:update(profile,state,result)
     local drop=result and result.drop
+    if drop and drop.tier>=6 and setting("hideRolls")~=true then
+        local chance=result.itemChance
+        require(RP.RPRareGlow).show(lp,ITEMS.byId[drop.id],chance and chance>0 and "1 in "..RollTree.money.format(math.round(1/chance)) or nil)
+    end
+    if result and result.potion then crier("Found a potion  ·  "..RollTree.drinks[result.potion].name,4) end
+    if result and result.gifts then task.delay(3,crier,"Potions  ·  "..result.gifts,6) end
     local latest=profile.latest
     -- A full bag reply can overtake a grant, a sale or a bank deposit.
     -- Reveal a covered copy only if it is still the actual latest reward.
@@ -2879,7 +2862,10 @@ RP:WaitForChild("RollUpdate").OnClientEvent:Connect(function(state,result)
     end
 end)
 function BUILD.boosts(p,c)
-    require(RP.RPBoostPanel).mount(p,c,lp,function() return profile.rollState end)
+    require(RP.RPBoostPanel).mount(p,c,lp,function() return profile.rollState end,function(key)
+        local r=ask("drink",key)
+        return r.ok,r.msg
+    end)
 end
 function BUILD.pass(p,c)
     local w=c.w-6
@@ -2887,11 +2873,12 @@ function BUILD.pass(p,c)
     sf.Name="DailyTasks"
     local left,right=Enum.TextXAlignment.Left,Enum.TextXAlignment.Right
     local count=#Daily.keys
-    -- Keep all three goals and the luck condition above the fold, including
+    local lines=count+1 -- the weekly quest closes the list
+    -- Keep all the goals and the luck condition above the fold, including
     -- on short landscape screens. Only the login summary may need a scroll.
     local compact=c.h<158
     local banner=compact and 28 or 34
-    local pitch=math.clamp(math.floor((c.h-banner-4)/count),34,43)
+    local pitch=math.clamp(math.floor((c.h-banner-4)/lines),34,43)
     local perk=Guide.panel(sf,0,0,w,banner,hex("1C1D21"))
     K.icon(perk,"clover",10,(banner-15)*.5,15)
     local bonus=Guide.text(perk,"Daily Luck",34,0,w-139,banner*.55,12.5,KC.gold,left)
@@ -2900,7 +2887,7 @@ function BUILD.pass(p,c)
     bonus.Name,reset.Name,status.Name="DailyLuck","Reset","Summary"
     local y=banner+4
     local render={}
-    for i=1,count do
+    for i=1,lines do
         render[i]=contractRow(sf,y,w,pitch-3)
         y+=pitch
     end
@@ -2951,7 +2938,7 @@ function BUILD.pass(p,c)
         status.Text=#rows==0 and "Loading quests…" or
             ("Epic+ rolls  ·  "..earned.." / "..total.." crowns earned")
         note.Text=owed>0 and (owed.." crowns pending") or
-            "Auto-sold gear counts. Rewards are automatic."
+            "All 3 daily: +2 potions  ·  Weekly: +"..Daily.weeklyPotions.." potions"
         note.TextColor3=owed>0 and KC.gold or KC.sec
         streak.Text=(profile.streak or 0).." d"
     end
@@ -3225,11 +3212,10 @@ local function suspendExecutions()
 end
 openMenu = function(id, keep, source, initialFilter)
     if (id=="shop" or id=="auction") and not RollTree.canVisit(lp,"merchant") then return end
-    if id=="divine" and not RollTree.canVisit(lp,"dawn") then return end
     local body=lp.Character
     local hum=body and body:FindFirstChildOfClass("Humanoid")
     if body and (body:GetAttribute("Downed") or (hum and hum.Health<=0)) then return end
-    if (id=="auction" or id=="shop" or id=="bank" or id=="divine" or id=="community") and body and body:GetAttribute("Cuffed") then return end
+    if (id=="auction" or id=="shop" or id=="bank" or id=="community") and body and body:GetAttribute("Cuffed") then return end
     if not TITLES[id] or lp:GetAttribute("TourActive") or lp:GetAttribute("Creating") then return end
     -- Async responses may repaint their own page. They can never navigate.
     if keep and current~=id then return end
@@ -3516,9 +3502,6 @@ local function practice(p)
 		task.delay(3,function() if not state.done then state.reset() end end)
 	end)
 end
-BUILD.divine=function(p,c)
-    require(RP.RPDivineCounter).mount(p,c,lp,itemView,ask,closeMenu)
-end
 task.defer(function()
 	local residents=require(RP.RPResidents).build(workspace) require(RP.RPResidentMotion).start(residents)
     local function loginNotice()
@@ -3530,6 +3513,8 @@ task.defer(function()
     if lp:GetAttribute("QuestProgress")~=nil then loginNotice()
     else lp:GetAttributeChangedSignal("QuestProgress"):Once(loginNotice) end
 end)
+task.spawn(function() require(RP:WaitForChild("RPTyping")).start(lp,RP:WaitForChild("Typing")) end)
+task.spawn(function() require(RP:WaitForChild("RPCeremony")).start(lp,crier) end)
 -- Presentation stays independent of the stationary server pickup.
 task.spawn(function()
     local folder=workspace:WaitForChild("CastleServer"):WaitForChild("WildPotions")
@@ -3540,18 +3525,7 @@ promptService.PromptTriggered:Connect(function(prompt, who)
 	local resident=prompt:GetAttribute("Resident")
 	if resident then
         if not require(RP.RPResidents).list[resident] then return end
-        if resident=="divine" then openMenu("divine") return end
-        if RollTree.drinks[resident] and not RollTree.canVisit(lp,resident) then return end
-        local cost
-        if RollTree.drinks[resident] then
-            cost=prompt:GetAttribute("HeldDrinkPrice")
-            prompt:SetAttribute("HeldDrinkPrice",nil)
-            if not cost or cost~=prompt:GetAttribute("DrinkPrice") then
-                crier("Price changed. Check the counter again.",4)
-                return
-            end
-        end
-        local r=ask("resident",{key=resident,cost=cost})
+        local r=ask("resident",{key=resident})
 		updateContracts()
 		crier(r.msg or "Try again.",8)
 		return

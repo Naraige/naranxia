@@ -22,7 +22,7 @@ end
 local Blocks=require(script.Parent.RPBlockUI)
 local UI=require(script.Parent.RPRobloxUI)
 local C=UI.color
-local signs={daily="hudDie",weapons="hudSword",armour="hudPlate"}
+local signs={weekly="award",daily="hudDie",weapons="hudSword",armour="hudPlate"}
 local function makeRow(parent,id,open)
  local b=Instance.new("TextButton")
  b.Name=id b.Text="" b.AutoButtonColor=false
@@ -148,6 +148,7 @@ function Q.mount(layer,player,touch,height,open,_openRolls,phone)
   local rows=ready and Q.rows(data,now) or {}
   local done=ready and Daily.completed(data,now) or 0
   if compact then
+   for i=#rows,1,-1 do if rows[i].id=="weekly" then table.remove(rows,i) end end
    frame:SetAttribute("HasQuests",ready and #rows>0 or false)
    frame.Visible=ready and #rows>0 and not player:GetAttribute("EmotesOpen") and not layer:GetAttribute("ShortcutsHidden")
    compact(rows,done)
@@ -200,12 +201,17 @@ function Q.mount(layer,player,touch,height,open,_openRolls,phone)
 end
 local Items=require(script.Parent.RPItems)
 local Tree=require(script.Parent.RPRollTree)
-local drinks=Tree.drinks
 local function countdown(n)
     n=math.ceil(n)
     return string.format("%d:%02d",math.floor(n/60),n%60)
 end
-function Q.effects(player,data,now,likesUntil)
+local events={
+    luck={"Lucky Stars","×2 Luck","clover"},gold={"Golden Hour","×2 crowns","coin"},speed={"Swift Winds","Rolls 30% faster","speed"},
+    divine={"Divine Light","×2 Divine odds","sunburst"},rain={"Potion Rain","Bottles in the castle","alchemy"},
+}
+Q.events=events
+local function named(id) return id:sub(1,1):upper()..id:sub(2) end
+function Q.effects(player,data,now,likesUntil,state)
     local mult,n=Items.rollLuck(data,now,likesUntil)
     local daily=n==questCount
     local effects={}
@@ -220,27 +226,27 @@ function Q.effects(player,data,now,likesUntil)
     end
     local crowned=player:GetAttribute("CrownLuck")==true
     if crowned then add("CrownLuck","×2 Luck","Crowned faction","FFDA83") end
-    local tonic=(player:GetAttribute("TonicUntil") or 0)-now
-    local cider=(player:GetAttribute("CiderUntil") or 0)-now
-    if tonic>0 then
-        local tea=drinks.tonic
-        add("Tonic",tea.name.."  ·  +"..tea.percent.."% Luck","Epic+ odds  ·  "..countdown(tonic),"9DE8D3")
-    end
-    if cider>0 then
-        local apple=drinks.cider
-        add("Cider",apple.name.."  ·  +"..apple.percent.."%","Base crowns per roll  ·  "..countdown(cider),"FFE2A5")
+    local key,ends=Tree.event(now)
+    if key then add("Event",events[key][1].."  ·  "..events[key][2],"Event  ·  "..countdown(ends-now),"FFD54A") end
+    for _,drink in require(script.Parent.RPPotions).list do
+        local left=(player:GetAttribute(drink.untilKey) or 0)-now
+        if left>0 then
+            add(named(drink.id),drink.name,string.format(drink.effect,Tree.strength(state and state.rolls,drink.id)).."  ·  "..countdown(left),
+                Color3.fromHex(drink.colour):Lerp(Color3.new(1,1,1),.35):ToHex())
+        end
     end
     return effects,daily,crowned
 end
 
 -- Each source has one icon. Text is displayed only while inspecting it.
-local icons=table.freeze({TotalLuck="hudLeaf",CrownLuck="hudCrown",DailyLuck="daily",Likes="hudLikes",Tonic="spicedTea",Cider="appleCider"})
+local icons=table.freeze({TotalLuck="hudLeaf",CrownLuck="hudCrown",DailyLuck="daily",Likes="hudLikes",Event="star",Tonic="spicedTea",Cider="appleCider",
+    Haste="rapid",Twin="replay",Sage="season",Starlight="star"})
 Q.icons=icons
 local function num(value,places)
     return string.format("%."..places.."f",value):gsub("0+$",""):gsub("%.$","")
 end
 function Q.badges(player,data,now,likesUntil,state)
-    local list,daily=Q.effects(player,data,now,likesUntil)
+    local list,daily=Q.effects(player,data,now,likesUntil,state)
     local timed=false
     if list[1] and list[1][1]=="Luck" then table.remove(list,1) end
     for _,v in list do
@@ -762,11 +768,12 @@ function Q.mountEffects(layer,player,width,height,touch,scale,phone,openBoosts,r
         attach(ui:FindFirstChild("RPFight"))
         bind(ui.ChildAdded,attach)
     end
-    for _,key in {"QuestProgress","TonicUntil","CiderUntil","CrownLuck"} do
+    for _,key in {"QuestProgress","TonicUntil","CiderUntil","HasteUntil","TwinUntil","SageUntil","StarlightUntil","CrownLuck"} do
         bind(player:GetAttributeChangedSignal(key),refresh)
     end
     if player.Character then bind(player.Character:GetAttributeChangedSignal("Drawn"),queue) end
     bind(script.Parent:GetAttributeChangedSignal("LikeLuckUntil"),refresh)
+    bind(script.Parent:GetAttributeChangedSignal("HourEvent"),refresh)
     table.insert(links,require(script.Parent.RPRollPanel).observe(function(data)
         state=data
         queue()

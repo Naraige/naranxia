@@ -1,10 +1,12 @@
--- © 2026 Naranxia • Naraige. Read-only details for the HUD clover.
+-- © 2026 Naranxia • Naraige. The potion shelf, then every boost at work.
 local RP=script.Parent
 local K=require(game:GetService("ReplicatedStorage").NaranxiaUI)
 local Guide=require(RP.RPGuideArt)
 local Vector=require(RP.RPVector)
 local Tree=require(RP.RPRollTree)
 local Tracker=require(RP.RPQuestTracker)
+local Potions=require(RP:WaitForChild("RPPotions"))
+local UI=require(RP.RPRobloxUI)
 local Http=game:GetService("HttpService")
 local Panel={}
 local hex=Color3.fromHex
@@ -22,7 +24,7 @@ end
 -- Keep the same order, eligibility and tints as the HUD. Rates come directly
 -- from the server snapshot; the lines below explain them, never reapply them.
 local sources=Tracker.icons
-local upgrades={{"luck","Epic+"},{"quality","Rare"},{"relic","Legendary+"}}
+local upgrades={{"luck","Epic+"},{"quality","Rare"},{"relic","Legendary+"},{"ascend","Mythic+"},{"dawn","Divine"}}
 function Panel.data(player,quests,now,likesUntil,state)
     local badges,timed=Tracker.badges(player,quests,now,likesUntil,state)
     local rows={}
@@ -40,12 +42,9 @@ function Panel.data(player,quests,now,likesUntil,state)
             add(id,art,"Daily","×2 Luck",timeLeft(86400-now%86400),tint)
         elseif id=="CrownLuck" then
             add(id,art,"Crown","×2 Luck","Faction reign",tint)
-        else
-            local tea=id=="Tonic"
-            local drink=Tree.drinks[tea and "tonic" or "cider"]
-            local expires=player:GetAttribute(drink.untilKey) or now
-            local value="+"..drink.percent..(tea and "% Luck" or "% base cr")
-            add(id,art,drink.name,value,timeLeft(expires-now),tint)
+        elseif id=="Event" then
+            local key,ends=Tree.event(now)
+            if key then add(id,Tracker.events[key][3],Tracker.events[key][1],Tracker.events[key][2],timeLeft(ends-now),tint) end
         end
     end
     local luck=Tree.luckInfo(state)
@@ -63,7 +62,7 @@ function Panel.data(player,quests,now,likesUntil,state)
             local rank=Tree.level(state.rolls,id)
             if rank>0 then
                 local node=Tree.byId[id]
-                add(id,id=="relic" and "sunburst" or node.icon,node.name,"+"..(node.step*rank).."% odds",entry[2],gold)
+                add(id,node.icon,node.name,"+"..(node.step*rank).."% odds",entry[2],gold)
             end
         end
     end
@@ -121,7 +120,83 @@ local function latest(state,snapshot)
     return state
 end
 
-function Panel.mount(p,c,lp,getState)
+-- One card per potion: the bottle, what it does, how many are left, and a
+-- button. While it works its border takes its colour and the time runs.
+local function shelf(parent,w,lp,getRolls,drink)
+    local cols=w>=430 and 6 or 3
+    local gap=5
+    local cw=(w+gap)/cols-gap
+    local ch=cols==6 and 104 or 112
+    local rows=math.ceil(#Potions.list/cols)
+    local height=rows*(ch+gap)
+    local box=K.box(parent,0,0,w,height)
+    box.Name="PotionShelf"
+    local cells={}
+    local busy=false
+    for i,potion in Potions.list do
+        local tone=hex(potion.colour)
+        local cell=Guide.panel(box,(i-1)%cols*(cw+gap),math.floor((i-1)/cols)*(ch+gap),cw,ch,hex("1C1D21"),6)
+        cell.Name="Potion_"..potion.id
+        cell:SetAttribute("Illuminated",true)
+        local rim=UI.line(cell,tone,.55,1)
+        local bottle
+        local count=Guide.text(cell,"",cw-29,4,25,15,13,ivory,right)
+        count.Name="Count"
+        local clock=Guide.text(cell,"",4,4,cw*.5,13,10.5,tone:Lerp(ivory,.45),left)
+        clock.Name="Clock"
+        Guide.text(cell,potion.name,3,39,cw-6,14,12,ivory).Name="Title"
+        local effect=Guide.text(cell,"",3,53,cw-6,ch-80,10.2,muted)
+        effect.Name="Effect" effect.TextWrapped=true
+        local b=Instance.new("TextButton")
+        b.Name="Drink_"..potion.id b.Text="" b.BorderSizePixel=0
+        b.Position,b.Size=K.U2(5,ch-25),K.U2(cw-10,20)
+        b:SetAttribute("Illuminated",true)
+        UI.round(b,8)
+        b.Parent=cell
+        local tone2=UI.states(b,UI.color.main,UI.color.over)
+        local word=Guide.text(b,"Drink",2,0,cw-14,20,11.5,ivory)
+        b.Activated:Connect(function()
+            if busy or not b.Parent or (cells[potion.id].have or 0)<1 or not drink then return end
+            busy=true
+            word.Text="…"
+            local ok,msg=drink(potion.id)
+            busy=false
+            if not b.Parent then return end
+            word.Text=ok and "Drink" or (msg or "Try again")
+        end)
+        cells[potion.id]={potion=potion,have=nil,paint=function(have,left,rolls)
+            local self=cells[potion.id]
+            local active=left>0
+            clock.Text=active and timeLeft(left) or ""
+            effect.Text=string.format(potion.effect,Tree.strength(rolls,potion.id))
+            if self.have==have and self.active==active then return end
+            self.have,self.active=have,active
+            if bottle then bottle:Destroy() end
+            bottle=Potions.draw(cell,potion.id,UDim2.fromOffset((cw/2-13)*2,10),UDim2.fromOffset(52,62),have<1 and not active)
+            count.Text="×"..have
+            count.TextColor3=have>0 and ivory or hex("868891")
+            rim.Transparency=active and 0 or have>0 and .5 or .85
+            rim.Thickness=active and 2 or 1
+            word.Text=have>0 and (active and "Add time" or "Drink") or "None"
+            word.TextColor3=have>0 and ivory or hex("868891")
+            tone2(have>0 and UI.color.main or UI.color.raised,have>0 and UI.color.over or UI.color.raised)
+        end}
+    end
+    return height,function(now)
+        local raw=lp:GetAttribute("PotionShelf")
+        local owned=raw and Http:JSONDecode(raw) or {}
+        local rolls=getRolls()
+        local running=false
+        for id,cell in cells do
+            local left=(lp:GetAttribute(cell.potion.untilKey) or 0)-now
+            if left>0 then running=true end
+            cell.paint(owned[id] or 0,left,rolls)
+        end
+        return running
+    end
+end
+
+function Panel.mount(p,c,lp,getState,drink)
     local RollPanel=require(RP.RPRollPanel)
     local root=Instance.new("Frame")
     root.Name="BoostDetails" root.BackgroundTransparency=1
@@ -149,6 +224,15 @@ function Panel.mount(p,c,lp,getState)
     body.ScrollingDirection=Enum.ScrollingDirection.Y
     body.ScrollBarThickness=4 body.ScrollBarImageColor3=gold
     body.CanvasSize=K.U2(0,room) body.Parent=root
+    local holder=K.box(body,0,0,w,room)
+    holder.Name="Boosts"
+    local snapshot
+    local potionsH,paintShelf=shelf(body,w-7,lp,function()
+        local state=latest(getState and getState(),snapshot)
+        return state and state.rolls
+    end,drink)
+    Guide.text(body,"Found in rolls, around the castle, in quests and events.",1,potionsH-1,w-9,13,10,muted,left).Name="Sources"
+    potionsH+=17
 
     local cells,order={},{}
     local emptyState
@@ -173,12 +257,14 @@ function Panel.mount(p,c,lp,getState)
             end
             return
         end
-        body:ClearAllChildren()
+        holder:ClearAllChildren()
         table.clear(cells) table.clear(order)
         local n=#rows
-        local cols,cw,ch,gap,content=grid(w,room,math.max(1,n))
-        local scroll=n>0 and content>room
-        body.CanvasSize=K.U2(0,scroll and content or room)
+        local cols,cw,ch,gap,content=grid(w-7,60,math.max(1,n))
+        local total=potionsH+(n>0 and content or 44)
+        local scroll=total>room
+        holder.Position,holder.Size=K.U2(0,potionsH),K.U2(w-7,total-potionsH)
+        body.CanvasSize=K.U2(0,math.max(room,total))
         body.ScrollingEnabled=scroll body.Selectable=scroll
         if p:FindFirstChild("Close") then
             p.Close.NextSelectionDown=scroll and body or nil
@@ -186,25 +272,24 @@ function Panel.mount(p,c,lp,getState)
         end
         if n==0 then
             if luck then
-                local y=math.floor((room-42)/2)
-                Guide.text(body,"No active boosts",0,y,w,21,15,gold)
-                Guide.text(body,"Complete daily quests for ×2 Luck.",0,y+22,w,19,12,ivory)
+                Guide.text(holder,"No other boost",0,2,w-7,18,13,gold)
+                Guide.text(holder,"Complete daily quests for ×2 Luck.",0,20,w-7,16,11,ivory)
             end
             return
         end
-        local top=math.max(0,math.floor((room-content)/3))
+        local top=0
         for i,row in rows do
             local r=math.floor((i-1)/cols)
             local length=math.min(n-r*cols,cols)
-            local start=math.floor((w-(scroll and 7 or 0)-(cw+gap)*length+gap)/2)
-            cells[i]=card(body,start+(i-1)%cols*(cw+gap),top+r*(ch+gap),cw,ch,row)
+            local start=math.floor((w-7-(cw+gap)*length+gap)/2)
+            cells[i]=card(holder,start+(i-1)%cols*(cw+gap),top+r*(ch+gap),cw,ch,row)
             order[i]=row.id
         end
     end
 
     local alive,queued,loading=true,false,true
     local links={}
-    local timer,snapshot
+    local timer
     local function refresh()
         if not alive or not root.Parent then return end
         if timer then task.cancel(timer) timer=nil end
@@ -214,7 +299,7 @@ function Panel.mount(p,c,lp,getState)
         local quests=raw and Http:JSONDecode(raw) or state and state.contracts
         local rows,luck,timed=Panel.data(lp,quests,now,RP:GetAttribute("LikeLuckUntil"),state)
         paint(rows,luck)
-        if timed then
+        if paintShelf(now) or timed then
             timer=task.delay(1,function() timer=nil refresh() end)
         end
     end
@@ -228,10 +313,11 @@ function Panel.mount(p,c,lp,getState)
         if timer then task.cancel(timer) timer=nil end
         for _,link in links do link:Disconnect() end
     end)
-    for _,key in {"QuestProgress","TonicUntil","CiderUntil","CrownLuck"} do
+    for _,key in {"QuestProgress","PotionShelf","TonicUntil","CiderUntil","HasteUntil","TwinUntil","SageUntil","StarlightUntil","CrownLuck"} do
         table.insert(links,lp:GetAttributeChangedSignal(key):Connect(schedule))
     end
     table.insert(links,RP:GetAttributeChangedSignal("LikeLuckUntil"):Connect(schedule))
+    table.insert(links,RP:GetAttributeChangedSignal("HourEvent"):Connect(schedule))
     table.insert(links,RollPanel.observe(function(state) snapshot=state schedule() end))
     loading=false
     refresh()
