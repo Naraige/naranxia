@@ -174,7 +174,7 @@ local function compose(id,rows)
         return row~=nil and bit32.btest(row,2^(9-math.min(x,19-x)))
     end
     local function inner(x,y)
-        if field then return field(x,(y+.5)*30/rows-.5) end
+        if field then return field(x,math.max(0,(y+.5)*30/rows-.5)) end
         local row=art[y-math.floor((rows-#art)/2)+1]
         local column=x-2
         if not row or column<0 or column>15 then return false end
