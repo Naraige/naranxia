@@ -50,6 +50,18 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(links[1]["url"], discord_status.join_link("test"))
 
 
+    def test_every_kind_of_card_can_be_drawn(self):
+        reigns = [None, {"name": "A Very Long Name For A Faction", "tag": "LONG", "c1": "1f6b4a", "c2": "f2d16b",
+                         "pat": "royalcrown_canton", "members": 1},
+                  {"name": "\u9f8d", "tag": "", "c1": "bad", "c2": None, "pat": "unknown"}]
+        for reign in reigns:
+            for count in (0, 1, 3, 30):
+                servers = [{"id": str(i), "playing": i * 7, "maxPlayers": 200} for i in range(count)]
+                png = discord_status.status_png({"playing": count, "visits": 1234567}, servers, reign, "On the throne")
+                self.assertTrue(png.startswith(b"\x89PNG"))
+                self.assertLess(len(png), 1_000_000)
+
+
 class DiscordStatusTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

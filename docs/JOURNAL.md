@@ -4,6 +4,12 @@ Newest first. One entry per batch or work session: what changed, what was verifi
 Start of a session: read the top 2 entries and trust them (do not re-verify what is marked verified).
 End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAUDE.md in step if a rule or a tool changed.
 
+## 2027-01-02 · Discord status card in the style of the Roblox menus
+
+- Asked by the King ("refait le post dans game discord channel to match ath style in game"). `tools/discord_status.py` now draws the card with Pillow: dark see-through rounded panels, thin line icons (Lucide, ISC), Figtree (OFL, close to Builder Sans), the blue of `RPRobloxUI`, a blurred picture of the game behind. Same message, same buttons, same numbers.
+- The throne's banner is exact: the game's 720 patterns are exported to `tools/status_assets/banner_patterns.json` (the old script knew 8). Export them again if `RPHeraldry` changes.
+- The workflow installs Pillow and checks out `tools/status_assets`. A run keeps the code it started with: the new card shows from the next run on. Tests: `python3 -m unittest test_discord_status` in `tools/` (13).
+
 ## 2026-12-02 · v109
 - Le Roi: « améliore la qualité visuelle générale, les effets et tous les VFX, puis publie une mise à jour ».
 - Bloom (post-processing.js): passe de luminosité (seuil doux, couleurs chaudes et saturées favorisées) dans une cible au quart, flou gaussien 9 points deux fois dans chaque sens, ajouté dans la passe FXAA; plus fort la nuit (0,3 le jour, 1 la nuit). Option « Halo du feu et de la lumière » (pref glow, activée si la fenêtre fait plus de 700 px).

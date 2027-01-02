@@ -24,8 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: tools/discord_status.py
+          sparse-checkout: |
+            /tools/discord_status.py
+            /tools/status_assets/
           sparse-checkout-cone-mode: false
+      - name: Drawing library of the card
+        run: python3 -m pip install --quiet --break-system-packages "pillow>=10,<14"
       - name: Find the status message of the previous runs
         uses: actions/cache/restore@v4
         with:

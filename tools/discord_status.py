@@ -4,7 +4,7 @@
 Reads the public Roblox API (players online, servers, visits, likes, favourites) and, with an Open Cloud key, the
 faction record of the game (data store NaranxiaRP_Factions_1, key "world", written by RPFactions) to show the faction
 that holds the throne with its banner. Edits the same message of the status webhook, so the channel always shows one
-up-to-date card. Run by .github/workflows/discord-status.yml: each run loops, checking every 10 seconds, for a little
+up-to-date card, drawn with Pillow in the look of the game's menus (status_assets). Run by .github/workflows/discord-status.yml: each run loops, checking every 10 seconds, for a little
 under 6 hours (GitHub's job limit); the hourly schedule queues the next run, which takes over when this one ends.
 
 Environment:
@@ -15,11 +15,11 @@ Environment:
   ID_FILE      file keeping the message id between runs (actions cache)
   EVERY        seconds between checks (10); RUN_FOR: seconds to keep looping (0: one update)
 """
+import io
 import json
 import math
 import os
 import re
-import struct
 import sys
 import time
 import unicodedata
@@ -27,17 +27,16 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
-import zlib
+
+from PIL import Image, ImageDraw, ImageFont
 
 UNIVERSE = "10781031535"
 PLACE = "98517967214956"
 GAME_URL = f"https://www.roblox.com/games/{PLACE}"
 FACTION_STORE, FACTION_KEY = "NaranxiaRP_Factions_1", "world"
 SHOWN_SERVERS = 8
-GOLD = 0xD6A034
-GREY = 0x4F545C
+BLUE, DARK = 0x335FFF, 0x27292F  # the button and the raised panel of the game's menus
 UA = {"User-Agent": "naranxia-discord-status/1.1"}
-SEP = "\u25ac" * 28  # the separator line (▬), the width of the card with its picture
 # until the game's record names another, the throne is Naranxia's (the King's house: the castle's purple and gold chevron)
 DEFAULT_REIGN = {"name": "Naranxia", "tag": "NARA", "c1": "6a2c8a", "c2": "e2b43c", "pat": "chevron"}
 SLOW = 60  # seconds between reads of what changes slowly (servers, likes, favourites, the throne)
@@ -139,158 +138,86 @@ def read_all():
     return d
 
 
-# ===== the faction banner, drawn like the game's (RPRooms BPAT: a 20 x 40 cloth, notched hem) =====
-PATTERNS = {
-    "pale": lambda x, y: 7 <= x <= 12,
-    "chevron": lambda x, y: 14 <= y - int(abs(x - 9.5)) <= 19,
-    "fess": lambda x, y: 15 <= y <= 24,
-    "bend": lambda x, y: abs(x - y * 0.5) < 3,
-    "cross": lambda x, y: 8 <= x <= 11 or 12 <= y <= 15,
-    "chequy": lambda x, y: (x // 5 + y // 5) % 2 == 0,
-    "bordure": lambda x, y: x <= 1 or x >= 18 or y >= 38,
-    "stripes": lambda x, y: (x // 4) % 2 == 0,
-}
+# ===== the picture: the look of the game's own menus (RPRobloxUI): dark see-through rounded panels, thin line
+# icons, white words, one blue =====
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "status_assets")
+W, H = 1280, 720
+PAGE, PANEL, RAISED = (18, 18, 21), (28, 29, 33), (39, 41, 47)
+TEXT, SOFT, FAINT = (247, 247, 248), (186, 187, 193), (134, 136, 145)
+MAIN, OK, EDGE = (51, 95, 255), (95, 224, 150), (208, 217, 251)
+ICONS = {n: i for i, n in enumerate(("people", "server", "eye", "like", "star", "crown"))}  # Lucide, ISC licence
+_art = {}
 
 
-# the 5 x 7 pixel font of the game's store pictures (promo make.py); '#' = filled
-FONT = {
- "A": [" ### ", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
- "B": ["#### ", "#   #", "#   #", "#### ", "#   #", "#   #", "#### "],
- "C": [" ####", "#    ", "#    ", "#    ", "#    ", "#    ", " ####"],
- "D": ["#### ", "#   #", "#   #", "#   #", "#   #", "#   #", "#### "],
- "E": ["#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#####"],
- "F": ["#####", "#    ", "#    ", "#### ", "#    ", "#    ", "#    "],
- "G": [" ####", "#    ", "#    ", "#  ##", "#   #", "#   #", " ### "],
- "H": ["#   #", "#   #", "#   #", "#####", "#   #", "#   #", "#   #"],
- "I": ["#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "#####"],
- "J": ["  ###", "    #", "    #", "    #", "    #", "#   #", " ### "],
- "K": ["#   #", "#  # ", "# #  ", "##   ", "# #  ", "#  # ", "#   #"],
- "L": ["#    ", "#    ", "#    ", "#    ", "#    ", "#    ", "#####"],
- "M": ["#   #", "## ##", "# # #", "# # #", "#   #", "#   #", "#   #"],
- "N": ["#   #", "##  #", "# # #", "#  ##", "#   #", "#   #", "#   #"],
- "O": [" ### ", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "],
- "P": ["#### ", "#   #", "#   #", "#### ", "#    ", "#    ", "#    "],
- "Q": [" ### ", "#   #", "#   #", "#   #", "# # #", "#  # ", " ## #"],
- "R": ["#### ", "#   #", "#   #", "#### ", "# #  ", "#  # ", "#   #"],
- "S": [" ####", "#    ", "#    ", " ### ", "    #", "    #", "#### "],
- "T": ["#####", "  #  ", "  #  ", "  #  ", "  #  ", "  #  ", "  #  "],
- "U": ["#   #", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "],
- "V": ["#   #", "#   #", "#   #", "#   #", "#   #", " # # ", "  #  "],
- "W": ["#   #", "#   #", "#   #", "# # #", "# # #", "## ##", "#   #"],
- "X": ["#   #", "#   #", " # # ", "  #  ", " # # ", "#   #", "#   #"],
- "Y": ["#   #", "#   #", " # # ", "  #  ", "  #  ", "  #  ", "  #  "],
- "Z": ["#####", "    #", "   # ", "  #  ", " #   ", "#    ", "#####"],
- "0": [" ### ", "#   #", "#  ##", "# # #", "##  #", "#   #", " ### "],
- "1": ["  #  ", " ##  ", "  #  ", "  #  ", "  #  ", "  #  ", " ### "],
- "2": [" ### ", "#   #", "    #", "   # ", "  #  ", " #   ", "#####"],
- "3": ["#### ", "    #", "    #", " ### ", "    #", "    #", "#### "],
- "4": ["   # ", "  ## ", " # # ", "#  # ", "#####", "   # ", "   # "],
- "5": ["#####", "#    ", "#### ", "    #", "    #", "#   #", " ### "],
- "6": [" ### ", "#    ", "#    ", "#### ", "#   #", "#   #", " ### "],
- "7": ["#####", "    #", "   # ", "  #  ", "  #  ", "  #  ", "  #  "],
- "8": [" ### ", "#   #", "#   #", " ### ", "#   #", "#   #", " ### "],
- "9": [" ### ", "#   #", "#   #", " ####", "    #", "    #", " ### "],
- " ": ["   ", "   ", "   ", "   ", "   ", "   ", "   "],
- "-": ["     ", "     ", "     ", " ### ", "     ", "     ", "     "],
- "!": ["#", "#", "#", "#", "#", " ", "#"],
- "'": ["#", "#", " ", " ", " ", " ", " "],
- ",": ["  ", "  ", "  ", "  ", "  ", " #", "# "],
- ".": [" ", " ", " ", " ", " ", " ", "#"],
- "|": [" ", " ", "#", " ", "#", " ", " "],
- "/": ["    #", "    #", "   # ", "  #  ", " #   ", "#    ", "#    "],
- "%": ["##  #", "## # ", "   # ", "  #  ", " #   ", "# ## ", "#  ##"],
- "[": ["##", "# ", "# ", "# ", "# ", "# ", "##"],
- "]": ["##", " #", " #", " #", " #", " #", "##"],
- ":": [" ", "#", " ", " ", " ", "#", " "],
- "&": [" ## ", "#  #", " ## ", "# # ", "#  #", "#  #", " ## "],
-}
-
-TEXT_TOP, TEXT_BOT, INK = (255, 226, 120), (214, 140, 30), (28, 18, 10)
+def art(name):
+    """A picture of status_assets, read once."""
+    if name not in _art:
+        _art[name] = Image.open(os.path.join(ASSETS, name)).copy()
+    return _art[name]
 
 
-def plain(s):
-    """Upper case letters the font has: accents dropped, anything else a space."""
-    s = unicodedata.normalize("NFKD", s.upper())
-    return "".join(c if c in FONT else " " for c in s if not unicodedata.combining(c)).strip()
-
-
-def text_width(s, px):
-    return sum((len(FONT[c][0]) + 1) * px for c in s) - px if s else 0
-
-
-def draw_text(px_grid, s, cx, y, px, top=TEXT_TOP, bot=TEXT_BOT):
-    """Gold blocky letters with a dark outline, centred on cx, on a grid of RGBA tuples."""
-    H, W = len(px_grid), len(px_grid[0])
-    x0 = cx - text_width(s, px) // 2
-    cells = []
-    x = x0
-    for c in s:
-        g = FONT[c]
-        for r, row in enumerate(g):
-            for k, ch in enumerate(row):
-                if ch == "#":
-                    cells.append((x + k * px, y + r * px, r))
-        x += (len(g[0]) + 1) * px
-    for cx_, cy_, _ in cells:  # outline
-        for yy in range(cy_ - 1, cy_ + px + 1):
-            for xx in range(cx_ - 1, cx_ + px + 1):
-                if 0 <= yy < H and 0 <= xx < W:
-                    px_grid[yy][xx] = (*INK, 255)
-    for cx_, cy_, r in cells:
-        t = r / 6
-        col = tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3))
-        for yy in range(cy_, cy_ + px):
-            for xx in range(cx_, cx_ + px):
-                if 0 <= yy < H and 0 <= xx < W:
-                    px_grid[yy][xx] = (*col, 255)
-
-
-def grid(W, H, fill=(0, 0, 0, 0)):
-    return [[fill] * W for _ in range(H)]
-
-
-def rect(px, x, y, w, h, col):
-    H, W = len(px), len(px[0])
-    for yy in range(max(0, y), min(H, y + h)):
-        row = px[yy]
-        for xx in range(max(0, x), min(W, x + w)):
-            row[xx] = (*col, 255)
+def font(size, bold=False):
+    key = (size, bold)
+    if key not in _art:
+        _art[key] = ImageFont.truetype(os.path.join(ASSETS, "Figtree_700Bold.ttf" if bold else "Figtree_500Medium.ttf"), size)
+    return _art[key]
 
 
 def rgb(h):
-    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    try:
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+    except (TypeError, ValueError):
+        return 42, 74, 168
 
 
-WHITE = ((255, 255, 255), (214, 208, 196))
-PANEL, PANEL_IN, FRAME, FRAME_D = (24, 20, 16), (34, 28, 22), (214, 160, 52), (120, 84, 26)
-SEP_COL = (150, 108, 34)
+def rounded(w, h, r):
+    """A smooth rounded mask."""
+    key = ("mask", w, h, r)
+    if key not in _art:
+        m = Image.new("L", (w * 4, h * 4), 0)
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, w * 4 - 1, h * 4 - 1), r * 4, fill=255)
+        _art[key] = m.resize((w, h), Image.LANCZOS)
+    return _art[key]
 
 
-def draw_banner(px, cx, y, reign, bs=2):
-    """The faction banner, drawn like the game's (a 20 x 40 cloth, notched hem) under its crossbar."""
-    a, b = rgb(reign.get("c1", "2a4aa8")), rgb(reign.get("c2", "e2b43c"))
-    rod, rod_edge = (92, 62, 36), (58, 38, 22)
-    test = PATTERNS.get(reign.get("pat"), PATTERNS["pale"])
-    bx = cx - 12 * bs
-    for yy in range(43):
-        for xx in range(24):
-            c = None
-            if yy < 2:
-                c = rod_edge if yy == 1 or xx in (0, 23) else rod
-            elif yy >= 3 and 2 <= xx < 22:
-                u, v = xx - 2, yy - 3
-                if not (v == 39 and min(u, 19 - u) % 4 == 0):
-                    k = 0.94 + 0.06 * (((u * 7 + v * 13) % 5) / 4)  # a little fixed cloth grain
-                    c = tuple(min(255, int(t * k)) for t in (b if test(u, v) else a))
-            if c:
-                rect(px, bx + xx * bs, y + yy * bs, bs, bs, c)
-    return 43 * bs
+def panel(im, x, y, w, h, r, colour, alpha=1.0, edge=0.15):
+    mask = rounded(w, h, r)
+    if edge:
+        im.paste(EDGE, (x, y), mask.point(lambda v: int(v * edge)))
+        x, y, w, h, r = x + 1, y + 1, w - 2, h - 2, max(1, r - 1)
+        mask = rounded(w, h, r)
+        alpha = max(alpha, .93)
+    im.paste(colour, (x, y), mask.point(lambda v: int(v * alpha)))
 
 
-def separator(px, y, W):
-    rect(px, 10, y, W - 20, 1, SEP_COL)
-    for x in (10, W - 11):
-        rect(px, x - 1, y - 1, 3, 3, FRAME)
+def icon(im, name, x, y, side, colour):
+    i = ICONS[name]
+    glyph = art("icons.png").crop((96 * i, 0, 96 * i + 96, 96)).resize((side, side), Image.LANCZOS)
+    im.paste(colour, (x, y), glyph)
+
+
+def clean(s):
+    """Words the font can write: anything it does not know is dropped."""
+    s = unicodedata.normalize("NFKC", str(s))
+    return " ".join("".join(c for c in s if ord(c) < 0x250 and c.isprintable()).split())
+
+
+def fit(s, size, width, bold=False, least=18):
+    """The largest size that fits, then a shorter text."""
+    while size > least and font(size, bold).getlength(s) > width:
+        size -= 2
+    f = font(size, bold)
+    if f.getlength(s) > width:
+        while s and f.getlength(s + "\u2026") > width:
+            s = s[:-1]
+        s = s.rstrip() + "\u2026"
+    return s, f
+
+
+def words(im, s, x, y, size, colour=TEXT, bold=False, anchor="lm", width=None):
+    s, f = fit(s, size, width, bold) if width else (s, font(size, bold))
+    ImageDraw.Draw(im).text((x, y), s, font=f, fill=colour, anchor=anchor)
+    return f.getlength(s)
 
 
 def short(n):
@@ -299,104 +226,121 @@ def short(n):
     for div, unit in ((1_000_000, "M"), (1_000, "K")):
         if n >= 10 * div if unit == "K" else n >= div:
             v = f"{n / div:.2f}" if n < 10 * div else f"{n / div:.1f}" if n < 100 * div else f"{n // div}"
-            return v.rstrip("0").rstrip(".") + unit
+            return (v.rstrip("0").rstrip(".") if "." in v else v) + unit
     return str(n)
 
 
-def status_png(d, servers, reign, label, scale=4):
-    """Draw the stats, throne and servers together on a single 16:9 card."""
-    W, H = 320, 180
+def cloth(reign):
+    """The faction's banner, pixel for pixel: the patterns are exported from the game (RPRooms.bannerPatterns),
+    20 x 40 with a notched hem."""
+    if "patterns" not in _art:
+        with open(os.path.join(ASSETS, "banner_patterns.json")) as f:
+            _art["patterns"] = json.load(f)
+    rows = _art["patterns"].get(reign.get("pat")) or _art["patterns"]["pale"]
+    a, b = rgb(reign.get("c1", "2a4aa8")), rgb(reign.get("c2", "e2b43c"))
+    im = Image.new("RGBA", (20, 40))
+    for y in range(40):
+        bits = int(rows[5 * y:5 * y + 5], 16)
+        for x in range(20):
+            if y == 39 and min(x, 19 - x) % 4 == 0:
+                continue
+            k = (.9 if y in (0, 38) else 1) * (.982 if y % 4 == 1 else 1)
+            im.putpixel((x, y), (*(int(v * k) for v in (b if bits >> (19 - x) & 1 else a)), 255))
+    return im
+
+
+def status_png(d, servers, reign, label):
+    """The whole card: the game, its numbers, the throne and the servers."""
     playing = int(d.get("playing") or 0)
     cap = int(d.get("maxPlayers") or 200)
     up, down = _slow["likes"], _slow["dislikes"]
-    px = grid(W, H, (*PANEL, 255))
-    rect(px, 3, 3, W - 6, H - 6, PANEL_IN)
-    for (x, y, w, h) in ((0, 0, W, 2), (0, H - 2, W, 2), (0, 0, 2, H), (W - 2, 0, 2, H)):
-        rect(px, x, y, w, h, FRAME)
-    for (x, y) in ((0, 0), (W - 6, 0), (0, H - 6), (W - 6, H - 6)):
-        rect(px, x, y, 6, 6, FRAME)
-        rect(px, x + 2, y + 2, 2, 2, FRAME_D)
+    im = art("backdrop.jpg").convert("RGB")
+    panel(im, 20, 20, W - 40, H - 40, 26, PAGE, .88, 0)
 
-    draw_text(px, "NARANXIA", W // 2, 7, 3)
-    separator(px, 34, W)
+    # the game
+    im.paste(art("icon.jpg").resize((92, 92), Image.LANCZOS), (48, 46), rounded(92, 92, 20))
+    words(im, "Naranxia [RP]", 162, 76, 44, bold=True)
+    words(im, "Medieval faction roleplay", 162, 116, 24, SOFT)
+    tone = OK if playing else FAINT
+    state = f"{playing:,} playing now" if playing else "Nobody in the castle"
+    wide = int(font(26, True).getlength(state)) + 74
+    panel(im, W - 48 - wide, 64, wide, 56, 28, RAISED)
+    im.paste(tone, (W - 48 - wide + 24, 85), rounded(14, 14, 7))
+    words(im, state, W - 48 - wide + 50, 92, 26, bold=True)
 
-    # the numbers, five in a row: a small white label over a gold value
-    rating = f" {round(100 * up / (up + down))}%" if up + down else ""
-    cells = [("PLAYERS", short(playing)), ("SERVERS", short(len(servers))), ("VISITS", short(d.get("visits") or 0)),
-             ("LIKES" + rating, short(up)), ("FAVORITES", short(_slow["favs"]))]
-    for i, (lab, val) in enumerate(cells):
-        cx = W * (2 * i + 1) // 10
-        draw_text(px, lab, cx, 40, 1, *WHITE)
-        draw_text(px, val, cx, 50, 2 if text_width(val, 2) <= W // 5 - 6 else 1)
-    separator(px, 68, W)
+    # the numbers
+    rating = f"{round(100 * up / (up + down))}% likes" if up else "Likes"
+    cells = [("people", "Players", short(playing)), ("server", "Servers", short(len(servers))),
+             ("eye", "Visits", short(d.get("visits") or 0)), ("like", rating, short(up)), ("star", "Favorites", short(_slow["favs"]))]
+    gap, left = 16, 48
+    cw = (W - 2 * left - 4 * gap) // 5
+    for i, (pic, lab, val) in enumerate(cells):
+        x = left + i * (cw + gap)
+        panel(im, x, 164, cw, 124, 16, PANEL)
+        icon(im, pic, x + 20, 184, 30, SOFT)
+        words(im, lab, x + 60, 200, 22, SOFT, width=cw - 76)
+        words(im, val, x + 20, 251, 46, bold=True, width=cw - 40)
 
-    # the throne, on the left half
-    half = W // 2
-    rect(px, half, 74, 1, H - 80, SEP_COL)
-    # the banner on the left of the half, its words beside it
+    # the throne
+    top, tall = 304, H - 304 - 46
+    half = 500
+    panel(im, left, top, half, tall, 16, PANEL)
     r = reign or DEFAULT_REIGN
-    draw_banner(px, 40, 80, r, bs=2)  # 48 x 86: x 16..64, y 80..166
-    tx, tw = 64 + (half - 64) // 2, half - 64 - 8
-    lines = [(plain(label), WHITE)]
-    words, cur, name_lines = (plain(r["name"]) or "NO FACTION").split(), "", []
-    for w_ in words:  # the name on up to three lines of the column
-        nxt = (cur + " " + w_).strip()
-        if text_width(nxt, 1) <= tw:
-            cur = nxt
-        else:
-            if cur:
-                name_lines.append(cur)
-            cur = w_
-    name_lines.append(cur)
-    name_lines = [ln if text_width(ln, 1) <= tw else ln[: tw // 6] for ln in name_lines[:3]]
-    tag = plain(f"[{r.get('tag', '')}]") if r.get("tag") else ""
-    count = r.get("members")
-    block = 9 + 6 + len(name_lines) * 10 + (10 if tag else 0) + (14 if count else 0)
-    y = 80 + (86 - block) // 2
-    draw_text(px, plain(label), tx, y, 1, *WHITE)
-    y += 9 + 6
-    for ln in name_lines:
-        draw_text(px, ln, tx, y, 1)
-        y += 10
+    flag = cloth(r).resize((140, 280), Image.NEAREST)
+    fx, fy = left + 28, top + (tall - 280) // 2 + 4
+    rod = ImageDraw.Draw(im)
+    rod.rounded_rectangle((fx - 10, fy - 11, fx + 149, fy - 3), 4, fill=SOFT)
+    im.paste(flag, (fx, fy), flag)
+    tx, tw = fx + 140 + 34, half - 28 - 140 - 34 - 24
+    icon(im, "crown", tx, top + 74, 28, SOFT)
+    words(im, label, tx + 40, top + 89, 22, SOFT, width=tw - 40)
+    name = clean(r["name"]) or "Unnamed faction"
+    y = top + 200
+    if font(30, True).getlength(name) <= tw or " " not in name:
+        words(im, name, tx, top + 142, 44, bold=True, width=tw)
+    else:  # two lines, cut where they are the most even
+        parts = name.split()
+        k = min(range(1, len(parts)), key=lambda n: max(font(30, True).getlength(" ".join(q)) for q in (parts[:n], parts[n:])))
+        for i, q in enumerate((parts[:k], parts[k:])):
+            words(im, " ".join(q), tx, top + 138 + 36 * i, 30, bold=True, width=tw)
+        y += 20
+    tag = clean(r.get("tag", ""))
     if tag:
-        draw_text(px, tag, tx, y, 1)
-        y += 10
+        tagw = int(font(22, True).getlength(tag)) + 32
+        panel(im, tx, y - 20, tagw, 40, 20, MAIN, 1, 0)
+        words(im, tag, tx + tagw // 2, y, 22, bold=True, anchor="mm")
+        y += 54
+    count = r.get("members")
     if count:
-        draw_text(px, f"{count} MEMBER" + ("S" if count != 1 else ""), tx, y + 4, 1, *WHITE)
+        icon(im, "people", tx, y - 13, 26, SOFT)
+        words(im, f"{count} member" + ("s" if count != 1 else ""), tx + 38, y, 22, SOFT)
 
-    # the servers, on the right half: number, gauge, count
-    draw_text(px, "SERVER LIST", half + half // 2, 74, 1, *WHITE)
+    # the servers
+    sx, sw = left + half + gap, W - left - (left + half + gap)
+    panel(im, sx, top, sw, tall, 16, PANEL)
+    icon(im, "server", sx + 24, top + 22, 28, SOFT)
+    words(im, "Servers", sx + 64, top + 37, 26, bold=True)
     shown = servers[:SHOWN_SERVERS]
-    y = 86
+    more = len(servers) - len(shown)
+    words(im, f"+{more} more" if more > 0 else f"{len(servers)} open", sx + sw - 24, top + 37, 22, SOFT, anchor="rm")
     if not shown:
-        draw_text(px, "NO SERVER OPEN", half + half // 2, 120, 1)
+        words(im, "No server open right now", sx + sw // 2, top + tall // 2, 26, SOFT, anchor="mm")
+        words(im, "Press Play to open the first one", sx + sw // 2, top + tall // 2 + 38, 22, FAINT, anchor="mm")
+    step = min(64, (tall - 84) // max(1, len(shown)))
+    size = 24 if step > 44 else 20
     for i, s in enumerate(shown, 1):
-        n, top = int(s.get("playing", 0)), int(s.get("maxPlayers") or cap)
-        lab = f"#{i}" if i < 10 else str(i)
-        draw_text(px, f"SERVER {i}", half + 8 + text_width(f"SERVER {i}", 1) // 2, y + 1, 1)
-        gx, gw = half + 60, half - 60 - 56
-        rect(px, gx, y, gw, 9, (12, 10, 8))
-        rect(px, gx + 1, y + 1, max(0, round((gw - 2) * min(1, n / top if top else 0))), 7, FRAME)
-        t = f"{n}/{top}"
-        draw_text(px, t, W - 10 - text_width(t, 1) // 2, y + 1, 1, *WHITE)
-        y += 10
-    if len(servers) > len(shown):
-        draw_text(px, f"AND {len(servers) - len(shown)} MORE", half + half // 2, y + 1, 1, *WHITE)
-    return png_bytes(px, scale)
-
-
-def png_bytes(px, scale):
-    W, H = len(px[0]), len(px)
-    rows = []
-    for y in range(H):
-        line = b"\x00" + b"".join(bytes(p) * scale for p in px[y])
-        rows.append(line * scale)
-    raw = b"".join(rows)
-
-    def chunk(t, data):
-        return struct.pack(">I", len(data)) + t + data + struct.pack(">I", zlib.crc32(t + data) & 0xFFFFFFFF)
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", W * scale, H * scale, 8, 6, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
+        n, room = int(s.get("playing", 0)), int(s.get("maxPlayers") or cap)
+        y = top + 70 + step * (i - 1) + step // 2
+        words(im, f"Server {i}", sx + 24, y, size)
+        gx, gw, gh = sx + 146, sw - 146 - 148, 12 if step > 44 else 10
+        im.paste(RAISED, (gx, y - gh // 2), rounded(gw, gh, gh // 2))
+        full = max(gh if n else 0, round(gw * min(1, n / room if room else 0)))
+        if full:
+            im.paste(MAIN, (gx, y - gh // 2), rounded(full, gh, gh // 2))
+        words(im, f"{n} / {room}", sx + sw - 24, y, size, bold=True, anchor="rm")
+    out = io.BytesIO()
+    im.save(out, "PNG", compress_level=6)
+    return out.getvalue()
 
 
 # ===== the card =====
@@ -412,7 +356,7 @@ def card(d):
     label = "Last on the throne" if not _slow["reign"] and _slow["last"] else "On the throne"
     png = status_png(d, servers, reign, label)
 
-    colour = GOLD if playing else GREY
+    colour = BLUE if playing else DARK
     top = {"color": colour, "url": GAME_URL, "image": {"url": "attachment://status.png"}}
     # the links are buttons under the message, side by side, left to right: Play, then one per server (5 per row)
     cap = int(d.get("maxPlayers") or 200)
