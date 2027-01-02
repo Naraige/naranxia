@@ -244,8 +244,11 @@ function Tree.chances(state,mult)
     local high=luck*(1+gain(state,"relic")/100)
     local mythic=high*(1+gain(state,"ascend")/100)*(1+live(state,"mythic")/100)
     local divine=mythic*(1+gain(state,"dawn")/100)*(1+live(state,"divine")/100)
+    -- Secret: 1 in 10 million. Luck only counts by its square root, so that
+    -- every bonus in the game together stays close to 1 in a million.
+    local secret=.0000001*math.sqrt(mythic*boost)
     local odds={0,0,.135*(1+gain(state,"quality")/100),.006*luck*boost,
-        .001*high*boost,.00012*mythic*boost,.000015*mythic*boost,.000002*divine*boost,.0000004*mythic*boost}
+        .001*high*boost,.00012*mythic*boost,.000015*mythic*boost,.000002*divine*boost,secret}
     local low=1
     for i=3,9 do low-=odds[i] end
     -- Leave room for both low tiers even with future equipment bonuses.

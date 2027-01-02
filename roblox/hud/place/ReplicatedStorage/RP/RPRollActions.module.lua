@@ -448,6 +448,9 @@ function Actions.mount(layer,gear,UW,UH,scale,touch,pad,rollClick,openUpgrades,i
         end
         resultBox.Size=K.U2(rw,rh)
         resultBox.Position=K.U2(rx,ry)
+        -- The black rarity opens a black box.
+        local black=won and preview and preview.item and Items.fill[preview.item.tier]
+        resultBox.BackgroundColor3=black and Color3.fromHex(black) or C.page
         resultEdge.Color=won and preview and preview.tint or C.line
         resultEdge.Transparency=won and preview and preview.tint and 0 or UI.hair
         local size=math.max(1,iconWidth-4)

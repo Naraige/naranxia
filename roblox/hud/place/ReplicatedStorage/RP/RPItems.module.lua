@@ -124,9 +124,12 @@ end
 -- than another (same damage per second), an empty hand fights like a one-handed weapon, armour protects no better
 I.BLOW = { [1] = { dmg = 25, every = 0.6, reach = 7 }, [2] = { dmg = 34, every = 0.9, reach = 7 }, pole = { dmg = 25, every = 0.6, reach = 10 } }
 -- All three legacy grades identify copies of the same rarity.
-I.quality={"Common","Uncommon","Rare","Epic","Legendary","Mythic","Relic","Divine","Infernal"}
+I.quality={"Common","Uncommon","Rare","Epic","Legendary","Mythic","Relic","Divine","Secret"}
 -- One clear colour per rarity: grey, green, blue, violet, orange, red, turquoise, white gold.
-I.tint={"a9adb8","4fd67a","4b9dff","b66bff","ffa726","ff3355","2fe6d0","fff1a8","ff3b14"}
+I.tint={"a9adb8","4fd67a","4b9dff","b66bff","ffa726","ff3355","2fe6d0","fff1a8","ededf4"}
+-- Secret is the black one. Its surfaces are black, its words and thin lines
+-- stay pale because every panel of the game is dark.
+I.fill={[9]="050507"}
 local Daily=require(script.Parent:WaitForChild("RPDailyQuests"))
 I.dailyQuests=Daily.keys
 function I.rollLuck(contracts,now,likesUntil)
@@ -817,7 +820,7 @@ evolvedKit("dawnLance","uvLance",7,"Dawn Lance",0.2,"Dawn Pavise",0,0)
 descendant("zenithKnight","march",8,33,"Zenith Knight")
 evolvedKit("zenithStar","uvCrimsonSword",8,"Zenith Star",1.35,"Solar Aegis",0,0)
 evolvedKit("zenithStandard","uvLance",8,"Zenith Standard",0.2,"Solar Aegis",0,0)
--- Infernal. The seraph that fell: same wings and flight as the Angel,
+-- Secret. The seraph that fell: same wings and flight as the Angel,
 -- but no recipe leads here and none leaves. Rolls are the only way.
 descendant("fallenSeraph","seraphArmour",9,34,"Fallen Seraph")
 evolvedKit("ravenScythe","uvDrake",9,"Raven Scythe",32,nil,0,0)

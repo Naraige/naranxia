@@ -28,6 +28,7 @@ function B.tile(f,w,h,active,col,empty)
     local edge=UI.line(base)
     edge.Name="SlotRim"
     local rarity=not empty and col or nil
+    local secret=rarity==Color3.fromHex(Items.tint[9])
     local light
     if rarity then
         light=Instance.new("UIGradient")
@@ -41,6 +42,12 @@ function B.tile(f,w,h,active,col,empty)
             edge.Color=active and white or rarity
             edge.Transparency=0
             edge.Thickness=active and 3 or over and 3 or 2
+            if secret then
+                local black=Color3.fromHex(Items.fill[9])
+                edge.Transparency=active and 0 or over and .1 or .35
+                light.Color=ColorSequence.new(lit and UI.color.card or black,black)
+                return
+            end
             light.Color=ColorSequence.new(UI.color.card:Lerp(rarity,lit and .24 or .1),UI.color.card:Lerp(rarity,lit and .62 or .42))
             return
         end
@@ -134,8 +141,11 @@ function B.detail(v,a,icon,actionsH)
     local kind=it.kind=="armour" and "Armour" or it.kind=="ranged" and "Ranged" or "Melee"
     local head=short and 12 or 15
     local chip=math.min(w*.58,math.max(43,#a.s.name*6.9+10))
-    UI.round(K.R(p,0,1,chip,head,accent),UDim.new(.5,0))
-    label(p,a.s.name,2,1,chip-4,head,9.5,hex("121215"),nil,true).Name="Rarity"
+    local black=Items.fill[a.s.tier]
+    local pill=K.R(p,0,1,chip,head,black and hex(black) or accent)
+    UI.round(pill,UDim.new(.5,0))
+    if black then UI.line(pill,accent,.35,1) end
+    label(p,a.s.name,2,1,chip-4,head,9.5,black and accent or hex("121215"),nil,true).Name="Rarity"
     label(p,kind,chip+3,1,w-chip-4,head,9.5,soft,right)
     local titleH=math.min(h*.18,short and 20 or 29)
     label(p,it.name,0,head+3,w,titleH,short and 13 or 19,ivory,left,true).Name="ItemName"

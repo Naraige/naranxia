@@ -30,7 +30,8 @@ function Glow.show(player,item)
     rim.BackgroundTransparency=1
     rim.Size=UDim2.fromScale(1,1)
     rim.Active=false
-    local line=UI.line(rim,Color3.fromHex(Items.tint[item.tier]),1,2)
+    local black=Items.fill[item.tier]
+    local line=UI.line(rim,Color3.fromHex(black or Items.tint[item.tier]),1,black and 7 or 2)
     rim.Parent=parent
     Tween:Create(line,TweenInfo.new(.35,Enum.EasingStyle.Sine),{Transparency=.15}):Play()
     task.delay(2.4,function()

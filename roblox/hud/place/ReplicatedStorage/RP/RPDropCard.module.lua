@@ -30,10 +30,11 @@ return function(board,owner,it,code,userId,count,fullSet)
  local divine=it.tier>=8
  local pieces=fullSet and divine and Items.divineSets[it.id] or nil
  local span=pieces and 79 or 50
- local tint=Color3.fromHex(it.tier==9 and "FF5A36" or divine and "ECF7FF" or "EDC77D")
+ local tint=Color3.fromHex(it.tier==9 and "EDEDF4" or divine and "ECF7FF" or "EDC77D")
  board.Size=UDim2.new(pieces and .94 or .88,0,0,58)
  board.BackgroundColor3=Color3.fromHex("121215")
  board.BackgroundTransparency=.05 board.BorderSizePixel=0
+ if Items.fill[it.tier] then board.BackgroundColor3=Color3.fromHex(Items.fill[it.tier]) board.BackgroundTransparency=0 end
  Instance.new("UISizeConstraint",board).MaxSize=Vector2.new(390,58)
  Instance.new("UICorner",board).CornerRadius=UDim.new(0,12)
  local edge=Instance.new("UIStroke",board) edge.Color=tint edge.Transparency=.33

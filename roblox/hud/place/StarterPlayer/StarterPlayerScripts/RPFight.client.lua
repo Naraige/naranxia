@@ -1199,7 +1199,7 @@ do
 	local hit=new("TextLabel",{Name="HitFeedback",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(.5,0,.5,-33),
 		Size=UDim2.fromOffset(150,24),BackgroundTransparency=1,Font=Enum.Font.GothamBold,
 		TextSize=17,TextStrokeTransparency=.12,Visible=false},gui)
-	local colors={DOWNED=Color3.fromHex("ff8274"),PARRY=Color3.fromHex("77edce"),PARRIED=Color3.fromHex("F7F7F8"),["TOO FAR"]=Color3.fromHex("BABBC1")}
+	local colors={DOWNED=Color3.fromHex("ff8274"),EXECUTED=Color3.fromHex("ff3b3b"),PARRY=Color3.fromHex("77edce"),PARRIED=Color3.fromHex("F7F7F8"),["TOO FAR"]=Color3.fromHex("BABBC1")}
 	local marks={}
 	for _,x in {-1,1} do
 		for _,y in {-1,1} do
@@ -1340,7 +1340,7 @@ do
                 local action=root:FindFirstChild("Execute")
                 if attacker and not action then action=execution(pr,root) end
 				local hum=c and c:FindFirstChildOfClass("Humanoid")
-				local allowed=body~=c and hum and hum.Health>0 and hum.RootPart and not hum.RootPart.Anchored and not hum.Sit and not hum.PlatformStand
+				local allowed=body~=c and not body:GetAttribute("BeingFinished") and hum and hum.Health>0 and hum.RootPart and not hum.RootPart.Anchored and not hum.Sit and not hum.PlatformStand
 					and not incapacitated(c) and not c:GetAttribute("Finishing") and not c:GetAttribute("AtStation")
 					and not lp:GetAttribute("JailUntil") and not lp:GetAttribute("EscortedBy") and not lp:GetAttribute("Escorting")
 					and not lp:GetAttribute("MenuVisible") and not lp:GetAttribute("TourActive")

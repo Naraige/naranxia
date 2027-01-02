@@ -1223,6 +1223,7 @@ local function resolveDown(plr,die)
 	else
   d.char:SetAttribute("WarDown",nil)
   d.hum.Health=d.hum.MaxHealth*.35
+		d.char:SetAttribute("BeingFinished",nil)
 		d.char:SetAttribute("ProtectUntil",workspace:GetServerTimeNow()+3)
 	end
 end
@@ -1260,7 +1261,7 @@ local function down(plr,c,h,by,zone)
     prompt.RequiresLineOfSight=false
     prompt.Parent=root
 	local function canHelp(helper)
-		if helper==plr or fallen[plr]~=d or plr.Character~=c or not root.Parent or h.Health<=0 then return end
+		if helper==plr or d.finishing or fallen[plr]~=d or plr.Character~=c or not root.Parent or h.Health<=0 then return end
 		if helper.Parent~=Players then return end
         if not Guard.position(helper) or not Guard.position(plr) then return end
         local hc,hh,hr=alive(helper)
@@ -1520,7 +1521,7 @@ local function executeDown(p,prompt)
     if not victim or not victim:IsA("Model") then return end
     local t=Players:GetPlayerFromCharacter(victim)
     local d=t and fallen[t]
-    if not d or d.prompt~=prompt or d.char~=victim or d.by~=p.UserId or d.attacker~=p.Character then return end
+    if not d or d.finishing or d.prompt~=prompt or d.char~=victim or d.by~=p.UserId or d.attacker~=p.Character then return end
     local actor,_,r,zone,weapon=readied(p)
     if not actor or not weapon or not Finish.kits[weapon.id] or zone~=d.zone or p:GetAttribute("EscortedBy") then return end
     local body,_,target=opponent(p,t,zone)
@@ -1529,27 +1530,48 @@ local function executeDown(p,prompt)
     if delta.Magnitude>6.1 or math.abs(delta.Y)>2.2 or sight:Raycast(r.Position,delta) then return end
     if zone=="throne" and not clearGate(r.Position,target.Position) then return end
 
-    -- Resolve on this input, without a hold, a delayed impact or anchoring
-    -- either rig. The weapon's follow-through is purely visual for the victim.
+    -- One press is enough. The weapon's own execution plays from its first
+    -- frame, the victim is held where he lies, and he dies on the blow. Only the
+    -- fall, the death or the departure of the executioner can still save him.
     local kit=Finish.kits[weapon.id]
-    local start=workspace:GetServerTimeNow()-kit.impact
+    local start=workspace:GetServerTimeNow()
     local flat=Vector3.new(delta.X,0,delta.Z)
     releaseString(actor)
     actor:SetAttribute("Emote",nil)
     actor:SetAttribute("FinishTarget",Vector3.new(0,delta.Y,-flat.Magnitude))
     actor:SetAttribute("FinishItem",weapon.id)
     actor:SetAttribute("Finishing",start)
-    task.delay(kit.duration-kit.impact,function()
+    local function release()
         if actor.Parent and actor:GetAttribute("Finishing")==start then
             actor:SetAttribute("Finishing",nil)
             actor:SetAttribute("FinishItem",nil)
             actor:SetAttribute("FinishTarget",nil)
         end
-    end)
-    victim:SetAttribute("HitWeapon",weapon.model)
-    victim:SetAttribute("Hit",os.clock())
-    resolveDown(t,true)
+    end
+    d.finishing=start
+    for helper in d.helpers do stopAssist(d,helper) end
+    table.clear(d.helpers)
+    d.hum.WalkSpeed=0
+    victim:SetAttribute("FinishItem",weapon.id)
+    victim:SetAttribute("BeingFinished",start)
     if flat.Magnitude>.01 then r.CFrame=CFrame.lookAlong(r.Position,flat) end
+    task.delay(kit.impact,function()
+        if fallen[t]~=d or d.finishing~=start then release() return end
+        local _,life=alive(p)
+        if p.Parent~=Players or p.Character~=actor or not life or life.Health<=0 or fallen[p] then
+            d.finishing=nil
+            d.hum.WalkSpeed=Finish.crawlSpeed
+            victim:SetAttribute("BeingFinished",nil)
+            victim:SetAttribute("FinishItem",nil)
+            release()
+            return
+        end
+        victim:SetAttribute("HitWeapon",weapon.model)
+        victim:SetAttribute("Hit",os.clock())
+        resolveDown(t,true)
+        fight:FireClient(p,"feedback","EXECUTED")
+        task.delay(kit.duration-kit.impact,release)
+    end)
 end
 local function strike(plr,aim,ticket)
     local function reject()
@@ -2129,7 +2151,7 @@ fight.OnServerEvent:Connect(function(plr, what, arg, ticket)
 	end
 	if fallen[plr] then
 		local body=plr.Character
-		if what=="giveUp" and workspace:GetServerTimeNow()>=((body and body:GetAttribute("GiveUpAt") or 0)-.25) then resolveDown(plr,true) end
+		if what=="giveUp" and not fallen[plr].finishing and workspace:GetServerTimeNow()>=((body and body:GetAttribute("GiveUpAt") or 0)-.25) then resolveDown(plr,true) end
 		return
 	end
  if plr.Character and plr.Character:GetAttribute("Finishing") then return end
