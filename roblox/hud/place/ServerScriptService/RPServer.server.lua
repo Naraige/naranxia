@@ -1025,6 +1025,14 @@ do
         local given,message=Awards.claim(p,a,now)
         if not given then return {ok=false,msg=message} end
         if given.items>0 then noteItems(p) end
+        if given.divine then
+            -- The great prize of the road is announced like any Divine, and says
+            -- when it joins a copy the player already had.
+            local owned=0
+            for _,n in (p.stacks or {})[given.divine] or {} do owned+=n end
+            if owned>1 then message..="  ·  ×"..owned.." in your bag" end
+            relicNews:FireAllClients(plr.Name,given.divine,p.latest and p.latest.id==given.divine and p.latest.code or "24",plr.UserId,1,false)
+        end
         syncContracts(plr,p)
         task.defer(save,plr,false)
         local reply=ACT.profile(plr,p)

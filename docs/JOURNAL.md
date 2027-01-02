@@ -13,6 +13,8 @@ End of a batch: add an entry on top (3 to 10 lines), close the issues, keep CLAU
 - Salle Leaderboards: les deux fenêtres qui donnaient sur la Royal Way sont retirées (`RPCastle.wallPiece`, branche `records`). Vu des deux côtés. `RPCastle` n'est pas copié dans le dépôt.
 - Icônes: armures centrées dans leur case à la même échelle, ailes d'anges ouvertes des deux côtés (`UV.openWing`). Mesuré sur les 35 armures et armes d'anges: aucun décalage de plus d'un pixel; les armes l'étaient déjà.
 - Sac: un tirage ne redessine plus la page, seulement la case touchée (`scrollPositions.bagSync` dans `RPHud`). Vu: page, défilement et objet choisi gardés pendant les tirages.
+- Pass: « je n'ai pas drop mon divine »: le lot du niveau 50 était donné (sa sauvegarde a un 2e Dawnblade & Sun Wheel arrivé avec les niveaux 49 et 50), mais sans rien montrer. Il est maintenant annoncé comme une Divine (carte, trait autour de l'écran) et le texte dit « ×2 in your bag » pour un double. Vu en jeu avec un profil d'essai.
+- Images du jeu: `roblox/store/` (icône 1024, vignette 1920×1080), scène montée dans la salle du trône pendant un essai, quatre captures réunies par `stitch.py`, titre par `make.py`.
 - Divine: 1 sur 100 000 de base dans les tirages normaux, une pièce (l'Envoyée donnait un ensemble). Envoyée et vente de potions à la taverne retirées.
 - Potions (`RPPotions`): 6, gardées dans `p.potions`, page Potions; trouvées dans les tirages, 4 flacons au sol, quêtes, saison, cérémonie, pluie de potions.
 - Serveur: `RPHourEvents` (5 événements, :30 à :35), `ceremony` dans `RPFactions` (40 s après la bataille), rangs de faction sans droits (`f.ranks`, `f.titles`), `GiveUpAt`, drapeau `Typing`. Client: `RPCeremony`, `RPRareGlow`, `RPTyping`.

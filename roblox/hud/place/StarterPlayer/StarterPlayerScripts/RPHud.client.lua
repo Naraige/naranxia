@@ -3041,6 +3041,7 @@ function BUILD.season(p,c)
         if r.ok then
             profile=receipts:full(profile,r)
             RollPanel.update(profile.rollState)
+            if r.reward and r.reward.divine then require(RP.RPRareGlow).show(lp,ITEMS.byId[r.reward.divine]) end
             if current~="season" and r.msg then crier(r.msg,4) end
         else
             refreshProfile(function() return current=="season" end)
